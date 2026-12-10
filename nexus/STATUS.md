@@ -2,7 +2,7 @@
 
 更新时间：2026-12-10。
 
-阶段 0、Task 1.0—Task 1.5 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；身份配置已建立但仍未激活，下一项为 Task 1.5.1 历史写入和维护归属。
+阶段 0、Task 1.0—Task 1.5.1 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；身份配置及历史归属能力已建立但仍未激活，下一项为 Task 1.6。
 
 ## 已完成
 
@@ -41,6 +41,8 @@
 - Task 1.5 已完成，实现提交 `6ea18588`。共享身份契约定义未激活的正式、开发和测试身份及路径、服务、安装和受保护根规则，Rust 与 Node 共用该配置，活动身份来源仍是上游清单。
 - 上游源码接缝仅涉及 `crates/argus-app/src/config.rs` 和 `src-gpui/src/lib.rs`。保留原版清单、内部包名、上游历史、更新闸门及签名/版本校验。
 - Task 1.5 的 Rust 格式检查、argus-app 单元测试（169 项通过、10 项忽略）、主程序 `cargo check`，三份 Node 文件的 `node --check`，以及身份、开发数据和测试目录相关 Node 测试（11 项）通过。路径测试使用虚构根目录，没有访问真实用户配置或活动安装目录。资源配置 Biome 检查通过并检查 1 个文件；Biome 忽略 `scripts/`，定向脚本检查显示 0 个文件并退出 1，因此没有脚本 lint 通过结果。
+- Task 1.5.1 已完成，实现提交 `8a865441`。独立历史 owner 记录产品标识、完整实例 id、用途和布局版本。Nexus 活跃身份下，目录初始化、切换、移动、日记录、观察文件和保留清理共用归属核验；原版模式不读取 Nexus owner 元数据，保留既有 marker 与历史写入行为。
+- Nexus 自定义历史使用独立的 `Argus Nexus History` 子目录或明确选定的空目录。拒绝原版 marker、无法核验的已有归属、其他实例和较新布局，拒绝父子目录、Windows 重解析点路径别名和硬链接日文件；格式标记及 ARGH v3/v4 未改。
 - `AGENTS.md` 已加入上游更新协作规则，要求保留历史和文件来源、控制修改接缝、按功能拆分提交，并在合并上游后复核接缝和回归边界。
 
 ## 当前工作区
@@ -49,7 +51,7 @@
 
 Task 1.3 开始时 `main` 干净且 HEAD 为 `8de79591`，项目级 Git 身份正确，仅有带推送保护的 upstream、无 origin；上游标签、基线提交和历史与 UPSTREAM.json 一致。Task 1.3 结果提交为 `80ef2e9f`，交接提交为 `379c1081`。Task 1.4 从该交接继续，保留已有未提交实现并完成提交 `b99c2360`。本地仍未创建 `origin`，没有操作远端。
 
-当前运行时仍使用原版身份，Task 1.5 的 Nexus 身份配置未激活，未安装或发布 Nexus。Task 1.4 的主程序开发构建通过；未根据提交后构建元数据推断或手动填写应用版本。
+当前运行时仍使用原版身份，Task 1.5 的 Nexus 身份配置及 Task 1.5.1 的 owner 适配未激活，未安装或发布 Nexus。Task 1.5.1 只做了主程序 `cargo check`，没有启动程序或生成安装包。
 
 ## Task 1.3 验证记录
 
@@ -77,6 +79,14 @@ Task 1.3 开始时 `main` 干净且 HEAD 为 `8de79591`，项目级 Git 身份�
 
 Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 测试、开发构建、资源检查和三项界面步骤通过。
 
+## Task 1.5.1 验证
+
+- `cargo test --locked -p argus-core --lib history`：95 项通过、4 项忽略。涵盖 owner/布局、实例边界、并发认领、父子目录、Windows 重解析点别名、硬链接、原版目录拒绝和移动/保留路径回归。
+- `cargo test --locked -p argus-app --lib`：171 项通过、10 项忽略，包含活动身份仍为上游时不启用 Nexus owner 的测试。
+- `cargo check --locked -p argus --bin argus`、`cargo fmt -p argus-core -p argus-app -p argus --check`、`git diff --check` 和 Conventional Commit 检查通过。
+- 检查仅使用测试创建的临时目录；没有访问真实用户配置、活动安装目录、注册表、服务或设备。未运行完整工作区测试、主程序或安装器。
+- `resources/app.json`、更新闸门、更新签名和版本校验、锁文件与安装器未修改。完整 Nexus 身份仍未激活。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -90,4 +100,4 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 建议下一步
 
-从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.5.1 开始，建立历史数据 owner 和目录归属校验，再保护启动、选择目录、移动和保留清理路径。身份配置仍未激活。继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。
+从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.6 开始，同步 Node 启动与清理保护，按完整 Nexus 产品及实例身份限制开发数据和测试目录。Task 1.5.1 的历史归属能力仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。
