@@ -1,0 +1,23 @@
+{
+  "project": "Argus Nexus",
+  "initializedOn": "2026-12-10",
+  "upstream": {
+    "repository": "https://github.com/Ray-lea/Argus.git",
+    "remote": "upstream",
+    "tag": "v0.8.0",
+    "tagObject": "7611da027348159c6e45059512eff6d8c37f467f",
+    "commit": "ce337336127e43fd410759c22668ac285636fa7d",
+    "tree": "12c64182efe0c37a71287759679a003802329425",
+    "reachableCommits": 1657,
+    "license": "AGPL-3.0-or-later",
+    "licenseSha256": "0D96A4FF68AD6D4B6F1F30F713B18D5184912BA8DD389F86AA7710DB079ABCB0",
+    "thirdPartyNoticesSha256": "8828321ACBDBA3936FA1BC8DFBCEC24CE07EEB1F8A0D4DBF37327ACEF4CDBB1D"
+  },
+  "maintainer": {
+    "name": "worlt",
+    "email": "2516930419@qq.com"
+  },
+  "nexusRemote": null,
+  "runtimeIdentityMigrated": false,
+  "nexusReleasePublished": false
+}
