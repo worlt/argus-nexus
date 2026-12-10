@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { createReadStream, mkdirSync, copyFileSync, watch } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { developmentProfile, launchIdentifier, prepare } from "./dev-data.mjs";
+import { developmentProfile, launchIdentifier, prepare, releaseIdentifier } from "./dev-data.mjs";
 import { HOLD, holdGate, readHold } from "./lib/dev-hold.mjs";
+import { isActiveTestIdentifier } from "./lib/nexus-identity.mjs";
 import { pruneRuns } from "./lib/dev-runs.mjs";
 import { t } from "./lib/console-language.mjs";
 
@@ -14,6 +15,7 @@ process.chdir(root);
 const mode = process.argv[2] ?? "dev";
 const once = process.argv.includes("--once");
 const launchArgs = process.argv.slice(3).filter((arg) => arg !== "--once" && arg !== "--");
+const profileIdentifier = launchIdentifier(launchArgs, root);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function run(program, args, options = {}) {
   const child = spawn(program, args, { cwd: root, windowsHide: true, stdio: "inherit", ...options });
@@ -45,7 +47,9 @@ if (mode === "dev") {
   // Runs while no instance holds them open.
   function clearStaleData() {
     try {
-      const { stale, removed } = prepare(developmentProfile(launchIdentifier(launchArgs, root)));
+      if (isActiveTestIdentifier(profileIdentifier, root)) return;
+      const profile = developmentProfile(profileIdentifier, process.env, releaseIdentifier(root));
+      const { stale, removed } = prepare(profile);
       if (stale.length)
         console.log(
           t(

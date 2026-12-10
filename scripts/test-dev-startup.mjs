@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { cleanupTestProfile, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
@@ -20,12 +21,9 @@ function run(executable, args, options = {}) {
 run("cargo", ["build", "--locked", "-p", "argus"]);
 run("cargo", ["build", "--locked", "--release", "-p", "argus-window-probe", "--features", "capture"]);
 for (const hidden of [false, true]) {
-  const id = `${app.identifier}.test.startup.${randomUUID()}`;
+  const id = testIdentifier(`startup.${randomUUID()}`);
   assert.match(id, /^[a-zA-Z0-9._-]+$/);
-  const directories = [process.env.APPDATA, process.env.LOCALAPPDATA].map((base) => {
-    assert.ok(base);
-    return resolve(base, id);
-  });
+  const directories = testDirectories(id);
   mkdirSync(directories[0], { recursive: true });
   writeFileSync(
     resolve(directories[0], "settings.json"),
@@ -77,6 +75,6 @@ for (const hidden of [false, true]) {
     );
     console.log(`Startup ${label}: passed; foreground violations: 0`);
   } finally {
-    for (const directory of directories) rmSync(directory, { recursive: true, force: true });
+    cleanupTestProfile(id);
   }
 }

@@ -6,16 +6,21 @@
 //
 //   node scripts/dev-data.mjs                   apply dev-data.json to this checkout's profile
 //   node scripts/dev-data.mjs clear <kind>...   clear these kinds now (Argus must not be running)
-//   --identifier <id>                           another development profile
+//   --identifier <id>                           this checkout's exact development profile
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { t } from "./lib/console-language.mjs";
-import { activeIdentity, developmentIdentifier as deriveDevelopmentIdentifier } from "./lib/nexus-identity.mjs";
+import {
+  activeIdentity,
+  developmentIdentifier as deriveDevelopmentIdentifier,
+  isActiveTestIdentifier,
+} from "./lib/nexus-identity.mjs";
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAMP = "dev-data.json";
+const ownedProfiles = new WeakMap();
 
 // The files each kind owns, all direct children of the history folder.
 export const KINDS = {
@@ -35,17 +40,42 @@ export function developmentIdentifier(root = workspace, release = releaseIdentif
 // The profile a launch with these arguments runs under.
 export function launchIdentifier(args, root = workspace) {
   const at = args.indexOf("--identifier");
-  return at >= 0 && args[at + 1] ? args[at + 1] : developmentIdentifier(root);
+  const identifier = at >= 0 && args[at + 1] ? args[at + 1] : developmentIdentifier(root);
+  assert(
+    identifier === developmentIdentifier(root) || isActiveTestIdentifier(identifier, root),
+    "launcher identifier must belong to this workspace or its active product test profile",
+  );
+  return identifier;
+}
+
+function assertNoSymbolicComponents(base, target) {
+  const root = resolve(base);
+  const destination = resolve(target);
+  const suffix = relative(root, destination);
+  assert(suffix && suffix !== ".." && !suffix.startsWith(`..${sep}`) && !isAbsolute(suffix), "path escaped its profile root");
+  let current = root;
+  for (const component of suffix.split(sep)) {
+    current = join(current, component);
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+    assert(!stat?.isSymbolicLink(), `profile paths cannot contain links: ${current}`);
+  }
 }
 
 function historyDirectory(identifier, environment) {
   const fallback = join(environment.LOCALAPPDATA, identifier, "history");
+  const settings = join(environment.APPDATA, identifier, "settings.json");
+  assertNoSymbolicComponents(environment.APPDATA, settings);
+  let data;
   try {
-    const dir = JSON.parse(readFileSync(join(environment.APPDATA, identifier, "settings.json"), "utf8"))?.historyDir;
-    return typeof dir === "string" && isAbsolute(dir) ? dir : fallback;
-  } catch {
-    return fallback;
+    data = JSON.parse(readFileSync(settings, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return fallback;
+    throw error;
   }
+  const configured = data?.historyDir;
+  if (configured == null) return fallback;
+  assert(typeof configured === "string" && isAbsolute(configured), `invalid history directory for ${identifier}`);
+  return resolve(configured);
 }
 
 function sameDirectory(a, b) {
@@ -60,15 +90,41 @@ function sameDirectory(a, b) {
 }
 
 // A development build's history folder and the record of the revisions cleared there.
-export function developmentProfile(identifier, environment = process.env, release = releaseIdentifier()) {
+function resolveDevelopmentProfile(identifier, environment, release) {
   assert(environment.APPDATA && environment.LOCALAPPDATA, "APPDATA and LOCALAPPDATA required");
-  assert(/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/.test(identifier), `invalid identifier: ${identifier}`);
-  assert(identifier.toLowerCase().startsWith(`${release.toLowerCase()}.`), `not a development identifier: ${identifier}`);
+  assert(isAbsolute(environment.APPDATA) && isAbsolute(environment.LOCALAPPDATA), "application data roots must be absolute");
+  assert.equal(release, releaseIdentifier(), "development cleanup must use the active product identity");
+  const expected = developmentIdentifier(workspace, release);
+  assert.equal(identifier, expected, `development cleanup is limited to this workspace: ${expected}`);
   const history = historyDirectory(identifier, environment);
+  const expectedHistory = join(environment.LOCALAPPDATA, identifier, "history");
+  assert(sameDirectory(history, expectedHistory), `custom development history is not eligible for cleanup: ${history}`);
+  assertNoSymbolicComponents(environment.LOCALAPPDATA, expectedHistory);
   // The installed application's records are never a development build's to clear.
   for (const dir of [join(environment.LOCALAPPDATA, release, "history"), historyDirectory(release, environment)])
     assert(!sameDirectory(dir, history), `history folder shared with the installed application: ${history}`);
-  return { history, stamp: join(environment.LOCALAPPDATA, identifier, STAMP) };
+  return { identifier, history, stamp: join(environment.LOCALAPPDATA, identifier, STAMP) };
+}
+
+export function developmentProfile(identifier, environment = process.env, release = releaseIdentifier()) {
+  const profile = Object.freeze(resolveDevelopmentProfile(identifier, environment, release));
+  ownedProfiles.set(profile, { environment, release });
+  return profile;
+}
+
+function validateProfile(profile) {
+  const ownership = ownedProfiles.get(profile);
+  assert(ownership, "development profile must be created by developmentProfile");
+  const current = resolveDevelopmentProfile(
+    profile.identifier,
+    ownership.environment,
+    ownership.release,
+  );
+  assert.equal(profile.history, current.history, "development history path changed");
+  assert.equal(profile.stamp, current.stamp, "development revision path changed");
+  const stampStat = lstatSync(profile.stamp, { throwIfNoEntry: false });
+  assert(!stampStat?.isSymbolicLink(), "development revision file cannot be a link");
+  assert(!stampStat || stampStat.isFile(), "development revision path must be a file");
 }
 
 export function readRevisions(path = join(workspace, "scripts", "dev-data.json")) {
@@ -80,6 +136,7 @@ export function readRevisions(path = join(workspace, "scripts", "dev-data.json")
 
 // Removes the files of these kinds; a file that is still open fails the call.
 export function clear(profile, kinds) {
+  validateProfile(profile);
   for (const kind of kinds) assert(Object.hasOwn(KINDS, kind), `unknown kind: ${kind}`);
   let entries;
   try {
@@ -91,6 +148,7 @@ export function clear(profile, kinds) {
   const removed = [];
   for (const entry of entries) {
     if (!entry.isFile() || !kinds.some((kind) => KINDS[kind].test(entry.name))) continue;
+    validateProfile(profile);
     const path = join(profile.history, entry.name);
     rmSync(path);
     removed.push(path);
@@ -101,12 +159,16 @@ export function clear(profile, kinds) {
 // Clears every kind whose revision differs from the profile's record, then records them.
 // A profile without a record predates it: everything listed is cleared once.
 export function prepare(profile, revisions = readRevisions()) {
+  validateProfile(profile);
   let cleared = {};
   try {
     cleared = JSON.parse(readFileSync(profile.stamp, "utf8")) ?? {};
-  } catch {}
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   const stale = Object.keys(revisions).filter((kind) => cleared[kind] !== revisions[kind]);
   const removed = stale.length ? clear(profile, stale) : [];
+  validateProfile(profile);
   mkdirSync(dirname(profile.stamp), { recursive: true });
   writeFileSync(profile.stamp, `${JSON.stringify(revisions)}\n`);
   return { stale, removed };

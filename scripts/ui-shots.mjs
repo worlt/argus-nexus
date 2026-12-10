@@ -10,7 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
-import { cleanupTestProfile, panics, testDirectories } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 import { INSPECTIONS, aboutOf, parseSteps, pickFrames, refusals, resizes, runOptions, runSeconds, settles, summary, unlike, unmet, unwanted } from "./lib/ui-shots.mjs";
 import { outdatedSize, windowProbe } from "./lib/window-probe.mjs";
 
@@ -36,8 +36,7 @@ const size = option("--width") ? [option("--width"), option("--height", option("
 const live = flag("--live") || needs.live;
 const output = resolve("target/native-validation", label);
 mkdirSync(output, { recursive: true });
-const metadata = JSON.parse(readFileSync("resources/app.json"));
-const identifier = `${metadata.identifier}.test.${label}`;
+const identifier = testIdentifier(label);
 const [config] = testDirectories(identifier);
 mkdirSync(config, { recursive: true });
 writeFileSync(

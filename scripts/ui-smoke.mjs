@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
-import { cleanupTestProfile, panics, testDirectories } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 import { compareChartPixels, pixels } from "./lib/capture-pixels.mjs";
 import { outdatedSize, windowProbe } from "./lib/window-probe.mjs";
 const root = resolve(import.meta.dirname, "..");
@@ -40,7 +40,7 @@ const output = resolve("target/native-validation", label);
 const logs = [];
 mkdirSync(output, { recursive: true });
 const metadata = JSON.parse(readFileSync("resources/app.json"));
-const identifier = `${metadata.identifier}.test.${label}`;
+const identifier = testIdentifier(label);
 const [config] = testDirectories(identifier);
 mkdirSync(config, { recursive: true });
 writeFileSync(

@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { installerStrings } from "./lib/installer-locales.mjs";
-import { cleanupTestProfile } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, testIdentifier } from "./lib/owned-test.mjs";
 import { verifyComctl32Imports } from "./lib/pe-imports.mjs";
 import { parseArchFlag, resolveWindowsTarget, verifyPeArchitecture } from "./lib/windows-target.mjs";
 const root = resolve(import.meta.dirname, "..");
@@ -23,7 +23,7 @@ export function validateBuildInfo(info, version) {
   return info;
 }
 function readBuildInfo(binary, version) {
-  const identifier = `dev.argus.taskmanager.test.bundle-info-${process.pid}`;
+  const identifier = testIdentifier(`bundle-info-${process.pid}`);
   try {
     // An older executable that does not recognize the query stays hidden in
     // an isolated profile until the timeout; it cannot activate the installed app.

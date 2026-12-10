@@ -9,14 +9,15 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { HOLD, readHold } from "./lib/dev-hold.mjs";
+import { cleanupTestProfile, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
 if (process.platform !== "win32") throw new Error("The development script runs on Windows.");
 assert(!readHold(resolve(HOLD)), "a hold is in force: release it before running this test");
 const app = JSON.parse(readFileSync("resources/app.json", "utf8"));
-const id = `${app.identifier}.test.hold-${randomUUID().slice(0, 8)}`;
-const directories = [process.env.APPDATA, process.env.LOCALAPPDATA].map((base) => resolve(base, id));
+const id = testIdentifier(`hold-${randomUUID().slice(0, 8)}`);
+const directories = testDirectories(id);
 mkdirSync(directories[0], { recursive: true });
 writeFileSync(
   resolve(directories[0], "settings.json"),
@@ -89,6 +90,6 @@ try {
     } catch {}
   }
   await sleep(1500);
-  for (const directory of directories) rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  cleanupTestProfile(id);
   if (copy) rmSync(copy, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 }

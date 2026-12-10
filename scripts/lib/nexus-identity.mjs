@@ -144,6 +144,20 @@ export function testNexusIdentity(tag, contract = readIdentityContract()) {
   return nexusIdentityForIdentifier(`${contract.formalIdentifier}.${contract.testMarker}.${tag}`, contract);
 }
 
+export function testIdentifier(tag, root = workspace) {
+  const contract = readIdentityContract(root);
+  assert(validTestTag(tag, contract), "invalid test tag");
+  return `${activeIdentity(root).identifier}.${contract.testMarker}.${tag}`;
+}
+
+export function isActiveTestIdentifier(identifier, root = workspace) {
+  if (typeof identifier !== "string" || !validIdentifier(identifier)) return false;
+  const contract = readIdentityContract(root);
+  const active = activeIdentity(root);
+  const tag = hasProfileSuffix(identifier, active.identifier, contract.testMarker);
+  return tag !== null && validTestTag(tag, contract) && identifier === `${active.identifier}.${contract.testMarker}.${tag}`;
+}
+
 export function deriveNexusPaths(identifier, roots, contract = readIdentityContract()) {
   const identity = nexusIdentityForIdentifier(identifier, contract);
   assert(identity, "a valid Nexus identity is required");

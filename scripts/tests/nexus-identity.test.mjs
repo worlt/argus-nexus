@@ -7,9 +7,11 @@ import {
   deriveNexusPaths,
   developmentNexusIdentity,
   formalNexusIdentity,
+  isActiveTestIdentifier,
   nexusIdentityForIdentifier,
   readIdentityContract,
   runtimeIdentifierIsValid,
+  testIdentifier,
   testNexusIdentity,
 } from "../lib/nexus-identity.mjs";
 
@@ -50,6 +52,18 @@ test("formal, development and test profiles derive distinct identities and capab
   assert.equal(testProfile.servicePipe, null);
   assert.equal(testProfile.installationDirectory, null);
   assert.equal(testProfile.protectedRootComponents, null);
+});
+
+test("Node test identities use only the active product prefix", () => {
+  const active = activeIdentity().identifier;
+  const identifier = testIdentifier("ui.fixture");
+  const otherProduct = active === contract.formalIdentifier
+    ? contract.reservedIdentifierPrefixes[0]
+    : contract.formalIdentifier;
+  assert.equal(identifier, `${active}.test.ui.fixture`);
+  assert.equal(isActiveTestIdentifier(identifier), true);
+  assert.equal(isActiveTestIdentifier(`${active.toUpperCase()}.test.ui.fixture`), false);
+  assert.equal(isActiveTestIdentifier(`${otherProduct}.test.ui.fixture`), false);
 });
 
 test("profile paths use only the supplied fictional roots", () => {

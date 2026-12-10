@@ -1,21 +1,66 @@
 import assert from "node:assert/strict";
-import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  isActiveTestIdentifier,
+  testIdentifier as deriveTestIdentifier,
+  readIdentityContract,
+} from "./nexus-identity.mjs";
+
+const workspace = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+export function testIdentifier(tag) {
+  return deriveTestIdentifier(tag, workspace);
+}
+
+function assertNoSymbolicComponents(base, target) {
+  const root = resolve(base);
+  const destination = resolve(target);
+  const suffix = relative(root, destination);
+  assert(suffix && suffix !== ".." && !suffix.startsWith(`..${sep}`), "test path escaped its data root");
+  const rootStat = lstatSync(root, { throwIfNoEntry: false });
+  assert(!rootStat?.isSymbolicLink(), "test data root cannot be a link");
+  let current = root;
+  for (const component of suffix.split(sep)) {
+    current = join(current, component);
+    const stat = lstatSync(current, { throwIfNoEntry: false });
+    assert(!stat?.isSymbolicLink(), "test profile path cannot contain links");
+  }
+}
+
+function canonicalPath(path) {
+  try {
+    return realpathSync.native(path).replaceAll("\\", "/").toLowerCase();
+  } catch {
+    return resolve(path).replaceAll("\\", "/").toLowerCase();
+  }
+}
+
+function pathsOverlap(left, right) {
+  const a = canonicalPath(left).replace(/\/+$/, "");
+  const b = canonicalPath(right).replace(/\/+$/, "");
+  return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+}
 
 // Only direct children of the two application-data roots, with a test identity.
 // With ARGUS_TEST_DATA_ROOT set, a test instance keeps them under that folder
 // instead (`<root>\APPDATA\<identifier>`, `<root>\LOCALAPPDATA\<identifier>`):
 // the instance reads the same variable, so it is passed on to the child.
 export function testDirectories(identifier, environment = process.env) {
-  assert(/^dev\.argus\.taskmanager\.test\.[a-z0-9-]+$/.test(identifier), "isolated test identifier required");
-  const own = environment.ARGUS_TEST_DATA_ROOT;
-  return ["APPDATA", "LOCALAPPDATA"].map((key) => {
+  assert(isActiveTestIdentifier(identifier, workspace), "test identifier for the active product required");
+  const contract = readIdentityContract(workspace);
+  const own = environment[contract.testDataRootEnvironmentVariable];
+  const directories = [contract.testDataDirectories.roaming, contract.testDataDirectories.local].map((key) => {
     assert(own || environment[key], `${key} required`);
     const root = own ? resolve(own, key) : resolve(environment[key]);
     const path = resolve(root, identifier);
     assert.equal(dirname(path), root);
+    assertNoSymbolicComponents(root, path);
     return path;
   });
+  assert(!pathsOverlap(directories[0], directories[1]), "test profile directories must be isolated");
+  return directories;
 }
 
 /**
@@ -26,12 +71,16 @@ export function testDirectories(identifier, environment = process.env) {
  */
 export function cleanupTestProfile(identifier, { logs, environment = process.env } = {}) {
   const directories = testDirectories(identifier, environment);
-  for (const path of directories) {
-    const stat = lstatSync(path, { throwIfNoEntry: false });
-    assert(!stat?.isSymbolicLink(), "test profile must not be a link");
+  let kept = [];
+  if (logs) {
+    const diagnostics = join(directories[1], "logs", "diagnostics");
+    assertNoSymbolicComponents(directories[1], diagnostics);
+    kept = keepLogs(diagnostics, logs);
   }
-  const kept = logs ? keepLogs(join(directories[1], "logs", "diagnostics"), logs) : [];
-  for (const path of directories) rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  for (const path of directories) {
+    assertNoSymbolicComponents(dirname(path), path);
+    rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
   return kept;
 }
 

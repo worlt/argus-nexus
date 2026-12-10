@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { createInterface } from "node:readline";
-import { cleanupTestProfile, panics, testDirectories } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 import { windowProbe } from "./lib/window-probe.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -23,7 +23,7 @@ const logs = [];
 mkdirSync(output, { recursive: true });
 const executable = join(output, "argus.exe");
 copyFileSync(resolve(input), executable);
-const identifier = `dev.argus.taskmanager.test.${label}`;
+const identifier = testIdentifier(label);
 const [config] = testDirectories(identifier);
 mkdirSync(config, { recursive: true });
 writeFileSync(

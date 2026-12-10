@@ -1,35 +1,72 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, dirname, join } from "node:path";
-import { cleanupTestProfile, panics, testDirectories } from "../lib/owned-test.mjs";
+import { test } from "node:test";
+import { activeIdentity, readIdentityContract } from "../lib/nexus-identity.mjs";
+import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "../lib/owned-test.mjs";
 
-test("owned profile cleanup rejects real identities and path traversal", () => {
+const contract = readIdentityContract();
+const active = activeIdentity().identifier;
+
+test("owned profile cleanup accepts only the active product's test identities", () => {
   const environment = { APPDATA: resolve("roaming"), LOCALAPPDATA: resolve("local") };
-  for (const id of ["dev.argus.taskmanager", "dev.argus.taskmanager.test", "..", "dev.argus.taskmanager.test.a/../b", "dev.argus.taskmanager.test.a\\b"])
+  const otherProduct = active === contract.formalIdentifier
+    ? contract.reservedIdentifierPrefixes[0]
+    : contract.formalIdentifier;
+  for (const id of [
+    active,
+    `${active}.test`,
+    `${active}.devbuild.2d4d646ed1c5`,
+    `${otherProduct}.test.run-1`,
+    `${active}.test.a/../b`,
+    `${active}.test.a\\b`,
+  ]) {
     assert.throws(() => testDirectories(id, environment));
-  assert.deepEqual(testDirectories("dev.argus.taskmanager.test.run-1", environment).map(dirname), Object.values(environment));
-  assert.throws(() => testDirectories("dev.argus.taskmanager.test.run-1", {}));
+  }
+  const identifier = testIdentifier("run-1");
+  assert.deepEqual(testDirectories(identifier, environment).map(dirname), Object.values(environment));
+  assert.throws(() => testDirectories(identifier, {}));
+  assert.throws(() => testDirectories(identifier, { APPDATA: resolve("same"), LOCALAPPDATA: resolve("same") }));
 });
 
-test("a test data root holds both folders of the test identity", () => {
-  const own = resolve("target", "test-profiles");
-  const environment = { APPDATA: resolve("roaming"), LOCALAPPDATA: resolve("local"), ARGUS_TEST_DATA_ROOT: own };
-  assert.deepEqual(testDirectories("dev.argus.taskmanager.test.run-1", environment), [
-    join(own, "APPDATA", "dev.argus.taskmanager.test.run-1"),
-    join(own, "LOCALAPPDATA", "dev.argus.taskmanager.test.run-1"),
-  ]);
-  // Without the real roots, as in a sandbox that has none.
-  assert.equal(testDirectories("dev.argus.taskmanager.test.run-1", { ARGUS_TEST_DATA_ROOT: own }).length, 2);
-  assert.throws(() => testDirectories("dev.argus.taskmanager", environment));
+test("a test data root isolates both profile folders and preserves other tags and Argus data", () => {
+  const own = mkdtempSync(join(tmpdir(), "argus-owned-test-root-"));
+  const environment = { [contract.testDataRootEnvironmentVariable]: own };
+  const firstId = testIdentifier("run-a");
+  const secondId = testIdentifier("run-b");
+  try {
+    const first = testDirectories(firstId, environment);
+    const second = testDirectories(secondId, environment);
+    assert.deepEqual(first, [
+      join(own, "APPDATA", firstId),
+      join(own, "LOCALAPPDATA", firstId),
+    ]);
+    assert.deepEqual(testDirectories(firstId, environment).map(dirname), first.map(dirname));
+
+    const original = [
+      join(own, "APPDATA", "dev.argus.taskmanager"),
+      join(own, "LOCALAPPDATA", "dev.argus.taskmanager"),
+    ];
+    for (const directory of [...first, ...second, ...original]) {
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(directory, "sentinel.txt"), directory);
+    }
+
+    cleanupTestProfile(firstId, { environment });
+    assert(first.every((directory) => !existsSync(directory)));
+    assert(second.every((directory) => existsSync(join(directory, "sentinel.txt"))));
+    assert(original.every((directory) => readFileSync(join(directory, "sentinel.txt"), "utf8") === directory));
+  } finally {
+    rmSync(own, { recursive: true, force: true });
+  }
 });
 
 test("cleanup keeps the diagnostics logs of the removed profile", () => {
   const root = mkdtempSync(join(tmpdir(), "argus-owned-test-"));
   try {
     const environment = { APPDATA: join(root, "roaming"), LOCALAPPDATA: join(root, "local") };
-    const identifier = "dev.argus.taskmanager.test.logs-1";
+    const identifier = testIdentifier("logs-1");
     const [config, data] = testDirectories(identifier, environment);
     const diagnostics = join(data, "logs", "diagnostics");
     mkdirSync(join(diagnostics, "older"), { recursive: true });
@@ -45,7 +82,6 @@ test("cleanup keeps the diagnostics logs of the removed profile", () => {
     assert(!existsSync(config) && !existsSync(data));
     assert.deepEqual(panics(kept), ["12:00:01 ERROR panic at src\\frontend\\tips.rs:42"]);
 
-    // A profile that never wrote a log, and a cleanup that keeps nothing.
     mkdirSync(config, { recursive: true });
     assert.deepEqual(cleanupTestProfile(identifier, { logs: join(root, "out", "none"), environment }), []);
     assert(!existsSync(join(root, "out", "none")) && !existsSync(config));

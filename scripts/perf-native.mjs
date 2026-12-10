@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { availableParallelism } from "node:os";
 import assert from "node:assert/strict";
 import { physicalPixelsMatch, summarizeFrames } from "./perf-frames.mjs";
-import { cleanupTestProfile, panics, testDirectories } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 import { outdatedSize, windowProbe } from "./lib/window-probe.mjs";
 import { repeatUntil, waitForLayout } from "./lib/perf-steps.mjs";
 
@@ -27,7 +27,7 @@ const sourceExecutable = resolve(input ?? "target/release/argus.exe");
 copyFileSync(sourceExecutable, executable);
 if (process.env.ARGUS_PROBE_STACK_FILE && existsSync(resolve(dirname(sourceExecutable), "argus.pdb")))
   copyFileSync(resolve(dirname(sourceExecutable), "argus.pdb"), resolve(output, "argus.pdb"));
-const identifier = flag("--identifier", `dev.argus.taskmanager.test.${label}`);
+const identifier = flag("--identifier", testIdentifier(label));
 const backgroundInterval = Number(flag("--background-interval", 5000));
 assert([500, 1000, 2000, 5000, 10000, 30000].includes(backgroundInterval), "invalid background interval");
 const recordHistory = process.argv.includes("--history");

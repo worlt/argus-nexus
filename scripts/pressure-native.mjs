@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { availableParallelism } from "node:os";
 import { createHash } from "node:crypto";
-import { cleanupTestProfile, panics, testDirectories } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 import { outdatedSize } from "./lib/window-probe.mjs";
 import { summarizeFrames } from "./perf-frames.mjs";
 
@@ -35,7 +35,7 @@ const output = resolve("target/native-validation", label);
 const logs = [];
 assert(!existsSync(join(output, "result.json")), "use a new label to preserve earlier measurements");
 mkdirSync(output, { recursive: true });
-const identifier = `dev.argus.taskmanager.test.${label}`;
+const identifier = testIdentifier(label);
 const [config] = testDirectories(identifier);
 mkdirSync(config, { recursive: true });
 writeFileSync(

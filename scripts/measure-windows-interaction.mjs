@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, 
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { cleanupTestProfile, testDirectories } from "./lib/owned-test.mjs";
+import { cleanupTestProfile, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
@@ -47,7 +47,7 @@ function prepareNative(performanceFirst = false) {
   mkdirSync(resolve(nativeSettings, ".."), { recursive: true });
   writeFileSync(nativeSettings, JSON.stringify(settings));
 }
-const identifier = `dev.argus.taskmanager.test.${label}`;
+const identifier = testIdentifier(label);
 const [config] = testDirectories(identifier);
 mkdirSync(config, { recursive: true });
 const app = JSON.parse(readFileSync("resources/app.json"));
