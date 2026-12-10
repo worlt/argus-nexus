@@ -33,6 +33,7 @@ env:
 
 jobs:
   changes:
+    if: ${{ vars.NEXUS_NIGHTLY_ENABLED == 'true' }}
     name: Changes since the last nightly
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -86,6 +87,7 @@ jobs:
   # External sites change without any change here: every night, whatever
   # `changes` says. Links inside the repository are pnpm docs:lint's.
   links:
+    if: ${{ vars.NEXUS_NIGHTLY_ENABLED == 'true' }}
     name: External links
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -338,7 +340,7 @@ jobs:
   summary:
     name: Summary
     needs: [changes, check, audit, links, package, upgrade, privileged, live, arm64, ui]
-    if: always()
+    if: ${{ always() && vars.NEXUS_NIGHTLY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

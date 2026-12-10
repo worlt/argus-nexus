@@ -19,6 +19,7 @@ env:
 
 jobs:
   sign:
+    if: ${{ vars.NEXUS_SIGNPATH_ENABLED == 'true' }}
     name: Build, test-sign and verify
     runs-on: windows-latest
     timeout-minutes: 90

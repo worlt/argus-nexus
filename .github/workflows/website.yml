@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   website:
+    if: ${{ vars.NEXUS_WEBSITE_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
