@@ -2,7 +2,7 @@
 
 更新时间：2026-12-10。
 
-阶段 0、Task 1.0—Task 1.5.1 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；身份配置及历史归属能力已建立但仍未激活，下一项为 Task 1.6。
+阶段 0、Task 1.0—Task 1.6 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；身份配置、历史归属和 Node 测试清理保护已建立，活动身份仍未切换，下一项为 Task 1.7。
 
 ## 已完成
 
@@ -46,6 +46,9 @@
 - Nexus 自定义历史使用独立的 `Argus Nexus History` 子目录或明确选定的空目录。拒绝原版 marker、无法核验的已有归属、其他实例和较新布局，拒绝父子目录、Windows 重解析点路径别名和硬链接日文件；格式标记及 ARGH v3/v4 未改。
 - `AGENTS.md` 已加入上游更新协作规则，要求保留历史和文件来源、控制修改接缝、按功能拆分提交，并在合并上游后复核接缝和回归边界。
 
+- Task 1.6 已完成，实现提交 `9138c492`。Node 开发身份使用与 Rust 一致的工作区哈希，启动器只接受当前工作区开发身份或当前活动产品的测试身份；测试启动不会触发开发历史格式清理。
+- 测试身份从共享身份契约动态派生。开发数据清理限制在本工作区的精确身份、默认历史路径与非链接目录；未知自定义历史、无效设置、链接路径、其他产品和其他工作区均拒绝清理。测试清理校验当前产品测试前缀、两个数据根及精确目录，不清理其他标签或 Argus 正式标识。
+
 ## 当前工作区
 
 本地 `main` 在 `v0.8.0` 完整历史之后追加 Nexus 准备、原版基线、盘点、兼容设计及更新闸门提交。提交明细以 `git log v0.8.0..HEAD` 为准，准备阶段备份所含提交与校验结果见外层 `archives.local/README.txt`。Task 1.0 构建源码提交为 `60b9abbc`，完整证据位于内层 `archives.local/2026-12-10/task-1.0/`。Task 1.1 盘点依据提交为 `7c37ead8`、结果提交 `0854ef1d`；Task 1.2 以 `0854ef1d` 源码复核，结果提交 `8de79591`。
@@ -53,6 +56,8 @@
 Task 1.3 开始时 `main` 干净且 HEAD 为 `8de79591`，项目级 Git 身份正确，仅有带推送保护的 upstream、无 origin；上游标签、基线提交和历史与 UPSTREAM.json 一致。Task 1.3 结果提交为 `80ef2e9f`，交接提交为 `379c1081`。Task 1.4 从该交接继续，保留已有未提交实现并完成提交 `b99c2360`。本地仍未创建 `origin`，没有操作远端。
 
 当前运行时仍使用原版身份，Task 1.5 的 Nexus 身份配置及 Task 1.5.1 的 owner 适配未激活，未安装或发布 Nexus。Task 1.5.1 只做了主程序 `cargo check`，没有启动程序或生成安装包。
+
+Task 1.6 的 Node 脚本已按活动身份准备，但当前活动来源仍是上游清单。没有启动原生应用或运行启动/重建测试。
 
 ## Task 1.3 验证记录
 
@@ -88,6 +93,13 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 - 检查仅使用测试创建的临时目录；没有访问真实用户配置、活动安装目录、注册表、服务或设备。未运行完整工作区测试、主程序或安装器。
 - `resources/app.json`、更新闸门、更新签名和版本校验、锁文件与安装器未修改。完整 Nexus 身份仍未激活。
 
+## Task 1.6 验证
+
+- 使用 Corepack 提供的 Node `26.13.1` 执行 `scripts/tests/dev-data.test.mjs`、`scripts/tests/owned-test.test.mjs` 和 `scripts/tests/nexus-identity.test.mjs`：14 项通过，0 项失败。覆盖 Rust 同款工作区哈希、其他工作区标识拒绝、不同测试标签隔离、自定义历史保留及原版同名哨兵保留。
+- 对 17 个受影响 Node 脚本及测试文件逐一运行 `corepack pnpm exec node --check`，均通过；`git diff --check` 和 `corepack pnpm commitlint --message "fix: protect development and test data cleanup"` 通过。
+- 测试仅使用身份资源、虚构路径和系统临时目录，没有读取或写入真实用户配置、活动安装目录或设备。没有运行应用启动、开发重建、Rust 构建或完整测试套件。
+- 为避免清除未知位置，开发历史设置指向非默认目录时 Node 数据清理会拒绝运行，目录与其中的数据保持原样。运行时身份仍为上游 Argus，Task 1.5/1.5.1 的 Nexus 运行时适配仍未激活。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -101,10 +113,10 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 协作流程更新
 
-已修订 [WORKFLOW.md](WORKFLOW.md)、[PROMPTS.md](PROMPTS.md) 和 [REQUEST-TEMPLATE.md](REQUEST-TEMPLATE.md)，并同步项目入口、阶段计划和本交接文件。新规则明确 `tasks/todo.md` 只负责执行顺序，用户可随时提出新目标；需求卡由代理填写；文档、代码、界面和安全边界按风险选择最少且足够的检查。阶段提示词已对齐当前 Task 1.6 和现有授权边界。
+已修订 [WORKFLOW.md](WORKFLOW.md)、[PROMPTS.md](PROMPTS.md) 和 [REQUEST-TEMPLATE.md](REQUEST-TEMPLATE.md)，并同步项目入口、阶段计划和本交接文件。新规则明确 `tasks/todo.md` 只负责执行顺序，用户可随时提出新目标；需求卡由代理填写；文档、代码、界面和安全边界按风险选择最少且足够的检查。当时的阶段提示词以 Task 1.6 为起点，后续随任务进度更新。
 
 本轮只改内部协作文档，没有运行代码构建或测试。`node scripts/docs-lint.mjs nexus/HANDOFF.md nexus/PROMPTS.md nexus/README.md nexus/REQUEST-TEMPLATE.md nexus/STATUS.md nexus/WORKFLOW.md tasks/plan.md` 通过，覆盖 7 份文档，文档引用检查覆盖 1,373 个文件。`git diff --check` 通过。
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.6 开始，同步 Node 启动与清理保护，按完整 Nexus 产品及实例身份限制开发数据和测试目录。用户可以随时提出其他目标，代理根据依赖安排。Task 1.5.1 的历史归属能力仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.7 开始，同步原生测试控制与路径保护。用户可以随时提出其他目标，代理根据依赖安排。Task 1.5/1.5.1 的 Nexus 运行时身份与历史归属适配仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。
