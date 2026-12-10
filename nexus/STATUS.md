@@ -12,6 +12,7 @@
 - 设置项目级后续提交身份为 `worlt <2516930419@qq.com>`。
 - 添加上游来源、许可证、维护者和后续身份隔离说明。
 - 添加开发流程、阶段提示词、会话交接、长期计划和任务清单。
+- 更新协作流程与阶段提示词，明确用户可随时提出目标、由代理完成技术拆分，并按风险选择最少且充分的验证。
 - 更新根 README 及八份译文的来源说明，区分 Nexus 与上游下载、官网和签名信息。
 - 为分发、网站、签名与定时工作流添加默认关闭的 Nexus 开关。
 - 完成文档、配置和相关脚本检查，详细范围见 [VERIFICATION.md](VERIFICATION.md)。
@@ -98,6 +99,12 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 - 没有确认可丢弃 Windows 测试环境可用，不能据设计或已有普通权限证据声称安装/管理员验收通过。
 - 完整 Rust 工作区测试有两项未通过；四个卸载 smoke 子测试及两个无关录制型 UI 步骤也未通过，详情见上方 Task 1.4 验证。尚未完成安装/升级/卸载实机、管理员与驱动路径或跨系统验收。
 
+## 协作流程更新
+
+已修订 [WORKFLOW.md](WORKFLOW.md)、[PROMPTS.md](PROMPTS.md) 和 [REQUEST-TEMPLATE.md](REQUEST-TEMPLATE.md)，并同步项目入口、阶段计划和本交接文件。新规则明确 `tasks/todo.md` 只负责执行顺序，用户可随时提出新目标；需求卡由代理填写；文档、代码、界面和安全边界按风险选择最少且足够的检查。阶段提示词已对齐当前 Task 1.6 和现有授权边界。
+
+本轮只改内部协作文档，没有运行代码构建或测试。`node scripts/docs-lint.mjs nexus/HANDOFF.md nexus/PROMPTS.md nexus/README.md nexus/REQUEST-TEMPLATE.md nexus/STATUS.md nexus/WORKFLOW.md tasks/plan.md` 通过，覆盖 7 份文档，文档引用检查覆盖 1,373 个文件。`git diff --check` 通过。
+
 ## 建议下一步
 
-从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.6 开始，同步 Node 启动与清理保护，按完整 Nexus 产品及实例身份限制开发数据和测试目录。Task 1.5.1 的历史归属能力仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.6 开始，同步 Node 启动与清理保护，按完整 Nexus 产品及实例身份限制开发数据和测试目录。用户可以随时提出其他目标，代理根据依赖安排。Task 1.5.1 的历史归属能力仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。

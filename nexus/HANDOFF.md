@@ -1,6 +1,6 @@
 # Argus Nexus 会话交接
 
-新会话先读本文件，再读 `STATUS.md`、`../tasks/plan.md` 和 `../tasks/todo.md`。然后执行 `git status --short --branch`、`git log --oneline -8` 和 `git remote -v`，确认实际工作区没有与记录冲突。
+新会话先读项目根目录 `AGENTS.md`，再读本文件、`STATUS.md`、`COMPATIBILITY.md`、`UPDATE-GATE.md`、`../tasks/plan.md` 和 `../tasks/todo.md`。需要了解协作规则时再读 `WORKFLOW.md` 与 `PROMPTS.md`。随后检查 `git status --short --branch`、`git diff` 和 `git log --oneline -8`，确认实际工作区没有与记录冲突。
 
 ## 固定事实
 
@@ -11,16 +11,16 @@
 - 基线提交数量：1,657
 - 后续提交人：`worlt <2516930419@qq.com>`
 - 许可证：`AGPL-3.0-or-later`
-- 当前原则：不重写上游历史，不擅自推送，不擅自发布，不连接真实设备
+- 当前原则是保留上游历史，推送与发布按用户明确要求执行，身份和数据隔离依照兼容策略推进。
 
 ## 恢复顺序
 
 1. 读根目录 `AGENTS.md` 及本次改动所在目录的 `AGENTS.md`。
-2. 读本文件、`STATUS.md`、`tasks/plan.md` 和 `tasks/todo.md`。
-3. 查看 Git 状态和最近提交，保留已有未提交改动。
-4. 读取用户最新消息，把它作为当前任务的最新方向。
-5. 先完成已经授权且不依赖用户选择的工作，再提出必要问题。
-6. 完成后更新状态、任务清单和接续提示词。
+2. 读本文件、`STATUS.md`、`COMPATIBILITY.md`、`UPDATE-GATE.md`、`tasks/plan.md` 和 `tasks/todo.md`。
+3. 查看 Git 状态、差异和最近提交，保留已有未提交改动。
+4. 读取用户最新消息，把它作为当前目标。用户可随时提出新需求，任务清单不构成等待条件。
+5. 先完成已经授权且不依赖用户决定的工作。只有实质歧义、破坏性或外部操作等必要事项才提问。
+6. 按改动风险选最少且足够的验证，完成后更新状态、任务清单和接续提示词。
 
 ## 当前开发身份
 
@@ -57,9 +57,14 @@
 - 下一步是唯一任务清单 `tasks/todo.md` 的 Task 1.6，同步 Node 启动与清理保护，按完整 Nexus 身份限制开发数据及测试目录。Task 1.3—Task 1.14 完成保护和前置支持后，Task 1.15 才激活完整 Nexus 身份，随后实施设置与历史导入；每个任务有依赖、验收与检查范围。不要提前批量改名或把预留开发服务当作已获安装授权。
 - 实际收尾验证见 [STATUS.md](STATUS.md)，本轮原始证据保存在内层 `archives.local/2026-12-10/task-1.3/`。Task 1.21 的安装/管理员/驱动验证须使用真正可丢弃环境；Task 1.22 的远端、签名与发布条件尚未建立，不阻塞前面的本地实施。
 - 当前构建与运行测试仍为原版身份。未安装或发布 Nexus 程序，未创建 `origin`；工作区全量测试已有两项失败，安装/升级/卸载实机及管理员路径仍未验收。
+- 协作流程、验证分级和分阶段提示词见 [WORKFLOW.md](WORKFLOW.md) 与 [PROMPTS.md](PROMPTS.md)。用户不需要填写技术需求卡，也不需要等任务清单完成才能提出目标。
 
 ## 新会话接续
 
 ```text
-继续 Argus Nexus。项目目录：C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、tasks/plan.md 和 tasks/todo.md，再核对 Git 状态与最近提交。Task 1.5.1 已完成，实现提交 8a865441；身份配置与历史 owner 适配仍未激活，当前活动来源是上游清单，更新闸门仍固定 Unconfigured。请从唯一任务清单的 Task 1.6 开始，同步 Node 启动与清理保护，按完整 Nexus 身份限制开发数据和测试目录。遵循 AGENTS.md 的上游跟进规则，保留历史与文件来源，新增能力优先放独立模块，限制上游源码接入点，按功能拆分本地提交。使用虚构或临时目录验证，不读写真实用户配置或活动安装目录；保留原版历史格式、更新闸门及签名/版本校验。不生成正式密钥、不配置或推送远端、不发布或运行安装器。完成授权范围内的实现、验证、本地提交与交接更新，并说明实际验证、限制和下一步。
+继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
+
+Task 1.5.1 已完成，实现提交 8a865441，交接记录提交 65d6db09。当前活动身份来源仍为上游清单，Nexus 身份配置与历史归属适配尚未激活，更新闸门保持关闭。若我没有提出新的目标，请从唯一任务清单的 Task 1.6 开始，同步 Node 启动与清理保护，按完整 Nexus 身份限制开发数据和测试目录。任务清单只安排工作顺序，我可以随时提出新需求。
+
+遵循 AGENTS.md 的上游跟进规则，保留历史、作者信息和文件来源，新增能力优先放独立模块，只改少量明确的上游接入点。使用虚构或临时目录验证，不读取或写入真实用户配置及活动安装目录。保留原版历史格式、更新闸门及签名和版本校验。不生成正式密钥，不配置或推送远端，不发布或运行安装器。按改动风险选择最少且足够的验证，完成状态与任务更新、本地提交和交接，并说明实际检查、限制和建议下一步。
 ```
