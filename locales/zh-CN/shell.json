@@ -115,8 +115,8 @@
   "portable": {
     "title": "当前运行的是免安装版",
     "body": "免安装版不支持应用内更新，没有开始菜单快捷方式与卸载入口，特权服务与任务管理器替换也不随版本自动更新。日常使用建议改用安装版，现有设置与历史数据将保留。",
-    "website": "前往官网下载",
-    "github": "前往 GitHub 下载"
+    "website": "前往 Nexus 下载页",
+    "github": "前往 Nexus Release 页面"
   },
   "pickWindow": {
     "label": "拾取窗口定位进程",

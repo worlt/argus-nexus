@@ -306,7 +306,7 @@ impl Desktop {
                 )
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.request(
-                        crate::app_command::AppCommand::OpenCommunity,
+                        crate::app_command::AppCommand::OpenUpstreamCommunity,
                         None,
                         crate::app_command::RequestMeta::default(),
                         window,
@@ -348,7 +348,7 @@ impl Desktop {
                 )
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.request(
-                        crate::app_command::AppCommand::OpenChannel,
+                        crate::app_command::AppCommand::OpenUpstreamChannel,
                         None,
                         crate::app_command::RequestMeta::default(),
                         window,
@@ -432,59 +432,127 @@ impl Desktop {
             .into_any_element()
     }
 
-    /// The project's two places on the web, side by side, each in its own
-    /// colours: the website under the app's mark and accent, the repository
-    /// under GitHub's mark in ink. A whole card opens its address; the row
-    /// along its foot opens the pages most visits are for.
+    /// Configured Nexus destinations and a separate Argus upstream source.
     fn project_links(&mut self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
-        let manifest = argus_app::config::manifest();
+        let links = argus_app::public_links::configured();
         let address = |url: &str| {
             url.trim_start_matches("https://")
                 .trim_end_matches('/')
                 .to_owned()
         };
-        let website = text(manifest, "homepage");
         let website_mark = widgets::logo(MARK).into_any_element();
-        let repository_mark = div()
-            .size(px(MARK))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(px(9.))
-            .bg(p.ink)
-            // The page colour, opaque: the window's own background shows through Mica.
-            .child(
-                icon(
-                    "GithubIcon",
-                    widgets::solid(theme::token("window-bg", p.dark)),
+        let repository_mark = || {
+            div()
+                .size(px(MARK))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(9.))
+                .bg(p.ink)
+                // The page colour, opaque: the window's own background shows through Mica.
+                .child(
+                    icon(
+                        "GithubIcon",
+                        widgets::solid(theme::token("window-bg", p.dark)),
+                    )
+                    .size(px(24.)),
                 )
-                .size(px(24.)),
-            )
-            .into_any_element();
-        div()
-            .mt(px(8.))
-            .grid()
-            .grid_cols(if narrow { 1 } else { 2 })
-            .gap(px(8.))
-            .child(self.project_link(
+                .into_any_element()
+        };
+        let website_pages = WEBSITE_PAGES
+            .iter()
+            .copied()
+            .filter(|(page, _)| links.project_page(page).is_some())
+            .collect::<Vec<_>>();
+        let repository_pages = REPOSITORY_PAGES
+            .iter()
+            .copied()
+            .filter(|(page, _)| links.project_page(page).is_some())
+            .collect::<Vec<_>>();
+        let mut cards = Vec::new();
+        if let Some(website) = links.get("homepage") {
+            cards.push(self.project_link(
                 "website",
                 website_mark,
                 address(website),
                 p.accent,
                 || crate::app_command::AppCommand::OpenHomepage,
-                &WEBSITE_PAGES,
+                &website_pages,
                 cx,
-            ))
-            .child(self.project_link(
+            ));
+        }
+        if let Some(repository) = links.get("repository") {
+            cards.push(self.project_link(
                 "repository",
-                repository_mark,
-                address(crate::updater::REPO),
+                repository_mark(),
+                address(repository),
                 p.ink,
                 || crate::app_command::AppCommand::OpenRepository,
-                &REPOSITORY_PAGES,
+                &repository_pages,
                 cx,
-            ))
+            ));
+        }
+        if let Some(community) = links.get("community") {
+            let mark = self.glyph("ChatIcon");
+            cards.push(self.project_link(
+                "nexusCommunity",
+                mark,
+                address(community),
+                p.accent,
+                || crate::app_command::AppCommand::OpenCommunity,
+                &[],
+                cx,
+            ));
+        }
+        if let Some(channel) = links.get("channel") {
+            let mark = self.glyph("ChannelIcon");
+            cards.push(self.project_link(
+                "nexusChannel",
+                mark,
+                address(channel),
+                p.accent,
+                || crate::app_command::AppCommand::OpenChannel,
+                &[],
+                cx,
+            ));
+        }
+        let upstream = self.project_link(
+            "upstream",
+            repository_mark(),
+            address(argus_app::public_links::UPSTREAM_REPOSITORY),
+            p.ink,
+            || crate::app_command::AppCommand::OpenUpstreamRepository,
+            &[],
+            cx,
+        );
+        let no_links = cards.is_empty();
+
+        div()
+            .mt(px(8.))
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .when(no_links, |d| {
+                d.child(
+                    div()
+                        .px(px(12.))
+                        .py(px(9.))
+                        .rounded(px(6.))
+                        .bg(p.layer)
+                        .text_size(theme::font(12.))
+                        .text_color(p.muted)
+                        .child(label("settings.about.links.unconfigured")),
+                )
+            })
+            .child(
+                div()
+                    .grid()
+                    .grid_cols(if narrow { 1 } else { 2 })
+                    .gap(px(8.))
+                    .children(cards)
+                    .child(upstream),
+            )
             .into_any_element()
     }
 
@@ -658,7 +726,7 @@ impl Desktop {
                 anchor(),
             ))
             .child(head)
-            .child(foot)
+            .when(!pages.is_empty(), |card| card.child(foot))
             // Where tests take hold of it.
             .when(test, |d| {
                 d.child(

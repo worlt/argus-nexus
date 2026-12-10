@@ -35,6 +35,7 @@ use crate::explorer::{self, RestartError};
 use crate::ports::{
     GraphicsPort, PrivilegeRouter, PrivilegedOperation, PrivilegedReply, PrivilegedRoute, ShellPort,
 };
+use crate::public_links::{self, PublicLinks};
 use crate::sampler::{ClearHistoryError, Control, Sampler, StorageController};
 use crate::settings::{
     BACKGROUND_INTERVALS, DesktopMonitorPatch, GraphicsAdapter, HistoryOptionsPatch, Language,
@@ -1184,101 +1185,87 @@ pub fn quit(shell: &dyn ShellPort) {
 
 // ---- Web links & folders --------------------------------------------------------
 
-/// The website's page at `path` in the language `locale`: Simplified Chinese
-/// at the root and every other language in its own folder.
-pub fn website_page(homepage: &str, locale: Locale, path: &str) -> String {
-    let folder = match locale {
-        Locale::ZhCn => "",
-        Locale::ZhTw => "/zh-TW",
-        Locale::EnUs => "/en",
-        Locale::EsEs => "/es",
-        Locale::DeDe => "/de",
-        Locale::JaJp => "/ja",
-        Locale::KoKr => "/ko",
-        Locale::FrFr => "/fr",
-        Locale::RuRu => "/ru",
-    };
-    format!("{}{folder}{path}", homepage.trim_end_matches('/'))
+fn open_public_link(shell: &dyn ShellPort, links: &PublicLinks, name: &str) -> Result<(), String> {
+    let url = links
+        .get(name)
+        .ok_or_else(|| format!("Nexus {name} link is not configured"))?;
+    shell.open_url(url)
 }
 
-pub fn homepage() -> &'static str {
-    manifest()["homepage"].as_str().expect("project homepage")
-}
-
-/// The address of one of the pages the About page's link cards lead to, by
-/// the name the interface gives it; `None` for any other name, so the
-/// interface can only open these.
-pub fn project_page(
-    homepage: &str,
-    repository: &str,
-    locale: Locale,
-    page: &str,
-) -> Option<String> {
-    Some(match page {
-        "download" => website_page(homepage, locale, "/download/"),
-        "changelog" => website_page(homepage, locale, "/changelog/"),
-        // The guide is written in Simplified Chinese alone; the website's
-        // own navigation links it from every language.
-        "guide" => format!("{}/docs/guide/", homepage.trim_end_matches('/')),
-        "aiAccess" => format!(
-            "{}/docs/guide/settings/ai-access/",
-            homepage.trim_end_matches('/')
-        ),
-        // The issue forms, with the questions forum and the guide among them.
-        "issues" => format!("{repository}/issues/new/choose"),
-        "discussions" => format!("{repository}/discussions"),
-        "releases" => format!("{repository}/releases"),
-        _ => return None,
-    })
+fn open_upstream_link(shell: &dyn ShellPort, url: Option<&str>, name: &str) -> Result<(), String> {
+    let url = url
+        .filter(|url| public_links::is_https_url(url))
+        .ok_or_else(|| format!("upstream {name} link is unavailable"))?;
+    shell.open_url(url)
 }
 
 pub fn open_sensor_driver_page(shell: &dyn ShellPort) -> Result<(), String> {
     shell.open_url("https://pawnio.eu/")
 }
 
-pub fn open_homepage(shell: &dyn ShellPort) -> Result<(), String> {
-    shell.open_url(homepage())
+pub fn open_homepage(shell: &dyn ShellPort, links: &PublicLinks) -> Result<(), String> {
+    open_public_link(shell, links, "homepage")
 }
 
-pub fn open_repository(shell: &dyn ShellPort, repository: &str) -> Result<(), String> {
-    shell.open_url(repository)
+pub fn open_repository(shell: &dyn ShellPort, links: &PublicLinks) -> Result<(), String> {
+    open_public_link(shell, links, "repository")
 }
 
-pub fn open_download_page(shell: &dyn ShellPort) -> Result<(), String> {
-    shell.open_url(&website_page(
-        homepage(),
-        argus_core::i18n::locale(),
-        "/download/",
-    ))
+pub fn open_download_page(shell: &dyn ShellPort, links: &PublicLinks) -> Result<(), String> {
+    open_public_link(shell, links, "download")
 }
 
 pub fn open_project_page(
     shell: &dyn ShellPort,
-    repository: &str,
+    links: &PublicLinks,
     page: String,
 ) -> Result<(), String> {
-    let url = project_page(homepage(), repository, argus_core::i18n::locale(), &page)
-        .ok_or_else(|| format!("unknown project page {page}"))?;
+    let url = links
+        .project_page(&page)
+        .ok_or_else(|| format!("Nexus project page {page} is not configured"))?;
     shell.open_url(&url)
 }
 
-pub fn open_latest_release(shell: &dyn ShellPort, repository: &str) -> Result<(), String> {
-    shell.open_url(&format!("{repository}/releases/latest"))
+pub fn open_release_page(
+    shell: &dyn ShellPort,
+    links: &PublicLinks,
+    version: &str,
+) -> Result<(), String> {
+    let url = links
+        .release_page(version)
+        .ok_or_else(|| "Nexus release page is not configured".to_owned())?;
+    shell.open_url(&url)
 }
 
-pub fn open_community(shell: &dyn ShellPort) -> Result<(), String> {
-    shell.open_url(
-        manifest()["community"]["url"]
-            .as_str()
-            .expect("community URL"),
+pub fn open_latest_release(shell: &dyn ShellPort, links: &PublicLinks) -> Result<(), String> {
+    open_public_link(shell, links, "latestRelease")
+}
+
+pub fn open_community(shell: &dyn ShellPort, links: &PublicLinks) -> Result<(), String> {
+    open_public_link(shell, links, "community")
+}
+
+pub fn open_channel(shell: &dyn ShellPort, links: &PublicLinks) -> Result<(), String> {
+    open_public_link(shell, links, "channel")
+}
+
+pub fn open_upstream_repository(shell: &dyn ShellPort) -> Result<(), String> {
+    open_upstream_link(
+        shell,
+        Some(public_links::UPSTREAM_REPOSITORY),
+        "source repository",
     )
 }
 
-pub fn open_channel(shell: &dyn ShellPort) -> Result<(), String> {
-    shell.open_url(
-        manifest()["community"]["channel"]
-            .as_str()
-            .expect("channel URL"),
+pub fn open_upstream_community(shell: &dyn ShellPort) -> Result<(), String> {
+    open_upstream_link(shell, manifest()["community"]["url"].as_str(), "community")
+}
+
+pub fn open_upstream_channel(shell: &dyn ShellPort) -> Result<(), String> {
+    open_upstream_link(
+        shell,
+        manifest()["community"]["channel"].as_str(),
+        "channel",
     )
 }
 
@@ -1741,54 +1728,121 @@ mod tests {
         ));
     }
 
+    #[derive(Default)]
+    struct RecordingShell {
+        urls: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl ShellPort for RecordingShell {
+        fn open_url(&self, url: &str) -> Result<(), String> {
+            self.urls.lock().unwrap().push(url.to_owned());
+            Ok(())
+        }
+
+        fn open_folder(&self, _: &Path) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn reveal_in_explorer(&self, _: &str) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn open_services_console(&self) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn pick_path(&self, _: bool, _: Option<bool>) -> Option<String> {
+            None
+        }
+
+        fn apply_language(&self) {}
+
+        fn apply_theme(&self, _: crate::settings::Theme) {}
+
+        fn apply_tray(&self, _: &crate::settings::Settings) {}
+
+        fn apply_taskbar_monitor(&self, _: &crate::settings::TaskbarMonitor) {}
+
+        fn show_main(&self) {}
+
+        fn quit(&self) {}
+
+        fn windows_system_pointer_ignored(&self) -> bool {
+            false
+        }
+    }
+
     #[test]
-    fn the_download_page_follows_the_interface_language() {
-        // The website keeps Simplified Chinese at its root.
+    fn unconfigured_public_links_never_call_the_shell() {
+        let shell = RecordingShell::default();
+        let links = PublicLinks::default();
+
+        assert!(open_homepage(&shell, &links).is_err());
+        assert!(open_repository(&shell, &links).is_err());
+        assert!(open_download_page(&shell, &links).is_err());
+        assert!(open_project_page(&shell, &links, "issues".into()).is_err());
+        assert!(open_latest_release(&shell, &links).is_err());
+        assert!(open_release_page(&shell, &links, "0.1.0").is_err());
+        assert!(open_community(&shell, &links).is_err());
+        assert!(open_channel(&shell, &links).is_err());
+        assert!(shell.urls.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn configured_public_links_open_only_their_explicit_addresses() {
+        let shell = RecordingShell::default();
+        let links = PublicLinks {
+            homepage: Some("https://nexus.example/".into()),
+            download: Some("https://downloads.example/nexus".into()),
+            release_tag_base: Some("https://code.example/nexus/releases/tag".into()),
+            latest_release: Some("https://code.example/nexus/releases/latest".into()),
+            repository: Some("https://code.example/nexus".into()),
+            issues: Some("https://code.example/nexus/issues".into()),
+            community: Some("https://community.example/nexus".into()),
+            channel: Some("https://community.example/nexus/news".into()),
+            ..PublicLinks::default()
+        };
+
+        open_homepage(&shell, &links).unwrap();
+        open_repository(&shell, &links).unwrap();
+        open_download_page(&shell, &links).unwrap();
+        open_project_page(&shell, &links, "issues".into()).unwrap();
+        open_latest_release(&shell, &links).unwrap();
+        open_release_page(&shell, &links, "0.1.0").unwrap();
+        open_community(&shell, &links).unwrap();
+        open_channel(&shell, &links).unwrap();
+
         assert_eq!(
-            website_page("https://argustask.com", Locale::ZhCn, "/download/"),
-            "https://argustask.com/download/"
-        );
-        assert_eq!(
-            website_page("https://argustask.com/", Locale::ZhTw, "/download/"),
-            "https://argustask.com/zh-TW/download/"
-        );
-        // Every language has its own address.
-        let pages = Locale::ALL
-            .iter()
-            .map(|locale| website_page("https://argustask.com", *locale, "/download/"))
-            .collect::<std::collections::HashSet<_>>();
-        assert_eq!(pages.len(), Locale::ALL.len());
-        assert_eq!(
-            website_page("https://argustask.com", Locale::KoKr, "/download/"),
-            "https://argustask.com/ko/download/"
+            *shell.urls.lock().unwrap(),
+            [
+                "https://nexus.example/",
+                "https://code.example/nexus",
+                "https://downloads.example/nexus",
+                "https://code.example/nexus/issues",
+                "https://code.example/nexus/releases/latest",
+                "https://code.example/nexus/releases/tag/0.1.0",
+                "https://community.example/nexus",
+                "https://community.example/nexus/news",
+            ]
         );
     }
 
     #[test]
-    fn the_link_cards_open_only_their_own_pages() {
-        let repo = "https://github.com/example/argus";
-        let page = |locale, name| project_page("https://argustask.com/", repo, locale, name);
+    fn upstream_reference_commands_keep_their_explicit_source_urls() {
+        let shell = RecordingShell::default();
+
+        open_upstream_repository(&shell).unwrap();
+        open_upstream_community(&shell).unwrap();
+        open_upstream_channel(&shell).unwrap();
+
         assert_eq!(
-            page(Locale::EnUs, "changelog").as_deref(),
-            Some("https://argustask.com/en/changelog/")
+            *shell.urls.lock().unwrap(),
+            [
+                public_links::UPSTREAM_REPOSITORY,
+                "https://qm.qq.com/q/97YqJAQRNK",
+                "https://t.me/argustask",
+            ]
         );
-        assert_eq!(
-            page(Locale::ZhCn, "download").as_deref(),
-            Some("https://argustask.com/download/")
-        );
-        // The guide has one language: every interface opens the same page.
-        assert_eq!(page(Locale::JaJp, "guide"), page(Locale::ZhCn, "guide"));
-        assert_eq!(
-            page(Locale::ZhCn, "guide").as_deref(),
-            Some("https://argustask.com/docs/guide/")
-        );
-        for name in ["issues", "discussions", "releases"] {
-            let address = page(Locale::DeDe, name).expect("repository page");
-            assert!(address.starts_with(&format!("{repo}/")), "{address}");
-        }
-        // Nothing else, so a request cannot name an address of its own.
-        assert_eq!(page(Locale::ZhCn, "https://example.com"), None);
-        assert_eq!(page(Locale::ZhCn, ""), None);
     }
 
     #[cfg(windows)]

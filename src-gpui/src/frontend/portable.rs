@@ -31,6 +31,12 @@ impl Desktop {
             || !self.portable()
             || self.holds_back()
             || self.prefs.get(SHOWN, false)
+            || (argus_app::public_links::configured()
+                .get("download")
+                .is_none()
+                && argus_app::public_links::configured()
+                    .get("latestRelease")
+                    .is_none())
         {
             return false;
         }
@@ -74,6 +80,7 @@ impl Desktop {
 
     /// Brings the notice in, whatever was shown before.
     pub(in crate::frontend) fn show_portable_notice(&mut self) {
+        let links = argus_app::public_links::configured();
         let open = |make: fn() -> crate::app_command::AppCommand| -> Handler {
             Rc::new(
                 move |this: &mut Desktop, window: &mut Window, cx: &mut Context<Desktop>| {
@@ -87,21 +94,28 @@ impl Desktop {
                 },
             )
         };
+        let mut actions = Vec::new();
+        if links.get("download").is_some() {
+            actions.push((
+                label("shell.portable.website"),
+                open(|| crate::app_command::AppCommand::OpenDownloadPage),
+            ));
+        }
+        if links.get("latestRelease").is_some() {
+            actions.push((
+                label("shell.portable.github"),
+                open(|| crate::app_command::AppCommand::OpenLatestRelease),
+            ));
+        }
+        if actions.is_empty() {
+            return;
+        }
         self.toast_titled(
             ToastKind::Info,
             Some(label("shell.portable.title")),
             label("shell.portable.body"),
             STAY,
-            vec![
-                (
-                    label("shell.portable.website"),
-                    open(|| crate::app_command::AppCommand::OpenDownloadPage),
-                ),
-                (
-                    label("shell.portable.github"),
-                    open(|| crate::app_command::AppCommand::OpenLatestRelease),
-                ),
-            ],
+            actions,
         );
     }
 }

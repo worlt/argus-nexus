@@ -8,6 +8,7 @@ pub mod explorer;
 pub mod installer;
 pub mod ports;
 pub mod preferences;
+pub mod public_links;
 pub mod read_marker;
 pub mod reveal;
 pub mod sampler;

@@ -558,16 +558,26 @@
     "support": "プロジェクトとサポート",
     "links": {
       "website": {
-        "title": "Argus ウェブサイト",
+        "title": "Nexus ウェブサイト",
         "download": "ダウンロード",
         "guide": "使い方",
         "changelog": "更新履歴"
       },
       "repository": {
-        "title": "GitHub リポジトリ",
+        "title": "Nexus リポジトリ",
         "issues": "問題を報告",
         "discussions": "ディスカッション",
         "releases": "リリース"
+      },
+      "unconfigured": "Nexus のウェブサイト、ダウンロード、フィードバック先は未設定です。",
+      "upstream": {
+        "title": "Argus 上流のソースコード"
+      },
+      "nexusCommunity": {
+        "title": "Nexus コミュニティ"
+      },
+      "nexusChannel": {
+        "title": "Nexus チャンネル"
       }
     },
     "onboarding": {
@@ -576,16 +586,16 @@
       "open": "ガイドを開く"
     },
     "community": {
-      "title": "フィードバックとコミュニティ",
+      "title": "Argus 上流プロジェクトの QQ グループ",
       "desc": "中国語の QQ グループ {group} に参加して、不具合の報告、機能の提案、利用者同士の交流ができます。",
-      "join": "QQ グループに参加",
+      "join": "Argus 上流 QQ グループを開く",
       "copy": "グループ番号をコピー",
       "number": "グループ番号"
     },
     "channel": {
-      "title": "Telegram チャンネル",
+      "title": "Argus 上流プロジェクトの Telegram チャンネル",
       "desc": "Telegram チャンネル {channel} に参加すると、新しいバージョンやプロジェクトの最新情報を受け取れます。",
-      "join": "チャンネルに参加",
+      "join": "Argus 上流チャンネルを開く",
       "copy": "リンクをコピー",
       "link": "チャンネルのリンク"
     },

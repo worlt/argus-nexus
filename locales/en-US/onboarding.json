@@ -15,8 +15,9 @@
     "shortcuts": "No Start menu shortcut or uninstall entry",
     "service": "The privileged service and Task Manager replacement don't update automatically",
     "advice": "The installed version is recommended for everyday use.",
-    "website": "Download from the website",
-    "github": "Download from GitHub"
+    "website": "Open the Nexus download page",
+    "github": "Open the Nexus release page",
+    "linksUnavailable": "Nexus download and release links are not configured."
   },
   "display": {
     "title": "Display and refresh",

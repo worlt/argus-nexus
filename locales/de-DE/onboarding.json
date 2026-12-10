@@ -15,8 +15,9 @@
     "shortcuts": "Keine Startmenüverknüpfung und kein Deinstallationseintrag",
     "service": "Privilegierter Dienst und Task-Manager-Ersetzung werden nicht automatisch aktualisiert",
     "advice": "Für den täglichen Gebrauch wird die installierte Version empfohlen.",
-    "website": "Von der Website herunterladen",
-    "github": "Von GitHub herunterladen"
+    "website": "Nexus-Downloadseite öffnen",
+    "github": "Nexus-Releaseseite öffnen",
+    "linksUnavailable": "Nexus-Download- und Release-Links sind nicht konfiguriert."
   },
   "display": {
     "title": "Anzeige und Aktualisierung",

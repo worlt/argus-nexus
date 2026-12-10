@@ -570,16 +570,26 @@
     "support": "Projekt und Support",
     "links": {
       "website": {
-        "title": "Argus-Website",
+        "title": "Nexus-Website",
         "download": "Download",
         "guide": "Handbuch",
         "changelog": "Änderungen"
       },
       "repository": {
-        "title": "GitHub-Repository",
+        "title": "Nexus-Repository",
         "issues": "Probleme melden",
         "discussions": "Diskussionen",
         "releases": "Versionen"
+      },
+      "unconfigured": "Nexus-Website, Downloads und Feedback-Links sind nicht konfiguriert.",
+      "upstream": {
+        "title": "Argus-Upstream-Quellcode"
+      },
+      "nexusCommunity": {
+        "title": "Nexus-Community"
+      },
+      "nexusChannel": {
+        "title": "Nexus-Kanal"
       }
     },
     "onboarding": {
@@ -588,16 +598,16 @@
       "open": "Anleitung öffnen"
     },
     "community": {
-      "title": "Feedback und Community",
+      "title": "QQ-Gruppe des Argus-Upstream-Projekts",
       "desc": "Treten Sie der QQ-Gruppe {group} bei, um Probleme zu melden, Funktionen vorzuschlagen oder Erfahrungen auszutauschen (auf Chinesisch).",
-      "join": "QQ-Gruppe beitreten",
+      "join": "QQ-Gruppe des Argus-Upstream-Projekts öffnen",
       "copy": "Gruppennummer kopieren",
       "number": "Gruppennummer"
     },
     "channel": {
-      "title": "Telegram-Kanal",
+      "title": "Telegram-Kanal des Argus-Upstream-Projekts",
       "desc": "Treten Sie dem Telegram-Kanal {channel} bei, um Neuigkeiten zu Versionen und zum Projekt zu erhalten.",
-      "join": "Kanal beitreten",
+      "join": "Argus-Upstream-Kanal öffnen",
       "copy": "Link kopieren",
       "link": "Kanallink"
     },

@@ -570,16 +570,26 @@
     "support": "Project and support",
     "links": {
       "website": {
-        "title": "Argus website",
+        "title": "Nexus website",
         "download": "Download",
         "guide": "User guide",
         "changelog": "Changelog"
       },
       "repository": {
-        "title": "GitHub repository",
+        "title": "Nexus repository",
         "issues": "Issues",
         "discussions": "Discussions",
         "releases": "Releases"
+      },
+      "unconfigured": "Nexus website, download and feedback links are not configured.",
+      "upstream": {
+        "title": "Argus upstream source"
+      },
+      "nexusCommunity": {
+        "title": "Nexus community"
+      },
+      "nexusChannel": {
+        "title": "Nexus channel"
       }
     },
     "onboarding": {
@@ -588,16 +598,16 @@
       "open": "Open guide"
     },
     "community": {
-      "title": "Feedback and community",
+      "title": "Argus upstream QQ group",
       "desc": "Join the QQ group {group} to report problems, suggest features or share experiences with other users (in Chinese).",
-      "join": "Join QQ group",
+      "join": "Open Argus upstream QQ group",
       "copy": "Copy group number",
       "number": "group number"
     },
     "channel": {
-      "title": "Telegram channel",
+      "title": "Argus upstream Telegram channel",
       "desc": "Join the Telegram channel {channel} for release updates and project news.",
-      "join": "Join channel",
+      "join": "Open Argus upstream channel",
       "copy": "Copy link",
       "link": "channel link"
     },

@@ -354,6 +354,10 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
             commands::open_repository()?;
             Ok(AppReply::Unit)
         }
+        AppCommand::OpenUpstreamRepository => {
+            commands::open_upstream_repository()?;
+            Ok(AppReply::Unit)
+        }
         AppCommand::OpenDownloadPage => {
             commands::open_download_page()?;
             Ok(AppReply::Unit)
@@ -372,6 +376,14 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         }
         AppCommand::OpenChannel => {
             commands::open_channel()?;
+            Ok(AppReply::Unit)
+        }
+        AppCommand::OpenUpstreamCommunity => {
+            commands::open_upstream_community()?;
+            Ok(AppReply::Unit)
+        }
+        AppCommand::OpenUpstreamChannel => {
+            commands::open_upstream_channel()?;
             Ok(AppReply::Unit)
         }
         AppCommand::OpenLogDir => {

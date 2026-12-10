@@ -133,6 +133,9 @@ impl Desktop {
             || self.overlay.star.card.is_some()
             || self.overlay.star.first_run
             || self.holds_back()
+            || argus_app::public_links::configured()
+                .get("repository")
+                .is_none()
         {
             return false;
         }

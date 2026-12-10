@@ -54,46 +54,60 @@ pub fn set_update_settings(
 }
 
 pub fn open_release_page(version: String) -> Result<(), String> {
-    updater::open_release_page(&version)
+    app_commands::open_release_page(
+        &HostShellPort(None),
+        argus_app::public_links::configured(),
+        &version,
+    )
 }
 
 pub fn open_sensor_driver_page() -> Result<(), String> {
     app_commands::open_sensor_driver_page(&HostShellPort(None))
 }
 
-/// Opens the same project homepage shown in Settings and the installer.
+/// Opens the configured Nexus homepage.
 pub fn open_homepage() -> Result<(), String> {
-    app_commands::open_homepage(&HostShellPort(None))
+    app_commands::open_homepage(&HostShellPort(None), argus_app::public_links::configured())
 }
 
-/// Opens the source repository, where releases and issues are too.
+/// Opens the configured Nexus repository.
 pub fn open_repository() -> Result<(), String> {
-    app_commands::open_repository(&HostShellPort(None), updater::REPO)
+    app_commands::open_repository(&HostShellPort(None), argus_app::public_links::configured())
 }
 
-/// Opens the website's download page in the interface language: where a
-/// portable copy is sent for the installer.
+pub fn open_upstream_repository() -> Result<(), String> {
+    app_commands::open_upstream_repository(&HostShellPort(None))
+}
+
 pub fn open_download_page() -> Result<(), String> {
-    app_commands::open_download_page(&HostShellPort(None))
+    app_commands::open_download_page(&HostShellPort(None), argus_app::public_links::configured())
 }
 
-/// Opens one of the project's pages named by `argus_app::commands::project_page`.
+/// Opens an explicitly configured Nexus page.
 pub fn open_project_page(page: String) -> Result<(), String> {
-    app_commands::open_project_page(&HostShellPort(None), updater::REPO, page)
+    app_commands::open_project_page(
+        &HostShellPort(None),
+        argus_app::public_links::configured(),
+        page,
+    )
 }
 
-/// Opens the newest release on GitHub, with the installer among its files.
 pub fn open_latest_release() -> Result<(), String> {
-    app_commands::open_latest_release(&HostShellPort(None), updater::REPO)
+    app_commands::open_latest_release(&HostShellPort(None), argus_app::public_links::configured())
 }
 
-/// Opens the group invitation in the default browser, which hands it to QQ.
 pub fn open_community() -> Result<(), String> {
-    app_commands::open_community(&HostShellPort(None))
+    app_commands::open_community(&HostShellPort(None), argus_app::public_links::configured())
 }
 
-/// Opens the Telegram channel in the default browser, which offers to hand it
-/// to Telegram.
 pub fn open_channel() -> Result<(), String> {
-    app_commands::open_channel(&HostShellPort(None))
+    app_commands::open_channel(&HostShellPort(None), argus_app::public_links::configured())
+}
+
+pub fn open_upstream_community() -> Result<(), String> {
+    app_commands::open_upstream_community(&HostShellPort(None))
+}
+
+pub fn open_upstream_channel() -> Result<(), String> {
+    app_commands::open_upstream_channel(&HostShellPort(None))
 }

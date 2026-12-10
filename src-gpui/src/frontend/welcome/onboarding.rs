@@ -300,16 +300,20 @@ impl Desktop {
     /// installed version, and the two places to download the installer from.
     fn onboarding_portable(&self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
+        let links = argus_app::public_links::configured();
         let mut downloads = div().flex().flex_wrap().gap(px(8.)).mt(px(4.));
-        for (id, make) in [
+        for (id, make, configured) in [
             (
                 "website",
                 (|| crate::app_command::AppCommand::OpenDownloadPage)
                     as fn() -> crate::app_command::AppCommand,
+                links.get("download").is_some(),
             ),
-            ("github", || {
-                crate::app_command::AppCommand::OpenLatestRelease
-            }),
+            (
+                "github",
+                || crate::app_command::AppCommand::OpenLatestRelease,
+                links.get("latestRelease").is_some(),
+            ),
         ] {
             downloads = downloads.child(
                 self.btn(
@@ -318,6 +322,7 @@ impl Desktop {
                     Some("ExternalIcon"),
                     Tone::Plain,
                 )
+                .inert(!configured)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.request(
                         make(),
@@ -386,6 +391,17 @@ impl Desktop {
                     .child(label("onboarding.portable.advice")),
             )
             .child(downloads)
+            .when(
+                links.get("download").is_none() && links.get("latestRelease").is_none(),
+                |d| {
+                    d.child(
+                        div()
+                            .text_size(theme::font(12.))
+                            .text_color(p.muted)
+                            .child(label("onboarding.portable.linksUnavailable")),
+                    )
+                },
+            )
             .into_any_element()
     }
 

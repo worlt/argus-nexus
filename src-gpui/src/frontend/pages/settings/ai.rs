@@ -31,6 +31,11 @@ impl Desktop {
                 Some("ExternalIcon"),
                 Tone::Plain,
             )
+            .inert(
+                argus_app::public_links::configured()
+                    .project_page("aiAccess")
+                    .is_none(),
+            )
             .on_click(cx.listener(|this, _, window, cx| {
                 this.request(
                     crate::app_command::AppCommand::OpenProjectPage {

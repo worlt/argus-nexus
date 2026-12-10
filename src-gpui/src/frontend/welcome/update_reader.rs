@@ -558,6 +558,12 @@ impl Desktop {
             }
             UpdatePhase::Available => {
                 let version = status.version.clone().unwrap_or_default();
+                if argus_app::public_links::configured()
+                    .release_page(&version)
+                    .is_none()
+                {
+                    return;
+                }
                 self.request(
                     crate::app_command::AppCommand::OpenReleasePage { version },
                     None,
@@ -637,7 +643,11 @@ impl Desktop {
         let subtitle = self.update_subtitle(status, &target, offer);
         let can_install =
             offer && matches!(state, Some(UpdatePhase::Ready | UpdatePhase::Installing));
-        let can_download = offer && state == Some(UpdatePhase::Available);
+        let can_download = offer
+            && state == Some(UpdatePhase::Available)
+            && argus_app::public_links::configured()
+                .release_page(&target)
+                .is_some();
         // The installer's size, once known.
         let total = status
             .and_then(|status| status.total)
@@ -706,7 +716,12 @@ impl Desktop {
                 Tone::Ghost,
             )
             .mr_auto()
-            .inert(target.is_empty())
+            .inert(
+                target.is_empty()
+                    || argus_app::public_links::configured()
+                        .release_page(&target)
+                        .is_none(),
+            )
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.request(
                     crate::app_command::AppCommand::OpenReleasePage {

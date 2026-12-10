@@ -118,8 +118,8 @@
   "portable": {
     "title": "This is the portable version",
     "body": "It has no in-app updates, no Start menu shortcut or uninstall entry, and doesn't update the privileged service or Task Manager replacement along with Argus. The installed version is recommended for everyday use; current settings and history are kept.",
-    "website": "Download from the website",
-    "github": "Download from GitHub"
+    "website": "Open the Nexus download page",
+    "github": "Open the Nexus release page"
   },
   "pickWindow": {
     "label": "Find window’s process",

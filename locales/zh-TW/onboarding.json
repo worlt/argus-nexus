@@ -15,8 +15,9 @@
     "shortcuts": "沒有「開始」功能表捷徑與解除安裝入口",
     "service": "特殊權限服務與工作管理員取代不會隨版本自動更新",
     "advice": "日常使用建議改用安裝版。",
-    "website": "前往官網下載",
-    "github": "前往 GitHub 下載"
+    "website": "前往 Nexus 下載頁面",
+    "github": "前往 Nexus Release 頁面",
+    "linksUnavailable": "Nexus 下載與 Release 入口尚未設定。"
   },
   "display": {
     "title": "顯示與重新整理",

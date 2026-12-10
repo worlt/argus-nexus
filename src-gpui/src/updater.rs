@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use crate::settings::{UpdateChannel, UpdateRoute};
 
 /// The upstream repository and its official release distribution hosts.
-pub(crate) const REPO: &str = "https://github.com/Ray-lea/Argus";
+pub(crate) const REPO: &str = argus_app::public_links::UPSTREAM_REPOSITORY;
 const OFFICIAL_FEEDS: &str = "https://update.argustask.com";
 const OFFICIAL_DOWNLOADS: &str = "https://dl.argustask.com";
 /// Public GitHub proxies that served release downloads byte for byte when
@@ -1645,17 +1645,6 @@ fn take_relaunch_hidden_with(app: &Host, take: impl FnOnce() -> bool) -> bool {
         return false;
     }
     take()
-}
-
-/// Opens the release page of `version` (the standalone exe updates by hand).
-pub fn open_release_page(version: &str) -> Result<(), String> {
-    if !version
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
-    {
-        return Err(tr!("updater.invalidVersion"));
-    }
-    crate::shell::open_url(&format!("{REPO}/releases/tag/v{version}"))
 }
 
 #[cfg(test)]

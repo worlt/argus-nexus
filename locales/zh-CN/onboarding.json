@@ -15,8 +15,9 @@
     "shortcuts": "没有开始菜单快捷方式与卸载入口",
     "service": "特权服务与任务管理器替换不随版本自动更新",
     "advice": "日常使用建议改用安装版。",
-    "website": "前往官网下载",
-    "github": "前往 GitHub 下载"
+    "website": "前往 Nexus 下载页",
+    "github": "前往 Nexus Release 页面",
+    "linksUnavailable": "Nexus 下载与 Release 入口尚未配置。"
   },
   "display": {
     "title": "显示与刷新",

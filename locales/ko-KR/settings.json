@@ -552,16 +552,26 @@
     "support": "프로젝트 및 지원",
     "links": {
       "website": {
-        "title": "Argus 공식 웹 사이트",
+        "title": "Nexus 웹 사이트",
         "download": "다운로드",
         "guide": "사용자 가이드",
         "changelog": "업데이트 기록"
       },
       "repository": {
-        "title": "GitHub 저장소",
+        "title": "Nexus 저장소",
         "issues": "이슈",
         "discussions": "토론",
         "releases": "릴리스"
+      },
+      "unconfigured": "Nexus 웹 사이트, 다운로드 및 의견 보내기 링크가 설정되지 않았습니다.",
+      "upstream": {
+        "title": "Argus 업스트림 소스 코드"
+      },
+      "nexusCommunity": {
+        "title": "Nexus 커뮤니티"
+      },
+      "nexusChannel": {
+        "title": "Nexus 채널"
       }
     },
     "onboarding": {
@@ -570,16 +580,16 @@
       "open": "안내 열기"
     },
     "community": {
-      "title": "피드백 및 커뮤니티",
+      "title": "Argus 업스트림 프로젝트 QQ 그룹",
       "desc": "QQ 그룹(번호: {group})에 참여해 문제를 제보하거나 기능을 제안하고, 다른 사용자와 사용 경험을 나눌 수 있습니다(중국어).",
-      "join": "QQ 그룹 참여",
+      "join": "Argus 업스트림 QQ 그룹 열기",
       "copy": "그룹 번호 복사",
       "number": "그룹 번호"
     },
     "channel": {
-      "title": "Telegram 채널",
+      "title": "Argus 업스트림 프로젝트 Telegram 채널",
       "desc": "Telegram 채널 ‘{channel}’에서 새 버전과 프로젝트 소식을 받아볼 수 있습니다.",
-      "join": "채널 참여",
+      "join": "Argus 업스트림 채널 열기",
       "copy": "링크 복사",
       "link": "채널 링크"
     },

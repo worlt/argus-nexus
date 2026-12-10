@@ -530,16 +530,26 @@
     "support": "專案與支援",
     "links": {
       "website": {
-        "title": "Argus 官網",
+        "title": "Nexus 官方網站",
         "download": "下載",
         "guide": "使用指南",
         "changelog": "更新記錄"
       },
       "repository": {
-        "title": "GitHub 存放庫",
+        "title": "Nexus 存放庫",
         "issues": "問題回報",
         "discussions": "討論區",
         "releases": "發行版本"
+      },
+      "unconfigured": "Nexus 官方網站、下載與意見反應入口尚未設定。",
+      "upstream": {
+        "title": "Argus 上游原始碼"
+      },
+      "nexusCommunity": {
+        "title": "Nexus 社群"
+      },
+      "nexusChannel": {
+        "title": "Nexus 頻道"
       }
     },
     "onboarding": {
@@ -548,16 +558,16 @@
       "open": "開啟導覽"
     },
     "community": {
-      "title": "交流與意見反應",
+      "title": "Argus 上游 QQ 群",
       "desc": "加入 QQ 群 {group}，反映問題、提出建議或交流使用心得。",
-      "join": "加入 QQ 群",
+      "join": "開啟 Argus 上游 QQ 群",
       "copy": "複製群號",
       "number": "群號"
     },
     "channel": {
-      "title": "Telegram 頻道",
+      "title": "Argus 上游 Telegram 頻道",
       "desc": "加入 Telegram 頻道 {channel}，取得版本更新與專案動態。",
-      "join": "加入頻道",
+      "join": "開啟 Argus 上游頻道",
       "copy": "複製連結",
       "link": "頻道連結"
     },

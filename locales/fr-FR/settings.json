@@ -576,16 +576,26 @@
     "support": "Projet et support",
     "links": {
       "website": {
-        "title": "Site Web Argus",
+        "title": "Site Web Nexus",
         "download": "Télécharger",
         "guide": "Guide",
         "changelog": "Modifications"
       },
       "repository": {
-        "title": "Dépôt GitHub",
+        "title": "Dépôt Nexus",
         "issues": "Signalements",
         "discussions": "Discussions",
         "releases": "Versions"
+      },
+      "unconfigured": "Les liens du site Web, des téléchargements et des retours Nexus ne sont pas configurés.",
+      "upstream": {
+        "title": "Code source du projet Argus en amont"
+      },
+      "nexusCommunity": {
+        "title": "Communauté Nexus"
+      },
+      "nexusChannel": {
+        "title": "Canal Nexus"
       }
     },
     "onboarding": {
@@ -594,16 +604,16 @@
       "open": "Ouvrir le guide"
     },
     "community": {
-      "title": "Commentaires et communauté",
+      "title": "Groupe QQ du projet Argus d’origine",
       "desc": "Rejoignez le groupe QQ {group} pour signaler des problèmes, proposer des fonctions ou échanger avec d’autres utilisateurs (en chinois).",
-      "join": "Rejoindre le groupe QQ",
+      "join": "Ouvrir le groupe QQ du projet Argus d’origine",
       "copy": "Copier le numéro du groupe",
       "number": "numéro du groupe"
     },
     "channel": {
-      "title": "Chaîne Telegram",
+      "title": "Chaîne Telegram du projet Argus d’origine",
       "desc": "Rejoignez la chaîne Telegram {channel} pour suivre les nouvelles versions et l’actualité du projet.",
-      "join": "Rejoindre la chaîne",
+      "join": "Ouvrir la chaîne Argus d’origine",
       "copy": "Copier le lien",
       "link": "lien de la chaîne"
     },
