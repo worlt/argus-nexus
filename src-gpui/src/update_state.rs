@@ -109,6 +109,22 @@ impl Inner {
         }
     }
 
+    /// Revokes mutable offers and outstanding callbacks without touching disk.
+    pub(crate) fn disable(&mut self, reason: String) {
+        if self.status.state != UpdatePhase::Disabled || self.ready.is_some() || self.checking {
+            self.generation += 1;
+        }
+        self.ready = None;
+        self.checking = false;
+        self.next_check = 0;
+        self.status = UpdateStatus {
+            state: UpdatePhase::Disabled,
+            error: Some(reason),
+            portable: self.status.portable,
+            ..Default::default()
+        };
+    }
+
     /// Forgets the downloaded update (another channel), unless an installer
     /// is starting. A check under way looks again once it ends, so meanwhile
     /// the state says checking. Returns whether it forgot.
@@ -136,7 +152,12 @@ impl Inner {
 
     /// Starts a check unless one is running: its generation.
     pub(crate) fn begin_check(&mut self) -> Option<u64> {
-        if self.checking {
+        if self.checking
+            || matches!(
+                self.status.state,
+                UpdatePhase::Disabled | UpdatePhase::Installing
+            )
+        {
             return None;
         }
         self.checking = true;
@@ -148,6 +169,10 @@ impl Inner {
     /// reset either reaches this check or finds none running and the caller
     /// starts one.
     pub(crate) fn end_check(&mut self, generation: u64) -> Option<u64> {
+        if self.status.state == UpdatePhase::Disabled {
+            self.checking = false;
+            return None;
+        }
         if self.generation != generation {
             return Some(self.generation);
         }
@@ -159,7 +184,11 @@ impl Inner {
     /// reset, and never while an installer is starting, whose state only the
     /// install itself ends.
     pub(crate) fn current(&self, generation: u64) -> bool {
-        self.generation == generation && self.status.state != UpdatePhase::Installing
+        self.generation == generation
+            && !matches!(
+                self.status.state,
+                UpdatePhase::Disabled | UpdatePhase::Installing
+            )
     }
 
     /// Hands out the ready installer to run, now installing.

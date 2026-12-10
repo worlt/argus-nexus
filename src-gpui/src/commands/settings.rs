@@ -27,6 +27,9 @@ fn settings_view_with(app: &Host, refresh_gpus: bool) -> SettingsView {
         settings.hotkey_enabled = false;
         settings.update_check = false;
     }
+    if crate::updater::require_enabled(app).is_err() {
+        settings.update_check = false;
+    }
     SettingsView {
         settings,
         autostart: autostart::enabled(&app.package_info().name),

@@ -6,6 +6,26 @@ pub const PROXY_PRESETS: [&str; 3] = [
 ];
 static MANIFEST: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
 
+/// Distribution is a build capability, never a saved preference or a CI flag.
+/// A configured variant needs a complete Nexus source and trust policy before
+/// it can be introduced; the upstream manifest alone cannot enable updates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Distribution {
+    Unconfigured,
+}
+
+impl Distribution {
+    pub const fn update_disabled_key(self) -> Option<&'static str> {
+        match self {
+            Self::Unconfigured => Some("updater.channelUnconfigured"),
+        }
+    }
+}
+
+pub const fn distribution() -> Distribution {
+    Distribution::Unconfigured
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum BuildKind {
@@ -86,6 +106,13 @@ pub fn app_title() -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn upstream_metadata_does_not_configure_nexus_distribution() {
+        assert_eq!(super::distribution(), super::Distribution::Unconfigured);
+        assert!(super::distribution().update_disabled_key().is_some());
+        assert!(super::manifest()["updater"]["pubkey"].as_str().is_some());
+    }
+
     #[test]
     fn build_identity_distinguishes_profiles_and_non_release_versions() {
         use super::{BuildKind, build_kind};

@@ -265,11 +265,16 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let disabled = self
+            .held
+            .updates
+            .get()
+            .is_none_or(|status| status.state == UpdatePhase::Disabled);
         let auto = self.toggle(
             "update-auto",
             label("settings.update.auto.title"),
-            self.held.settings.update_check,
-            false,
+            self.held.settings.update_check && !disabled,
+            disabled,
             |this, on, window, cx| this.save_update(UpdateChange::Check(on), window, cx),
             window,
             cx,
@@ -328,7 +333,7 @@ impl Desktop {
             label("settings.update.channel.label"),
             CHANNELS.iter().map(|(_, key)| label(key)).collect(),
             CHANNELS.iter().position(|(known, _)| *known == channel),
-            false,
+            disabled,
             |this, index, window, cx| {
                 this.save_update(UpdateChange::Channel(CHANNELS[index].0), window, cx)
             },
@@ -347,7 +352,7 @@ impl Desktop {
             label("settings.update.route.label"),
             ROUTES.iter().map(|(_, key)| label(key)).collect(),
             ROUTES.iter().position(|(known, _)| *known == route),
-            false,
+            disabled,
             |this, index, window, cx| {
                 this.save_update(UpdateChange::Route(ROUTES[index].0), window, cx)
             },
@@ -384,7 +389,7 @@ impl Desktop {
                 label("settings.update.proxy.label"),
                 options,
                 Some(selected),
-                false,
+                disabled,
                 move |this, index, window, cx| {
                     if index >= presets.len() {
                         let current = this.held.settings.update_proxy.clone();
@@ -419,7 +424,7 @@ impl Desktop {
                 },
                 vec![proxy_select],
             ));
-            if custom {
+            if custom && !disabled {
                 let initial = self
                     .overlay
                     .proxy_draft

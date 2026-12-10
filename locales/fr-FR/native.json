@@ -75,6 +75,7 @@
   "updater": {
     "devBuild": "Les versions de développement ne vérifient pas les mises à jour.",
     "noPublicKey": "Cette version ne dispose pas de clé publique de signature des mises à jour. Les mises à jour ne peuvent pas être vérifiées.",
+    "channelUnconfigured": "Aucun canal de mise à jour n’est configuré. La recherche, le téléchargement et l’installation des mises à jour sont désactivés.",
     "proxyInvalid": "Adresse proxy invalide",
     "proxyNotHttps": "L’adresse proxy doit commencer par https://",
     "proxyQuery": "L’adresse du proxy ne doit contenir ni « ? » ni « # ».",

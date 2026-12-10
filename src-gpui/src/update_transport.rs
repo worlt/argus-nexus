@@ -12,6 +12,7 @@ const MAX_INSTALLER_BYTES: usize = 512 * 1024 * 1024;
 
 #[derive(Debug)]
 pub enum Error {
+    Unavailable(String),
     Minisign,
     MissingSignedVersion,
     ReleaseNotFound,
@@ -23,6 +24,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Unavailable(reason) => f.write_str(reason),
             Self::Reqwest(error) => write!(f, "{error}"),
             Self::ReleaseNotFound | Self::Prerelease => {
                 f.write_str(&argus_core::tr!("updater.notFound"))
@@ -77,6 +79,11 @@ impl PlatformEntry {
     }
 }
 fn client(timeout: Duration) -> Result<reqwest::Client, Error> {
+    // Also guard the lowest network boundary: a direct transport call must
+    // not inherit the upstream feed or keys when distribution is absent.
+    if let Some(key) = argus_app::config::distribution().update_disabled_key() {
+        return Err(Error::Unavailable(argus_core::i18n::format(key, &[])));
+    }
     // Feeds and installers are https; a redirect must not drop to plain http.
     Ok(reqwest::Client::builder()
         .https_only(true)
@@ -183,6 +190,20 @@ async fn read_installer<B: AsRef<[u8]>>(
 }
 
 impl Update {
+    #[cfg(test)]
+    pub(crate) fn for_test() -> Self {
+        Self {
+            version: "9.9.9".into(),
+            date: None,
+            signature: String::new(),
+            pq_signature: None,
+            download_url: Url::parse("https://updates.example.org/installer.exe").unwrap(),
+            raw_json: serde_json::json!({}),
+            timeout: None,
+            keys: TrustedKeys::default(),
+        }
+    }
+
     pub async fn download(
         &self,
         progress: impl FnMut(usize, Option<u64>),
@@ -216,6 +237,22 @@ impl Update {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unconfigured_build_cannot_construct_an_update_client() {
+        assert!(matches!(
+            client(Duration::from_secs(1)),
+            Err(Error::Unavailable(_))
+        ));
+        let update = Update::for_test();
+        assert!(matches!(
+            smol::block_on(update.download(
+                |_, _| panic!("unexpected progress"),
+                || { panic!("unexpected completion") }
+            )),
+            Err(Error::Unavailable(_))
+        ));
+    }
 
     #[test]
     fn oversized_installer_length_is_rejected_before_reading_the_body() {

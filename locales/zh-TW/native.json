@@ -71,6 +71,7 @@
   "updater": {
     "devBuild": "開發版不檢查更新。",
     "noPublicKey": "此版本未設定更新簽章公開金鑰，無法驗證更新。",
+    "channelUnconfigured": "尚未設定更新管道，檢查、下載與安裝更新已停用。",
     "proxyInvalid": "Proxy 位址無效",
     "proxyNotHttps": "Proxy 位址必須以 https:// 開頭",
     "proxyQuery": "Proxy 位址不能包含 ? 或 #",

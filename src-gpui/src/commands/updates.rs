@@ -12,6 +12,9 @@ pub fn update_status(app: &Host) -> UpdateStatus {
 
 /// Starts a check; progress arrives as `update-status` events.
 pub fn check_update(app: &Host) -> UpdateStatus {
+    if updater::require_enabled(app).is_err() {
+        return updater::status(app);
+    }
     let handle = app.clone();
     crate::async_runtime::spawn(async move { updater::check(&handle).await });
     updater::status(app)
@@ -29,6 +32,7 @@ pub fn set_update_settings(
     route: UpdateRoute,
     proxy: String,
 ) -> Result<SettingsView, String> {
+    updater::require_enabled(app)?;
     let proxy = updater::normalize_proxy(&proxy)?;
     let store = app.settings();
     let previous = store.get().update_channel;

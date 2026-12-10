@@ -16,6 +16,8 @@
 //! with what the dialog shows about it, so it survives a restart. It is
 //! checked again when Argus starts and right before it runs, and removed once
 //! its version is installed.
+//! Nexus currently has no configured distribution capability: all update
+//! effects below are blocked independently of preferences or mutable offers.
 
 use std::borrow::Cow;
 use std::fs;
@@ -170,7 +172,12 @@ pub fn init_updates(identifier: &str, settings_unread: bool) -> (Updates, bool) 
         .as_str()
         .unwrap_or_default()
         .is_empty();
-    let disabled = disabled_reason(cfg!(debug_assertions), key_empty, settings_unread);
+    let disabled = disabled_reason(
+        argus_app::config::distribution().update_disabled_key(),
+        cfg!(debug_assertions),
+        key_empty,
+        settings_unread,
+    );
     let status = UpdateStatus {
         state: if disabled.is_some() {
             UpdatePhase::Disabled
@@ -195,9 +202,16 @@ pub fn init_updates(identifier: &str, settings_unread: bool) -> (Updates, bool) 
 /// and through what: neither the checks nor the restoring of an installer
 /// an update kept (`restore`) go by the defaults, but wait for a later
 /// start to read them.
-fn disabled_reason(dev_build: bool, key_empty: bool, settings_unread: bool) -> Option<String> {
+fn disabled_reason(
+    distribution: Option<&str>,
+    dev_build: bool,
+    key_empty: bool,
+    settings_unread: bool,
+) -> Option<String> {
     if settings_unread {
         Some(tr!("app.settingsUnread"))
+    } else if let Some(key) = distribution {
+        Some(argus_core::i18n::format(key, &[]))
     } else if dev_build {
         Some(tr!("updater.devBuild"))
     } else if key_empty {
@@ -207,7 +221,39 @@ fn disabled_reason(dev_build: bool, key_empty: bool, settings_unread: bool) -> O
     }
 }
 
+/// Checks the immutable build capability again, even if an offer was forged
+/// or an asynchronous result outlived the state that started it.
+pub(crate) fn require_enabled(app: &Host) -> Result<(), String> {
+    let key_empty = argus_app::config::manifest()["updater"]["pubkey"]
+        .as_str()
+        .unwrap_or_default()
+        .is_empty();
+    let Some(reason) = disabled_reason(
+        argus_app::config::distribution().update_disabled_key(),
+        cfg!(debug_assertions),
+        key_empty,
+        app.settings().unread(),
+    ) else {
+        return Ok(());
+    };
+    let updates = app.updates();
+    let changed = {
+        let mut inner = updates.0.lock().unwrap();
+        let previous = inner.status.clone();
+        inner.disable(reason.clone());
+        (inner.status != previous).then(|| inner.status.clone())
+    };
+    updates.1.send_replace(true);
+    if let Some(status) = changed {
+        publish(app, &status);
+    }
+    Err(reason)
+}
+
 pub fn start(app: &Host) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     let portable = app.updates().0.lock().unwrap().status.portable;
     let host = app.clone();
     spawn_worker(
@@ -221,6 +267,9 @@ pub fn start(app: &Host) {
             }
             std::thread::sleep(FIRST_CHECK);
             loop {
+                if require_enabled(&app).is_err() {
+                    return;
+                }
                 let due = app.settings().get().update_check
                     && now_ms() >= app.updates().0.lock().unwrap().next_check;
                 if due {
@@ -246,6 +295,7 @@ fn spawn_worker(
 }
 
 pub fn status(app: &Host) -> UpdateStatus {
+    let _ = require_enabled(app);
     app.updates().0.lock().unwrap().status.clone()
 }
 
@@ -259,6 +309,9 @@ fn publish(app: &Host, status: &UpdateStatus) {
 }
 
 fn update_status(app: &Host, f: impl FnOnce(&mut Inner)) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     let updates = app.updates();
     let status = {
         let mut inner = updates.0.lock().unwrap();
@@ -271,6 +324,9 @@ fn update_status(app: &Host, f: impl FnOnce(&mut Inner)) {
 /// Applies what a check of `generation` found, unless that no longer applies
 /// (`Inner::current`). Returns whether it did.
 fn update_found(app: &Host, generation: u64, f: impl FnOnce(&mut Inner)) -> bool {
+    if require_enabled(app).is_err() {
+        return false;
+    }
     let updates = app.updates();
     let status = {
         let mut inner = updates.0.lock().unwrap();
@@ -287,6 +343,9 @@ fn update_found(app: &Host, generation: u64, f: impl FnOnce(&mut Inner)) -> bool
 /// Forgets a downloaded update, e.g. after switching channels; a check under
 /// way drops what it finds and looks again.
 pub fn reset(app: &Host) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     let mut forgot = false;
     update_status(app, |inner| forgot = inner.reset());
     if forgot {
@@ -410,6 +469,7 @@ pub fn normalize_proxy(proxy: &str) -> Result<String, String> {
 
 fn describe(e: &Error) -> String {
     match e {
+        Error::Unavailable(reason) => reason.clone(),
         Error::Minisign | Error::MissingSignedVersion => {
             tr!("updater.signatureFailed")
         }
@@ -473,6 +533,7 @@ impl RequestFailure {
 /// but "operation failed").
 fn cause(e: &Error) -> Cow<'static, str> {
     match e {
+        Error::Unavailable(_) => "updates unavailable".into(),
         _ if signature_error(e) => SIGNATURE.into(),
         Error::ReleaseNotFound => "not found".into(),
         Error::Prerelease => "a prerelease for the stable channel".into(),
@@ -609,15 +670,69 @@ fn notes_for(
 /// The release `source` offers in `channel`. A prerelease the stable
 /// channel's manifest names fails the source (`Error::Prerelease`): the next
 /// one is asked, and an installer kept meanwhile stays.
-async fn find(channel: UpdateChannel, source: &ReleaseSource) -> Result<Option<Update>, Failed> {
-    crate::update_transport::check(
-        source.manifest(channel).map_err(Failed::address)?,
-        &TrustedKeys::embedded(),
-        MANIFEST_TIMEOUT,
-        channel == UpdateChannel::Beta,
-    )
-    .await
-    .map_err(|e| Failed::of(&e))
+trait UpdateNetwork: Sync {
+    fn find(
+        &self,
+        channel: UpdateChannel,
+        source: &ReleaseSource,
+    ) -> impl std::future::Future<Output = Result<Option<Update>, Failed>> + Send;
+
+    fn download(
+        &self,
+        update: &Update,
+        progress: impl FnMut(usize, Option<u64>) + Send,
+    ) -> impl std::future::Future<Output = Result<Vec<u8>, Error>> + Send;
+}
+
+struct Network;
+
+impl UpdateNetwork for Network {
+    async fn find(
+        &self,
+        channel: UpdateChannel,
+        source: &ReleaseSource,
+    ) -> Result<Option<Update>, Failed> {
+        crate::update_transport::check(
+            source.manifest(channel).map_err(Failed::address)?,
+            &TrustedKeys::embedded(),
+            MANIFEST_TIMEOUT,
+            channel == UpdateChannel::Beta,
+        )
+        .await
+        .map_err(|e| Failed::of(&e))
+    }
+
+    async fn download(
+        &self,
+        update: &Update,
+        progress: impl FnMut(usize, Option<u64>) + Send,
+    ) -> Result<Vec<u8>, Error> {
+        update.download(progress, || {}).await
+    }
+}
+
+async fn find(
+    app: &Host,
+    channel: UpdateChannel,
+    source: &ReleaseSource,
+    network: &impl UpdateNetwork,
+) -> Result<Option<Update>, Failed> {
+    require_enabled(app).map_err(|reason| Failed::of(&Error::Unavailable(reason)))?;
+    network.find(channel, source).await
+}
+
+async fn download_installer(
+    app: &Host,
+    generation: u64,
+    update: &Update,
+    network: &impl UpdateNetwork,
+    progress: impl FnMut(usize, Option<u64>) + Send,
+) -> Result<Vec<u8>, Error> {
+    require_enabled(app).map_err(Error::Unavailable)?;
+    if !app.updates().0.lock().unwrap().current(generation) {
+        return Err(Error::Unavailable(tr!("updater.nothingReady")));
+    }
+    network.download(update, progress).await
 }
 
 /// Whether `channel` offers `version`: the stable channel releases alone,
@@ -633,7 +748,17 @@ fn offers(channel: UpdateChannel, version: &str) -> bool {
 /// newer one replaces it. What it finds after a reset (another channel) is
 /// dropped, and it looks again; nothing it finds changes a starting install.
 pub async fn check(app: &Host) {
+    check_with(app, &Network).await;
+}
+
+async fn check_with(app: &Host, network: &impl UpdateNetwork) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     restored(app.updates()).await;
+    if require_enabled(app).is_err() {
+        return;
+    }
     // A quiet check leaves the state as it is, so the state alone cannot keep
     // two checks from running at once. Release builds abort on a panic, so
     // `checking` needs no guard against unwinding.
@@ -641,7 +766,7 @@ pub async fn check(app: &Host) {
         return;
     };
     loop {
-        check_once(app, generation).await;
+        check_once(app, generation, network).await;
         let again = app.updates().0.lock().unwrap().end_check(generation);
         match again {
             Some(next) => generation = next,
@@ -660,7 +785,10 @@ async fn restored(updates: &Updates) {
     let _ = updates.1.subscribe().wait_for(|done| *done).await;
 }
 
-async fn check_once(app: &Host, generation: u64) {
+async fn check_once(app: &Host, generation: u64, network: &impl UpdateNetwork) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     let mut busy = false;
     let mut quiet = false;
     update_status(app, |inner| {
@@ -691,7 +819,10 @@ async fn check_once(app: &Host, generation: u64) {
     let mut causes = Vec::new();
     let mut found = None;
     for (index, source) in sources.iter().enumerate() {
-        match find(settings.update_channel, source).await {
+        if require_enabled(app).is_err() || !app.updates().0.lock().unwrap().current(generation) {
+            return;
+        }
+        match find(app, settings.update_channel, source, network).await {
             Ok(update) => {
                 found = Some((index, update));
                 break;
@@ -787,6 +918,9 @@ async fn check_once(app: &Host, generation: u64) {
     failures.clear();
     causes.clear();
     for source in order {
+        if require_enabled(app).is_err() || !app.updates().0.lock().unwrap().current(generation) {
+            return;
+        }
         let mut attempt = update.clone();
         attempt.download_url = match source.artifact(original, &update.version) {
             Ok(url) => url,
@@ -800,21 +934,17 @@ async fn check_once(app: &Host, generation: u64) {
         attempt.timeout = Some(DOWNLOAD_TIMEOUT);
         let mut received = 0u64;
         let mut last = Instant::now();
-        let result = attempt
-            .download(
-                |chunk, total| {
-                    received += chunk as u64;
-                    if last.elapsed() >= PROGRESS_EVERY {
-                        last = Instant::now();
-                        update_found(app, generation, |inner| {
-                            inner.status.received = received;
-                            inner.status.total = total;
-                        });
-                    }
-                },
-                || {},
-            )
-            .await;
+        let result = download_installer(app, generation, &attempt, network, |chunk, total| {
+            received += chunk as u64;
+            if last.elapsed() >= PROGRESS_EVERY {
+                last = Instant::now();
+                update_found(app, generation, |inner| {
+                    inner.status.received = received;
+                    inner.status.total = total;
+                });
+            }
+        })
+        .await;
         match result {
             Ok(bytes) => {
                 let host = source.label();
@@ -828,7 +958,7 @@ async fn check_once(app: &Host, generation: u64) {
                     signed_notes: signed.clone().filter(|_| releases.is_some()),
                     source: Some(host.clone()),
                 };
-                match keep(app, pending, &bytes) {
+                match keep(app, generation, pending, &bytes) {
                     Ok(ready) => {
                         let kept = update_found(app, generation, |inner| {
                             inner.ready = Some(ready);
@@ -966,11 +1096,29 @@ fn file_name_for(version: &str, arch: &str) -> Option<String> {
 
 /// Saves a verified installer for later. An older one stays until the new one
 /// and its record are written, so a failure leaves the older offer intact.
-fn keep(app: &Host, mut pending: Pending, bytes: &[u8]) -> Result<Ready, String> {
+fn keep(app: &Host, generation: u64, pending: Pending, bytes: &[u8]) -> Result<Ready, String> {
+    require_enabled(app)?;
     let dir = updates_dir(app).ok_or_else(|| tr!("updater.noDataFolder"))?;
+    keep_in(app, generation, pending, bytes, &dir)
+}
+
+fn keep_in(
+    app: &Host,
+    generation: u64,
+    mut pending: Pending,
+    bytes: &[u8],
+    dir: &Path,
+) -> Result<Ready, String> {
+    require_enabled(app)?;
+    // Hold the channel generation through the cache commit; a reset cannot
+    // let an old download recreate a cache that it just removed.
+    let inner = app.updates().0.lock().unwrap();
+    if !inner.current(generation) {
+        return Err(tr!("updater.nothingReady"));
+    }
     let name = file_name(&pending.version).ok_or_else(|| tr!("updater.invalidVersion"))?;
-    fs::create_dir_all(&dir).map_err(|e| {
-        argus_core::diagnostics::file_failure("update cache directory creation", &dir, &e);
+    fs::create_dir_all(dir).map_err(|e| {
+        argus_core::diagnostics::file_failure("update cache directory creation", dir, &e);
         argus_core::os_message::io_error(&e)
     })?;
     let path = dir.join(&name);
@@ -981,7 +1129,7 @@ fn keep(app: &Host, mut pending: Pending, bytes: &[u8]) -> Result<Ready, String>
         let _ = fs::remove_file(&path);
         return Err(e);
     }
-    for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         let other = entry.file_name();
         if other != name.as_str() && other != PENDING {
             let _ = fs::remove_file(entry.path());
@@ -1022,6 +1170,9 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// Removes the kept installer. Right after an update the old installer may
 /// still be running for a moment; the next start tries again.
 fn discard(app: &Host) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     if let Some(dir) = updates_dir(app)
         && let Err(error) = fs::remove_dir_all(&dir)
         && error.kind() != std::io::ErrorKind::NotFound
@@ -1066,7 +1217,17 @@ fn restorable(pending: &Pending, channel: UpdateChannel) -> bool {
 /// removes it once its version is installed or no longer belongs to the
 /// chosen channel.
 fn restore(app: &Host) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     let Some(dir) = updates_dir(app) else { return };
+    restore_from(app, &dir);
+}
+
+fn restore_from(app: &Host, dir: &Path) {
+    if require_enabled(app).is_err() {
+        return;
+    }
     let generation = app.updates().0.lock().unwrap().generation;
     let Ok(text) = fs::read_to_string(dir.join(PENDING)) else {
         if dir.exists() {
@@ -1135,6 +1296,14 @@ fn restore(app: &Host) {
 /// Starts the downloaded installer, which exits Argus and relaunches it.
 /// Returns only when it did not start. Must not run on the main thread.
 pub fn install(app: &Host) -> Result<(), InstallError> {
+    install_with(app, launch)
+}
+
+fn install_with(
+    app: &Host,
+    run: impl FnOnce(&Host, &Ready) -> Failure,
+) -> Result<(), InstallError> {
+    require_enabled(app).map_err(InstallError::failed)?;
     let updates = app.updates();
     let ready = {
         let mut inner = updates.0.lock().unwrap();
@@ -1162,11 +1331,13 @@ pub fn install(app: &Host) -> Result<(), InstallError> {
     }
 
     log::info!("installing update");
-    let failure = launch(app, &ready);
+    require_enabled(app).map_err(InstallError::failed)?;
+    let failure = run(app, &ready);
     if let Ok(marker) = &marker {
         let _ = fs::remove_file(marker);
     }
     let error = match &failure {
+        Failure::Unavailable(reason) => InstallError::failed(reason.clone()),
         Failure::Cancelled => {
             log::info!("update installation cancelled at the administrator prompt");
             InstallError {
@@ -1197,6 +1368,7 @@ pub fn install(app: &Host) -> Result<(), InstallError> {
 
 /// Why the installer did not start.
 enum Failure {
+    Unavailable(String),
     /// The administrator prompt was declined.
     Cancelled,
     /// The kept installer no longer passes the signature.
@@ -1234,6 +1406,12 @@ impl Failure {
 /// arguments (the current ones may carry a one-time task manager handshake).
 /// Exits the process when the installer started.
 fn launch(app: &Host, ready: &Ready) -> Failure {
+    if let Err(reason) = require_enabled(app) {
+        return Failure::Unavailable(reason);
+    }
+    if !newer(&ready.version, env!("CARGO_PKG_VERSION")) {
+        return Failure::Changed;
+    }
     use std::io::Read;
     use std::os::windows::fs::OpenOptionsExt;
     use windows::Win32::Foundation::ERROR_CANCELLED;
@@ -1291,6 +1469,9 @@ fn launch(app: &Host, ready: &Ready) -> Failure {
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
+    if let Err(reason) = require_enabled(app) {
+        return Failure::Unavailable(reason);
+    }
     if let Err(e) = unsafe { ShellExecuteExW(&mut info) } {
         return if e.code() == ERROR_CANCELLED.to_hresult() {
             Failure::Cancelled
@@ -1451,10 +1632,19 @@ fn linked() -> std::io::Error {
 
 /// Whether the app was relaunched by an update started from the tray; clears the marker.
 pub fn take_relaunch_hidden(app: &Host) -> bool {
-    app.path()
-        .app_local_data_dir()
-        .map(|dir| fs::remove_file(dir.join(RELAUNCH_HIDDEN)).is_ok())
-        .unwrap_or(false)
+    take_relaunch_hidden_with(app, || {
+        app.path()
+            .app_local_data_dir()
+            .map(|dir| fs::remove_file(dir.join(RELAUNCH_HIDDEN)).is_ok())
+            .unwrap_or(false)
+    })
+}
+
+fn take_relaunch_hidden_with(app: &Host, take: impl FnOnce() -> bool) -> bool {
+    if require_enabled(app).is_err() {
+        return false;
+    }
+    take()
 }
 
 /// Opens the release page of `version` (the standalone exe updates by hand).
@@ -1467,6 +1657,9 @@ pub fn open_release_page(version: &str) -> Result<(), String> {
     }
     crate::shell::open_url(&format!("{REPO}/releases/tag/v{version}"))
 }
+
+#[cfg(test)]
+mod gate_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1505,15 +1698,15 @@ mod tests {
     /// looking for updates this run, and say so before any other reason.
     #[test]
     fn settings_unread_hold_back_the_update_checks() {
-        assert!(disabled_reason(false, false, false).is_none());
-        assert!(disabled_reason(false, false, true).is_some());
+        assert!(disabled_reason(None, false, false, false).is_none());
+        assert!(disabled_reason(None, false, false, true).is_some());
         assert_eq!(
-            disabled_reason(true, true, true),
-            disabled_reason(false, false, true)
+            disabled_reason(Some("updater.channelUnconfigured"), true, true, true),
+            disabled_reason(None, false, false, true)
         );
         assert_ne!(
-            disabled_reason(true, false, false),
-            disabled_reason(false, false, true)
+            disabled_reason(None, true, false, false),
+            disabled_reason(None, false, false, true)
         );
     }
 

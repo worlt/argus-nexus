@@ -71,6 +71,7 @@
   "updater": {
     "devBuild": "开发版不检查更新。",
     "noPublicKey": "此版本没有配置更新签名公钥，无法验证更新。",
+    "channelUnconfigured": "尚未配置更新渠道，检查、下载和安装更新已禁用。",
     "proxyInvalid": "代理地址无效",
     "proxyNotHttps": "代理地址必须以 https:// 开头",
     "proxyQuery": "代理地址不能包含 ? 或 #",

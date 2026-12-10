@@ -74,6 +74,7 @@
   "updater": {
     "devBuild": "Dev-Builds suchen nicht nach Updates.",
     "noPublicKey": "Für diese Version ist kein öffentlicher Schlüssel zur Prüfung der Updatesignatur konfiguriert. Updates können nicht überprüft werden.",
+    "channelUnconfigured": "Es ist kein Updatekanal konfiguriert. Die Suche, der Download und die Installation von Updates sind deaktiviert.",
     "proxyInvalid": "Ungültige Proxy-Adresse",
     "proxyNotHttps": "Die Proxy-Adresse muss mit https:// beginnen",
     "proxyQuery": "Die Proxy-Adresse darf weder „?“ noch „#“ enthalten.",
