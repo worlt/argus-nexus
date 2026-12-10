@@ -1,14 +1,16 @@
-use super::directory::{MARKER, mark, pin_marker};
+use super::directory::{
+    MARKER, mark, owned_directory_for_owner, owned_directory_for_recovery, pin_marker,
+};
 use super::maintenance::{RenameMode, rename_file};
 use super::*;
 
 const STAGING: &str = ".argus-history-copy";
 pub(super) const PUBLISH: &str = ".argus-history-publish";
 
-pub(super) fn recover(dir: &Path) -> io::Result<()> {
+pub(super) fn recover_for(dir: &Path, owner: Option<&super::NexusHistoryOwner>) -> io::Result<()> {
     let staging = dir.join(STAGING);
     if staging.try_exists()? || dir.join(PUBLISH).try_exists()? {
-        let _pin = pin_marker(dir, true)?;
+        let _pin = owned_directory_for_recovery(dir, owner)?;
         if staging.try_exists()? {
             empty_stage(&staging)?;
         }
@@ -87,14 +89,25 @@ pub(super) fn move_with<T>(
     save: impl FnOnce() -> io::Result<T>,
     after_file: impl FnMut(&OsStr),
 ) -> io::Result<T> {
-    let _dest = pin_marker(destination, true)?;
+    let owner = super::ownership::active_owner();
+    move_with_owner(source, destination, owner.as_ref(), save, after_file)
+}
+
+pub(super) fn move_with_owner<T>(
+    source: &Path,
+    destination: &Path,
+    owner: Option<&super::NexusHistoryOwner>,
+    save: impl FnOnce() -> io::Result<T>,
+    after_file: impl FnMut(&OsStr),
+) -> io::Result<T> {
+    let _dest = owned_directory_for_owner(destination, owner, true)?;
     if destination.join(PUBLISH).try_exists()? {
         return Err(invalid());
     }
     if !source.try_exists()? {
         return save();
     }
-    let _source = pin_marker(source, true)?;
+    let _source = owned_directory_for_owner(source, owner, true)?;
     if source.join(PUBLISH).try_exists()? {
         return Err(invalid());
     }

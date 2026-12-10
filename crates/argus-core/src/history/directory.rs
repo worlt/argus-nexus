@@ -2,14 +2,24 @@ use super::*;
 
 pub(super) const MARKER: &str = ".argus-history";
 
-/// Keep the marker pinned against removal while opening destructive writers.
-pub(crate) fn owned_directory(dir: &Path) -> io::Result<fs::File> {
-    let marker = pin_marker(dir, false)?;
-    if dir.join(migration::PUBLISH).try_exists()? {
-        return Err(invalid());
-    }
-    Ok(marker)
+pub(crate) struct OwnedDirectory {
+    marker: fs::File,
+    _owner: Option<fs::File>,
+    _directory: Option<fs::File>,
 }
+
+#[cfg(windows)]
+impl std::os::windows::io::AsRawHandle for OwnedDirectory {
+    fn as_raw_handle(&self) -> std::os::windows::io::RawHandle {
+        self.marker.as_raw_handle()
+    }
+}
+
+/// Keep the marker pinned against removal while opening destructive writers.
+pub(crate) fn owned_directory(dir: &Path) -> io::Result<OwnedDirectory> {
+    owned_directory_for_current_owner(dir, false)
+}
+
 #[cfg(windows)]
 pub(super) fn pin_marker(dir: &Path, exclusive: bool) -> io::Result<fs::File> {
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
@@ -53,10 +63,23 @@ pub(super) fn mark(dir: &Path) -> io::Result<()> {
 
 /// A nonempty custom folder keeps its other files outside Argus storage.
 pub fn prepare_directory(default: &Path, selected: Option<&Path>) -> io::Result<PathBuf> {
-    let actual = choose_directory(default, selected)?;
-    migration::recover(&actual)?;
+    let owner = ownership::active_owner();
+    prepare_directory_for(default, selected, owner.as_ref())
+}
+
+pub(super) fn prepare_directory_for(
+    default: &Path,
+    selected: Option<&Path>,
+    owner: Option<&NexusHistoryOwner>,
+) -> io::Result<PathBuf> {
+    let actual = match owner {
+        Some(owner) => choose_nexus_directory(default, selected, owner)?,
+        None => choose_directory(default, selected)?,
+    };
+    migration::recover_for(&actual, owner)?;
     Ok(actual)
 }
+
 fn choose_directory(default: &Path, selected: Option<&Path>) -> io::Result<PathBuf> {
     let dir = selected.unwrap_or(default);
     if !dir.is_absolute() {
@@ -95,6 +118,107 @@ fn choose_directory(default: &Path, selected: Option<&Path>) -> io::Result<PathB
     Ok(actual)
 }
 
+fn choose_nexus_directory(
+    default: &Path,
+    selected: Option<&Path>,
+    owner: &NexusHistoryOwner,
+) -> io::Result<PathBuf> {
+    let requested = selected.unwrap_or(default);
+    ensure_nexus_directory(requested)?;
+    if directory_has_identity(requested)? {
+        owned_directory_for_owner(requested, Some(owner), false)?;
+        return Ok(requested.to_path_buf());
+    }
+    if directory_is_empty(requested)? {
+        claim_nexus_directory(requested, owner)?;
+        return Ok(requested.to_path_buf());
+    }
+    if selected.is_none() {
+        return Err(invalid());
+    }
+
+    let child = requested.join("Argus Nexus History");
+    ownership::validate_path_components(&child)?;
+    match fs::symlink_metadata(&child) {
+        Ok(metadata) if !metadata.is_dir() => return Err(invalid()),
+        Ok(_) => (),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => fs::create_dir(&child)?,
+        Err(error) => return Err(error),
+    }
+    if directory_has_identity(&child)? {
+        owned_directory_for_owner(&child, Some(owner), false)?;
+    } else if directory_is_empty(&child)? {
+        claim_nexus_directory(&child, owner)?;
+    } else {
+        return Err(invalid());
+    }
+    Ok(child)
+}
+
+fn ensure_nexus_directory(dir: &Path) -> io::Result<()> {
+    if !dir.is_absolute() {
+        return Err(invalid());
+    }
+    ownership::validate_path_components(dir)?;
+    fs::create_dir_all(dir)?;
+    ownership::validate_path_components(dir)
+}
+
+fn directory_has_identity(dir: &Path) -> io::Result<bool> {
+    if ownership::has_record(dir)? {
+        return Ok(true);
+    }
+    match fs::symlink_metadata(dir.join(MARKER)) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+fn directory_is_empty(dir: &Path) -> io::Result<bool> {
+    Ok(fs::read_dir(dir)?.next().transpose()?.is_none())
+}
+
+fn claim_nexus_directory(dir: &Path, owner: &NexusHistoryOwner) -> io::Result<()> {
+    let _directory = ownership::pin_directory(dir, true)?;
+    if !directory_is_empty(dir)? {
+        return Err(invalid());
+    }
+    let marker = create_marker(dir)?;
+    let owner_file = match ownership::claim(dir, owner) {
+        Ok(file) => file,
+        Err(error) => {
+            drop(marker);
+            let _ = fs::remove_file(dir.join(MARKER));
+            return Err(error);
+        }
+    };
+    drop(owner_file);
+    drop(marker);
+    drop(_directory);
+    owned_directory_for_owner(dir, Some(owner), false).map(drop)
+}
+
+fn create_marker(dir: &Path) -> io::Result<fs::File> {
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+        options
+            .share_mode(0)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0);
+    }
+    let file = options.open(dir.join(MARKER))?;
+    if let Err(error) = file.sync_all() {
+        drop(file);
+        let _ = fs::remove_file(dir.join(MARKER));
+        return Err(error);
+    }
+    Ok(file)
+}
+
 fn marked(dir: &Path) -> io::Result<bool> {
     match pin_marker(dir, false) {
         Ok(_) => Ok(true),
@@ -108,9 +232,19 @@ pub fn select_directory(
     default: &Path,
     selected: Option<&Path>,
 ) -> io::Result<PathBuf> {
-    distinct(current, selected.unwrap_or(default))?;
-    let actual = prepare_directory(default, selected)?;
-    validate_directory(current, &actual)?;
+    let owner = ownership::active_owner();
+    select_directory_for(current, default, selected, owner.as_ref())
+}
+
+fn select_directory_for(
+    current: &Path,
+    default: &Path,
+    selected: Option<&Path>,
+    owner: Option<&NexusHistoryOwner>,
+) -> io::Result<PathBuf> {
+    distinct_for(current, selected.unwrap_or(default), owner)?;
+    let actual = prepare_directory_for(default, selected, owner)?;
+    validate_directory_for(current, &actual, owner)?;
     Ok(actual)
 }
 
@@ -165,8 +299,17 @@ fn probe_suffix() -> io::Result<String> {
 }
 
 pub fn validate_directory(current: &Path, destination: &Path) -> io::Result<()> {
-    distinct(current, destination)?;
-    let _owner = owned_directory(destination)?;
+    let owner = ownership::active_owner();
+    validate_directory_for(current, destination, owner.as_ref())
+}
+
+fn validate_directory_for(
+    current: &Path,
+    destination: &Path,
+    owner: Option<&NexusHistoryOwner>,
+) -> io::Result<()> {
+    distinct_for(current, destination, owner)?;
+    let _owner = owned_directory_for_owner(destination, owner, false)?;
     let id = probe_suffix()?;
     let probe = destination.join(format!(".argus-write-{id}"));
     let mut file = fs::File::create_new(&probe)?;
@@ -174,4 +317,67 @@ pub fn validate_directory(current: &Path, destination: &Path) -> io::Result<()> 
     drop(file);
     let cleanup = fs::remove_file(probe);
     result.and(cleanup)
+}
+
+pub(super) fn owned_directory_for_owner(
+    dir: &Path,
+    owner: Option<&NexusHistoryOwner>,
+    exclusive: bool,
+) -> io::Result<OwnedDirectory> {
+    owned_directory_with_policy(dir, owner, exclusive, false)
+}
+
+pub(super) fn owned_directory_for_recovery(
+    dir: &Path,
+    owner: Option<&NexusHistoryOwner>,
+) -> io::Result<OwnedDirectory> {
+    owned_directory_with_policy(dir, owner, true, true)
+}
+
+fn owned_directory_with_policy(
+    dir: &Path,
+    owner: Option<&NexusHistoryOwner>,
+    exclusive: bool,
+    allow_publish: bool,
+) -> io::Result<OwnedDirectory> {
+    let directory = match owner {
+        Some(_) => Some(ownership::pin_directory(dir, exclusive)?),
+        None => None,
+    };
+    let owner_file = match owner {
+        Some(expected) => Some(ownership::pin(dir, expected, exclusive)?),
+        None => None,
+    };
+    let marker = pin_marker(dir, exclusive)?;
+    if owner.is_some() {
+        ownership::validate_regular_file(&marker)?;
+    }
+    if !allow_publish && dir.join(migration::PUBLISH).try_exists()? {
+        return Err(invalid());
+    }
+    Ok(OwnedDirectory {
+        marker,
+        _owner: owner_file,
+        _directory: directory,
+    })
+}
+
+pub(super) fn owned_directory_for_current_owner(
+    dir: &Path,
+    exclusive: bool,
+) -> io::Result<OwnedDirectory> {
+    let owner = ownership::active_owner();
+    owned_directory_for_owner(dir, owner.as_ref(), exclusive)
+}
+
+fn distinct_for(
+    current: &Path,
+    destination: &Path,
+    owner: Option<&NexusHistoryOwner>,
+) -> io::Result<()> {
+    if owner.is_some() {
+        ownership::validate_path_components(current)?;
+        ownership::validate_path_components(destination)?;
+    }
+    distinct(current, destination)
 }

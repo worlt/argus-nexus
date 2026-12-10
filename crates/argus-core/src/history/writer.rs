@@ -7,7 +7,7 @@ pub(super) struct DayFile {
     pub(super) day: i64,
     pub(super) out: BufWriter<File>,
     pub(super) writer: DayWriter,
-    _owner: fs::File,
+    _owner: super::directory::OwnedDirectory,
 }
 
 impl DayFile {

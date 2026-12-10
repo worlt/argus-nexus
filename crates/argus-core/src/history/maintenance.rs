@@ -13,7 +13,9 @@ pub(super) static PUBLICATION: std::sync::RwLock<()> = std::sync::RwLock::new(()
 // DELETE_ON_CLOSE releases the cross-instance lease on normal exit or a killed
 // worker. Exclusive sharing prevents another build from removing its scratch
 // primary between flush and publication.
-pub(super) fn directory_lease(dir: &Path) -> io::Result<(fs::File, fs::File)> {
+pub(super) fn directory_lease(
+    dir: &Path,
+) -> io::Result<(super::directory::OwnedDirectory, fs::File)> {
     Ok((owned_directory(dir)?, lock_directory(dir)?))
 }
 #[cfg(windows)]

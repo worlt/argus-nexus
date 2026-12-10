@@ -172,6 +172,7 @@ pub fn run() -> anyhow::Result<()> {
         ),
         "application identifier does not belong to the active product profile"
     );
+    argus_app::nexus_history::configure_owner(&options.identifier)?;
     anyhow::ensure!(
         options.width.is_finite()
             && options.height.is_finite()

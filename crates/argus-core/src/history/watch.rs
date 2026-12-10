@@ -274,7 +274,7 @@ fn unregister_active(dir: &Path, shared: &SharedWatch) {
 }
 
 pub struct WatchRecorder {
-    _owner: fs::File,
+    _owner: crate::history::directory::OwnedDirectory,
     dir: PathBuf,
     watch: Option<program::ProgramWatch>,
     shared: SharedWatch,

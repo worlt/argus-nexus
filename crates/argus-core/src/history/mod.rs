@@ -111,6 +111,9 @@ mod maintenance;
 pub use maintenance::{maintain, maintain_at, maintain_until};
 mod migration;
 pub use migration::move_records;
+mod ownership;
+pub use ownership::{NexusHistoryOwner, activate as activate_nexus_history_owner};
+pub const NEXUS_OWNER_FILE: &str = ownership::OWNER_FILE;
 mod minute;
 use minute::{MINUTE_MAGIC, MINUTE_MS, MINUTE_VERSION, Minute};
 

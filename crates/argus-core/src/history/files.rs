@@ -107,6 +107,10 @@ pub(super) fn days(dir: &Path) -> Vec<i64> {
 }
 
 pub(super) fn open_writable(path: &Path) -> io::Result<File> {
+    let nexus_owned = super::ownership::active_owner().is_some();
+    if nexus_owned {
+        super::ownership::reject_reparse_file_path(path)?;
+    }
     #[cfg(test)]
     if let Some(file) = test_files::open(path, true) {
         return file;
@@ -116,10 +120,17 @@ pub(super) fn open_writable(path: &Path) -> io::Result<File> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
         // One writer per file. Readers remain available throughout recording.
         opts.share_mode(1);
+        if nexus_owned {
+            opts.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0);
+        }
     }
     let file = opts.open(path)?;
+    if nexus_owned {
+        super::ownership::validate_regular_file(&file)?;
+    }
     #[cfg(test)]
     let file = File::Disk(file);
     Ok(file)
