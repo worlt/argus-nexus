@@ -44,15 +44,18 @@
 - 本轮 58 项相关 Rust 测试、格式、主程序开发构建、九语及行为文档检查通过。最终两轮隔离窗口共 5 张有效截图，2 项布局和 4 项控件断言通过；网络/安装启动注入计数为零，窗口退出码均为 0，前台抢占、拒绝控制、stderr 和残留测试配置均无异常。构建版本 `0.8.0+1664.g8de7959` 来自起始 HEAD 加本轮源码，不是实现提交号。
 - Task 1.4 已完成，实现提交 `b99c2360`。`resources/nexus-public-links.json` 中所有 Nexus 地址保持空值；各浏览器入口要求显式、有效的 HTTPS 配置，缺失时界面隐藏或禁用，命令层拒绝调用外壳。Argus 上游仓库、QQ 群和 Telegram 频道保留并明确标注。
 - Task 1.4 的 argus-app 测试 163 项通过、10 项忽略，更新器相关测试 35 项通过；主程序构建、格式、九语检查、依赖清单检查及 `about-links`、`ai-access`、`portable-notice` 隔离窗口步骤通过。更新闸门、签名覆盖与版本校验保留。
+- Task 1.5 已完成，实现提交 `6ea18588`。`resources/nexus-identity.json` 是 Rust 与 Node 共用的正式、开发和测试身份契约，定义路径、服务、安装和受保护根派生规则。活动身份来源仍为上游清单。
+- Task 1.5 的上游源码改动仅接入 `crates/argus-app/src/config.rs` 与 `src-gpui/src/lib.rs`，保留原版 `resources/app.json`、内部包名和上游历史。更新仍固定 Unconfigured，签名与版本校验保留。
+- Task 1.5 验证：`cargo fmt --all --check`、`cargo test --locked -p argus-app --lib`（169 项通过、10 项忽略）、`cargo check --locked -p argus --bin argus`、三份 Node 文件的 `node --check`，以及身份、开发数据和测试目录相关 Node 测试（11 项）通过。路径测试只使用虚构根目录。资源配置 Biome 检查通过并检查 1 个文件；Biome 忽略 `scripts/`，定向脚本检查报告 0 个文件并退出 1，因此没有脚本 lint 通过结果。没有访问真实用户配置或活动安装目录。
 - 完整验证未全绿：工作区测试有 2 项启动项/任务栏测试失败，4 个卸载 smoke 子测试以临时程序退出码 101 失败；两个无关录制型 UI 步骤因 `record` 探针参数错误未完成。自动验证器内的裸 `pnpm` 不可发现，固定 Rust 工具链未安装 Clippy；其余相关检查使用 Corepack 入口补跑。详情见 [STATUS.md](STATUS.md)。
 - Task 1.4 同时将上游跟进规则写入根 `AGENTS.md`：保留历史与文件来源、优先独立模块、限制原文件接入点、按功能提交，并在同步上游后复核接缝和隔离回归。
 - 固定 minimal Rust 工具链经核实后补装同版本 rustfmt，本机环境说明已同步；没有切换默认工具链或持久 PATH，不要因此重装整个工具链。
-- 下一步是唯一任务清单 `tasks/todo.md` 的 Task 1.5，建立未激活的成组身份与路径派生规则。Task 1.3—Task 1.14 完成保护和前置支持后，Task 1.15 才激活完整 Nexus 身份，随后实施设置与历史导入；每个任务有依赖、验收与检查范围。不要提前批量改名或把预留开发服务当作已获安装授权。
+- 下一步是唯一任务清单 `tasks/todo.md` 的 Task 1.5.1，限定历史数据写入、目录选择、移动和保留清理的产品及实例归属。Task 1.3—Task 1.14 完成保护和前置支持后，Task 1.15 才激活完整 Nexus 身份，随后实施设置与历史导入；每个任务有依赖、验收与检查范围。不要提前批量改名或把预留开发服务当作已获安装授权。
 - 实际收尾验证见 [STATUS.md](STATUS.md)，本轮原始证据保存在内层 `archives.local/2026-12-10/task-1.3/`。Task 1.21 的安装/管理员/驱动验证须使用真正可丢弃环境；Task 1.22 的远端、签名与发布条件尚未建立，不阻塞前面的本地实施。
 - 当前构建与运行测试仍为原版身份。未安装或发布 Nexus 程序，未创建 `origin`；工作区全量测试已有两项失败，安装/升级/卸载实机及管理员路径仍未验收。
 
 ## 新会话接续
 
 ```text
-继续 Argus Nexus。项目目录：C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、nexus/UPDATE-GATE.md、nexus/COMPATIBILITY.md、tasks/plan.md 和 tasks/todo.md，再核对 Git 状态。Task 1.4 已完成，实现提交 b99c2360；Task 1.3 更新闸门提交 80ef2e9f 仍固定 Unconfigured。请从唯一任务清单的 Task 1.5 开始，建立未激活的正式、开发和测试身份配置与路径派生规则，保留上游来源及内部包名，不读写真实用户配置或活动安装目录。遵循 AGENTS.md 的上游更新规则，先保持历史与文件来源可追溯，新增能力优先放独立模块，限制原文件接入点，按功能拆提交。保留更新闸门、签名/版本校验、原版数据和上游历史；不提前激活身份、生成正式密钥、配置或推送远端、发布或运行安装器。先完成授权范围内实现、验证、本地提交与交接更新，并说明验证限制、剩余事项和建议下一步。
+继续 Argus Nexus。项目目录：C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、tasks/plan.md 和 tasks/todo.md，再核对 Git 状态与最近提交。Task 1.5 已完成，实现提交 6ea18588；身份配置仍未激活，活动来源是上游清单，更新闸门仍固定 Unconfigured。请从唯一任务清单的 Task 1.5.1 开始，限定历史写入、目录选择、移动和保留清理的产品及实例归属。遵循 AGENTS.md 的上游跟进规则，保留历史与文件来源，新增能力优先放独立模块，限制上游源码接入点，按功能拆分本地提交。使用虚构或临时目录验证，不读写真实用户配置或活动安装目录；保留原版历史格式、更新闸门及签名/版本校验。不提前激活身份、生成正式密钥、配置或推送远端、发布或运行安装器。完成授权范围内的实现、验证、本地提交与交接更新，并说明实际验证、限制和下一步。
 ```
