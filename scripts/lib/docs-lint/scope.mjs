@@ -6,8 +6,8 @@ import { matchesAny } from "./paths.mjs";
 
 /** Every rule: the documentation pages. */
 export const PAGES = ["docs/**/*.md"];
-/** Structure and link rules only (overrides in .markdownlint-cli2.jsonc): public Markdown outside docs/. */
-export const PUBLIC = ["README*.md", "readme/README*.md", "PRIVACY.md", ".github/**/*.md"];
+/** Structure and link rules: public Markdown and Nexus collaboration records outside docs/. */
+export const PUBLIC = ["README*.md", "readme/README*.md", "PRIVACY.md", ".github/**/*.md", "NOTICE.md", "nexus/**/*.md", "tasks/**/*.md"];
 /** Checked by neither markdownlint nor AutoCorrect; their references to docs/ still are. */
 export const EXCLUDED = ["**/AGENTS.md", "changelog/**", "vendor/**", "**/node_modules/**", "target/**", "website/content/**"];
 /** AutoCorrect: the Chinese documents (the other README translations and the changelog are left out for now). */
