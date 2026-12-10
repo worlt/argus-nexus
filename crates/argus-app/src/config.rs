@@ -56,39 +56,44 @@ pub fn build_kind(display_version: &str, development: bool) -> BuildKind {
 }
 
 pub fn product_name() -> &'static str {
-    manifest()["productName"].as_str().expect("product name")
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => {
+            manifest()["productName"].as_str().expect("product name")
+        }
+        crate::nexus_identity::ActiveIdentitySource::Nexus => crate::nexus_identity::product_name(),
+    }
 }
 
 pub fn identifier() -> &'static str {
-    manifest()["identifier"]
-        .as_str()
-        .expect("application identifier")
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => manifest()["identifier"]
+            .as_str()
+            .expect("application identifier"),
+        crate::nexus_identity::ActiveIdentitySource::Nexus => {
+            crate::nexus_identity::formal_identifier()
+        }
+    }
 }
 /// A compiled development profile remains stable when the executable is copied
 /// for hot reload, while independent worktrees never share settings or locks.
 /// `scripts/dev-data.mjs` mirrors this derivation; change both together.
 pub fn development_identifier(workspace: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let workspace = if cfg!(windows) {
-        workspace.replace('\\', "/").to_lowercase()
-    } else {
-        workspace.into()
-    };
-    let suffix = Sha256::digest(workspace.as_bytes())[..6]
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
-    format!("{}.devbuild.{suffix}", identifier())
+    crate::nexus_identity::development_identifier(identifier(), workspace)
 }
 pub fn valid_identifier(identifier: &str) -> bool {
-    identifier.len() <= 128
-        && identifier.contains('.')
-        && identifier.split('.').all(|part| {
-            !part.is_empty()
-                && part
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
-        })
+    crate::nexus_identity::valid_identifier(identifier)
+}
+pub fn runtime_identifier_is_valid(
+    candidate: &str,
+    test_mode: bool,
+    development_build: bool,
+) -> bool {
+    crate::nexus_identity::runtime_identifier_is_valid(
+        candidate,
+        identifier(),
+        test_mode,
+        development_build,
+    )
 }
 pub fn manifest() -> &'static serde_json::Value {
     MANIFEST.get_or_init(|| {
@@ -152,6 +157,16 @@ mod tests {
                 super::development_identifier("d:\\projects\\argus\\src-gpui")
             );
         }
+    }
+
+    #[test]
+    fn active_metadata_stays_on_the_upstream_manifest_until_identity_activation() {
+        assert_eq!(super::product_name(), "Argus");
+        assert_eq!(super::identifier(), "dev.argus.taskmanager");
+        assert_eq!(
+            crate::nexus_identity::active_source(),
+            crate::nexus_identity::ActiveIdentitySource::UpstreamManifest
+        );
     }
     #[test]
     fn identifiers_cannot_escape_the_application_directory() {

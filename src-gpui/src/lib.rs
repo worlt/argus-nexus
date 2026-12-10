@@ -136,7 +136,10 @@ pub(crate) fn default_identifier() -> String {
 
 pub fn run() -> anyhow::Result<()> {
     // Development builds never install the per-account administrator grant.
-    argus_service::admin::configure_support(!cfg!(debug_assertions));
+    let test_mode_requested = std::env::args()
+        .skip(1)
+        .any(|argument| matches!(argument.as_str(), "--test" | "--fixture"));
+    argus_service::admin::configure_support(!cfg!(debug_assertions) && !test_mode_requested);
     for mode in [
         updater::run_mode,
         update_check::run_mode,
@@ -158,18 +161,16 @@ pub fn run() -> anyhow::Result<()> {
     }
     let mut options = Options::parse();
     anyhow::ensure!(
-        !options.test
-            || (!options
-                .identifier
-                .eq_ignore_ascii_case(argus_app::config::identifier())
-                && !options.identifier.eq_ignore_ascii_case(
-                    &argus_app::config::development_identifier(env!("CARGO_MANIFEST_DIR"))
-                )),
-        "tests require an isolated identifier"
-    );
-    anyhow::ensure!(
         argus_app::config::valid_identifier(&options.identifier),
         "invalid application identifier"
+    );
+    anyhow::ensure!(
+        argus_app::config::runtime_identifier_is_valid(
+            &options.identifier,
+            options.test,
+            cfg!(debug_assertions)
+        ),
+        "application identifier does not belong to the active product profile"
     );
     anyhow::ensure!(
         options.width.is_finite()
@@ -188,8 +189,10 @@ pub fn run() -> anyhow::Result<()> {
         argus_app::config::product_name(),
         options.identifier
     ));
-    if let Some(code) = argus_service::admin::run_mode(&options.identifier) {
-        std::process::exit(code);
+    if !options.test {
+        if let Some(code) = argus_service::admin::run_mode(&options.identifier) {
+            std::process::exit(code);
+        }
     }
     let paths = native_runtime::Paths::new(options.identifier.clone());
     if std::env::args().any(|a| leftovers::is_close_arg(&a)) {

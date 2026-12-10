@@ -6,6 +6,7 @@ pub mod config;
 pub mod desktop_identity;
 pub mod explorer;
 pub mod installer;
+pub mod nexus_identity;
 pub mod ports;
 pub mod preferences;
 pub mod public_links;

@@ -8,11 +8,11 @@
 //   node scripts/dev-data.mjs clear <kind>...   clear these kinds now (Argus must not be running)
 //   --identifier <id>                           another development profile
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { t } from "./lib/console-language.mjs";
+import { activeIdentity, developmentIdentifier as deriveDevelopmentIdentifier } from "./lib/nexus-identity.mjs";
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STAMP = "dev-data.json";
@@ -24,13 +24,12 @@ export const KINDS = {
 };
 
 export function releaseIdentifier(root = workspace) {
-  return JSON.parse(readFileSync(join(root, "resources", "app.json"), "utf8")).identifier;
+  return activeIdentity(root).identifier;
 }
 
 // Mirrors argus_app::config::development_identifier for the checkout's src-gpui.
 export function developmentIdentifier(root = workspace, release = releaseIdentifier(root)) {
-  const manifest = join(resolve(root), "src-gpui").replaceAll("\\", "/").toLowerCase();
-  return `${release}.devbuild.${createHash("sha256").update(manifest).digest("hex").slice(0, 12)}`;
+  return deriveDevelopmentIdentifier(root, release);
 }
 
 // The profile a launch with these arguments runs under.

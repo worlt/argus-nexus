@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "activeIdentitySource": "upstreamManifest",
+  "productName": "Argus Nexus",
+  "publisher": "Argus Nexus contributors",
+  "formalIdentifier": "dev.worlt.argusnexus",
+  "reservedIdentifierPrefixes": ["dev.argus.taskmanager"],
+  "developmentMarker": "devbuild",
+  "testMarker": "test",
+  "workspaceHash": {
+    "algorithm": "sha256",
+    "hexLength": 12,
+    "normalizeWindowsPaths": true
+  },
+  "testTagCharacters": "abcdefghijklmnopqrstuvwxyz0123456789-.",
+  "testDataRootEnvironmentVariable": "ARGUS_TEST_DATA_ROOT",
+  "testDataDirectories": {
+    "roaming": "APPDATA",
+    "local": "LOCALAPPDATA"
+  },
+  "installationDirectory": "Argus Nexus",
+  "service": {
+    "formalName": "ArgusNexusPrivileged",
+    "formalPipe": "\\\\.\\pipe\\ArgusNexus.Privileged.v1",
+    "developmentNamePrefix": "ArgusNexusPrivilegedDev.",
+    "developmentPipePrefix": "\\\\.\\pipe\\ArgusNexus.Privileged.Dev.",
+    "pipeVersion": "v1"
+  },
+  "protectedRoot": {
+    "formalDirectory": "Argus Nexus Privileged",
+    "developmentDirectoryPrefix": "Argus Nexus Privileged Dev"
+  },
+  "historyDirectory": "history"
+}
