@@ -6,6 +6,16 @@ node_modules/
 .wrangler/
 *.local
 
+# Private local configuration and signing material
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.minisign.key
+
 # Editors / OS
 .vscode/*
 !.vscode/extensions.json

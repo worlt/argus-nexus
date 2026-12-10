@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> Ce dépôt est **Argus Nexus**, maintenu indépendamment par **worlt**. Consultez la [présentation de Nexus](../README.md) et la [déclaration de provenance](../NOTICE.md). Le contenu ci-dessous conserve la documentation d’Argus 0.8.0. Téléchargements, site, communauté, signatures et statistiques concernent le projet d’origine. Nexus ne dispose pas encore de versions ni de service de signature propres.
+
 <div align="center">
 
 <img src="../resources/logo.svg" width="112" height="112" alt="Logo d’Argus">

@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> This repository is **Argus Nexus**, independently maintained by **worlt**. See the [Nexus overview](../README.md) and [source notice](../NOTICE.md). The content below preserves the upstream Argus 0.8.0 documentation. Its downloads, website, community, signatures and contributor statistics belong to upstream Argus; Nexus has no independent release or signing arrangement yet.
+
 <div align="center">
 
 <img src="../resources/logo.svg" width="112" height="112" alt="Argus logo">

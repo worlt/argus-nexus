@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> このリポジトリは **worlt** が独立して保守する **Argus Nexus** です。[Nexus の概要](../README.md)と[出典の声明](../NOTICE.md)を参照してください。以下は上流 Argus 0.8.0 の文書です。ダウンロード、公式サイト、コミュニティ、署名、貢献統計は上流プロジェクトのもので、Nexus 独自のリリースや署名体制はまだありません。
+
 <div align="center">
 
 <img src="../resources/logo.svg" width="112" height="112" alt="Argus のロゴ">

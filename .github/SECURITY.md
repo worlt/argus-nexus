@@ -1,19 +1,20 @@
-# 安全策略
+# Argus Nexus 安全策略
 
 ## 支持的版本
 
-安全修复只发布在最新的稳定版本中。测试版通道的预发布版本会同步收到修复，旧版本不再单独更新。
+Argus Nexus 当前处于开发准备阶段，尚无独立正式版本。后续发布时将明确支持版本和安全修复策略。保留的 Argus 版本记录属于上游历史，不代表 Nexus 已发布这些版本。
 
 ## 报告漏洞
 
-安全漏洞可通过以下任一渠道私下报告。
+Nexus 的安全问题可通过维护者邮箱私下报告，不要公开提交漏洞细节。
 
-- [GitHub 私密漏洞报告](https://github.com/Ray-lea/Argus/security/advisories/new)
-- [security@argustask.com](mailto:security@argustask.com)
+- [worlt 的维护邮箱](mailto:2516930419@qq.com)
+
+公开仓库建立并启用 GitHub 私密漏洞报告后，再补充对应入口。只影响原版 Argus 的问题，应按上游仓库的安全策略报告。
 
 报告请尽量包含以下信息。
 
-- 受影响的 Argus 版本与 Windows 版本（`winver` 显示的版本号）；
+- 受影响的 Nexus 提交或版本、所基于的 Argus 版本，以及 Windows 版本（`winver` 显示的版本号）；
 - 攻击者需要具备的条件，例如本机标准用户、另一个 Windows 账户、低完整性级别进程；
 - 复现步骤或概念验证代码；
 - 可能造成的影响。

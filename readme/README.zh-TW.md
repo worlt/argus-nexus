@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> 本儲存庫為 **Argus Nexus**，由 **worlt** 獨立維護，詳見 [Nexus 專案說明](../README.md)與[來源聲明](../NOTICE.md)。以下保留上游 Argus 0.8.0 文件；其中的下載、官網、社群、簽署及貢獻統計屬於上游 Argus。Nexus 尚無獨立發行版本或程式碼簽署安排。
+
 <div align="center">
 
 <img src="../resources/logo.svg" width="112" height="112" alt="Argus 標誌">

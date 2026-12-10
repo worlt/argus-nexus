@@ -13,7 +13,7 @@ version = "0.8.0"
 edition = "2024"
 rust-version = "1.100.0"
 license = "AGPL-3.0-or-later"
-authors = ["Argus contributors"]
+authors = ["Argus contributors", "worlt <2516930419@qq.com>"]
 repository = "https://github.com/Ray-lea/Argus"
 homepage = "https://argustask.com"
 

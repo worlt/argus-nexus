@@ -1,8 +1,27 @@
+# Argus Nexus
+
+基于 [Ray-lea/Argus](https://github.com/Ray-lea/Argus) 0.8.0 的独立衍生开发项目，由 **worlt** 维护。保留上游截至 `v0.8.0` 的全部提交历史、原作者及贡献者署名，继续采用 [AGPL-3.0-or-later](LICENSE)。
+
+当前处于开发准备阶段，尚无 Nexus 安装包或独立自动更新渠道。已有进程管理、性能监控、历史记录和 MCP 能力均来自 Argus；Nexus 的新增功能将随开发逐项说明。
+
+## Nexus 开发入口
+
+- [来源与修改声明](NOTICE.md)：上游版本、版权、维护者和本次修改范围
+- [项目导航](nexus/README.md)：开发流程、阶段提示词和进度入口
+- [开发流程](nexus/WORKFLOW.md)：从需求描述到实现、验证与提交
+- [可复制的阶段提示词](nexus/PROMPTS.md)：每个开发阶段与新会话的接续方式
+- [当前状态](nexus/STATUS.md)：实际完成内容、限制和建议下一步
+- [任务计划](tasks/plan.md)与[当前任务](tasks/todo.md)：后续工作的顺序与验收条件
+
+## 上游说明的阅读范围
+
+以下保留 Argus 0.8.0 的功能、构建与使用说明，供理解技术基座。其中的下载、官网、Star 数量、社区、签名服务和维护者信息均属于 **上游 Argus**，不是 Nexus 已建立的发布渠道或签名资质。Nexus 的反馈与贡献以[贡献指南](.github/CONTRIBUTING.md)及[安全策略](.github/SECURITY.md)为准。
+
 <div align="center">
 
 <img src="resources/logo.svg" width="112" height="112" alt="Argus 标志">
 
-# Argus
+## Argus 0.8.0 上游介绍
 
 **快速、现代、信息丰富的 Windows 任务管理器**
 
@@ -195,7 +214,9 @@ AI 客户端只能读取数据，不能结束进程或更改设置；命令行�
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-当前已接入测试签名，正式发布仍使用未签署 Windows Authenticode 的文件。正式签名启用后，签名范围为本仓库源码经 GitHub Actions 构建的 Argus 主程序、任务管理器辅助程序、卸载程序与安装程序；随附的第三方程序保留其原有签名。
+本节记录上游 Argus 0.8.0 的签名安排。Argus Nexus 尚未建立自己的代码签名服务，不继承上游的签名证书、审批人员或账号资质。
+
+上游已接入测试签名，正式发布仍使用未签署 Windows Authenticode 的文件。上游正式签名启用后，签名范围为其源码经 GitHub Actions 构建的 Argus 主程序、任务管理器辅助程序、卸载程序与安装程序；随附的第三方程序保留其原有签名。
 
 - **代码提交与审查（Committers and reviewers）**：[@Ray-lea](https://github.com/Ray-lea)，负责维护代码及审查外部贡献。
 - **签名审批（Approvers）**：[@Ray-lea](https://github.com/Ray-lea)，负责人工批准每个正式签名请求。

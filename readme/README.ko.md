@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> 이 저장소는 **worlt**가 독립적으로 유지 관리하는 **Argus Nexus**입니다. [Nexus 소개](../README.md)와 [출처 안내](../NOTICE.md)를 확인하세요. 아래 내용은 원본 Argus 0.8.0 문서이며 다운로드, 웹사이트, 커뮤니티, 서명 및 기여 통계는 원본 프로젝트에 해당합니다. Nexus의 독립 배포판과 코드 서명 체계는 아직 없습니다.
+
 <div align="center">
 
 <img src="../resources/logo.svg" width="112" height="112" alt="Argus 로고">

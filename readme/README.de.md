@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> Dieses Repository ist **Argus Nexus** und wird unabhängig von **worlt** gepflegt. Siehe die [Nexus-Übersicht](../README.md) und den [Herkunftshinweis](../NOTICE.md). Der folgende Inhalt bewahrt die Dokumentation von Argus 0.8.0. Downloads, Website, Community, Signaturen und Beitragsstatistiken gehören zum ursprünglichen Argus-Projekt. Nexus hat noch keine eigenen Veröffentlichungen oder Signaturdienste.
+
 <div align="center">
 
 <img src="../resources/logo.svg" width="112" height="112" alt="Argus-Logo">

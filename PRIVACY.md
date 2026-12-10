@@ -1,5 +1,9 @@
 # 隐私策略 / Privacy policy
 
+本文件保留上游 Argus 0.8.0 的隐私说明。Nexus 当前尚未修改相关运行时行为；其中的官网、更新服务器、反馈入口和社区链接属于上游。独立产品的联网入口和隐私策略将在身份隔离阶段一并修订。
+
+This file preserves the privacy policy of upstream Argus 0.8.0. Nexus has not yet changed the relevant runtime behavior. Website, update, feedback and community endpoints below belong to upstream Argus; the policy will be revised alongside the independent Nexus identity.
+
 [简体中文](#简体中文) · [English](#english)
 
 ## 简体中文
