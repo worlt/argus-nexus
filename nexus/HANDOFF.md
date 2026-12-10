@@ -29,14 +29,17 @@
 ## 本次交接结果
 
 - 阶段 0 完成：来源历史、维护者与版权声明、README、工作流开关、开发流程和全部阶段提示词已保存为本地提交。
-- 验证范围见 [VERIFICATION.md](VERIFICATION.md)，不得把文档和脚本检查描述成程序构建成功。
+- 准备阶段验证见 [VERIFICATION.md](VERIFICATION.md)，Task 1.0 的实际构建与启动证据见 [BASELINE.md](BASELINE.md)。
 - Git bundle 和外层入口备份在外层 `archives.local/`，恢复说明与最终提交见该目录的 `README.txt`。bundle 不保存仓库本地配置。
-- 下一步为 `tasks/todo.md` 的 Task 1.0：先发现已有工具，核对项目要求并记录原版构建与隔离启动结果。不要重新复制或初始化仓库。
+- Task 1.0 完成：固定 Rust `1.100.1-x86_64-pc-windows-msvc` 已安装，已有 MSVC/SDK 已复用；环境加载方式在本机开发环境说明中。Machine/User 环境变量保持原样，自定义 rustup home 未设置默认工具链。不要重复安装工具或重新初始化仓库。
+- 构建源码提交为 `60b9abbc`，主程序版本 `0.8.0+1661.g60b9abb`。原版发行构建、辅助程序和窗口探针通过；两轮隔离启动均退出 `0`，前台抢占、被拒绝控制与 panic 均为 `0`，保留 53 张窗口截图。
+- 自建测试实例和配置均已清理，原有安装与配置保护核对通过。内层本地归档 `archives.local/2026-12-10/task-1.0/` 保存命令日志、环境加载脚本副本、产物校验值、测试事件与诊断日志。
+- 下一步为 `tasks/todo.md` 的 Task 1.1，盘点产品身份字段。
 - Task 1.1 盘点运行时身份；Task 1.2 设计并存、数据及更新策略，完成前不批量替换 Argus 字符串。
-- 当前仍未构建、安装或发布 Nexus 程序，未创建 `origin`。
+- 当前构建与运行测试仍为原版身份。未安装或发布 Nexus 程序，未创建 `origin`；完整工作区测试、安装/升级/卸载及管理员路径仍未覆盖。
 
 ## 新会话接续
 
 ```text
-继续 Argus Nexus。请在内层开发仓库先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/plan.md 和 tasks/todo.md，核对实际 Git 状态。阶段 0 已完成，请从 Task 1.0 核实构建环境和原版隔离基线开始，保留上游历史和既有改动。用户不懂开发，技术细节由代理处理。每次完成都说明实际结果、验证、建议下一步，并更新交接资料和新会话提示词。
+继续 Argus Nexus。项目目录：C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、nexus/BASELINE.md、tasks/plan.md 和 tasks/todo.md，再核对 Git 状态。Task 1.0 已完成，原版构建与两轮隔离启动通过，请从 Task 1.1 盘点产品身份开始，随后设计并存、数据和更新兼容策略。保留上游历史与现有安装，兼容方案明确前不批量改名。用户不懂开发，技术细节由代理处理；结束时给出实际结果、验证、剩余事项、建议下一步和新会话接续提示词。
 ```
