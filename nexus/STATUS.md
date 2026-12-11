@@ -2,7 +2,7 @@
 
 更新时间：2026-12-11。
 
-阶段 0、Task 1.0—Task 1.9 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；服务、目录和管理员授权隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.10。
+阶段 0、Task 1.0—Task 1.10 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；服务、目录、管理员授权、自动化和诊断隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.11。
 
 ## 已完成
 
@@ -142,6 +142,17 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 未进行 Task Scheduler 注册、管理员启动或可丢弃环境验收。活动来源仍为 `upstreamManifest`，Nexus 身份未启用；更新仍固定为 `Unconfigured`。真实注册与安装验收留到 Task 1.21。
 
+## Task 1.10 检查记录
+
+实现提交 `64023fde` 为 MCP 产品身份、客户端配置、自动化管道、任务管理器诊断目录和安装失败日志增加实例隔离。完整实例 id 与会话、SID 共同区分管道；原有默认关闭、同用户/会话/完整性校验与命令参数保留。MCP 客户端配置继续提供当前程序的显式路径。主日志和 setup 报告沿用已有实例路径，反馈文案指向实际日志文件。
+
+- `cargo test --locked --offline -p argus-app --lib automation::`：39 项通过。
+- `cargo test --locked --offline -p argus-service --lib user_pipe::tests`：4 项通过。
+- 主程序 `cargo check --locked --offline -p argus --bin argus`、九语本地化与资源检查、Node 身份测试、改动文件格式检查及 `git diff --check` 通过。
+- 完整包格式检查发现 `argus-service`、`src-gpui` 等未修改文件已有格式差异；未格式化无关文件。
+
+检查使用固定身份与虚构路径。未访问真实用户配置、活动安装目录、服务或 PawnIO。活动身份仍为 `upstreamManifest`，更新仍为 `Unconfigured`。未进行安装器、服务或 IFEO 实际操作。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -159,4 +170,4 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.10 开始，隔离自动化与诊断入口，再按依赖完成 Task 1.11 的 IFEO 归属保护。用户可以随时提出其他目标，代理根据真实依赖安排。活动身份仍来自上游清单，继续保留更新闸门、签名和版本校验；不访问真实用户配置、活动安装目录、服务或 PawnIO，不配置公开地址或操作远端。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.11 开始，保护共享任务管理器 IFEO 入口的归属和恢复边界。用户可以随时提出其他目标，代理根据真实依赖安排。活动身份仍来自上游清单，继续保留更新闸门、签名和版本校验；使用模拟或临时注册表数据推进。
