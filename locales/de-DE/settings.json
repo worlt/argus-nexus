@@ -624,7 +624,7 @@
     },
     "log": {
       "title": "Protokoll",
-      "desc": "Diagnoseprotokolle bleiben auf diesem PC und enthalten keine Befehlszeilen, Anmeldeinformationen oder Dateiinhalte. Fügen Sie das Protokoll einem Fehlerbericht bei; prüfen Sie vor dem Veröffentlichen, ob die Pfade darin Benutzernamen enthalten.",
+      "desc": "Die Schaltfläche unten öffnet die argus.log-Datei und Diagnoseprotokolle dieser Instanz. Die Protokolle bleiben auf diesem PC und enthalten keine Befehlszeilen, Anmeldeinformationen oder Dateiinhalte. Fügen Sie argus.log einem Fehlerbericht bei. Prüfen Sie vor einer Veröffentlichung, ob die Pfade Benutzernamen enthalten.",
       "open": "Protokollordner öffnen"
     },
     "diagnostics": {
@@ -722,7 +722,7 @@
     },
     "client": {
       "title": "Client einrichten",
-      "desc": "Diesen Befehl in den MCP-Einstellungen des KI-Clients hinzufügen (stdio). Argus muss laufen, während der Client Daten liest.",
+      "desc": "Diesen Befehl zu den MCP-Einstellungen des KI-Clients hinzufügen (stdio). Dieses Produkt muss laufen, während der Client Daten liest.",
       "copyConfig": "Konfiguration kopieren",
       "copyCommand": "Befehl kopieren",
       "config": "MCP-Konfiguration",
@@ -730,10 +730,10 @@
     },
     "prompt": {
       "title": "Einrichtung durch den KI-Client",
-      "desc": "Diese Anweisung kopieren und an einen KI-Client senden, der Befehle ausführen oder Dateien bearbeiten kann; der Client trägt Argus in seine eigene MCP-Konfiguration ein.",
+      "desc": "Diese Anweisung kopieren und an einen KI-Client senden, der Befehle ausführen oder Dateien bearbeiten kann; der Client trägt dieses Produkt in seine eigene MCP-Konfiguration ein.",
       "copy": "Anweisung kopieren",
       "what": "Anweisung",
-      "text": "Fügen Sie Argus als lokalen MCP-Server (Name argus, Transport stdio, Befehl `{program}`, Argumente `{args}`) zur MCP-Konfiguration dieses KI-Clients hinzu und erklären Sie, wie sie neu geladen wird, damit die Änderung wirksam wird."
+      "text": "Fügen Sie {product_name} als lokalen MCP-Server (Name {server_name}, Transport stdio, Befehl `{program}`, Argumente `{args}`) zur MCP-Konfiguration dieses KI-Clients hinzu und erklären Sie, wie sie neu geladen wird, damit die Änderung wirksam wird."
     }
   },
   "fonts": {

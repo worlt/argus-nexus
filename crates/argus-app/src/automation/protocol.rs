@@ -175,9 +175,18 @@ impl AccessStatus {
     /// The entry most clients' configuration files take (`mcpServers`, a
     /// command started over standard input and output).
     pub fn client_config(&self) -> String {
+        self.client_config_for("argus")
+    }
+
+    pub fn client_config_for(&self, server_name: &str) -> String {
+        let server_name = if server_name.is_empty() {
+            "argus"
+        } else {
+            server_name
+        };
         let config = serde_json::json!({
             "mcpServers": {
-                "argus": {
+                (server_name): {
                     "command": self.program,
                     "args": self.args,
                 }
@@ -242,6 +251,20 @@ mod tests {
         assert_eq!(
             config,
             json!({"mcpServers": {"argus": {"command": r"C:\Program Files\Argus\argus.exe", "args": ["--mcp"]}}})
+        );
+    }
+
+    #[test]
+    fn a_nexus_client_config_keeps_its_name_and_explicit_program_path() {
+        let status = AccessStatus {
+            program: r"C:\Program Files\Argus Nexus\argus.exe".into(),
+            args: vec!["--mcp".into()],
+            ..Default::default()
+        };
+        let config: Value = serde_json::from_str(&status.client_config_for("argus-nexus")).unwrap();
+        assert_eq!(
+            config,
+            json!({"mcpServers": {"argus-nexus": {"command": r"C:\Program Files\Argus Nexus\argus.exe", "args": ["--mcp"]}}})
         );
     }
 

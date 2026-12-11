@@ -74,6 +74,33 @@ pub fn identifier() -> &'static str {
         }
     }
 }
+
+pub fn automation_pipe_prefix() -> &'static str {
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => "Argus",
+        crate::nexus_identity::ActiveIdentitySource::Nexus => {
+            crate::nexus_identity::automation_pipe_prefix()
+        }
+    }
+}
+
+pub fn mcp_server_name() -> &'static str {
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => "argus",
+        crate::nexus_identity::ActiveIdentitySource::Nexus => {
+            crate::nexus_identity::mcp_server_name()
+        }
+    }
+}
+
+pub fn installer_log_prefix() -> &'static str {
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => "Argus-installer",
+        crate::nexus_identity::ActiveIdentitySource::Nexus => {
+            crate::nexus_identity::installer_log_prefix()
+        }
+    }
+}
 /// A compiled development profile remains stable when the executable is copied
 /// for hot reload, while independent worktrees never share settings or locks.
 /// `scripts/dev-data.mjs` mirrors this derivation; change both together.
@@ -166,6 +193,9 @@ mod tests {
     fn active_metadata_stays_on_the_upstream_manifest_until_identity_activation() {
         assert_eq!(super::product_name(), "Argus");
         assert_eq!(super::identifier(), "dev.argus.taskmanager");
+        assert_eq!(super::automation_pipe_prefix(), "Argus");
+        assert_eq!(super::mcp_server_name(), "argus");
+        assert_eq!(super::installer_log_prefix(), "Argus-installer");
         assert_eq!(
             crate::nexus_identity::active_source(),
             crate::nexus_identity::ActiveIdentitySource::UpstreamManifest

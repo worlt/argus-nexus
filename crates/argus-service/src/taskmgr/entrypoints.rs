@@ -538,17 +538,22 @@ fn log_dir() -> Option<std::path::PathBuf> {
         unsafe { SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT, None) }.ok()?;
     let base = unsafe { raw.to_string() };
     unsafe { CoTaskMemFree(Some(raw.0.cast())) };
-    let identifier = if cfg!(debug_assertions) {
+    let fallback = if cfg!(debug_assertions) {
         "dev.argus.taskmanager.devbuild"
     } else {
         "dev.argus.taskmanager"
     };
-    Some(
-        std::path::PathBuf::from(base.ok()?)
-            .join(identifier)
-            .join("logs")
-            .join("diagnostics"),
-    )
+    let identifier = crate::identity::current()
+        .instance_identifier()
+        .unwrap_or(fallback);
+    Some(log_directory(
+        &std::path::PathBuf::from(base.ok()?),
+        identifier,
+    ))
+}
+
+fn log_directory(base: &std::path::Path, identifier: &str) -> std::path::PathBuf {
+    base.join(identifier).join("logs").join("diagnostics")
 }
 
 pub fn run_mode(assets: Option<Assets>) -> Option<i32> {
@@ -721,6 +726,26 @@ mod tests {
         TaskmgrError::Service {
             issue: ServiceIssue::Os { code },
         }
+    }
+
+    #[test]
+    fn diagnostic_logs_use_the_complete_product_instance_directory() {
+        let base = std::path::Path::new(r"C:\Fixtures\Local");
+        let formal = log_directory(base, "dev.worlt.argusnexus");
+        let development = log_directory(base, "dev.worlt.argusnexus.devbuild.0123456789ab");
+        assert_eq!(
+            formal,
+            base.join("dev.worlt.argusnexus")
+                .join("logs")
+                .join("diagnostics")
+        );
+        assert_eq!(
+            development,
+            base.join("dev.worlt.argusnexus.devbuild.0123456789ab")
+                .join("logs")
+                .join("diagnostics")
+        );
+        assert_ne!(formal, development);
     }
 
     #[test]

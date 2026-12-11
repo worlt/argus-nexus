@@ -44,9 +44,16 @@ const BUFFER: u32 = 64 * 1024;
 pub fn name(identifier: &str) -> Result<String> {
     let sid = security::current_sid()?;
     let session = session(std::process::id())?;
-    Ok(format!(
-        r"\\.\pipe\Argus.Automation.{identifier}.{session}.{sid}"
+    Ok(name_for(
+        crate::identity::current().automation_pipe_prefix(),
+        identifier,
+        session,
+        &sid,
     ))
+}
+
+fn name_for(prefix: &str, identifier: &str, session: u32, sid: &str) -> String {
+    format!(r"\\.\pipe\{prefix}.Automation.{identifier}.{session}.{sid}")
 }
 
 fn session(pid: u32) -> Result<u32> {
@@ -372,5 +379,44 @@ mod tests {
         let name = name("dev.argus.taskmanager.test").unwrap();
         assert!(name.starts_with(r"\\.\pipe\Argus.Automation.dev.argus.taskmanager.test."));
         assert!(name.ends_with(&security::current_sid().unwrap()));
+    }
+
+    #[test]
+    fn names_separate_product_instance_session_and_user() {
+        let argus = name_for(
+            "Argus",
+            "dev.argus.taskmanager.devbuild.0123456789ab",
+            4,
+            "S-1-5-21-1001",
+        );
+        let nexus = name_for(
+            "ArgusNexus",
+            "dev.worlt.argusnexus.devbuild.0123456789ab",
+            4,
+            "S-1-5-21-1001",
+        );
+        let other_workspace = name_for(
+            "ArgusNexus",
+            "dev.worlt.argusnexus.devbuild.abcdef012345",
+            4,
+            "S-1-5-21-1001",
+        );
+        let other_session = name_for(
+            "ArgusNexus",
+            "dev.worlt.argusnexus.devbuild.0123456789ab",
+            5,
+            "S-1-5-21-1001",
+        );
+        let other_user = name_for(
+            "ArgusNexus",
+            "dev.worlt.argusnexus.devbuild.0123456789ab",
+            4,
+            "S-1-5-21-2002",
+        );
+        assert!(nexus.starts_with(r"\\.\pipe\ArgusNexus.Automation.dev.worlt.argusnexus."));
+        assert_ne!(argus, nexus);
+        assert_ne!(nexus, other_workspace);
+        assert_ne!(nexus, other_session);
+        assert_ne!(nexus, other_user);
     }
 }

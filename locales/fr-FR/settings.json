@@ -630,7 +630,7 @@
     },
     "log": {
       "title": "Journal",
-      "desc": "Les journaux de diagnostic restent sur ce PC et ne contiennent ni lignes de commande, ni informations d’identification, ni contenu de fichiers. Joignez le journal à tout rapport de problème ; avant de le publier, vérifiez si ses chemins contiennent des noms d’utilisateur.",
+      "desc": "Le bouton ci-dessous ouvre argus.log et les journaux de diagnostic de cette instance. Les journaux restent sur ce PC et ne contiennent ni lignes de commande, ni informations d’identification, ni contenu de fichiers. Joignez argus.log à votre signalement de problème. Vérifiez si les chemins contiennent des noms d’utilisateur avant de partager un journal publiquement.",
       "open": "Ouvrir le dossier des journaux"
     },
     "diagnostics": {
@@ -729,7 +729,7 @@
     },
     "client": {
       "title": "Configuration du client",
-      "desc": "Ajoutez cette commande aux paramètres MCP du client IA (stdio). Argus doit être en cours d’exécution pendant que le client lit les données.",
+      "desc": "Ajoutez cette commande aux paramètres MCP du client IA (stdio). Ce produit doit être en cours d’exécution pendant que le client lit les données.",
       "copyConfig": "Copier la configuration",
       "copyCommand": "Copier la commande",
       "config": "configuration MCP",
@@ -737,10 +737,10 @@
     },
     "prompt": {
       "title": "Configuration par le client IA",
-      "desc": "Copiez cette instruction et envoyez-la à un client IA capable d’exécuter des commandes ou de modifier des fichiers ; le client ajoute Argus à sa propre configuration MCP.",
+      "desc": "Copiez cette instruction et envoyez-la à un client IA capable d’exécuter des commandes ou de modifier des fichiers ; le client ajoute ce produit à sa propre configuration MCP.",
       "copy": "Copier l’instruction",
       "what": "instruction",
-      "text": "Ajoutez Argus comme serveur MCP local (nom argus, transport stdio, commande `{program}`, arguments `{args}`) à la configuration MCP de ce client IA, puis expliquez comment la recharger pour que la modification prenne effet."
+      "text": "Ajoutez {product_name} comme serveur MCP local (nom {server_name}, transport stdio, commande `{program}`, arguments `{args}`) à la configuration MCP de ce client IA, puis expliquez comment la recharger pour que la modification prenne effet."
     }
   },
   "fonts": {

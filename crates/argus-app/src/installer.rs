@@ -92,6 +92,51 @@ mod native {
         error: Option<u32>,
     }
 
+    fn journal_path(
+        temp_directory: &Path,
+        product_prefix: &str,
+        identifier: &str,
+        guid: &str,
+    ) -> PathBuf {
+        temp_directory.join(format!("{product_prefix}-{identifier}-{guid}.log"))
+    }
+
+    #[cfg(test)]
+    mod journal_path_tests {
+        use super::journal_path;
+        use std::path::Path;
+
+        #[test]
+        fn installer_logs_are_scoped_to_the_product_instance() {
+            let temp = Path::new(r"C:\Fixtures\Temp");
+            let argus = journal_path(
+                temp,
+                "Argus-installer",
+                "dev.argus.taskmanager",
+                "{fixture-guid}",
+            );
+            let nexus = journal_path(
+                temp,
+                "Argus-Nexus-installer",
+                "dev.worlt.argusnexus",
+                "{fixture-guid}",
+            );
+            let nexus_development = journal_path(
+                temp,
+                "Argus-Nexus-installer",
+                "dev.worlt.argusnexus.devbuild.0123456789ab",
+                "{fixture-guid}",
+            );
+
+            assert_ne!(argus, nexus);
+            assert_ne!(nexus, nexus_development);
+            assert_eq!(
+                nexus_development,
+                temp.join("Argus-Nexus-installer-dev.worlt.argusnexus.devbuild.0123456789ab-{fixture-guid}.log")
+            );
+        }
+    }
+
     /// A cross-account elevation writes to the administrator's Temp directory.
     /// Grant only the interactive desktop account read access to this new file;
     /// keep the inherited DACL and never change permissions on its parent folder.
@@ -182,7 +227,12 @@ mod native {
             let result = (|| {
                 let id = unsafe { CoCreateGuid() }
                     .map_err(|error| Failure::win("CoCreateGuid", error).code)?;
-                let path = std::env::temp_dir().join(format!("Argus-installer-{id:?}.log"));
+                let path = journal_path(
+                    &std::env::temp_dir(),
+                    crate::config::installer_log_prefix(),
+                    crate::config::identifier(),
+                    &format!("{id:?}"),
+                );
                 // CREATE_NEW never follows or overwrites an existing link/file,
                 // including when the installer runs with a different user's token.
                 let file = OpenOptions::new()

@@ -153,6 +153,8 @@ struct Contract {
     test_data_directories: TestDataDirectories,
     installation_directory: String,
     service: ServiceNames,
+    automation: AutomationNames,
+    installer_log_prefix: String,
     protected_root: ProtectedRoots,
     history_directory: String,
 }
@@ -179,6 +181,13 @@ struct ServiceNames {
     development_name_prefix: String,
     development_pipe_prefix: String,
     pipe_version: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AutomationNames {
+    pipe_prefix: String,
+    mcp_server_name: String,
 }
 
 #[derive(Deserialize)]
@@ -216,6 +225,18 @@ pub fn product_name() -> &'static str {
 
 pub fn publisher() -> &'static str {
     &contract().publisher
+}
+
+pub fn automation_pipe_prefix() -> &'static str {
+    &contract().automation.pipe_prefix
+}
+
+pub fn mcp_server_name() -> &'static str {
+    &contract().automation.mcp_server_name
+}
+
+pub fn installer_log_prefix() -> &'static str {
+    &contract().installer_log_prefix
 }
 
 pub fn formal_identifier() -> &'static str {
@@ -393,6 +414,9 @@ mod tests {
             super::contract().reserved_identifier_prefixes,
             ["dev.argus.taskmanager"]
         );
+        assert_eq!(super::automation_pipe_prefix(), "ArgusNexus");
+        assert_eq!(super::mcp_server_name(), "argus-nexus");
+        assert_eq!(super::installer_log_prefix(), "Argus-Nexus-installer");
     }
 
     #[test]

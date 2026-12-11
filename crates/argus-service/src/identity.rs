@@ -22,6 +22,7 @@ struct NexusContract {
     development_marker: String,
     workspace_hash: WorkspaceHash,
     service: ServiceNames,
+    automation: AutomationNames,
     administrator: AdministratorNames,
     protected_root: ProtectedRoots,
 }
@@ -40,6 +41,12 @@ struct ServiceNames {
     development_name_prefix: String,
     development_pipe_prefix: String,
     pipe_version: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AutomationNames {
+    pipe_prefix: String,
 }
 
 #[derive(Deserialize)]
@@ -228,6 +235,23 @@ impl ServiceIdentity {
         !matches!(self.product, Product::Argus)
     }
 
+    pub(crate) fn automation_pipe_prefix(&self) -> &'static str {
+        if self.is_nexus() {
+            &nexus_contract().automation.pipe_prefix
+        } else {
+            "Argus"
+        }
+    }
+
+    pub(crate) fn instance_identifier(&self) -> Option<&str> {
+        match &self.product {
+            Product::Argus => None,
+            Product::NexusFormal { identifier } | Product::NexusDevelopment { identifier } => {
+                Some(identifier)
+            }
+        }
+    }
+
     pub(crate) fn uses_argus_legacy_paths(&self) -> bool {
         matches!(self.product, Product::Argus)
     }
@@ -402,6 +426,17 @@ mod tests {
         let second = development("abcdef012345");
         assert_eq!(formal.service_name(), "ArgusNexusPrivileged");
         assert_eq!(formal.pipe_name(), r"\\.\pipe\ArgusNexus.Privileged.v1");
+        assert_eq!(formal.automation_pipe_prefix(), "ArgusNexus");
+        assert_eq!(formal.instance_identifier(), Some("dev.worlt.argusnexus"));
+        assert_eq!(
+            first.instance_identifier(),
+            Some("dev.worlt.argusnexus.devbuild.0123456789ab")
+        );
+        assert_eq!(
+            ServiceIdentity::argus(false).automation_pipe_prefix(),
+            "Argus"
+        );
+        assert_eq!(ServiceIdentity::argus(false).instance_identifier(), None);
         assert_eq!(
             formal.protected_root_in(Path::new(r"C:\Fixture\Program Files")),
             Path::new(r"C:\Fixture\Program Files\Argus Nexus Privileged")

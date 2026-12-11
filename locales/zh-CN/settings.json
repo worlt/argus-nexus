@@ -606,7 +606,7 @@
     },
     "log": {
       "title": "日志",
-      "desc": "仅保存在本机，不记录命令行、凭据或文件内容。公开附上日志前，请检查路径中的用户名。",
+      "desc": "下方按钮会打开当前实例的 argus.log 和诊断记录。日志仅保存在本机，不记录命令行、凭据或文件内容。反馈问题时可附上 argus.log。公开分享日志前，请检查路径中的用户名。",
       "open": "打开日志文件夹"
     },
     "diagnostics": {
@@ -701,7 +701,7 @@
     },
     "client": {
       "title": "客户端配置",
-      "desc": "在 AI 客户端的 MCP 设置中添加以下命令（stdio）。客户端读取数据时 Argus 需保持运行。",
+      "desc": "在 AI 客户端的 MCP 设置中添加以下命令（stdio）。客户端读取数据时需保持此产品运行。",
       "copyConfig": "复制配置",
       "copyCommand": "复制命令",
       "config": "MCP 配置",
@@ -709,10 +709,10 @@
     },
     "prompt": {
       "title": "交给 AI 配置",
-      "desc": "复制以下指令，发送给可执行命令或编辑文件的 AI 客户端，由其将 Argus 写入自身的 MCP 配置。",
+      "desc": "复制以下指令，发送给可执行命令或编辑文件的 AI 客户端，由其将此产品写入自身的 MCP 配置。",
       "copy": "复制指令",
       "what": "AI 指令",
-      "text": "请将 Argus 添加为本机的 MCP 服务器（名称 argus，传输方式 stdio，命令 `{program}`，参数 `{args}`），写入当前 AI 客户端的 MCP 配置，并说明如何重新加载使其生效。"
+      "text": "请将 {product_name} 添加为本机的 MCP 服务器（名称 {server_name}，传输方式 stdio，命令 `{program}`，参数 `{args}`），写入当前 AI 客户端的 MCP 配置，并说明如何重新加载使其生效。"
     }
   },
   "fonts": {

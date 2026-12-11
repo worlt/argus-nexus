@@ -124,8 +124,8 @@ impl Desktop {
         .into_any_element()
     }
 
-    /// One instruction for an AI client that can change its own setup:
-    /// pasted into it, the client adds Argus to its MCP configuration.
+    /// One instruction for an AI client that can change its own setup.
+    /// Pasted into it, the client adds this product to its MCP configuration.
     fn ai_prompt_card(&self, cx: &mut Context<Self>) -> AnyElement {
         let prompt = self
             .held
@@ -135,6 +135,8 @@ impl Desktop {
             .map(|s| {
                 tr!(
                     "settings.ai.prompt.text",
+                    product_name = argus_app::config::product_name().to_owned(),
+                    server_name = argus_app::config::mcp_server_name().to_owned(),
                     program = s.program.clone(),
                     args = s.args.join(" ")
                 )
@@ -200,7 +202,9 @@ impl Desktop {
     fn ai_client_card(&self, cx: &mut Context<Self>) -> AnyElement {
         let status = self.held.ai_access.get().filter(|s| !s.program.is_empty());
         let command = status.map(|s| s.command_line()).unwrap_or_default();
-        let config = status.map(|s| s.client_config()).unwrap_or_default();
+        let config = status
+            .map(|s| s.client_config_for(argus_app::config::mcp_server_name()))
+            .unwrap_or_default();
         let controls = vec![
             self.ai_copy(
                 "ai-copy-config",

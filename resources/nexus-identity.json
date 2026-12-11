@@ -30,6 +30,11 @@
     "taskPrefix": "ArgusNexus",
     "handoffObjectPrefix": "Local\\ArgusNexus.Admin"
   },
+  "automation": {
+    "pipePrefix": "ArgusNexus",
+    "mcpServerName": "argus-nexus"
+  },
+  "installerLogPrefix": "Argus-Nexus-installer",
   "protectedRoot": {
     "formalDirectory": "Argus Nexus Privileged",
     "developmentDirectoryPrefix": "Argus Nexus Privileged Dev"
