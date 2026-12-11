@@ -2,7 +2,7 @@
 
 更新时间：2026-12-11。
 
-阶段 0、Task 1.0—Task 1.10 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；服务、目录、管理员授权、自动化和诊断隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.11。
+阶段 0、Task 1.0—Task 1.11 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置。服务、目录、管理员授权、自动化、诊断和 IFEO 归属隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.12。
 
 ## 已完成
 
@@ -144,14 +144,24 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## Task 1.10 检查记录
 
-实现提交 `64023fde` 为 MCP 产品身份、客户端配置、自动化管道、任务管理器诊断目录和安装失败日志增加实例隔离。完整实例 id 与会话、SID 共同区分管道；原有默认关闭、同用户/会话/完整性校验与命令参数保留。MCP 客户端配置继续提供当前程序的显式路径。主日志和 setup 报告沿用已有实例路径，反馈文案指向实际日志文件。
+实现提交 `64023fde` 为 MCP 产品身份、客户端配置、自动化管道、任务管理器诊断目录和安装失败日志增加实例隔离。完整实例 id 与会话、SID 共同区分管道。原有默认关闭、同用户/会话/完整性校验与命令参数保留。MCP 客户端配置继续提供当前程序的显式路径。主日志和 setup 报告沿用已有实例路径，反馈文案指向实际日志文件。
 
-- `cargo test --locked --offline -p argus-app --lib automation::`：39 项通过。
-- `cargo test --locked --offline -p argus-service --lib user_pipe::tests`：4 项通过。
+- 运行 `cargo test --locked --offline -p argus-app --lib automation::` 后，39 项通过。
+- 运行 `cargo test --locked --offline -p argus-service --lib user_pipe::tests` 后，4 项通过。
 - 主程序 `cargo check --locked --offline -p argus --bin argus`、九语本地化与资源检查、Node 身份测试、改动文件格式检查及 `git diff --check` 通过。
 - 完整包格式检查发现 `argus-service`、`src-gpui` 等未修改文件已有格式差异；未格式化无关文件。
 
 检查使用固定身份与虚构路径。未访问真实用户配置、活动安装目录、服务或 PawnIO。活动身份仍为 `upstreamManifest`，更新仍为 `Unconfigured`。未进行安装器、服务或 IFEO 实际操作。
+
+## Task 1.11 检查记录
+
+检查提交 `7d01d668` 为共享任务管理器 IFEO 归属边界补充回归覆盖。IFEO 预期值由实例受保护目录派生，恢复记录校验精确命令并验证 owner SID 格式。现有 `Prepared`、`Active`、`Restoring`、`Restored` 状态机继续保留，外部修改会阻止恢复覆盖。未完成恢复时，清理检查保留 launcher 和恢复工具。
+
+- 运行 `cargo test --locked --offline -p argus-service --lib taskmgr::` 后，47 项通过、8 项忽略、0 项失败。
+- `rustfmt --edition 2024 --check` 对三个改动 Rust 文件通过。`git diff --check` 也通过。
+- 新增用例用虚构 Argus/Nexus 受保护路径检查双向拒绝覆盖、拒绝恢复和恢复文件清理阻断。注册表适配器测试只使用临时 HKCU 子项。
+
+未读取或写入系统 IFEO，没有执行管理员恢复、真实服务、安装器或 PawnIO 操作。生产 IFEO 注册、恢复和卸载验收仍待 Task 1.21 的可丢弃环境。活动身份仍为 `upstreamManifest`，更新保持 `Unconfigured`。
 
 ## 已知限制
 
@@ -170,4 +180,4 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.11 开始，保护共享任务管理器 IFEO 入口的归属和恢复边界。用户可以随时提出其他目标，代理根据真实依赖安排。活动身份仍来自上游清单，继续保留更新闸门、签名和版本校验；使用模拟或临时注册表数据推进。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.12 开始，约束安装注册与目标目录。身份激活和安装维护继续等待相应前置隔离通过；活动身份仍来自上游清单，更新闸门保持关闭。
