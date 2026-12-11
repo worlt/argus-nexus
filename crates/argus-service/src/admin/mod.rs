@@ -121,8 +121,74 @@ pub struct Status {
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Grant {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    owner: Option<GrantOwner>,
     image: String,
     source: PathBuf,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+struct GrantOwner {
+    identifier: String,
+    sid: String,
+}
+
+fn grant_owner_matches(
+    owner: Option<&GrantOwner>,
+    identifier: &str,
+    sid: &str,
+    required: bool,
+) -> bool {
+    match owner {
+        Some(owner) => {
+            owner.identifier.eq_ignore_ascii_case(identifier) && owner.sid.eq_ignore_ascii_case(sid)
+        }
+        None => !required,
+    }
+}
+
+fn new_grant(
+    identifier: &str,
+    sid: &str,
+    image: String,
+    source: PathBuf,
+    require_owner: bool,
+) -> Grant {
+    Grant {
+        owner: require_owner.then(|| GrantOwner {
+            identifier: identifier.to_owned(),
+            sid: sid.to_owned(),
+        }),
+        image,
+        source,
+    }
+}
+
+fn decode_grant(data: &[u8], identifier: &str, sid: &str, require_owner: bool) -> Result<Grant> {
+    if data.len() > 64 * 1024 {
+        return Err(13);
+    }
+    let record: Grant = serde_json::from_slice(data).map_err(|_| 13u32)?;
+    if !image_name(&record.image)
+        || !grant_owner_matches(record.owner.as_ref(), identifier, sid, require_owner)
+    {
+        return Err(13);
+    }
+    Ok(record)
+}
+
+fn read_record(
+    path: &Path,
+    identifier: &str,
+    sid: &str,
+    require_owner: bool,
+) -> Result<Option<Grant>> {
+    let data = match fs::read(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        result => result.map_err(io)?,
+    };
+    decode_grant(&data, identifier, sid, require_owner).map(Some)
 }
 
 fn valid_id(id: &str) -> bool {
@@ -186,17 +252,9 @@ fn grant(id: &str, sid: &str) -> Result<Option<(PathBuf, Grant)>> {
     let _root = security::protect_directory(dir.parent().ok_or(87u32)?, &install_root)?;
     let _dir = security::protect_directory(&dir, &install_root)?;
     let path = dir.join("grant.json");
-    let data = match fs::read(&path) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        result => result.map_err(io)?,
+    let Some(record) = read_record(&path, id, sid, crate::identity::is_nexus())? else {
+        return Ok(None);
     };
-    if data.len() > 64 * 1024 {
-        return Err(13);
-    }
-    let record: Grant = serde_json::from_slice(&data).map_err(|_| 13u32)?;
-    if !image_name(&record.image) {
-        return Err(13);
-    }
     Ok(Some((dir, record)))
 }
 /// What a record may name: `IMAGE`, or a copy of Argus 0.5 or earlier.
@@ -242,7 +300,7 @@ pub fn source(id: &str) -> Option<PathBuf> {
     grant(id, &sid)
         .ok()?
         .map(|(_, r)| r)
-        .or_else(|| read_launch(&dir).ok())
+        .or_else(|| read_launch(id, &sid, &dir).ok())
         .map(|r| r.source)
 }
 pub fn launcher(id: &str) -> Option<PathBuf> {
@@ -254,7 +312,7 @@ pub fn launcher(id: &str) -> Option<PathBuf> {
     let record = grant(id, &sid)
         .ok()?
         .map(|(_, r)| r)
-        .or_else(|| read_launch(&dir).ok())?;
+        .or_else(|| read_launch(id, &sid, &dir).ok())?;
     let launcher = dir.join("argus-launcher.exe");
     Some(if launcher.is_file() {
         launcher
@@ -382,14 +440,16 @@ fn install_inner(id: &str, sid: &str, enable: bool, maintenance: bool) -> Result
         // Establish Task Scheduler's COM security before shell folder resolution.
         let scheduler = task::Scheduler::new()?;
         let current = located(id, sid)?;
-        revoke(&current, || scheduler.remove(id, sid))?;
+        revoke(id, sid, &current, crate::identity::is_nexus(), || {
+            scheduler.remove(id, sid)
+        })?;
         let (dir, legacy) = (directory(id, sid)?, legacy_directory(id, sid)?);
         if current != dir {
             return Ok(());
         }
         // A grant of Argus 0.5 or earlier the move did not finish goes too,
         // or it would count again.
-        revoke(&legacy, || Ok(()))?;
+        revoke(id, sid, &legacy, crate::identity::is_nexus(), || Ok(()))?;
         // The standard launcher stays; this account's shortcuts and sign-in
         // entry follow it from where Argus 0.5 or earlier kept it, if one was
         // left there to forward. That goes once the task's deletion is on
@@ -430,6 +490,9 @@ fn install_inner(id: &str, sid: &str, enable: bool, maintenance: bool) -> Result
     // kept them in a folder of their own.
     let current_dir = located(id, sid)?;
     let moving = current_dir != dir;
+    if crate::identity::is_nexus() && current_dir.join("launch.json").exists() {
+        read_launch(id, sid, &current_dir)?;
+    }
     let previous = grant(id, sid)?;
     let scheduler = match early_scheduler {
         Some(scheduler) => scheduler,
@@ -440,7 +503,7 @@ fn install_inner(id: &str, sid: &str, enable: bool, maintenance: bool) -> Result
         previous
             .as_ref()
             .map(|(_, r)| r.clone())
-            .or_else(|| read_launch(&current_dir).ok())
+            .or_else(|| read_launch(id, sid, &current_dir).ok())
             .ok_or(13u32)?
             .source
     } else {
@@ -453,10 +516,7 @@ fn install_inner(id: &str, sid: &str, enable: bool, maintenance: bool) -> Result
             sid,
             dir,
             current,
-            record: Grant {
-                image: IMAGE.into(),
-                source,
-            },
+            record: new_grant(id, sid, IMAGE.into(), source, crate::identity::is_nexus()),
             previous,
             scheduler: &scheduler,
             enable,
@@ -508,6 +568,19 @@ fn retire_legacy(id: &str, sid: &str, forward: bool) {
         return;
     };
     if !records(&dir) || located_in(dir, legacy.clone()) == legacy || !legacy.exists() {
+        return;
+    }
+    if crate::identity::is_nexus()
+        && let Err(code) = validate_nexus_records(id, sid, &legacy)
+    {
+        argus_core::diagnostics::warn(
+            "administrator earlier folder cleanup",
+            format!(
+                "{}; path={}",
+                argus_core::diagnostics::code(code),
+                util::log_path(&legacy)
+            ),
+        );
         return;
     }
     let result = retire(&legacy, forward);
@@ -601,7 +674,13 @@ pub fn follow_layout(id: &str) {
 /// (#46). It still takes the lock that enable and maintenance hold while they
 /// change the task and the grant record, so the two always end up together,
 /// and deletes only by name inside pinned directories.
-fn revoke(dir: &Path, mut remove_task: impl FnMut() -> Result<()>) -> Result<()> {
+fn revoke(
+    identifier: &str,
+    sid: &str,
+    dir: &Path,
+    require_owner: bool,
+    mut remove_task: impl FnMut() -> Result<()>,
+) -> Result<()> {
     let directory = match crate::cleanup::Directory::open(dir) {
         Ok(Some(directory)) => directory,
         Ok(None) => {
@@ -629,12 +708,26 @@ fn revoke(dir: &Path, mut remove_task: impl FnMut() -> Result<()>) -> Result<()>
         // without the lock rather than fail, and never opens the link.
         Err(_) => None,
     };
+    if !require_owner {
+        remove_task()?;
+        directory.remove_file("grant.json")?;
+        if let Ok(launch) = read_launch(identifier, sid, dir) {
+            sweep(&directory, Some(&launch.image));
+        }
+        return Ok(());
+    }
+    let grant = read_record(&dir.join("grant.json"), identifier, sid, true);
+    let launch = read_record(&dir.join("launch.json"), identifier, sid, true);
     remove_task()?;
-    directory.remove_file("grant.json")?;
+    let grant = grant?;
+    let launch = launch?;
+    if grant.is_some() {
+        directory.remove_file("grant.json")?;
+    }
     // The standard launcher still starts the image its record names. Without
     // a trusted record, leave every copy to the next grant or the uninstaller;
     // a running copy stays until a later management operation.
-    if let Ok(launch) = read_launch(dir) {
+    if let Some(launch) = launch {
         sweep(&directory, Some(&launch.image));
     }
     Ok(())
@@ -648,18 +741,16 @@ fn write_launch(dir: &Path, record: &Grant) -> Result<()> {
     drop(file);
     replace(&path, &dir.join("launch.json"))
 }
-fn read_launch(dir: &Path) -> Result<Grant> {
+fn read_launch(identifier: &str, sid: &str, dir: &Path) -> Result<Grant> {
     let install_root = crate::layout::root()?;
     let _pin = security::protect_directory(dir, &install_root)?;
-    let data = fs::read(dir.join("launch.json")).map_err(io)?;
-    if data.len() > 64 * 1024 {
-        return Err(13);
-    }
-    let value: Grant = serde_json::from_slice(&data).map_err(|_| 13u32)?;
-    if !image_name(&value.image) {
-        return Err(13);
-    }
-    Ok(value)
+    read_record(
+        &dir.join("launch.json"),
+        identifier,
+        sid,
+        crate::identity::is_nexus(),
+    )?
+    .ok_or(2)
 }
 fn outdated(dir: &Path, record: &Grant) -> bool {
     let image = dir.join(&record.image);
@@ -691,7 +782,7 @@ pub fn launcher_mode() -> Option<i32> {
                 }
                 let sid = security::current_sid()?;
                 let dir = located(id, &sid)?;
-                let record = read_launch(&dir)?;
+                let record = read_launch(id, &sid, &dir)?;
                 let image = dir.join(&record.image);
                 let install_root = crate::layout::root()?;
                 let _image = security::protect_directory(&image, &install_root)?;
@@ -929,7 +1020,7 @@ fn refresh(id: &str, remove: bool) -> Result<()> {
         if !authorized && !dir.join("launch.json").exists() {
             continue;
         }
-        read_launch(&dir)?;
+        read_launch(id, &sid, &dir)?;
         // Not held either: the folder may be the earlier one, which goes.
         drop(pin);
         install_inner(id, &sid, authorized, true)?;
@@ -943,8 +1034,9 @@ fn refresh(id: &str, remove: bool) -> Result<()> {
 /// protected folder and where Argus 0.5 and earlier kept them.
 fn remove_runtime(id: &str) -> Result<()> {
     let mut result = Ok(());
+    let require_owner = crate::identity::is_nexus();
     for root in [root(id)?, legacy_root(id)?] {
-        result = result.and(remove_runtime_in(&root));
+        result = result.and(remove_runtime_in(&root, id, require_owner));
         // The shared `runtime` (`Argus Runtime`) goes with its last
         // identifier, including one an earlier version left empty. An empty
         // folder never fails the uninstall.
@@ -959,7 +1051,7 @@ fn remove_runtime(id: &str) -> Result<()> {
     result
 }
 
-fn remove_runtime_in(root: &Path) -> Result<()> {
+fn remove_runtime_in(root: &Path, id: &str, require_owner: bool) -> Result<()> {
     let Some(guard) = crate::cleanup::Directory::open(root)? else {
         return Ok(());
     };
@@ -971,6 +1063,9 @@ fn remove_runtime_in(root: &Path) -> Result<()> {
         }
         let dir = root.join(&sid);
         if let Some(pin) = crate::cleanup::Directory::open(&dir)? {
+            if require_owner {
+                validate_nexus_records(id, &sid, &dir)?;
+            }
             remove_runtime_files(&dir)?;
             pin.remove_empty()?;
         }
@@ -998,6 +1093,28 @@ fn runtime_file(name: &str) -> bool {
                 .is_some_and(util::valid_guid)
         })
 }
+
+fn runtime_record(name: &str) -> bool {
+    matches!(name, "grant.json" | "launch.json")
+        || [("grant-", ".json"), ("launch-", ".json")]
+            .iter()
+            .any(|(prefix, suffix)| {
+                name.strip_prefix(prefix)
+                    .and_then(|value| value.strip_suffix(suffix))
+                    .is_some_and(util::valid_guid)
+            })
+}
+
+fn validate_nexus_records(id: &str, sid: &str, dir: &Path) -> Result<()> {
+    let Some(directory) = crate::cleanup::Directory::open(dir)? else {
+        return Ok(());
+    };
+    for name in directory.names(runtime_record)? {
+        read_record(&dir.join(name), id, sid, true)?;
+    }
+    Ok(())
+}
+
 fn remove_runtime_files(dir: &Path) -> Result<()> {
     let Some(directory) = crate::cleanup::Directory::open(dir)? else {
         return Ok(());
@@ -1056,6 +1173,91 @@ mod tests {
             "argus-admin-12345678-1234-1234-1234-123456789abc.exe"
         ));
     }
+
+    #[test]
+    fn nexus_grants_require_the_exact_product_identifier_and_sid() {
+        let identifier = "dev.worlt.argusnexus.devbuild.0123456789ab";
+        let sid = "S-1-5-21-1-2-3-1001";
+        let record = new_grant(
+            identifier,
+            sid,
+            IMAGE.into(),
+            PathBuf::from(r"C:\Fixture\argus.exe"),
+            true,
+        );
+        let data = serde_json::to_vec(&record).unwrap();
+
+        assert!(decode_grant(&data, identifier, sid, true).is_ok());
+        assert!(matches!(
+            decode_grant(
+                &data,
+                "dev.worlt.argusnexus.devbuild.abcdef012345",
+                sid,
+                true
+            ),
+            Err(13)
+        ));
+        assert!(matches!(
+            decode_grant(&data, identifier, "S-1-5-21-1-2-3-1002", true),
+            Err(13)
+        ));
+
+        let legacy = new_grant(
+            "dev.argus.taskmanager",
+            sid,
+            IMAGE.into(),
+            PathBuf::from(r"C:\Fixture\argus.exe"),
+            false,
+        );
+        let legacy_data = serde_json::to_vec(&legacy).unwrap();
+        assert!(decode_grant(&legacy_data, "dev.argus.taskmanager", sid, false).is_ok());
+        assert!(matches!(
+            decode_grant(&legacy_data, identifier, sid, true),
+            Err(13)
+        ));
+    }
+
+    #[test]
+    fn nexus_revocation_removes_only_its_task_and_keeps_unowned_records() {
+        let root = std::env::temp_dir().join(format!("nexus-revoke-{}", guid().unwrap()));
+        let identifier = "dev.worlt.argusnexus";
+        let sid = "S-1-5-21-1-2-3-1001";
+        let dir = root.join(sid);
+        fs::create_dir_all(&dir).unwrap();
+        let record = new_grant(
+            "dev.argus.taskmanager",
+            sid,
+            IMAGE.into(),
+            PathBuf::from(r"C:\Fixture\argus.exe"),
+            false,
+        );
+        let data = serde_json::to_vec(&record).unwrap();
+        fs::write(dir.join("grant.json"), &data).unwrap();
+        fs::write(dir.join("launch.json"), &data).unwrap();
+        assert!(matches!(
+            validate_nexus_records(identifier, sid, &dir),
+            Err(13)
+        ));
+        assert!(matches!(
+            remove_runtime_in(&root, identifier, true),
+            Err(13)
+        ));
+        assert_eq!(fs::read(dir.join("grant.json")).unwrap(), data);
+        let removed = std::cell::Cell::new(false);
+        let remove = || -> Result<()> {
+            removed.set(true);
+            Ok(())
+        };
+
+        assert!(matches!(
+            revoke(identifier, sid, &dir, true, remove),
+            Err(13)
+        ));
+        assert!(removed.get());
+        assert_eq!(fs::read(dir.join("grant.json")).unwrap(), data);
+        assert_eq!(fs::read(dir.join("launch.json")).unwrap(), data);
+        fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn incomplete_runtime_cleanup_keeps_unknown_files_and_needs_no_records() {
         let dir = std::env::temp_dir().join(format!("argus-cleanup-{}", guid().unwrap()));
@@ -1095,7 +1297,9 @@ mod tests {
             removed.set(removed.get() + 1);
             Ok(())
         };
-        revoke(&dir, remove).unwrap();
+        let identifier = "dev.argus.taskmanager";
+        let sid = "S-1-5-21-1-2-3-1001";
+        revoke(identifier, sid, &dir, false, remove).unwrap();
         assert_eq!(removed.get(), 1);
         assert!(!dir.exists());
 
@@ -1103,6 +1307,7 @@ mod tests {
         let image = format!("argus-admin-{}.exe", guid().unwrap());
         let stale = format!("argus-admin-{}.exe", guid().unwrap());
         let record = Grant {
+            owner: None,
             image: image.clone(),
             source: dir.join("argus.exe"),
         };
@@ -1122,11 +1327,11 @@ mod tests {
             .share_mode(0)
             .open(dir.join("install.lock"))
             .unwrap();
-        assert_eq!(revoke(&dir, remove), Err(32));
+        assert_eq!(revoke(identifier, sid, &dir, false, remove), Err(32));
         assert_eq!(removed.get(), 1);
         assert!(dir.join("grant.json").exists());
         drop(held);
-        revoke(&dir, remove).unwrap();
+        revoke(identifier, sid, &dir, false, remove).unwrap();
         assert_eq!(removed.get(), 2);
         assert!(!dir.join("grant.json").exists());
         // A user-owned directory is not trusted to name the launcher's image.
@@ -1139,7 +1344,7 @@ mod tests {
         fs::remove_file(dir.join("install.lock")).unwrap();
         fs::hard_link(dir.join("launch.json"), dir.join("install.lock")).unwrap();
         fs::write(dir.join("grant.json"), &launch).unwrap();
-        revoke(&dir, remove).unwrap();
+        revoke(identifier, sid, &dir, false, remove).unwrap();
         assert_eq!(removed.get(), 3);
         assert!(!dir.join("grant.json").exists());
         assert_eq!(fs::read(dir.join("install.lock")).unwrap(), launch);
@@ -1147,7 +1352,7 @@ mod tests {
         fs::remove_file(dir.join("install.lock")).unwrap();
         match crate::cleanup::tests::reparse_file(&dir.join("install.lock"), &target) {
             Ok(()) => {
-                revoke(&dir, remove).unwrap();
+                revoke(identifier, sid, &dir, false, remove).unwrap();
                 assert_eq!(removed.get(), 4);
                 assert!(!target.exists());
             }

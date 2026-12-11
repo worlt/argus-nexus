@@ -26,6 +26,10 @@
     "developmentPipePrefix": "\\\\.\\pipe\\ArgusNexus.Privileged.Dev.",
     "pipeVersion": "v1"
   },
+  "administrator": {
+    "taskPrefix": "ArgusNexus",
+    "handoffObjectPrefix": "Local\\ArgusNexus.Admin"
+  },
   "protectedRoot": {
     "formalDirectory": "Argus Nexus Privileged",
     "developmentDirectoryPrefix": "Argus Nexus Privileged Dev"

@@ -9,6 +9,8 @@ const ARGUS_RELEASE_PIPE: &str = r"\\.\pipe\Argus.Privileged.v1";
 const ARGUS_DEVELOPMENT_PIPE: &str = r"\\.\pipe\Argus.Privileged.Dev.v1";
 const ARGUS_RELEASE_ROOT: &str = "Argus Privileged";
 const ARGUS_DEVELOPMENT_ROOT: &str = "Argus Privileged Dev";
+const ARGUS_ADMIN_TASK_PREFIX: &str = "Argus";
+const ARGUS_ADMIN_HANDOFF_PREFIX: &str = "Local\\Argus.Admin";
 const SERVICE_ARG: &str = "--argus-service";
 const SERVICE_ID_ARGUMENT: &str = "--argus-service-id";
 
@@ -20,6 +22,7 @@ struct NexusContract {
     development_marker: String,
     workspace_hash: WorkspaceHash,
     service: ServiceNames,
+    administrator: AdministratorNames,
     protected_root: ProtectedRoots,
 }
 
@@ -37,6 +40,13 @@ struct ServiceNames {
     development_name_prefix: String,
     development_pipe_prefix: String,
     pipe_version: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AdministratorNames {
+    task_prefix: String,
+    handoff_object_prefix: String,
 }
 
 #[derive(Deserialize)]
@@ -73,6 +83,8 @@ pub(crate) struct ServiceIdentity {
     service_name: String,
     pipe_name: String,
     protected_root: Vec<String>,
+    administrator_task_prefix: String,
+    administrator_handoff_prefix: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,6 +114,8 @@ impl ServiceIdentity {
                 service_name: ARGUS_DEVELOPMENT_NAME.into(),
                 pipe_name: ARGUS_DEVELOPMENT_PIPE.into(),
                 protected_root: vec![ARGUS_DEVELOPMENT_ROOT.into()],
+                administrator_task_prefix: ARGUS_ADMIN_TASK_PREFIX.into(),
+                administrator_handoff_prefix: ARGUS_ADMIN_HANDOFF_PREFIX.into(),
             }
         } else {
             Self {
@@ -109,6 +123,8 @@ impl ServiceIdentity {
                 service_name: ARGUS_RELEASE_NAME.into(),
                 pipe_name: ARGUS_RELEASE_PIPE.into(),
                 protected_root: vec![ARGUS_RELEASE_ROOT.into()],
+                administrator_task_prefix: ARGUS_ADMIN_TASK_PREFIX.into(),
+                administrator_handoff_prefix: ARGUS_ADMIN_HANDOFF_PREFIX.into(),
             }
         }
     }
@@ -163,6 +179,8 @@ impl ServiceIdentity {
             service_name: expected.1,
             pipe_name: expected.2,
             protected_root: expected.3,
+            administrator_task_prefix: contract.administrator.task_prefix.clone(),
+            administrator_handoff_prefix: contract.administrator.handoff_object_prefix.clone(),
         })
     }
 
@@ -176,6 +194,34 @@ impl ServiceIdentity {
 
     pub(crate) fn protected_root(&self) -> &[String] {
         &self.protected_root
+    }
+
+    pub(crate) fn administrator_task_name_prefix(&self, identifier: &str) -> String {
+        format!("{}.{identifier}.", self.administrator_task_prefix)
+    }
+
+    pub(crate) fn administrator_task_name(&self, identifier: &str, sid: &str) -> String {
+        format!("{}{sid}", self.administrator_task_name_prefix(identifier))
+    }
+
+    pub(crate) fn administrator_handoff_name(
+        &self,
+        sid: &str,
+        nonce: &str,
+        suffix: &str,
+    ) -> String {
+        if self.is_nexus() {
+            format!(
+                "{}.{}.{}.{}.{}",
+                self.administrator_handoff_prefix,
+                product_identifier(&self.product),
+                sid,
+                nonce,
+                suffix
+            )
+        } else {
+            format!("{}.{nonce}.{suffix}", self.administrator_handoff_prefix)
+        }
     }
 
     pub(crate) fn is_nexus(&self) -> bool {
@@ -417,6 +463,52 @@ mod tests {
         assert!(!identity.service_arguments_match(&expected[..1]));
         let other = vec![expected[0].clone(), "dev.worlt.argusnexus.devbuild.abcdef012345".into()];
         assert!(!identity.service_arguments_match(&other));
+    }
+
+    #[test]
+    fn administrator_task_and_handoff_names_include_nexus_identity_and_sid() {
+        let argus = ServiceIdentity::argus(false);
+        let nexus = nexus_formal();
+        let sid = "S-1-5-21-1-2-3-1001";
+        let nonce = "01234567-89ab-cdef-0123-456789abcdef";
+
+        assert_eq!(
+            argus.administrator_task_name("dev.argus.taskmanager", sid),
+            format!("Argus.dev.argus.taskmanager.{sid}")
+        );
+        assert_eq!(
+            argus.administrator_handoff_name(sid, nonce, "ready"),
+            format!("Local\\Argus.Admin.{nonce}.ready")
+        );
+        assert_eq!(
+            nexus.administrator_task_name("dev.worlt.argusnexus", sid),
+            format!("ArgusNexus.dev.worlt.argusnexus.{sid}")
+        );
+        assert_eq!(
+            nexus.administrator_handoff_name(sid, nonce, "ready"),
+            format!("Local\\ArgusNexus.Admin.dev.worlt.argusnexus.{sid}.{nonce}.ready")
+        );
+
+        let first_workspace = development("0123456789ab");
+        let first_id = "dev.worlt.argusnexus.devbuild.0123456789ab";
+        let second_workspace = development("abcdef012345");
+        let second_id = "dev.worlt.argusnexus.devbuild.abcdef012345";
+        assert_eq!(
+            first_workspace.administrator_task_name(first_id, sid),
+            format!("ArgusNexus.{first_id}.{sid}")
+        );
+        assert_eq!(
+            first_workspace.administrator_handoff_name(sid, nonce, "ready"),
+            format!("Local\\ArgusNexus.Admin.{first_id}.{sid}.{nonce}.ready")
+        );
+        assert_ne!(
+            first_workspace.administrator_task_name(first_id, sid),
+            second_workspace.administrator_task_name(second_id, sid)
+        );
+        assert_ne!(
+            first_workspace.administrator_handoff_name(sid, nonce, "ready"),
+            second_workspace.administrator_handoff_name(sid, nonce, "ready")
+        );
     }
 
     #[test]

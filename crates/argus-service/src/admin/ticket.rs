@@ -102,13 +102,13 @@ impl Request {
         args
     }
 }
-fn name(nonce: &str, suffix: &str) -> Vec<u16> {
-    wide(&format!("Local\\Argus.Admin.{nonce}.{suffix}"))
+fn name(sid: &str, nonce: &str, suffix: &str) -> Vec<u16> {
+    wide(&crate::identity::current().administrator_handoff_name(sid, nonce, suffix))
 }
-fn event(nonce: &str, suffix: &str, create: bool) -> Result<Handle> {
-    let name = name(nonce, suffix);
+fn event(sid: &str, nonce: &str, suffix: &str, create: bool) -> Result<Handle> {
+    let name = name(sid, nonce, suffix);
     if create {
-        let sd = security::pipe_descriptor(&security::current_sid()?)?;
+        let sd = security::pipe_descriptor(sid)?;
         let raw =
             unsafe { CreateEventW(Some(&sd.attributes()), true, false, PCWSTR(name.as_ptr())) }
                 .map_err(win)?;
@@ -156,9 +156,9 @@ pub fn prepare(
 fn prepare_inner(id: &str, args: &[String], elevated: bool) -> Result<Prepared> {
     let sid = security::current_sid()?;
     let request = Request::new(args)?;
-    let ready = event(&request.nonce, "ready", true)?;
-    let commit = event(&request.nonce, "commit", true)?;
-    let done = event(&request.nonce, "done", true)?;
+    let ready = event(&sid, &request.nonce, "ready", true)?;
+    let commit = event(&sid, &request.nonce, "commit", true)?;
+    let done = event(&sid, &request.nonce, "done", true)?;
     let token = request.encode()?;
     let _child = if elevated {
         let (dir, record) = grant(id, &sid)?.ok_or(2u32)?;
@@ -170,7 +170,7 @@ fn prepare_inner(id: &str, args: &[String], elevated: bool) -> Result<Prepared> 
     } else {
         security::allow_process_query(&sid)?;
         let dir = located(id, &sid)?;
-        let image = read_launch(&dir)
+        let image = read_launch(id, &sid, &dir)
             .map(|r| dir.join(r.image))
             .unwrap_or(std::env::current_exe().map_err(io)?);
         Some(
@@ -247,8 +247,8 @@ fn broker_as(id: &str, token: &str, elevated: bool) -> Result<()> {
         return Err(5);
     }
     let current = std::env::current_exe().map_err(io)?;
+    let sid = security::current_sid()?;
     if elevated {
-        let sid = security::current_sid()?;
         let (dir, record) = grant(id, &sid)?.ok_or(2u32)?;
         if current != dir.join(record.image) {
             return Err(5);
@@ -257,9 +257,9 @@ fn broker_as(id: &str, token: &str, elevated: bool) -> Result<()> {
         let _pin = security::protect_directory(&current, &install_root)?;
     }
     let caller = caller(&request)?;
-    let ready = event(&request.nonce, "ready", false)?;
-    let commit = event(&request.nonce, "commit", false)?;
-    let done = event(&request.nonce, "done", false)?;
+    let ready = event(&sid, &request.nonce, "ready", false)?;
+    let commit = event(&sid, &request.nonce, "commit", false)?;
+    let done = event(&sid, &request.nonce, "done", false)?;
     unsafe { SetEvent(ready.0) }.map_err(win)?;
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
@@ -310,9 +310,10 @@ fn broker_as(id: &str, token: &str, elevated: bool) -> Result<()> {
 }
 
 pub fn acknowledge(args: &[String]) {
+    let sid = security::current_sid().unwrap_or_default();
     if let Some(at) = args.iter().position(|a| a == STARTED)
         && let Some(nonce) = args.get(at + 1).filter(|s| valid_guid(s))
-        && let Ok(done) = event(nonce, "done", false)
+        && let Ok(done) = event(&sid, nonce, "done", false)
     {
         let _ = unsafe { SetEvent(done.0) };
     }

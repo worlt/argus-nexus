@@ -110,10 +110,11 @@ impl Scheduler {
         }
         let tasks = unsafe { self.folder.GetTasks(TASK_ENUM_HIDDEN.0) }.map_err(win)?;
         let mut owners = Vec::new();
+        let prefix = crate::identity::current().administrator_task_name_prefix(id);
         for index in 1..=unsafe { tasks.Count() }.map_err(win)? {
             let task = unsafe { tasks.get_Item(&VARIANT::from(index)) }.map_err(win)?;
             let name = unsafe { task.Name() }.map_err(win)?.display().to_string();
-            if let Some(sid) = task_owner(&name, id) {
+            if let Some(sid) = task_owner(&name, &prefix) {
                 owners.push(sid.to_owned());
             }
         }
@@ -207,10 +208,14 @@ fn registration_facts(
     )
 }
 fn name(id: &str, sid: &str) -> String {
-    format!("Argus.{id}.{sid}")
+    crate::identity::current().administrator_task_name(id, sid)
 }
-fn task_owner<'a>(name: &'a str, id: &str) -> Option<&'a str> {
-    let sid = name.strip_prefix(&format!("Argus.{id}."))?;
+fn task_owner<'a>(name: &'a str, prefix: &str) -> Option<&'a str> {
+    let actual_prefix = name.get(..prefix.len())?;
+    if !actual_prefix.eq_ignore_ascii_case(prefix) {
+        return None;
+    }
+    let sid = name.get(prefix.len()..)?;
     security::validate_sid(sid).ok()?;
     Some(sid)
 }
@@ -524,7 +529,8 @@ mod tests {
     fn removal_names_are_scoped_to_the_exact_application_and_a_user_sid() {
         let id = "dev.argus.taskmanager";
         let sid = "S-1-5-21-1-2-3-1001";
-        assert_eq!(task_owner(&name(id, sid), id), Some(sid));
+        let argus_prefix = format!("Argus.{id}.");
+        assert_eq!(task_owner(&name(id, sid), &argus_prefix), Some(sid));
         for other in [
             name("dev.argus.taskmanager.test", sid),
             name(id, "S-1-5-18"),
@@ -532,8 +538,29 @@ mod tests {
             format!("{}-extra", name(id, sid)),
             format!("Other.{}", name(id, sid)),
         ] {
-            assert_eq!(task_owner(&other, id), None);
+            assert_eq!(task_owner(&other, &argus_prefix), None);
         }
+
+        let nexus_id = "dev.worlt.argusnexus.devbuild.0123456789ab";
+        let nexus_prefix = format!("ArgusNexus.{nexus_id}.");
+        let nexus_task = format!("{nexus_prefix}{sid}");
+        assert_eq!(task_owner(&nexus_task, &nexus_prefix), Some(sid));
+        assert_eq!(task_owner(&name(nexus_id, sid), &nexus_prefix), None);
+        assert_eq!(task_owner(&nexus_task, &argus_prefix), None);
+    }
+
+    #[test]
+    fn generated_task_definition_binds_the_sid_and_exact_image() {
+        let sid = "S-1-5-21-1-2-3-1001";
+        let image = Path::new(r"C:\Fixture\Argus Nexus\argus-admin.exe");
+        let definition = xml(sid, image);
+
+        assert!(definition.contains(&format!("<UserId>{sid}</UserId>")));
+        assert!(definition.contains(&format!(
+            "<Command>{}</Command>",
+            escape(&image.to_string_lossy())
+        )));
+        assert!(definition.contains(&format!("<Arguments>{RUN} $(Arg0)</Arguments>")));
     }
 
     #[test]
