@@ -179,9 +179,8 @@ pub fn init_updates(identifier: &str, settings_unread: bool) -> (Updates, bool) 
     // keeping tests independent of a user's installation, this prevents a
     // test launch from consulting per-user install registrations.
     let portable = portable_for_identity(identifier, || is_portable(identifier));
-    let key_empty = argus_app::config::manifest()["updater"]["pubkey"]
-        .as_str()
-        .unwrap_or_default()
+    let key_empty = super::update_signature::TrustedKeys::embedded()
+        .minisign
         .is_empty();
     let disabled = disabled_reason(
         argus_app::config::distribution().update_disabled_key(),
@@ -235,9 +234,8 @@ fn disabled_reason(
 /// Checks the immutable build capability again, even if an offer was forged
 /// or an asynchronous result outlived the state that started it.
 pub(crate) fn require_enabled(app: &Host) -> Result<(), String> {
-    let key_empty = argus_app::config::manifest()["updater"]["pubkey"]
-        .as_str()
-        .unwrap_or_default()
+    let key_empty = super::update_signature::TrustedKeys::embedded()
+        .minisign
         .is_empty();
     let Some(reason) = disabled_reason(
         argus_app::config::distribution().update_disabled_key(),

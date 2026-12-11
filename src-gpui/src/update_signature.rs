@@ -27,7 +27,21 @@ pub(crate) struct TrustedKeys {
 impl TrustedKeys {
     /// The keys built into this program.
     pub(crate) fn embedded() -> Self {
-        Self::from_config(&argus_app::config::manifest()["updater"])
+        Self::for_identity(argus_app::nexus_identity::active_source(), || {
+            argus_app::config::manifest()["updater"].clone()
+        })
+    }
+
+    fn for_identity(
+        source: argus_app::nexus_identity::ActiveIdentitySource,
+        upstream_updater: impl FnOnce() -> Value,
+    ) -> Self {
+        match source {
+            argus_app::nexus_identity::ActiveIdentitySource::UpstreamManifest => {
+                Self::from_config(&upstream_updater())
+            }
+            argus_app::nexus_identity::ActiveIdentitySource::Nexus => Self::default(),
+        }
     }
 
     /// From the `updater` section of resources/app.json.
@@ -273,5 +287,35 @@ pub(crate) mod tests {
             !updater["pqRequired"].as_bool().unwrap_or(false) || !listed.is_empty(),
             "pqRequired without pqPubkeys"
         );
+    }
+
+    #[test]
+    fn nexus_identity_does_not_trust_upstream_update_keys() {
+        let keys = TrustedKeys::for_identity(
+            argus_app::nexus_identity::ActiveIdentitySource::Nexus,
+            || {
+                serde_json::json!({
+                    "pubkey": TEST_KEY,
+                    "pqPubkeys": [pq_key().public_key()],
+                    "pqRequired": true,
+                })
+            },
+        );
+
+        assert!(keys.minisign.is_empty());
+        assert!(keys.pq.is_empty());
+        assert!(!keys.pq_required);
+        assert_eq!(check(&keys, None), Err(SIGNATURE));
+    }
+
+    #[test]
+    fn upstream_identity_keeps_its_embedded_update_keys() {
+        let keys = TrustedKeys::for_identity(
+            argus_app::nexus_identity::ActiveIdentitySource::UpstreamManifest,
+            || serde_json::json!({ "pubkey": TEST_KEY }),
+        );
+
+        assert_eq!(keys.minisign, TEST_KEY);
+        assert!(check(&keys, None).is_ok());
     }
 }
