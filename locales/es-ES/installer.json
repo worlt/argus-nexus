@@ -42,5 +42,16 @@
   "ArgusPreparing": "Preparando el archivo de programa…",
   "ArgusCopyFailed": "No se completó la actualización del archivo del programa. Código de error: {code}. Vuelva a intentarlo o salga del instalador.",
   "ArgusWrongArchArm64": "Este instalador es para Windows ARM64 y no puede ejecutarse en este equipo. Descargue el instalador x64.",
-  "ArgusWrongArchX64": "Este equipo ejecuta Windows ARM64. Descargue el instalador nativo para ARM64."
+  "ArgusWrongArchX64": "Este equipo ejecuta Windows ARM64. Descargue el instalador nativo para ARM64.",
+  "ArgusNexusDeleteData": "Eliminar también la configuración, los registros, las instantáneas importadas y las copias de seguridad de esta cuenta. Se conservará el historial personalizado.",
+  "ArgusNexusDataLeft": "No se pudieron eliminar algunos datos de Nexus. Puede eliminarlos manualmente:",
+  "ArgusNexusUninstallBlocked": "No se pudo quitar de forma segura el inicio como administrador de Nexus ni restaurar el Administrador de tareas de esta cuenta. Se detuvo la desinstalación.",
+  "ArgusNexusSharedServiceKept": "Otra cuenta todavía usa las funciones de administrador de Nexus o el reemplazo del Administrador de tareas. Se conservarán el servicio compartido y los archivos de recuperación.",
+  "ArgusNexusRemoveService": "El servicio con privilegios de Argus Nexus está instalado. ¿También desea quitarlo? Primero se restaurará el Administrador de tareas de Windows. Elija No para conservar el servicio para otras funciones de Nexus.",
+  "ArgusNexusServiceRemoveFailed": "No se pudo quitar el servicio con privilegios de Argus Nexus, quizá porque se canceló la autorización del administrador. ¿Continuar con la desinstalación de Nexus?",
+  "ArgusNexusUninstallTitle": "Desinstalar Argus Nexus",
+  "ArgusNexusUninstallText": "Argus Nexus {version} se quitará de este equipo.",
+  "ArgusNexusUninstalling": "Desinstalando Argus Nexus…",
+  "ArgusNexusUninstalled": "Desinstalado",
+  "ArgusNexusUninstalledText": "Argus Nexus se ha quitado de este equipo."
 }

@@ -51,10 +51,23 @@ pub use identity::IdentityConfigError;
 pub fn is_own_service(name: &str) -> bool {
     identity::is_own_service(name)
 }
+
+/// Removes the current formal Nexus account's application-data roots without
+/// following links, while preserving a custom history directory.
+pub fn remove_nexus_user_data() -> Result<(), u32> {
+    if !identity::is_nexus() {
+        return Err(87);
+    }
+    cleanup::remove_nexus_user_data()
+}
+
 const SERVICE_ARG: &str = "--argus-service";
 const INSTALL_ARG: &str = "--argus-service-manage";
 /// Run by the NSIS uninstaller once the user agreed to remove the service too.
 const REMOVE_ARG: &str = "--argus-service-remove";
+const NEXUS_UNINSTALL_PREPARE_ARG: &str = "--argus-nexus-uninstall-prepare";
+const NEXUS_DATA_REMOVE_ARG: &str = "--argus-nexus-data-remove";
+pub(crate) const NEXUS_SHARED_REFERENCES: u32 = 0x2000_0021;
 /// Run by the NSIS installer after it replaced argus.exe: updates an
 /// installed service in the same elevation.
 const REFRESH_ARG: &str = "--argus-service-refresh";
@@ -112,6 +125,14 @@ pub fn run_mode() -> Option<i32> {
             }))
         }
         Some(REMOVE_ARG) if args.len() == 1 => Some(remove_for_uninstall()),
+        Some(NEXUS_UNINSTALL_PREPARE_ARG) if args.len() == 1 => {
+            Some(prepare_nexus_uninstall_for_uninstaller())
+        }
+        Some(NEXUS_DATA_REMOVE_ARG) if args.len() == 1 => {
+            Some(diagnostics::helper("Nexus user data cleanup", || {
+                remove_nexus_user_data()
+            }))
+        }
         // Not a diagnostics::helper: a report it saved would recreate the folder.
         Some(driver::CLEANUP_ARG) if args.len() == 1 => {
             Some(driver::remove_setup_folder().map_or_else(|e| e as i32, |_| 0))
@@ -124,12 +145,46 @@ pub fn run_mode() -> Option<i32> {
             SERVICE_ARG
             | INSTALL_ARG
             | REMOVE_ARG
+            | NEXUS_UNINSTALL_PREPARE_ARG
+            | NEXUS_DATA_REMOVE_ARG
             | REFRESH_ARG
             | handles::WORKER_ARG
             | driver::MANAGE_ARG
             | driver::CLEANUP_ARG,
         ) => Some(87),
         _ => None,
+    }
+}
+
+fn prepare_nexus_uninstall_for_uninstaller() -> i32 {
+    if argus_core::privilege::is_elevated() {
+        let result = identity::current()
+            .instance_identifier()
+            .ok_or(87)
+            .and_then(admin::prepare_nexus_uninstall);
+        return match result {
+            Ok(true) => NEXUS_SHARED_REFERENCES as i32,
+            Ok(false) => 0,
+            Err(code) => diagnostics::helper("Nexus uninstall preparation", || Err(code)),
+        };
+    }
+
+    let executable = match std::env::current_exe() {
+        Ok(executable) => executable,
+        Err(error) => return error.raw_os_error().unwrap_or(87) as i32,
+    };
+    match uac::run(&uac::Request {
+        exe: &executable,
+        parameters: NEXUS_UNINSTALL_PREPARE_ARG,
+        directory: executable.parent(),
+        timeout_ms: windows::Win32::System::Threading::INFINITE,
+        shell_stage: "Nexus uninstall preparation ShellExecuteExW (UAC)",
+        exit_stage: Some("Nexus uninstall preparation GetExitCodeProcess"),
+        collect_label: Some("Nexus uninstall preparation elevated operation"),
+    }) {
+        Ok(exit) => exit as i32,
+        Err(uac::Error::Shell(code) | uac::Error::ExitCode(code)) => code as i32,
+        Err(uac::Error::NoProcessHandle | uac::Error::Timeout) => 6,
     }
 }
 

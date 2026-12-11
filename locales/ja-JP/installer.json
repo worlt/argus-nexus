@@ -42,5 +42,16 @@
   "ArgusPreparing": "プログラムファイルを準備中…",
   "ArgusCopyFailed": "プログラム ファイルの更新が完了しませんでした。エラー コード：{code}。再試行するか、インストーラーを終了してください。",
   "ArgusWrongArchArm64": "このインストーラーは Windows ARM64 用であり、この PC では実行できません。x64 版のインストーラーを使用してください。",
-  "ArgusWrongArchX64": "この PC は Windows ARM64 で動作しています。ネイティブの ARM64 版インストーラーを使用してください。"
+  "ArgusWrongArchX64": "この PC は Windows ARM64 で動作しています。ネイティブの ARM64 版インストーラーを使用してください。",
+  "ArgusNexusDeleteData": "このアカウントの Nexus 設定、ログ、インポート済みスナップショット、バックアップも削除します。カスタム履歴は保持されます。",
+  "ArgusNexusDataLeft": "一部の Nexus データを削除できませんでした。手動で削除できます：",
+  "ArgusNexusUninstallBlocked": "このアカウントの Nexus 管理者起動を安全に解除できないか、タスク マネージャーを復元できませんでした。アンインストールを中止しました。",
+  "ArgusNexusSharedServiceKept": "別のアカウントが Nexus の管理者機能またはタスク マネージャーの置き換えを使用中です。共有サービスと復元ファイルを保持します。",
+  "ArgusNexusRemoveService": "Argus Nexus 特権サービスがインストールされています。これも削除しますか？先に Windows タスク マネージャーを復元します。「いいえ」を選ぶと、他の Nexus 機能のためにサービスを保持します。",
+  "ArgusNexusServiceRemoveFailed": "Argus Nexus 特権サービスを削除できませんでした。管理者の承認が取り消された可能性があります。Nexus の削除を続行しますか？",
+  "ArgusNexusUninstallTitle": "Argus Nexus のアンインストール",
+  "ArgusNexusUninstallText": "このコンピューターから Argus Nexus {version} を削除します。",
+  "ArgusNexusUninstalling": "Argus Nexus をアンインストールしています…",
+  "ArgusNexusUninstalled": "アンインストール完了",
+  "ArgusNexusUninstalledText": "Argus Nexus をこのコンピューターから削除しました。"
 }

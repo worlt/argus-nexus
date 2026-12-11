@@ -21,6 +21,7 @@ pub(crate) use entrypoints::launcher_asset;
 pub use entrypoints::{launcher_main, manage, open_native, recover_main, restore, run_mode};
 use entrypoints::{log_fixed, log_line};
 pub(crate) use entrypoints::{reconcile, restore_registration};
+pub(crate) use entrypoints::prepare_nexus_uninstall;
 pub use errors::{
     ConflictDebugger, ConflictFound, ConflictKind, ManageTaskmgrAction, TaskmgrDetail,
     TaskmgrError as Error, TaskmgrState,

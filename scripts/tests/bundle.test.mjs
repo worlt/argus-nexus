@@ -90,6 +90,34 @@ test("Nexus installer runs identity-scoped maintenance and reports deferred repa
   assert.throws(() => renderInstaller({ ...metadata, identityKind: undefined }, {}), /active product source/);
 });
 
+test("Nexus uninstaller uses its own prompts and scoped cleanup helpers", () => {
+  const hooks = fs.readFileSync(path.resolve(import.meta.dirname, "../../packaging/windows/installer-hooks.nsh"), "utf8");
+  const template = fs.readFileSync(path.resolve(import.meta.dirname, "../../packaging/windows/installer-template.nsi"), "utf8");
+  const ui = fs.readFileSync(path.resolve(import.meta.dirname, "../../packaging/windows/installer-ui.nsh"), "utf8");
+  const preUninstall = hooks.indexOf("!macro NSIS_HOOK_PREUNINSTALL");
+  const nexusUninstall = hooks.indexOf('!if "${NEXUSIDENTITY}" == "true"', preUninstall);
+  const nexusEnd = hooks.indexOf("!endif", nexusUninstall);
+  const uninstallHook = hooks.slice(nexusUninstall, nexusEnd);
+  const confirmStart = ui.indexOf("Function un.ArgusPageConfirm");
+  const confirmEnd = ui.indexOf("Function un.ArgusPageConfirmLeave", confirmStart);
+  const confirmPage = ui.slice(confirmStart, confirmEnd);
+
+  assert.notEqual(nexusUninstall, -1);
+  assert.notEqual(nexusEnd, -1);
+  assert.ok(uninstallHook.includes("--argus-nexus-uninstall-prepare"));
+  assert.ok(uninstallHook.includes("--argus-service-remove"));
+  assert.ok(uninstallHook.includes("--argus-nexus-data-remove"));
+  assert.ok(uninstallHook.includes("$APPDATA\\${BUNDLEID}"));
+  assert.ok(uninstallHook.includes("$LOCALAPPDATA\\${BUNDLEID}"));
+  assert.ok(confirmPage.includes("$(ArgusNexusUninstallTitle)"));
+  assert.ok(confirmPage.includes("$(ArgusNexusUninstallText)"));
+  assert.ok(confirmPage.includes("$(ArgusNexusDeleteData)"));
+  assert.ok(ui.includes('Push "$(ArgusNexusUninstalling)"'));
+  assert.ok(ui.includes('"$(ArgusNexusUninstalledText)"'));
+  assert.match(template, /!if "\$\{NEXUSIDENTITY\}" != "true"[\s\S]*?RmDir \/r "\$APPDATA\\\$\{BUNDLEID\}"/u);
+  assert.match(template, /!if "\$\{NEXUSIDENTITY\}" != "true"[\s\S]*?DeleteRegValue HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Run" "\$\{PRODUCTNAME\}"/u);
+});
+
 test("installer supports native arm64 target metadata and PE machine checks", () => {
   assert.deepEqual(parseArchFlag(["--installer", "--arch", "arm64"]), { arch: "arm64", rest: ["--installer"] });
   assert.deepEqual(resolveWindowsTarget("arm64", "x64"), {

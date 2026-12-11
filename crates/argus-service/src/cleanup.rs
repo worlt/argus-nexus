@@ -10,6 +10,8 @@
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf, Prefix};
+use std::sync::Arc;
+use serde::Deserialize;
 
 use windows::Wdk::Foundation::OBJECT_ATTRIBUTES;
 use windows::Wdk::Storage::FileSystem::{
@@ -29,9 +31,14 @@ use windows::Win32::Storage::FileSystem::{
     FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE, FILE_SHARE_MODE,
     FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileDispositionInfo, FileDispositionInfoEx,
     FileFullDirectoryInfo, FileFullDirectoryRestartInfo, GetFileInformationByHandle,
-    GetFileInformationByHandleEx, OPEN_EXISTING, SYNCHRONIZE, SetFileInformationByHandle,
+    GetFileInformationByHandleEx, OPEN_EXISTING, ReadFile, SYNCHRONIZE,
+    SetFileInformationByHandle,
 };
 use windows::Win32::System::IO::IO_STATUS_BLOCK;
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{
+    FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+};
 use windows::core::{PCWSTR, PWSTR};
 
 use crate::util::{Handle, Result, UNSAFE_PATH, wide, win};
@@ -42,7 +49,7 @@ const SHARE_ALL: FILE_SHARE_MODE =
 pub(crate) struct Directory {
     path: PathBuf,
     /// The volume root, then every directory below it down to this one.
-    pins: Vec<Handle>,
+    pins: Vec<Arc<Handle>>,
 }
 
 impl Directory {
@@ -55,7 +62,7 @@ impl Directory {
         {
             return Err(87);
         }
-        let mut pins: Vec<Handle> = Vec::new();
+        let mut pins: Vec<Arc<Handle>> = Vec::new();
         for part in path.ancestors().collect::<Vec<_>>().into_iter().rev() {
             // Pin every ancestor, including the volume root: none can be
             // renamed or deleted meanwhile.
@@ -94,7 +101,7 @@ impl Directory {
             {
                 return Err(UNSAFE_PATH);
             }
-            pins.push(handle);
+            pins.push(Arc::new(handle));
         }
         Ok(Some(Self {
             path: path.into(),
@@ -104,7 +111,7 @@ impl Directory {
 
     /// The pinned directory itself: `open` pins at least the volume root.
     fn folder(&self) -> Result<&Handle> {
-        self.pins.last().ok_or(87)
+        self.pins.last().map(Arc::as_ref).ok_or(87)
     }
 
     /// `name` as a single name in the directory, never a path or a stream.
@@ -177,6 +184,134 @@ impl Directory {
         }
     }
 
+    fn read_file(&self, name: &str, limit: u64) -> Result<Option<Vec<u8>>> {
+        let handle = match open_in(
+            self.folder()?,
+            Self::leaf(name)?,
+            FILE_READ_DATA | FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ,
+            FILE_OPEN,
+            FILE_NON_DIRECTORY_FILE,
+        ) {
+            Ok(handle) => handle,
+            Err(2 | 3) => return Ok(None),
+            Err(code) => return Err(code),
+        };
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        unsafe { GetFileInformationByHandle(handle.0, &mut info) }.map_err(win)?;
+        if info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT.0 | FILE_ATTRIBUTE_DIRECTORY.0)
+            != 0
+            || info.nNumberOfLinks != 1
+        {
+            return Err(UNSAFE_PATH);
+        }
+        let length = (u64::from(info.nFileSizeHigh) << 32) | u64::from(info.nFileSizeLow);
+        if length > limit {
+            return Err(13);
+        }
+        let mut bytes = vec![0; length as usize];
+        let mut offset = 0;
+        while offset < bytes.len() {
+            let mut read = 0;
+            unsafe {
+                ReadFile(
+                    handle.0,
+                    Some(&mut bytes[offset..]),
+                    Some(&mut read),
+                    None,
+                )
+            }
+            .map_err(win)?;
+            if read == 0 {
+                return Err(13);
+            }
+            offset += read as usize;
+        }
+        Ok(Some(bytes))
+    }
+
+    fn entries(&self) -> Result<Vec<Entry>> {
+        let listing = open_in(
+            self.folder()?,
+            OsStr::new(""),
+            FILE_LIST_DIRECTORY,
+            SHARE_ALL,
+            FILE_OPEN,
+            FILE_DIRECTORY_FILE | FILE_OPEN_FOR_BACKUP_INTENT,
+        )?;
+        let mut buffer = vec![0u64; 8 * 1024];
+        let mut class = FileFullDirectoryRestartInfo;
+        let mut entries = Vec::new();
+        loop {
+            if let Err(error) = unsafe {
+                GetFileInformationByHandleEx(
+                    listing.0,
+                    class,
+                    buffer.as_mut_ptr().cast(),
+                    (buffer.len() * 8) as u32,
+                )
+            } {
+                return match win(error) {
+                    2 | 18 => Ok(entries),
+                    code => Err(code),
+                };
+            }
+            class = FileFullDirectoryInfo;
+            let mut entry = buffer.as_ptr().cast::<u8>();
+            loop {
+                let (next, name, attributes) = unsafe {
+                    let info = entry.cast::<FILE_FULL_DIR_INFO>();
+                    let name = std::slice::from_raw_parts(
+                        (&raw const (*info).FileName).cast::<u16>(),
+                        (*info).FileNameLength as usize / 2,
+                    );
+                    (
+                        (*info).NextEntryOffset as usize,
+                        name,
+                        (*info).FileAttributes,
+                    )
+                };
+                let name = String::from_utf16(name).map_err(|_| 13u32)?;
+                if name != "." && name != ".." {
+                    entries.push(Entry { name, attributes });
+                }
+                if next == 0 {
+                    break;
+                }
+                entry = unsafe { entry.add(next) };
+            }
+        }
+    }
+
+    pub(crate) fn open_child_directory(&self, name: &str) -> Result<Option<Self>> {
+        let opened = open_in(
+            self.folder()?,
+            Self::leaf(name)?,
+            FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ,
+            FILE_OPEN,
+            FILE_DIRECTORY_FILE | FILE_OPEN_FOR_BACKUP_INTENT,
+        );
+        let handle = match opened {
+            Ok(handle) => handle,
+            Err(2 | 3) => return Ok(None),
+            Err(code) => return Err(code),
+        };
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        unsafe { GetFileInformationByHandle(handle.0, &mut info) }.map_err(win)?;
+        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0
+            || info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 == 0
+        {
+            return Err(UNSAFE_PATH);
+        }
+        let mut pins = self.pins.clone();
+        pins.push(Arc::new(handle));
+        Ok(Some(Self {
+            path: self.path.join(name),
+            pins,
+        }))
+    }
+
     fn open_for_removal(&self, name: &str) -> Result<Option<Handle>> {
         // Like DeleteFile, removes a leaf link itself. Never open or truncate
         // its target, and never recurse into a directory with a matching
@@ -198,6 +333,58 @@ impl Directory {
     pub(crate) fn remove_file(&self, name: &str) -> Result<()> {
         if let Some(file) = self.open_for_removal(name)? {
             delete(&file, true)?;
+        }
+        Ok(())
+    }
+
+    fn remove_directory_link(&self, name: &str) -> Result<()> {
+        let link = match open_in(
+            self.folder()?,
+            Self::leaf(name)?,
+            DELETE | FILE_READ_ATTRIBUTES,
+            SHARE_ALL,
+            FILE_OPEN,
+            FILE_DIRECTORY_FILE | FILE_OPEN_FOR_BACKUP_INTENT,
+        ) {
+            Ok(link) => link,
+            Err(2 | 3) => return Ok(()),
+            Err(code) => return Err(code),
+        };
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        unsafe { GetFileInformationByHandle(link.0, &mut info) }.map_err(win)?;
+        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0
+            || info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 == 0
+        {
+            return Err(UNSAFE_PATH);
+        }
+        delete(&link, false)
+    }
+
+    fn remove_contents(&self, preserve: Option<&Path>) -> Result<()> {
+        for entry in self.entries()? {
+            let path = self.path.join(&entry.name);
+            let same_as_preserved = preserve.is_some_and(|keep| same_path(&path, keep));
+            if same_as_preserved {
+                continue;
+            }
+            let preserve_below = preserve.is_some_and(|keep| path_contains(&path, keep));
+            let is_directory = entry.attributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0;
+            let is_reparse = entry.attributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0;
+            if is_directory && is_reparse {
+                if !preserve_below {
+                    self.remove_directory_link(&entry.name)?;
+                }
+            } else if is_directory {
+                let Some(child) = self.open_child_directory(&entry.name)? else {
+                    continue;
+                };
+                child.remove_contents(preserve)?;
+                if !preserve_below {
+                    child.remove_empty_strict()?;
+                }
+            } else {
+                self.remove_file(&entry.name)?;
+            }
         }
         Ok(())
     }
@@ -251,6 +438,14 @@ impl Directory {
     }
 
     pub(crate) fn remove_empty(mut self) -> Result<()> {
+        self.remove_empty_with_policy(true)
+    }
+
+    fn remove_empty_strict(mut self) -> Result<()> {
+        self.remove_empty_with_policy(false)
+    }
+
+    fn remove_empty_with_policy(&mut self, ignore_not_empty: bool) -> Result<()> {
         // Its own pin would refuse the deletion. All ancestors remain pinned
         // until this call finishes, and the directory is looked up in its
         // parent: a junction put in its place is removed itself.
@@ -268,11 +463,134 @@ impl Directory {
             Err(code) => return Err(code),
         };
         match delete(&folder, false) {
-            // ERROR_DIR_NOT_EMPTY: what is left in it keeps it.
-            Err(145) => Ok(()),
+            // Existing runtime cleanup tolerates leftovers. Explicit user-data
+            // deletion reports them so the uninstaller cannot claim success.
+            Err(145) if ignore_not_empty => Ok(()),
             result => result,
         }
     }
+}
+
+struct Entry {
+    name: String,
+    attributes: u32,
+}
+
+/// Removes one verified data root without following reparse points. `preserve`
+/// may name a custom history directory below the root, which stays in place.
+pub(crate) fn remove_tree(path: &Path, preserve: Option<&Path>) -> Result<()> {
+    if let Some(keep) = preserve {
+        path_key(keep)?;
+    }
+    let Some(directory) = Directory::open(path)? else {
+        return Ok(());
+    };
+    if preserve.is_some_and(|keep| same_path(path, keep)) {
+        return Ok(());
+    }
+    directory.remove_contents(preserve)?;
+    if preserve.is_some() {
+        directory.remove_empty()
+    } else {
+        directory.remove_empty_strict()
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct SavedDataSettings {
+    history_dir: Option<PathBuf>,
+}
+
+impl Default for SavedDataSettings {
+    fn default() -> Self {
+        Self { history_dir: None }
+    }
+}
+
+/// Removes the formal Nexus data roots of the account running this process.
+/// A custom history folder inside either root stays, and an external folder is
+/// never opened or traversed.
+pub(crate) fn remove_nexus_user_data() -> Result<()> {
+    let identity = crate::identity::current();
+    let id = identity.instance_identifier().ok_or(87u32)?;
+    if !identity.is_formal_instance(id) {
+        return Err(87);
+    }
+    let roaming = known_folder(&FOLDERID_RoamingAppData)?.join(id);
+    let local = known_folder(&FOLDERID_LocalAppData)?.join(id);
+    let custom_history = match Directory::open(&roaming)? {
+        Some(directory) => directory
+            .read_file("settings.json", 1024 * 1024)?
+            .map(|bytes| {
+                serde_json::from_slice::<SavedDataSettings>(&bytes)
+                    .map(|settings| settings.history_dir)
+                    .map_err(|_| 13u32)
+            })
+            .transpose()?
+            .flatten(),
+        None => None,
+    };
+    if let Some(path) = &custom_history {
+        path_key(path)?;
+    }
+    let preserved_roaming = custom_history
+        .as_deref()
+        .filter(|path| same_path(&roaming, path) || path_contains(&roaming, path));
+    let preserved_local = custom_history
+        .as_deref()
+        .filter(|path| same_path(&local, path) || path_contains(&local, path));
+    remove_tree(&roaming, preserved_roaming)?;
+    remove_tree(&local, preserved_local)
+}
+
+fn known_folder(id: &windows::core::GUID) -> Result<PathBuf> {
+    let raw = unsafe { SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None) }.map_err(win)?;
+    let path = unsafe { raw.to_string() }.map_err(|_| 13u32);
+    unsafe { CoTaskMemFree(Some(raw.0.cast())) };
+    path.map(PathBuf::from)
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    match (path_key(left), path_key(right)) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => false,
+    }
+}
+
+fn path_contains(parent: &Path, child: &Path) -> bool {
+    match (path_key(parent), path_key(child)) {
+        (Ok(parent), Ok(child)) => {
+            parent.len() < child.len() && child.starts_with(&parent)
+        }
+        _ => false,
+    }
+}
+
+fn path_key(path: &Path) -> Result<Vec<String>> {
+    if !path.is_absolute()
+        || !matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_) | Prefix::UNC(_, _) | Prefix::VerbatimUNC(_, _)))
+    {
+        return Err(87);
+    }
+    path.components()
+        .map(|component| match component {
+            Component::Prefix(prefix) => match prefix.kind() {
+                Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => {
+                    Ok(format!("{}:", drive.to_ascii_lowercase()))
+                }
+                Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => Ok(format!(
+                    "\\\\{}\\{}",
+                    server.to_string_lossy().to_lowercase(),
+                    share.to_string_lossy().to_lowercase()
+                )),
+                _ => Err(87),
+            },
+            Component::RootDir => Ok("\\".into()),
+            Component::Normal(name) => Ok(name.to_string_lossy().to_lowercase()),
+            Component::CurDir | Component::ParentDir => Err(87),
+        })
+        .collect()
 }
 
 /// Opens `name` in the directory `parent` pins: looked up there, not along a
@@ -368,7 +686,7 @@ fn delete(handle: &Handle, file: bool) -> Result<()> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::Directory;
+    use super::{path_contains, same_path, Directory};
     use std::fs;
     use std::os::windows::fs::OpenOptionsExt;
     use std::path::Path;
@@ -666,5 +984,70 @@ pub(crate) mod tests {
         }
         pinned.remove_empty().unwrap();
         fs::remove_file(outside).unwrap();
+    }
+
+    #[test]
+    fn data_tree_removal_keeps_external_targets_and_preserved_custom_history() {
+        let root = std::env::temp_dir().join(format!(
+            "nexus-data-cleanup-{}",
+            crate::taskmgr::id().unwrap()
+        ));
+        let data = root.join("LOCALAPPDATA").join("dev.worlt.argusnexus");
+        let imports = data.join("imports").join("transaction").join("backup");
+        let history = data.join("custom-history");
+        let outside = root.join("external-history");
+        fs::create_dir_all(&imports).unwrap();
+        fs::create_dir_all(&history).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(imports.join("settings.json"), b"backup").unwrap();
+        fs::write(history.join("day.hist"), b"custom").unwrap();
+        fs::write(outside.join("day.hist"), b"external").unwrap();
+        let link = data.join("external-link");
+        fs::create_dir(&link).unwrap();
+        junction(&link, &outside);
+
+        super::remove_tree(&data, Some(&history)).unwrap();
+
+        assert!(data.exists());
+        assert_eq!(fs::read(history.join("day.hist")).unwrap(), b"custom");
+        assert_eq!(fs::read(outside.join("day.hist")).unwrap(), b"external");
+        assert!(!data.join("imports").exists());
+        assert!(fs::symlink_metadata(data.join("external-link")).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn data_tree_removal_deletes_the_exact_root_without_following_links() {
+        let root = std::env::temp_dir().join(format!(
+            "nexus-data-cleanup-{}",
+            crate::taskmgr::id().unwrap()
+        ));
+        let data = root.join("APPDATA").join("dev.worlt.argusnexus");
+        let outside = root.join("outside");
+        fs::create_dir_all(data.join("logs")).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(data.join("logs").join("app.log"), b"log").unwrap();
+        fs::write(outside.join("keep.txt"), b"keep").unwrap();
+        let link = data.join("external-link");
+        fs::create_dir(&link).unwrap();
+        junction(&link, &outside);
+
+        super::remove_tree(&data, None).unwrap();
+
+        assert!(fs::symlink_metadata(&data).is_err());
+        assert_eq!(fs::read(outside.join("keep.txt")).unwrap(), b"keep");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn custom_history_matching_handles_verbatim_disk_paths() {
+        let root = Path::new(r"C:\Fixture\Local\dev.worlt.argusnexus");
+        let history = Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus\history");
+        assert!(path_contains(root, history));
+        assert!(same_path(root, Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus")));
+        assert!(!path_contains(
+            root,
+            Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus-old\history")
+        ));
     }
 }

@@ -42,5 +42,16 @@
   "ArgusPreparing": "Préparation du fichier programme…",
   "ArgusCopyFailed": "La mise à jour du fichier programme n’est pas terminée. Code d’erreur : {code}. Réessayez ou quittez l’installateur.",
   "ArgusWrongArchArm64": "Cet installateur est destiné à Windows ARM64 et ne peut pas s’exécuter sur ce PC. Téléchargez l’installateur x64.",
-  "ArgusWrongArchX64": "Ce PC exécute Windows ARM64. Téléchargez l’installateur natif ARM64."
+  "ArgusWrongArchX64": "Ce PC exécute Windows ARM64. Téléchargez l’installateur natif ARM64.",
+  "ArgusNexusDeleteData": "Supprimer aussi les paramètres Nexus, les journaux, les instantanés importés et les sauvegardes de ce compte. L’historique personnalisé sera conservé.",
+  "ArgusNexusDataLeft": "Certaines données Nexus n’ont pas pu être supprimées. Vous pouvez les supprimer manuellement :",
+  "ArgusNexusUninstallBlocked": "Le démarrage administrateur Nexus n’a pas pu être supprimé en toute sécurité ou le Gestionnaire des tâches de ce compte n’a pas pu être restauré. La désinstallation est arrêtée.",
+  "ArgusNexusSharedServiceKept": "Un autre compte utilise encore les fonctions administrateur Nexus ou le remplacement du Gestionnaire des tâches. Le service partagé et les fichiers de récupération seront conservés.",
+  "ArgusNexusRemoveService": "Le service privilégié Argus Nexus est installé. Le supprimer également ? Le Gestionnaire des tâches de Windows sera d’abord restauré. Choisissez Non pour conserver le service pour les autres fonctions Nexus.",
+  "ArgusNexusServiceRemoveFailed": "Le service privilégié Argus Nexus n’a pas pu être supprimé, peut-être parce que l’autorisation administrateur a été annulée. Continuer la désinstallation de Nexus ?",
+  "ArgusNexusUninstallTitle": "Désinstaller Argus Nexus",
+  "ArgusNexusUninstallText": "Argus Nexus {version} sera supprimé de cet ordinateur.",
+  "ArgusNexusUninstalling": "Désinstallation d’Argus Nexus…",
+  "ArgusNexusUninstalled": "Désinstallé",
+  "ArgusNexusUninstalledText": "Argus Nexus a été supprimé de cet ordinateur."
 }

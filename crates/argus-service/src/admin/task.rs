@@ -124,6 +124,22 @@ impl Scheduler {
         }
         Ok(())
     }
+    pub fn has_other_owner(&self, id: &str, current_sid: &str) -> Result<bool> {
+        if !valid_id(id) {
+            return Err(87);
+        }
+        security::validate_sid(current_sid)?;
+        let tasks = unsafe { self.folder.GetTasks(TASK_ENUM_HIDDEN.0) }.map_err(win)?;
+        let prefix = crate::identity::current().administrator_task_name_prefix(id);
+        for index in 1..=unsafe { tasks.Count() }.map_err(win)? {
+            let task = unsafe { tasks.get_Item(&VARIANT::from(index)) }.map_err(win)?;
+            let name = unsafe { task.Name() }.map_err(win)?.display().to_string();
+            if task_name_has_prefix(&name, &prefix) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
     /// Task Scheduler's own code is logged; the caller gets `TASK_REJECTED`,
     /// which names the step for the interface.
     pub fn register(&self, id: &str, sid: &str, image: &Path) -> Result<()> {
@@ -218,6 +234,10 @@ fn task_owner<'a>(name: &'a str, prefix: &str) -> Option<&'a str> {
     let sid = name.get(prefix.len()..)?;
     security::validate_sid(sid).ok()?;
     Some(sid)
+}
+fn task_name_has_prefix(name: &str, prefix: &str) -> bool {
+    name.get(..prefix.len())
+        .is_some_and(|actual| actual.eq_ignore_ascii_case(prefix))
 }
 fn escape(value: &str) -> String {
     value
@@ -547,6 +567,9 @@ mod tests {
         assert_eq!(task_owner(&nexus_task, &nexus_prefix), Some(sid));
         assert_eq!(task_owner(&name(nexus_id, sid), &nexus_prefix), None);
         assert_eq!(task_owner(&nexus_task, &argus_prefix), None);
+        assert!(task_name_has_prefix(&nexus_task, &nexus_prefix));
+        assert!(task_name_has_prefix(&format!("{nexus_prefix}unknown"), &nexus_prefix));
+        assert!(!task_name_has_prefix(&nexus_task, &argus_prefix));
     }
 
     #[test]

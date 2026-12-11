@@ -11,7 +11,12 @@ test("installer text escapes literals and expands only known NSIS variables", ()
 test("every installer language includes pages, hooks and file replacement errors", () => {
   const text = installerStrings(resolve(import.meta.dirname, "../.."));
   for (const language of Object.values(installerLanguages)) {
-    for (const key of ["ArgusFace", "ArgusInstall", "ArgusRemoveService", "ArgusCopyFailed", "ArgusMaintenancePending", "appRunning"]) {
+    for (const key of [
+      "ArgusFace", "ArgusInstall", "ArgusRemoveService", "ArgusCopyFailed", "ArgusMaintenancePending",
+      "ArgusNexusDeleteData", "ArgusNexusDataLeft", "ArgusNexusUninstallBlocked", "ArgusNexusSharedServiceKept",
+      "ArgusNexusRemoveService", "ArgusNexusServiceRemoveFailed", "ArgusNexusUninstallTitle", "ArgusNexusUninstallText",
+      "ArgusNexusUninstalling", "ArgusNexusUninstalled", "ArgusNexusUninstalledText", "appRunning",
+    ]) {
       assert.ok(text.includes(`LangString ${key} \${LANG_${language}} `), `${language}: ${key}`);
     }
   }

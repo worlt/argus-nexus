@@ -148,4 +148,58 @@
     ClearErrors
   ${EndIf}
 !endif
+
+!if "${NEXUSIDENTITY}" == "true"
+  ${If} $UpdateMode <> 1
+  ${AndIf} $EXEDIR != $INSTDIR
+    StrCpy $R0 0
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-close-copies'
+    ClearErrors
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-nexus-uninstall-prepare' $0
+    ${If} ${Errors}
+      !insertmacro ARGUS_TEXT $2 ArgusNexusUninstallBlocked
+      MessageBox MB_OK|MB_ICONSTOP "$2" /SD IDOK
+      Abort
+    ${ElseIf} $0 = 536870945
+      StrCpy $R0 1
+      !insertmacro ARGUS_TEXT $2 ArgusNexusSharedServiceKept
+      DetailPrint "$2"
+      MessageBox MB_OK|MB_ICONINFORMATION "$2" /SD IDOK
+    ${ElseIf} $0 != 0
+      !insertmacro ARGUS_TEXT $2 ArgusNexusUninstallBlocked
+      MessageBox MB_OK|MB_ICONSTOP "$2" /SD IDOK
+      Abort
+    ${EndIf}
+
+    ${If} $R0 = 0
+      ClearErrors
+      ReadRegStr $1 HKLM "SYSTEM\CurrentControlSet\Services\ArgusNexusPrivileged" "ImagePath"
+      ${If} ${Errors}
+        ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-service-remove'
+      ${Else}
+        !insertmacro ARGUS_TEXT $2 ArgusNexusRemoveService
+        ${If} ${Cmd} `MessageBox MB_YESNO|MB_ICONQUESTION "$2" /SD IDYES IDYES`
+          ClearErrors
+          ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-service-remove' $0
+          ${If} ${Errors}
+          ${OrIf} $0 != 0
+            !insertmacro ARGUS_TEXT $2 ArgusNexusServiceRemoveFailed
+            MessageBox MB_YESNO|MB_ICONEXCLAMATION "$2" /SD IDYES IDYES +2
+            Abort
+          ${EndIf}
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
+
+    ${If} $DeleteAppDataCheckboxState = 1
+      ClearErrors
+      ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-nexus-data-remove' $0
+      ${If} ${Errors}
+      ${OrIf} $0 != 0
+        !insertmacro ARGUS_TEXT $2 ArgusNexusDataLeft
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$2$\r$\n$APPDATA\${BUNDLEID}$\r$\n$LOCALAPPDATA\${BUNDLEID}" /SD IDOK
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+!endif
 !macroend

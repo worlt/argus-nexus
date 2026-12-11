@@ -42,5 +42,16 @@
   "ArgusPreparing": "Vorbereiten der Programmdatei…",
   "ArgusCopyFailed": "Die Programmdatei konnte nicht vollständig aktualisiert werden. Fehlercode: {code}. Erneut versuchen oder die Installation beenden.",
   "ArgusWrongArchArm64": "Dieses Installationsprogramm ist für Windows ARM64 bestimmt und kann auf diesem PC nicht ausgeführt werden. Bitte das x64-Installationsprogramm herunterladen.",
-  "ArgusWrongArchX64": "Auf diesem PC läuft Windows ARM64. Bitte das native ARM64-Installationsprogramm herunterladen."
+  "ArgusWrongArchX64": "Auf diesem PC läuft Windows ARM64. Bitte das native ARM64-Installationsprogramm herunterladen.",
+  "ArgusNexusDeleteData": "Auch die Nexus-Einstellungen, Protokolle, importierten Momentaufnahmen und Sicherungen dieses Kontos löschen. Der benutzerdefinierte Verlauf bleibt erhalten.",
+  "ArgusNexusDataLeft": "Einige Nexus-Daten konnten nicht entfernt werden. Sie können sie manuell löschen:",
+  "ArgusNexusUninstallBlocked": "Der Nexus-Administratorenstart konnte nicht sicher entfernt oder der Task-Manager dieses Kontos nicht wiederhergestellt werden. Die Deinstallation wurde angehalten.",
+  "ArgusNexusSharedServiceKept": "Ein anderes Konto verwendet noch Nexus-Administratorfunktionen oder den Task-Manager-Ersatz. Der gemeinsame Dienst und die Wiederherstellungsdateien bleiben erhalten.",
+  "ArgusNexusRemoveService": "Der privilegierte Argus-Nexus-Dienst ist installiert. Soll er ebenfalls entfernt werden? Zuerst wird der Windows-Task-Manager wiederhergestellt. Wählen Sie Nein, um den Dienst für andere Nexus-Funktionen zu behalten.",
+  "ArgusNexusServiceRemoveFailed": "Der privilegierte Argus-Nexus-Dienst konnte nicht entfernt werden, möglicherweise wurde die Administratorfreigabe abgebrochen. Nexus trotzdem deinstallieren?",
+  "ArgusNexusUninstallTitle": "Argus Nexus deinstallieren",
+  "ArgusNexusUninstallText": "Argus Nexus {version} wird von diesem Computer entfernt.",
+  "ArgusNexusUninstalling": "Argus Nexus wird deinstalliert…",
+  "ArgusNexusUninstalled": "Deinstalliert",
+  "ArgusNexusUninstalledText": "Argus Nexus wurde von diesem Computer entfernt."
 }

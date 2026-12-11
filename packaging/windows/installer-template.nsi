@@ -532,7 +532,9 @@ Section Uninstall
   ; If it doesn't exist, it does nothing.
   ; We do this when not updating (to preserve the registry value on updates)
   ${If} $UpdateMode <> 1
-    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    !if "${NEXUSIDENTITY}" != "true"
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    !endif
   ${EndIf}
 
   ; Delete app data if the checkbox is selected
@@ -548,21 +550,23 @@ Section Uninstall
     DeleteRegKey /ifempty HKCU "${MANUPRODUCTKEY}"
     DeleteRegKey /ifempty HKCU "${MANUKEY}"
 
-    SetShellVarContext current
-    RmDir /r "$APPDATA\${BUNDLEID}"
-    RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+    !if "${NEXUSIDENTITY}" != "true"
+      SetShellVarContext current
+      RmDir /r "$APPDATA\${BUNDLEID}"
+      RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
 
-    ; Argus: say what is left rather than appear to have deleted it.
-    StrCpy $R0 ""
-    ${If} ${FileExists} "$APPDATA\${BUNDLEID}\*.*"
-      StrCpy $R0 "$R0$\r$\n$APPDATA\${BUNDLEID}"
-    ${EndIf}
-    ${If} ${FileExists} "$LOCALAPPDATA\${BUNDLEID}\*.*"
-      StrCpy $R0 "$R0$\r$\n$LOCALAPPDATA\${BUNDLEID}"
-    ${EndIf}
-    ${If} $R0 != ""
-      MessageBox MB_OK|MB_ICONEXCLAMATION "$(ArgusDataLeft)$\r$\n$R0" /SD IDOK
-    ${EndIf}
+      ; Argus: say what is left rather than appear to have deleted it.
+      StrCpy $R0 ""
+      ${If} ${FileExists} "$APPDATA\${BUNDLEID}\*.*"
+        StrCpy $R0 "$R0$\r$\n$APPDATA\${BUNDLEID}"
+      ${EndIf}
+      ${If} ${FileExists} "$LOCALAPPDATA\${BUNDLEID}\*.*"
+        StrCpy $R0 "$R0$\r$\n$LOCALAPPDATA\${BUNDLEID}"
+      ${EndIf}
+      ${If} $R0 != ""
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(ArgusDataLeft)$\r$\n$R0" /SD IDOK
+      ${EndIf}
+    !endif
   ${EndIf}
 
   !ifmacrodef NSIS_HOOK_POSTUNINSTALL

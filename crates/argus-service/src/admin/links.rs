@@ -2,8 +2,9 @@ use super::*;
 use windows::Win32::{
     Foundation::{HWND, PROPERTYKEY},
     System::Com::{
-        CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree, IPersistFile, STGM_READ,
-        STGM_READWRITE, StructuredStorage::PROPVARIANT,
+        CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
+        CoTaskMemFree, CoUninitialize, IPersistFile, STGM_READ, STGM_READWRITE,
+        StructuredStorage::PROPVARIANT,
     },
     UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow},
 };
@@ -196,6 +197,198 @@ pub(super) fn follow(id: &str, moved: &Path, launcher: &Path) -> bool {
         unsafe { CoUninitialize() };
     }
     moved_all
+}
+
+/// Removes this account's shortcuts and sign-in commands that start one of
+/// its Nexus launchers. Any failure leaves the runtime files available.
+pub(super) fn remove_owned(id: &str, launchers: &[PathBuf]) -> Result<()> {
+    let initialized = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    if initialized.is_err() && initialized.0 as u32 != 0x80010106 {
+        return Err(initialized.0 as u32);
+    }
+    let result = (|| {
+        remove_owned_run_entries(id, launchers)?;
+        let roots = [
+            known(&FOLDERID_Desktop)?,
+            known(&FOLDERID_Programs)?,
+            known(&FOLDERID_Startup)?,
+            known(&FOLDERID_RoamingAppData)?.join(
+                r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar",
+            ),
+        ];
+        for root in roots {
+            remove_owned_walk(&root, 0, id, launchers)?;
+        }
+        Ok(())
+    })();
+    if initialized.is_ok() {
+        unsafe { CoUninitialize() };
+    }
+    result
+}
+
+fn remove_owned_run_entries(id: &str, launchers: &[PathBuf]) -> Result<()> {
+    use windows::Win32::System::Registry::*;
+    const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    let key_path = wide(RUN);
+    let mut key = HKEY::default();
+    match unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(key_path.as_ptr()),
+            None,
+            KEY_QUERY_VALUE | KEY_SET_VALUE,
+            &mut key,
+        )
+    }
+    .0
+    {
+        0 => {}
+        2 => return Ok(()),
+        code => return Err(code),
+    }
+    let mut entries = Vec::new();
+    for index in 0.. {
+        let mut name = [0u16; 16384];
+        let mut name_len = name.len() as u32;
+        let mut kind = 0u32;
+        let mut data = vec![0u16; 16384];
+        let mut data_len = (data.len() * 2) as u32;
+        let code = unsafe {
+            RegEnumValueW(
+                key,
+                index,
+                Some(PWSTR(name.as_mut_ptr())),
+                &mut name_len,
+                None,
+                Some(&raw mut kind),
+                Some(data.as_mut_ptr().cast()),
+                Some(&mut data_len),
+            )
+        }
+        .0;
+        match code {
+            0 => {}
+            259 => break,
+            234 => {
+                unsafe {
+                    let _ = RegCloseKey(key);
+                }
+                return Err(234);
+            }
+            code => {
+                unsafe {
+                    let _ = RegCloseKey(key);
+                }
+                return Err(code);
+            }
+        }
+        if kind != REG_SZ.0 {
+            continue;
+        }
+        let text = String::from_utf16_lossy(&data[..(data_len as usize / 2).min(data.len())]);
+        let name = String::from_utf16_lossy(&name[..name_len as usize]);
+        if owned_launcher_command(text.trim_end_matches('\0'), id, launchers) {
+            entries.push((name, text.trim_end_matches('\0').to_owned()));
+        }
+    }
+    for (name, expected) in entries {
+        if registry_string(HKEY_CURRENT_USER, RUN, &name).as_deref() != Some(expected.as_str()) {
+            continue;
+        }
+        let name = wide(&name);
+        let code = unsafe { RegDeleteValueW(key, PCWSTR(name.as_ptr())) }.0;
+        if code != 0 && code != 2 {
+            unsafe {
+                let _ = RegCloseKey(key);
+            }
+            return Err(code);
+        }
+    }
+    unsafe { RegCloseKey(key) }.ok().map_err(win)
+}
+
+fn owned_launcher_command(command: &str, id: &str, launchers: &[PathBuf]) -> bool {
+    let Some(rest) = command.strip_prefix('"') else {
+        return false;
+    };
+    let Some(end) = rest.find('"') else {
+        return false;
+    };
+    let target = Path::new(&rest[..end]);
+    let arguments = rest[end + 1..].trim();
+    arguments == format!("--argus-launch {id}")
+        && launchers.iter().any(|launcher| same_path(target, launcher))
+}
+
+fn remove_owned_walk(root: &Path, depth: usize, id: &str, launchers: &[PathBuf]) -> Result<()> {
+    if depth > 3 {
+        return Ok(());
+    }
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(error) if matches!(error.kind(), std::io::ErrorKind::NotFound) => return Ok(()),
+        Err(error) => return Err(error.raw_os_error().unwrap_or(5) as u32),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|error| error.raw_os_error().unwrap_or(5) as u32)?;
+        let path = entry.path();
+        let metadata = fs::symlink_metadata(&path)
+            .map_err(|error| error.raw_os_error().unwrap_or(5) as u32)?;
+        use std::os::windows::fs::MetadataExt;
+        if metadata.file_attributes() & 0x400 != 0 {
+            continue;
+        }
+        let kind = entry
+            .file_type()
+            .map_err(|error| error.raw_os_error().unwrap_or(5) as u32)?;
+        if kind.is_dir() {
+            remove_owned_walk(&path, depth + 1, id, launchers)?;
+        } else if kind.is_file()
+            && path
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("lnk"))
+        {
+            remove_owned_shortcut(&path, id, launchers)?;
+        }
+    }
+    Ok(())
+}
+
+fn remove_owned_shortcut(path: &Path, id: &str, launchers: &[PathBuf]) -> Result<()> {
+    let seen = read_shortcut(path)?;
+    if !owned_launcher_command(
+        &format!("\"{}\" {}", seen.0.display(), seen.1),
+        id,
+        launchers,
+    ) {
+        return Ok(());
+    }
+    let Some(parent) = path.parent() else {
+        return Err(87);
+    };
+    let Some(directory) = crate::cleanup::Directory::open(parent)? else {
+        return Ok(());
+    };
+    let current = read_shortcut(path)?;
+    if !same_path(&seen.0, &current.0) || seen.1 != current.1 {
+        return Ok(());
+    }
+    let name = path.file_name().and_then(|name| name.to_str()).ok_or(87u32)?;
+    directory.remove_file(name)
+}
+
+fn read_shortcut(path: &Path) -> Result<(PathBuf, String)> {
+    unsafe {
+        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(win)?;
+        let file: IPersistFile = link.cast().map_err(win)?;
+        file.Load(
+            PCWSTR(wide(&path.to_string_lossy()).as_ptr()),
+            STGM_READ,
+        )
+        .map_err(win)?;
+        read_link(&link)
+    }
 }
 
 /// False when a shortcut or sign-in entry to change could not be changed,
@@ -408,7 +601,12 @@ fn follow_run(moved: &Path, launcher: &Path) -> Result<()> {
             // ERROR_NO_MORE_ITEMS
             259 => break,
             // ERROR_MORE_DATA: no command Argus writes is that long.
-            234 => continue,
+            234 => {
+                unsafe {
+                    let _ = RegCloseKey(key);
+                }
+                return Err(234);
+            }
             other => {
                 unsafe {
                     let _ = RegCloseKey(key);
@@ -516,5 +714,34 @@ mod tests {
         assert!(wanted(&grant, installed, ""));
         assert!(!wanted(&grant, installed, "--hidden"));
         assert!(wanted(&grant, &moved, &format!("--argus-launch {id}")));
+    }
+
+    #[test]
+    fn uninstall_matches_only_current_nexus_launcher_commands() {
+        let id = "dev.worlt.argusnexus";
+        let current = PathBuf::from(
+            r"C:\Fixture\Argus Nexus Privileged\runtime\dev.worlt.argusnexus\S-1-5-21-1-2-3-1001\argus-launcher.exe",
+        );
+        let legacy = PathBuf::from(
+            r"C:\Fixture\Argus Nexus Privileged\.legacy\Argus Runtime\dev.worlt.argusnexus\S-1-5-21-1-2-3-1001\argus-launcher.exe",
+        );
+        let launchers = [current.clone(), legacy.clone()];
+        assert!(owned_launcher_command(
+            &format!("\"{}\" --argus-launch {id}", current.display()),
+            id,
+            &launchers,
+        ));
+        assert!(owned_launcher_command(
+            &format!("\"{}\" --argus-launch {id}", legacy.display()),
+            id,
+            &launchers,
+        ));
+        for command in [
+            format!("\"{}\" --argus-launch {id} --hidden", current.display()),
+            format!("\"{}\" --argus-launch other", current.display()),
+            format!("\"{}\" --argus-launch {id}", current.with_file_name("other.exe").display()),
+        ] {
+            assert!(!owned_launcher_command(&command, id, &launchers), "{command}");
+        }
     }
 }

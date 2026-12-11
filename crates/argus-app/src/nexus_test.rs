@@ -134,6 +134,8 @@ mod tests {
             "--argus-service",
             "--argus-service-manage",
             "--argus-service-remove",
+            "--argus-nexus-uninstall-prepare",
+            "--argus-nexus-data-remove",
             "--argus-service-refresh",
             "--argus-admin-run",
             "--argus-admin-manage",

@@ -42,5 +42,16 @@
   "ArgusPreparing": "프로그램 파일 준비 중…",
   "ArgusCopyFailed": "프로그램 파일 업데이트를 완료하지 못했습니다. 오류 코드: {code}. 다시 시도하거나 설치 프로그램을 종료하세요.",
   "ArgusWrongArchArm64": "이 설치 프로그램은 Windows ARM64용이며 이 PC에서 실행할 수 없습니다. x64 설치 프로그램을 다운로드하세요.",
-  "ArgusWrongArchX64": "이 PC는 Windows ARM64를 사용합니다. ARM64 전용 설치 프로그램을 다운로드하세요."
+  "ArgusWrongArchX64": "이 PC는 Windows ARM64를 사용합니다. ARM64 전용 설치 프로그램을 다운로드하세요.",
+  "ArgusNexusDeleteData": "이 계정의 Nexus 설정, 로그, 가져온 스냅샷 및 백업도 삭제합니다. 사용자 지정 기록은 보존됩니다.",
+  "ArgusNexusDataLeft": "일부 Nexus 데이터를 삭제하지 못했습니다. 직접 삭제할 수 있습니다:",
+  "ArgusNexusUninstallBlocked": "이 계정의 Nexus 관리자 시작 항목을 안전하게 제거하거나 작업 관리자를 복원할 수 없어 제거를 중단했습니다.",
+  "ArgusNexusSharedServiceKept": "다른 계정에서 Nexus 관리자 기능 또는 작업 관리자 대체 기능을 사용 중입니다. 공유 서비스와 복구 파일을 보존합니다.",
+  "ArgusNexusRemoveService": "Argus Nexus 권한 서비스가 설치되어 있습니다. 함께 제거할까요? 먼저 Windows 작업 관리자를 복원합니다. 아니요를 선택하면 다른 Nexus 기능을 위해 서비스를 보존합니다.",
+  "ArgusNexusServiceRemoveFailed": "Argus Nexus 권한 서비스를 제거하지 못했습니다. 관리자 승인이 취소되었을 수 있습니다. Nexus 제거를 계속할까요?",
+  "ArgusNexusUninstallTitle": "Argus Nexus 제거",
+  "ArgusNexusUninstallText": "이 컴퓨터에서 Argus Nexus {version}을(를) 제거합니다.",
+  "ArgusNexusUninstalling": "Argus Nexus 제거 중…",
+  "ArgusNexusUninstalled": "제거 완료",
+  "ArgusNexusUninstalledText": "이 컴퓨터에서 Argus Nexus를 제거했습니다."
 }

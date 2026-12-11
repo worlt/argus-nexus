@@ -42,5 +42,16 @@
   "ArgusPreparing": "正在準備程式檔案…",
   "ArgusCopyFailed": "程式檔案更新未完成。錯誤碼：{code}。可重試或結束安裝。",
   "ArgusWrongArchArm64": "此安裝程式僅適用於 Windows ARM64，無法在目前系統上執行。請改用 x64 安裝程式。",
-  "ArgusWrongArchX64": "目前系統為 Windows ARM64。請改用 ARM64 原生安裝程式。"
+  "ArgusWrongArchX64": "目前系統為 Windows ARM64。請改用 ARM64 原生安裝程式。",
+  "ArgusNexusDeleteData": "同時刪除目前帳戶的 Nexus 設定、記錄、匯入快照和備份，並保留自訂歷程目錄",
+  "ArgusNexusDataLeft": "部分 Nexus 資料無法刪除，可手動刪除：",
+  "ArgusNexusUninstallBlocked": "無法安全撤銷目前帳戶的 Nexus 管理員啟動或還原其工作管理員，已停止解除安裝。",
+  "ArgusNexusSharedServiceKept": "其他帳戶仍在使用 Nexus 管理功能或工作管理員替換，解除安裝時會保留共用服務和復原檔案。",
+  "ArgusNexusRemoveService": "偵測到已安裝的 Argus Nexus 特權服務。要一併解除安裝嗎？解除安裝前會先還原 Windows 工作管理員。選擇「否」會保留服務，供其他 Nexus 功能使用。",
+  "ArgusNexusServiceRemoveFailed": "無法解除安裝 Argus Nexus 特權服務，可能已取消系統管理員授權。要繼續解除安裝 Nexus 嗎？",
+  "ArgusNexusUninstallTitle": "解除安裝 Argus Nexus",
+  "ArgusNexusUninstallText": "將從這部電腦移除 Argus Nexus {version}。",
+  "ArgusNexusUninstalling": "正在解除安裝 Argus Nexus…",
+  "ArgusNexusUninstalled": "解除安裝完成",
+  "ArgusNexusUninstalledText": "Argus Nexus 已從這部電腦移除。"
 }

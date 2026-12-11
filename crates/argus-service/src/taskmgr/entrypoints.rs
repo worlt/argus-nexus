@@ -15,7 +15,7 @@ use super::launch;
 use super::probe;
 use super::ready;
 use super::registry;
-use super::state::{self, Phase, Result, Store};
+use super::state::{self, Journal, Observation, Phase, Result, Store, Value};
 use super::status::{Failure, Status, Step, status};
 use super::{
     Assets, INTERFACE, LAUNCHER, MANAGE, RECOVER, RECOVERY_TEXT, lock, machine, parent,
@@ -618,6 +618,52 @@ fn uninstall_guard() -> Result<()> {
         .map_err(|failure| failure.error)
 }
 
+/// Restores the formal Nexus task manager entry only when its journal names
+/// the account being removed. A missing or foreign journal keeps shared files.
+pub(crate) fn prepare_nexus_uninstall(current_sid: &str) -> std::result::Result<bool, u32> {
+    security::validate_sid(current_sid)?;
+    let machine = machine().map_err(|_| crate::util::TASK_MANAGER_ACTIVE)?;
+    let live = registry::observe(registry::KEY).map_err(|_| crate::util::TASK_MANAGER_ACTIVE)?;
+    let journal = machine
+        .load()
+        .map_err(|_| crate::util::TASK_MANAGER_ACTIVE)?;
+    let replacement = replacement(&machine.dir);
+    match nexus_uninstall_decision(journal.as_ref(), &live, &replacement, current_sid) {
+        NexusUninstallDecision::Clear => Ok(false),
+        NexusUninstallDecision::KeepShared => Ok(true),
+        NexusUninstallDecision::Restore => {
+            restore().map_err(|_| crate::util::TASK_MANAGER_ACTIVE)?;
+            Ok(false)
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NexusUninstallDecision {
+    Clear,
+    KeepShared,
+    Restore,
+}
+
+fn nexus_uninstall_decision(
+    journal: Option<&Journal>,
+    live: &Observation,
+    replacement: &Value,
+    current_sid: &str,
+) -> NexusUninstallDecision {
+    match journal {
+        Some(journal) if journal.phase == Phase::Restored && *live == Observation::default() => {
+            NexusUninstallDecision::Clear
+        }
+        Some(journal) if !journal.owner.eq_ignore_ascii_case(current_sid) => {
+            NexusUninstallDecision::KeepShared
+        }
+        Some(_) => NexusUninstallDecision::Restore,
+        None if live.debugger.as_ref() == Some(replacement) => NexusUninstallDecision::KeepShared,
+        None => NexusUninstallDecision::Clear,
+    }
+}
+
 pub fn launcher_main() -> i32 {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -798,6 +844,50 @@ mod tests {
         assert_eq!(
             classify_elevated_native(Err(access_denied.clone())),
             LauncherNativeOutcome::Alert(access_denied)
+        );
+    }
+
+    #[test]
+    fn nexus_uninstall_restores_only_the_journal_owner_and_keeps_unknown_entries() {
+        let current_sid = "S-1-5-21-1-2-3-1001";
+        let other_sid = "S-1-5-21-1-2-3-1002";
+        let replacement = Value::string("C:\\Fixture\\Nexus\\launcher.exe");
+        let active = Observation {
+            debugger: Some(replacement.clone()),
+            filtered: false,
+        };
+        let journal = Journal {
+            version: 1,
+            owner: current_sid.into(),
+            image: super::super::INTERFACE.into(),
+            before: Observation::default(),
+            replacement: replacement.clone(),
+            phase: Phase::Active,
+        };
+        assert_eq!(
+            nexus_uninstall_decision(Some(&journal), &active, &replacement, current_sid),
+            NexusUninstallDecision::Restore
+        );
+        assert_eq!(
+            nexus_uninstall_decision(Some(&journal), &active, &replacement, other_sid),
+            NexusUninstallDecision::KeepShared
+        );
+        assert_eq!(
+            nexus_uninstall_decision(None, &active, &replacement, current_sid),
+            NexusUninstallDecision::KeepShared
+        );
+        let settled = Journal {
+            phase: Phase::Restored,
+            ..journal
+        };
+        assert_eq!(
+            nexus_uninstall_decision(
+                Some(&settled),
+                &Observation::default(),
+                &replacement,
+                other_sid,
+            ),
+            NexusUninstallDecision::Clear
         );
     }
 }

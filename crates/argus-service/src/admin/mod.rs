@@ -1030,6 +1030,50 @@ fn refresh(id: &str, remove: bool) -> Result<()> {
     Ok(())
 }
 
+/// Removes only the current account's Nexus launch entry points and runtime.
+/// The result says whether another account still needs shared service files.
+pub(crate) fn prepare_nexus_uninstall(id: &str) -> Result<bool> {
+    if !crate::identity::is_nexus() || !crate::identity::current().is_formal_instance(id) {
+        return Err(87);
+    }
+    if !argus_core::privilege::is_elevated() {
+        return Err(5);
+    }
+    let sid = security::current_sid()?;
+    security::validate_sid(&sid)?;
+    let current = directory(id, &sid)?;
+    let legacy = legacy_directory(id, &sid)?;
+    let launchers = [current.join(LAUNCHER), legacy.join(LAUNCHER)];
+    links::remove_owned(id, &launchers)?;
+
+    let scheduler = task::Scheduler::new()?;
+    scheduler.remove(id, &sid)?;
+    let taskmgr_in_use = crate::taskmgr::prepare_nexus_uninstall(&sid)?;
+    remove_runtime_for_sid(id, &sid)?;
+
+    let other_task = scheduler
+        .has_other_owner(id, &sid)
+        .unwrap_or(true);
+    let other_runtime = has_other_runtime_reference(id, &sid).unwrap_or(true);
+    let service_in_use = service_has_other_owner();
+    Ok(taskmgr_in_use || other_task || other_runtime || service_in_use)
+}
+
+fn service_has_other_owner() -> bool {
+    use crate::install::ServiceState;
+    match crate::install::status() {
+        Err(_) => true,
+        Ok(status) if status.state == ServiceState::NotInstalled => false,
+        Ok(status) => {
+            status.other_owner()
+                || !status.authorized
+                || status.error.is_some()
+                || status.damage.is_some()
+                || status.incompatible
+        }
+    }
+}
+
 /// For the uninstaller: every account's files of this identifier, in the
 /// protected folder and where Argus 0.5 and earlier kept them.
 fn remove_runtime(id: &str) -> Result<()> {
@@ -1049,6 +1093,66 @@ fn remove_runtime(id: &str) -> Result<()> {
         let _ = base.remove_empty();
     }
     result
+}
+
+fn remove_runtime_for_sid(id: &str, sid: &str) -> Result<()> {
+    security::validate_sid(sid)?;
+    let roots = [root(id)?, legacy_root(id)?];
+    let mut result = Ok(());
+    for runtime_root in roots {
+        let removed = remove_runtime_for_sid_in(&runtime_root, id, sid);
+        if result.is_ok() {
+            result = removed;
+        }
+    }
+    if let Ok(base) = crate::layout::root()
+        && let Ok(Some(base)) = crate::cleanup::Directory::open(&base)
+    {
+        let _ = base.remove_empty();
+    }
+    result
+}
+
+fn remove_runtime_for_sid_in(root: &Path, id: &str, sid: &str) -> Result<()> {
+    let Some(parent) = crate::cleanup::Directory::open(root)? else {
+        return Ok(());
+    };
+    if let Some(directory) = parent.open_child_directory(sid)? {
+        validate_nexus_records(id, sid, &root.join(sid))?;
+        for name in directory.names(runtime_file)? {
+            remove_retrying(&directory, &name)?;
+        }
+        directory.remove_empty()?;
+    }
+    parent.remove_empty()
+}
+
+fn has_other_runtime_reference(id: &str, current_sid: &str) -> Result<bool> {
+    for root in [root(id)?, legacy_root(id)?] {
+        if has_other_runtime_reference_in(&root, id, current_sid)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn has_other_runtime_reference_in(root: &Path, id: &str, current_sid: &str) -> Result<bool> {
+    let Some(parent) = crate::cleanup::Directory::open(root)? else {
+        return Ok(false);
+    };
+    for sid in parent.names(|name| security::validate_sid(name).is_ok())? {
+        if sid.eq_ignore_ascii_case(current_sid) {
+            continue;
+        }
+        let Some(directory) = parent.open_child_directory(&sid)? else {
+            return Err(13);
+        };
+        validate_nexus_records(id, &sid, &root.join(&sid))?;
+        if !directory.names(runtime_file)?.is_empty() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn remove_runtime_in(root: &Path, id: &str, require_owner: bool) -> Result<()> {
@@ -1258,6 +1362,38 @@ mod tests {
         assert_eq!(fs::read(dir.join("launch.json")).unwrap(), data);
         fs::remove_dir_all(root).unwrap();
     }
+
+    #[test]
+    fn nexus_uninstall_removes_only_the_current_sid_runtime() {
+        let root = std::env::temp_dir().join(format!("nexus-uninstall-{}", guid().unwrap()));
+        let identifier = "dev.worlt.argusnexus";
+        let current_sid = "S-1-5-21-1-2-3-1001";
+        let other_sid = "S-1-5-21-1-2-3-1002";
+        for sid in [current_sid, other_sid] {
+            let directory = root.join(sid);
+            fs::create_dir_all(&directory).unwrap();
+            let record = new_grant(
+                identifier,
+                sid,
+                IMAGE.into(),
+                PathBuf::from(r"C:\Fixture\argus.exe"),
+                true,
+            );
+            let bytes = serde_json::to_vec(&record).unwrap();
+            fs::write(directory.join("grant.json"), &bytes).unwrap();
+            fs::write(directory.join("launch.json"), &bytes).unwrap();
+            fs::write(directory.join(IMAGE), b"runtime").unwrap();
+        }
+
+        remove_runtime_for_sid_in(&root, identifier, current_sid).unwrap();
+
+        assert!(!root.join(current_sid).exists());
+        assert!(root.join(other_sid).join("grant.json").exists());
+        assert!(has_other_runtime_reference_in(&root, identifier, current_sid).unwrap());
+        assert!(!has_other_runtime_reference_in(&root, identifier, other_sid).unwrap());
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn incomplete_runtime_cleanup_keeps_unknown_files_and_needs_no_records() {
         let dir = std::env::temp_dir().join(format!("argus-cleanup-{}", guid().unwrap()));

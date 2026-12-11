@@ -42,5 +42,16 @@
   "ArgusPreparing": "Preparing the program file…",
   "ArgusCopyFailed": "The program file update did not complete. Error code: {code}. Retry or exit setup.",
   "ArgusWrongArchArm64": "This installer is for Windows ARM64 and cannot run on this PC. Download the x64 installer instead.",
-  "ArgusWrongArchX64": "This PC runs Windows ARM64. Download the native ARM64 installer instead."
+  "ArgusWrongArchX64": "This PC runs Windows ARM64. Download the native ARM64 installer instead.",
+  "ArgusNexusDeleteData": "Also delete this account's Nexus settings, logs, imported snapshots, and backups. Custom history is kept.",
+  "ArgusNexusDataLeft": "Some Nexus data could not be removed. You can remove it manually:",
+  "ArgusNexusUninstallBlocked": "Nexus administrator startup could not be safely removed or Task Manager could not be restored for this account. Uninstallation has stopped.",
+  "ArgusNexusSharedServiceKept": "Another account still uses Nexus administrator features or the Task Manager replacement. The shared service and recovery files will be kept.",
+  "ArgusNexusRemoveService": "The Argus Nexus privileged service is installed. Remove it too? Windows Task Manager is restored first. Choose No to keep the service for other Nexus features.",
+  "ArgusNexusServiceRemoveFailed": "The Argus Nexus privileged service could not be removed, possibly because administrator approval was cancelled. Continue removing Nexus?",
+  "ArgusNexusUninstallTitle": "Uninstall Argus Nexus",
+  "ArgusNexusUninstallText": "Argus Nexus {version} will be removed from this computer.",
+  "ArgusNexusUninstalling": "Uninstalling Argus Nexus…",
+  "ArgusNexusUninstalled": "Uninstalled",
+  "ArgusNexusUninstalledText": "Argus Nexus has been removed from this computer."
 }

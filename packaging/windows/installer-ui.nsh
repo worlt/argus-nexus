@@ -868,9 +868,15 @@ Function un.ArgusPageConfirm
   !insertmacro ArgusPaint $0 page
 
   !insertmacro ArgusLogo $1 dialog 34 64
-  !insertmacro ArgusText $1 dialog 110 36 "$(ArgusUninstallTitle)" $ArgusFontTitle ink
-  !insertmacro ArgusText $1 dialog 150 22 "$(ArgusUninstallText)" $ArgusFontBody ink2
-  !insertmacro ArgusCheck $1 185 "$(ArgusDeleteData)" 0
+  !if "${NEXUSIDENTITY}" == "true"
+    !insertmacro ArgusText $1 dialog 110 36 "$(ArgusNexusUninstallTitle)" $ArgusFontTitle ink
+    !insertmacro ArgusText $1 dialog 150 22 "$(ArgusNexusUninstallText)" $ArgusFontBody ink2
+    !insertmacro ArgusCheck $1 185 "$(ArgusNexusDeleteData)" 0
+  !else
+    !insertmacro ArgusText $1 dialog 110 36 "$(ArgusUninstallTitle)" $ArgusFontTitle ink
+    !insertmacro ArgusText $1 dialog 150 22 "$(ArgusUninstallText)" $ArgusFontBody ink2
+    !insertmacro ArgusCheck $1 185 "$(ArgusDeleteData)" 0
+  !endif
   !insertmacro ArgusButton $1 228 176 "$(ArgusUninstall)" 1
   ${NSD_OnClick} $1 un.ArgusNext
   !insertmacro ArgusLink $1 280 "$(ArgusCancel)"
@@ -894,7 +900,11 @@ Function un.ArgusQuit
 FunctionEnd
 
 Function un.ArgusPageProgress
-  Push "$(ArgusUninstalling)"
+  !if "${NEXUSIDENTITY}" == "true"
+    Push "$(ArgusNexusUninstalling)"
+  !else
+    Push "$(ArgusUninstalling)"
+  !endif
   Call un.ArgusStyleProgress
 FunctionEnd
 
@@ -909,8 +919,13 @@ Function un.ArgusPageDone
   !insertmacro ArgusPaint $0 page
 
   !insertmacro ArgusLogo $1 dialog 34 64
-  !insertmacro ArgusText $1 dialog 110 36 "$(ArgusUninstalled)" $ArgusFontTitle ink
-  !insertmacro ArgusText $1 dialog 150 22 "$(ArgusUninstalledText)" $ArgusFontBody ink2
+  !if "${NEXUSIDENTITY}" == "true"
+    !insertmacro ArgusText $1 dialog 110 36 "$(ArgusNexusUninstalled)" $ArgusFontTitle ink
+    !insertmacro ArgusText $1 dialog 150 22 "$(ArgusNexusUninstalledText)" $ArgusFontBody ink2
+  !else
+    !insertmacro ArgusText $1 dialog 110 36 "$(ArgusUninstalled)" $ArgusFontTitle ink
+    !insertmacro ArgusText $1 dialog 150 22 "$(ArgusUninstalledText)" $ArgusFontBody ink2
+  !endif
   !insertmacro ArgusButton $1 228 176 "$(ArgusClose)" 1
   ${NSD_OnClick} $1 un.ArgusNext
 
