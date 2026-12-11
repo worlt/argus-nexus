@@ -163,11 +163,24 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 未读取或写入系统 IFEO，没有执行管理员恢复、真实服务、安装器或 PawnIO 操作。生产 IFEO 注册、恢复和卸载验收仍待 Task 1.21 的可丢弃环境。活动身份仍为 `upstreamManifest`，更新保持 `Unconfigured`。
 
+## Task 1.12 检查记录
+
+本工作包为安装目录增加独立的目标策略。路径比较按完整 Windows 路径组件进行，拒绝另一产品安装目录、两种产品的受保护根、当前产品和 Nexus 身份的数据根、父子目录重叠、`..` 非规范路径及重解析点别名；Windows 上根据文件属性识别所有重解析点，Argus2 这类边界同名目录不会被误判。安装器目录预览和复制辅助模式均在写入前调用同一拒绝检查。
+
+Node 打包入口通过身份契约派生产品名、publisher、安装目录、卸载键、厂商注册根/产品键和产物前缀。NSIS 模板使用派生卸载键和厂商注册键写入安装位置记录、恢复位置及卸载信息，默认安装目录也由派生安装目录生成。当前 activeIdentitySource 为 upstreamManifest 时，安装元数据仍为 Argus；临时契约切换到 nexus 的测试确认会使用 Argus Nexus 元数据，未改变仓库中的活动契约。
+
+- cargo test --locked --offline -p argus-app --lib installer_policy::tests：3 项通过。
+- cargo test --locked --offline -p argus-app --lib installer::native::tests：8 项通过、1 项忽略、0 项失败；忽略项是已有的子进程夹具。
+- rustfmt --edition 2024 --check 对本次两个 Rust 文件通过；git diff --check 通过。
+- corepack pnpm exec node --test scripts/tests/nexus-identity.test.mjs scripts/tests/bundle.test.mjs：11 项通过；三个相关 Node 文件语法检查通过。
+
+没有运行安装器、打包安装产物、注册卸载项、创建快捷方式、访问真实用户配置或活动安装目录，没有连接服务、操作 PawnIO、管理员任务、IFEO 或驱动。活动身份仍为 upstreamManifest，更新闸门仍固定 Unconfigured。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
 - 尚未进行远端写入认证，当前本地开发不依赖 GitHub 登录。
-- 产品名、应用标识、安装目录、服务名和数据目录已有隔离支持，但活动身份尚未切换；更新签名与官网也尚未独立配置。
+- 产品名、应用标识、安装目录、服务名和数据目录已有隔离支持，安装注册与目标目录约束已完成，但活动身份尚未切换；更新签名与官网也尚未独立配置。
 - 本地兼容设计、应用内更新闸门和公开入口隔离已完成；完整身份、导入与自有信任链仍待后续任务。真实公开网址、社区、自有密钥与 Windows 代码签名条件仍未建立。
 - 历史快照首轮只接受当前读取器支持的 v3/v4，不承诺转换已不支持的 v1/v2；不会为导入删除现有旧设置兼容逻辑。
 - 原版与 Nexus 内核传感器并发尚无证据，方案默认拒绝冲突时的 Nexus 内核采样；不能宣称驱动层完全并存。
@@ -180,4 +193,4 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.12 开始，约束安装注册与目标目录。身份激活和安装维护继续等待相应前置隔离通过；活动身份仍来自上游清单，更新闸门保持关闭。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.13 开始，维护升级副本与失败恢复。身份激活和安装维护继续等待相应前置隔离通过；活动身份仍来自上游清单，更新闸门保持关闭。

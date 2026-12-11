@@ -52,6 +52,7 @@ mod native {
     use argus_service::folder::{Assessment, Contents, Place};
 
     use crate::tasks::{Handle, token_buffer};
+    use crate::{config, installer_policy, nexus_identity};
 
     const ARG: &str = "--argus-installer-copy";
     /// `--argus-installer-folder <folder> <window> <LANGID>`, from the install page.
@@ -903,6 +904,70 @@ mod native {
         )
     }
 
+    fn target_roots(program_files: &Path) -> installer_policy::RestrictedRoots {
+        let nexus = nexus_identity::formal_profile().paths(&nexus_identity::PathRoots {
+            roaming: Path::new(r"C:\Fixtures\Roaming"),
+            local: Path::new(r"C:\Fixtures\Local"),
+            program_files,
+            test_data_root: None,
+        });
+        let other = if config::product_name().eq_ignore_ascii_case("Argus Nexus") {
+            program_files.join("Argus")
+        } else {
+            nexus
+                .installation
+                .clone()
+                .expect("formal Nexus installation directory")
+        };
+        let mut roots = installer_policy::RestrictedRoots {
+            other_installations: vec![other],
+            protected: vec![
+                program_files.join("Argus Privileged"),
+                program_files.join("Argus Runtime"),
+            ],
+            data: Vec::new(),
+        };
+        if let Some(path) = nexus.protected_root {
+            roots.protected.push(path);
+        }
+        for root in [
+            std::env::var_os("APPDATA"),
+            std::env::var_os("LOCALAPPDATA"),
+        ]
+        .into_iter()
+        .flatten()
+        .map(PathBuf::from)
+        {
+            roots.data.push(root.join(config::identifier()));
+            roots
+                .data
+                .push(root.join(nexus_identity::formal_identifier()));
+        }
+        roots
+    }
+
+    fn reject_target(target: &Path, log: &mut Journal) -> bool {
+        let Some(program_files) = argus_service::folder::program_files() else {
+            log.event("install target rejected: reason=program files location unavailable");
+            return true;
+        };
+        let roots = target_roots(&program_files);
+        let reason = installer_policy::reject_target(
+            target,
+            &roots,
+            installer_policy::has_reparse_point(target),
+        );
+        if let Some(reason) = reason {
+            log.event(format!(
+                "install target rejected: reason={reason:?}; path={}",
+                diagnostics::path(target)
+            ));
+            true
+        } else {
+            false
+        }
+    }
+
     /// Before anything is written there: creates the installation folder, or
     /// replaces or keeps it, as `argus_service::folder::prepare` decides.
     fn secure_folder(target: &Path, log: &mut Journal) -> Result<(), Blocked> {
@@ -1010,6 +1075,9 @@ mod native {
         }
         argus_core::i18n::set_locale(language);
         let mut log = Journal::new();
+        if reject_target(&dir, &mut log) {
+            return 1223;
+        }
         log.event(format!(
             "install folder check: version={}; folder={}",
             env!("CARGO_PKG_VERSION"),
@@ -1074,6 +1142,12 @@ mod native {
         }
         argus_core::i18n::set_locale(language);
         let mut log = Journal::new();
+        if target
+            .parent()
+            .is_none_or(|directory| reject_target(directory, &mut log))
+        {
+            return Some(5);
+        }
         let source = match std::env::current_exe() {
             Ok(source) => source,
             Err(error) => {

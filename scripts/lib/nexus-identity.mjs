@@ -36,6 +36,33 @@ export function activeIdentity(root = workspace) {
   };
 }
 
+export function installerMetadata(root = workspace) {
+  const contract = readIdentityContract(root);
+  const manifest = JSON.parse(readFileSync(join(root, "resources", "app.json"), "utf8"));
+  const active = activeIdentity(root);
+  if (active.kind === "nexus") {
+    return {
+      ...manifest,
+      productName: contract.productName,
+      publisher: contract.publisher,
+      identifier: contract.formalIdentifier,
+      installationDirectory: contract.installationDirectory,
+      uninstallKey: "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + contract.productName,
+      manufacturerRootKey: "Software\\" + contract.publisher,
+      manufacturerKey: "Software\\" + contract.publisher + "\\" + contract.productName,
+      artifactPrefix: contract.productName,
+    };
+  }
+  return {
+    ...manifest,
+    installationDirectory: manifest.productName,
+    uninstallKey: "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + manifest.productName,
+    manufacturerRootKey: "Software\\" + manifest.publisher,
+    manufacturerKey: "Software\\" + manifest.publisher + "\\" + manifest.productName,
+    artifactPrefix: manifest.productName,
+  };
+}
+
 export function workspaceHash(path, contract = readIdentityContract()) {
   const normalized = contract.workspaceHash.normalizeWindowsPaths ? path.replaceAll("\\", "/").toLowerCase() : path;
   return createHash("sha256")

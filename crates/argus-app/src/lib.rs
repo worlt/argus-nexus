@@ -6,6 +6,7 @@ pub mod config;
 pub mod desktop_identity;
 pub mod explorer;
 pub mod installer;
+pub mod installer_policy;
 pub mod nexus_history;
 pub mod nexus_identity;
 pub mod nexus_test;

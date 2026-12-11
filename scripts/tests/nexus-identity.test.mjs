@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -8,6 +10,7 @@ import {
   developmentNexusIdentity,
   formalNexusIdentity,
   isActiveTestIdentifier,
+  installerMetadata,
   nexusIdentityForIdentifier,
   readIdentityContract,
   runtimeIdentifierIsValid,
@@ -25,6 +28,45 @@ test("the active product stays on the upstream manifest while Nexus remains sepa
   assert.equal(activeIdentity().productName, upstream.productName);
   assert.deepEqual(contract.reservedIdentifierPrefixes, [upstream.identifier]);
   assert.equal(formalNexusIdentity(contract).identifier, "dev.worlt.argusnexus");
+});
+
+test("installer metadata follows the active identity without enabling Nexus", () => {
+  const metadata = installerMetadata();
+  const manifest = JSON.parse(readFileSync("resources/app.json", "utf8"));
+  assert.equal(metadata.productName, manifest.productName);
+  assert.equal(metadata.publisher, manifest.publisher);
+  assert.equal(metadata.installationDirectory, manifest.productName);
+  assert.equal(metadata.artifactPrefix, manifest.productName);
+  assert.match(metadata.uninstallKey, /\\Argus$/u);
+  assert.equal(contract.activeIdentitySource, "upstreamManifest");
+});
+
+test("installer metadata derives all registration identities from the active Nexus contract", () => {
+  const root = fs.mkdtempSync(join(os.tmpdir(), "nexus-installer-identity-"));
+  try {
+    fs.mkdirSync(join(root, "resources"), { recursive: true });
+    fs.copyFileSync("resources/app.json", join(root, "resources/app.json"));
+    const nexusContract = {
+      ...contract,
+      activeIdentitySource: "nexus",
+      productName: "Argus Nexus",
+      publisher: "Argus Nexus contributors",
+      formalIdentifier: "dev.worlt.argusnexus",
+      installationDirectory: "Argus Nexus",
+    };
+    fs.writeFileSync(join(root, "resources/nexus-identity.json"), JSON.stringify(nexusContract));
+    const metadata = installerMetadata(root);
+    assert.equal(metadata.productName, "Argus Nexus");
+    assert.equal(metadata.publisher, "Argus Nexus contributors");
+    assert.equal(metadata.identifier, "dev.worlt.argusnexus");
+    assert.equal(metadata.installationDirectory, "Argus Nexus");
+    assert.equal(metadata.uninstallKey, "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Argus Nexus");
+    assert.equal(metadata.manufacturerRootKey, "Software\\Argus Nexus contributors");
+    assert.equal(metadata.manufacturerKey, "Software\\Argus Nexus contributors\\Argus Nexus");
+    assert.equal(metadata.artifactPrefix, "Argus Nexus");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("formal, development and test profiles derive distinct identities and capabilities", () => {

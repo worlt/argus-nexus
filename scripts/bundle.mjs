@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { installerStrings } from "./lib/installer-locales.mjs";
 import { cleanupTestProfile, testIdentifier } from "./lib/owned-test.mjs";
+import { installerMetadata } from "./lib/nexus-identity.mjs";
 import { verifyComctl32Imports } from "./lib/pe-imports.mjs";
 import { parseArchFlag, resolveWindowsTarget, verifyPeArchitecture } from "./lib/windows-target.mjs";
 const root = resolve(import.meta.dirname, "..");
@@ -55,6 +56,10 @@ export function renderInstaller(metadata, paths) {
     compression: "lzma",
     manufacturer: metadata.publisher,
     product_name: metadata.productName,
+    install_directory: metadata.installationDirectory,
+    uninstall_key: metadata.uninstallKey,
+    manufacturer_key: metadata.manufacturerRootKey,
+    manufacturer_product_key: metadata.manufacturerKey,
     version: metadata.version,
     display_version: paths.build?.build ?? metadata.version,
     version_with_build: paths.build?.fileVersion ?? metadata.version.split(/[-+]/)[0] + ".0",
@@ -109,7 +114,7 @@ export function bundle(argv = process.argv.slice(2)) {
     throw Error("Native installer packaging currently supports Windows.");
   const { arch: requestedArch } = parseArchFlag(argv);
   const target = resolveWindowsTarget(requestedArch);
-  const metadata = JSON.parse(readFileSync(join(root, "resources/app.json"), "utf8"));
+  const metadata = installerMetadata(root);
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
   if (version !== metadata.version) throw Error("Application version metadata differs");
   const profileDir = target.cross ? join(root, "target", target.rustTarget, "release") : join(root, "target/release");
@@ -118,7 +123,7 @@ export function bundle(argv = process.argv.slice(2)) {
   verifyPeArchitecture(image, target.arch);
   verifyComctl32Imports(image, readFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "comctl32.dll")));
   const build = target.cross ? readCrossVersionInfo(binary, version) : readBuildInfo(binary, version);
-  const output = join(profileDir, `bundle/nsis/${metadata.productName}_${build.build}_${target.arch}-setup.exe`);
+  const output = join(profileDir, `bundle/nsis/${metadata.artifactPrefix}_${build.build}_${target.arch}-setup.exe`);
   const directory = join(profileDir, `nsis/${target.arch}`);
   mkdirSync(directory, { recursive: true });
   mkdirSync(dirname(output), { recursive: true });

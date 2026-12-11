@@ -9,6 +9,10 @@ test("installer escapes paths and carries native updater restart flags", () => {
     {
       productName: "Argus",
       publisher: "Test",
+      installationDirectory: "Argus",
+      uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`,
+      manufacturerRootKey: String.raw`Software\Test`,
+      manufacturerKey: String.raw`Software\Test\Argus`,
       version: "1.2.3-beta.1",
       homepage: "https://example.com",
       identifier: "dev.argus.test",
@@ -32,9 +36,12 @@ test("installer escapes paths and carries native updater restart flags", () => {
 test("installer keeps artifact metadata visible and package precedence separate", () => {
   const build = { version: "1.2.3", build: "1.2.3+672.g1234567", buildKind: "test", fileVersion: "1.2.3.672" };
   assert.equal(validateBuildInfo(build, "1.2.3"), build);
-  const text = renderInstaller({ productName: "Argus", publisher: "Test", version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", copyright: "Test" },
+  const text = renderInstaller({ productName: "Argus", publisher: "Test", installationDirectory: "Argus", uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`, manufacturerRootKey: String.raw`Software\Test`, manufacturerKey: String.raw`Software\Test\Argus`, version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", copyright: "Test" },
     { build, binary: "C:/test/argus.exe", output: "C:/test/setup.exe", icon: "C:/test/icon.ico", hooks: "C:/test/hooks.nsh", sizeKiB: 10 });
   assert.ok(text.includes('!define VERSION "1.2.3"'));
+  assert.ok(text.includes('!define UNINSTKEY "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Argus"'));
+  assert.ok(text.includes('!define MANUPRODUCTKEY "Software\\Test\\Argus"'));
+  assert.ok(text.includes('!define INSTALLDIRECTORY "Argus"'));
   assert.ok(text.includes('!define DISPLAYVERSION "1.2.3+672.g1234567"'));
   assert.ok(text.includes('!define VERSIONWITHBUILD "1.2.3.672"'));
   assert.ok(text.includes('"ProductVersion" "${DISPLAYVERSION}"'));
@@ -62,7 +69,7 @@ test("installer supports native arm64 target metadata and PE machine checks", ()
     cross: false,
   });
   const text = renderInstaller(
-    { productName: "Argus", publisher: "Test", version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", copyright: "Test" },
+    { productName: "Argus", publisher: "Test", installationDirectory: "Argus", uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`, manufacturerRootKey: String.raw`Software\Test`, manufacturerKey: String.raw`Software\Test\Argus`, version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", copyright: "Test" },
     { arch: "arm64", binary: "C:/test/argus.exe", output: "C:/test/Argus_1.2.3_arm64-setup.exe", icon: "C:/test/icon.ico", hooks: "C:/test/hooks.nsh", sizeKiB: 10 },
   );
   assert.ok(text.includes('!define ARCH "arm64"'));
