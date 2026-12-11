@@ -205,9 +205,11 @@ Node 打包入口通过身份契约派生产品名、publisher、安装目录、
 
 ## Task 1.15 身份激活准备核对
 
-Task 1.15 的身份接线已有前置支持。本次核对确认 `resources/nexus-identity.json` 仍将 `activeIdentitySource` 设为 `upstreamManifest`；应用配置、历史 owner、安装元数据和脚本均按该来源保持上游行为。Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定向测试 5 项通过。Nexus 安装元数据测试只在临时目录中使用模拟契约。
+Task 1.15 的身份接线已有前置支持。本次核对确认 `resources/nexus-identity.json` 仍将 `activeIdentitySource` 设为 `upstreamManifest`；应用配置、历史 owner、安装元数据和脚本均按该来源保持上游行为。静态检查发现更新签名原先直接读取 Argus manifest 公钥。实现提交 `1f024784` 已将签名信任配置按活动身份分流：上游身份继续读取原密钥，Nexus 身份使用空信任集，且不会读取上游 updater 配置。初始化和再次启用检查也改用同一信任集判断公钥是否为空。
 
-用户本次要求活动身份继续保持 `upstreamManifest`，因此最终切换未执行，Task 1.15 仍未完成。更新闸门继续保持 `Unconfigured`。本次没有启动应用或安装器，也没有访问真实用户配置、活动安装目录、服务或 PawnIO。
+Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定向测试 5 项通过，原生宿主签名测试 6 项通过，`Unconfigured` 更新门禁回归测试 1 项通过。Nexus 安装元数据测试只在临时目录中使用模拟契约。
+
+用户本次要求活动身份继续保持 `upstreamManifest`，因此最终切换未执行，Task 1.15 仍未完成。更新闸门继续保持 `Unconfigured`。独立测试根构建与启动、完整硬编码交叉路径复核仍未完成。本次没有启动应用或安装器，也没有访问真实用户配置、活动安装目录、服务或 PawnIO。
 
 ## 已知限制
 
