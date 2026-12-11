@@ -13,7 +13,7 @@
 
 - 阶段 0、Task 1.0—1.14 已完成。Task 1.8 实现提交为 27d0a54e，嵌套旧兼容路径修复提交为 6d89ec96。Task 1.9 管理员授权隔离提交为 ec87c0e9，Task 1.10 自动化与诊断隔离提交为 64023fde，Task 1.11 IFEO 归属回归检查提交为 7d01d668。Task 1.12 安装注册与目标目录约束提交为 b59e05ad，Task 1.13 安装后维护已有 Nexus 副本提交为 f0855aff。Task 1.14 实现提交为 695b8da2，状态与交接提交为 adbbfe6b。
 - 活动身份仍是 upstreamManifest，更新渠道仍为 Unconfigured；未切换 Nexus 身份。
-- Task 1.15 已补上更新信任根隔离，实现提交 `1f024784`：Nexus 身份使用空信任集且不读取 Argus updater 公钥，上游身份保留原密钥；定向测试通过。身份准备记录提交为 `e2c51ffc`。用户要求活动身份保持 upstreamManifest，因此最终切换仍待办；更新闸门继续关闭。
+- Task 1.15 已补上更新信任根隔离，实现提交 `1f024784`：Nexus 身份使用空信任集且不读取 Argus updater 公钥，上游身份保留原密钥；定向测试通过。身份准备记录提交为 `e2c51ffc`。2026-12-11 使用虚构 fixture 和独立临时根完成发布构建与窗口探针直接启动核对，退出码为 0，隐藏窗口创建且无前台违规；硬编码复核未发现当前活动路径将 Nexus 资源交叉写入 Argus。Node 开发启动包装器的探针轮次仍返回 `isolated startup did not exit cleanly`，并已记录为限制。用户要求活动身份保持 upstreamManifest，因此最终切换仍待办；更新闸门继续关闭。
 - 后续从 Task 1.15 可继续的准备工作及依赖开始；身份开关只在允许最终切换时修改。任务细节见 tasks/todo.md。
 - STATUS.md 保存实际检查与未覆盖风险；COMPATIBILITY.md 和 UPDATE-GATE.md 保存对应策略。
 
@@ -26,7 +26,7 @@
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.8 实现提交为 `27d0a54e`，嵌套旧兼容路径修复提交为 `6d89ec96`。Task 1.9 管理员授权隔离提交为 `ec87c0e9`，Task 1.10 自动化与诊断隔离提交为 `64023fde`，Task 1.11 IFEO 归属回归检查提交为 `7d01d668`，Task 1.12 安装注册与目标目录约束提交为 `b59e05ad`，Task 1.13 安装后维护已有 Nexus 副本提交为 `f0855aff`。Task 1.14 限定卸载与数据删除范围已完成，实现提交号见 `nexus/STATUS.md`。Task 1.15 已隔离 Nexus 更新信任根，实现提交 `1f024784`；准备记录提交 `e2c51ffc`。Node 8 项、Rust 身份 5 项、原生宿主签名 6 项及更新门禁 1 项定向检查通过。用户要求保持 `upstreamManifest`，最终切换仍待办；独立测试根构建/启动和完整硬编码交叉路径复核也未完成。更新闸门保持关闭。继续处理不依赖身份切换的准备项。
+Task 1.8 实现提交为 `27d0a54e`，嵌套旧兼容路径修复提交为 `6d89ec96`。Task 1.9 管理员授权隔离提交为 `ec87c0e9`，Task 1.10 自动化与诊断隔离提交为 `64023fde`，Task 1.11 IFEO 归属回归检查提交为 `7d01d668`，Task 1.12 安装注册与目标目录约束提交为 `b59e05ad`，Task 1.13 安装后维护已有 Nexus 副本提交为 `f0855aff`。Task 1.14 限定卸载与数据删除范围已完成，实现提交号见 `nexus/STATUS.md`。Task 1.15 已隔离 Nexus 更新信任根，实现提交 `1f024784`；准备记录提交 `e2c51ffc`。Node 8 项、Rust 身份 5 项、原生宿主签名 6 项及更新门禁 1 项定向检查通过。2026-12-11 已用虚构 fixture 和独立临时根完成发布构建、窗口探针直接启动和硬编码交叉路径复核，Node 开发启动包装器的探针轮次仍需后续单独排查。用户要求保持 `upstreamManifest`，最终切换仍待办；更新闸门保持关闭。继续处理不依赖身份切换的准备项。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```
