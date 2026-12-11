@@ -2,7 +2,7 @@
 
 更新时间：2026-12-11。
 
-阶段 0、Task 1.0—Task 1.11 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置。服务、目录、管理员授权、自动化、诊断和 IFEO 归属隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.12。
+阶段 0、Task 1.0—Task 1.13 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置。服务、目录、授权、自动化、诊断、IFEO、安装目标和已有副本维护均已具备隔离支持。这些支持尚未激活，活动身份仍来自上游清单，下一项为 Task 1.14。
 
 ## 已完成
 
@@ -65,6 +65,8 @@ Task 1.6 的 Node 脚本已按活动身份准备，但当前活动来源仍是�
 Task 1.7 从 `e55ba0b1` 接续；保留已开始的实现并完成收尾。当前仍只有带推送保护的 `upstream`，无 `origin`，`v0.8.0` 与 `UPSTREAM.json` 一致。主程序开发构建和窗口探针已重建，使用临时根完成最小模拟窗口启动；没有激活 Nexus 正式身份或运行安装器。
 
 Task 1.8 实现提交 `27d0a54e` 已保存，嵌套旧兼容路径修复提交为 `6d89ec96`。活动身份仍是 `upstreamManifest`，更新仍为 Unconfigured。没有操作真实服务、PawnIO、用户配置或活动安装目录。后续授权、自动化、安装激活和导入任务按 `tasks/plan.md` 的工作包顺序推进。
+
+Task 1.12 安装身份与目标目录约束的实现提交为 `b59e05ad`。Task 1.13 安装后维护已有 Nexus 副本的实现提交为 `f0855aff`；本次交接补齐状态记录后，下一项按依赖进入 Task 1.14。活动身份仍是 `upstreamManifest`，更新闸门仍为 `Unconfigured`。
 
 ## Task 1.3 验证记录
 
@@ -176,6 +178,17 @@ Node 打包入口通过身份契约派生产品名、publisher、安装目录、
 
 没有运行安装器、打包安装产物、注册卸载项、创建快捷方式、访问真实用户配置或活动安装目录，没有连接服务、操作 PawnIO、管理员任务、IFEO 或驱动。活动身份仍为 upstreamManifest，更新闸门仍固定 Unconfigured。
 
+## Task 1.13 检查记录
+
+实现提交 `f0855aff` 让安装器按活动产品身份运行 Nexus 专属维护钩子。只有正式 Nexus 身份才刷新管理员副本和服务；管理员副本继续按已有授权归属检查，服务不存在时不代为安装。子事务失败会显示九语待修复提示，并保留已有事务恢复行为；Argus 和开发身份不进入该维护路径。
+
+- Node 身份、打包模板与安装文案定向测试 15 项通过。
+- `argus-service` 身份测试 8 项、管理员事务测试 7 项、服务事务测试 26 项通过，另有 1 项既有用例忽略；Nexus 归属检查和主程序中断复制测试各 1 项通过。
+- `rustfmt --edition 2024 --check` 对改动的 `admin/commit.rs` 通过，`git diff --check` 通过。`identity.rs` 整文件格式检查显示既有格式差异，本次只整理新增代码，没有格式化无关内容。
+- NSIS 模板未编译，因为环境中未找到 `makensis.exe`；未运行安装器。
+
+检查使用固定身份、虚构路径与临时数据。没有访问真实用户配置、活动安装目录、真实服务或 PawnIO，没有操作管理员任务、IFEO 或驱动。活动身份仍为 `upstreamManifest`，更新闸门仍为 `Unconfigured`。完整安装和已有副本维护验收留到 Task 1.21 的可丢弃环境。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -193,4 +206,4 @@ Node 打包入口通过身份契约派生产品名、publisher、安装目录、
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.13 开始，维护升级副本与失败恢复。身份激活和安装维护继续等待相应前置隔离通过；活动身份仍来自上游清单，更新闸门保持关闭。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.14 开始，限定卸载和数据删除范围。活动身份仍来自上游清单，更新闸门保持关闭；安装、卸载和特权路径的系统级验收留到 Task 1.21。
