@@ -9,7 +9,7 @@
 - 测试实例一律带 `--hidden` 启动，主窗口创建后用 `SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE)` 不激活地显示在最底层，并全程监视前台（每 50 ms 查一次 `GetForegroundWindow`，前台不应落到测试进程或其子进程）。不要正常启动后再放到最底层：setup 显示窗口时已经激活了它，事后放到最底层也还不回前台，后台进程没有权限把前台交还原来的窗口。
 - 主窗口按进程 ID、窗口类 `Zed::Window` 和标题（发布版为 `Argus`）枚举顶层窗口查找，隐藏时也能找到；只按标题可能拿到同一进程弹出的消息框，只按进程 ID 可能拿到单实例转交用的隐藏辅助窗口（类名 `<标识>-sic`）。
 - 需要验证系统焦点时，用 CreateDesktop 创建独立桌面，不调用 SwitchDesktop，测试进程的 lpDesktop 指向独立桌面；通过 GetGUIThreadInfo 和窗口消息验证。
-- 测试标识的数据目录经 `scripts/lib/owned-test.mjs` 取得和清理：它只接受 `dev.argus.taskmanager.test.<标签>`，清理前把诊断日志复制到输出目录。
+- 测试标识的数据目录经 `scripts/lib/owned-test.mjs` 取得和清理：它只接受当前活动产品的完整测试身份 `<活动标识>.test.<标签>`，清理前把诊断日志复制到输出目录。探针启动子进程前用共享身份规则校验标识，并把校验后的值传给时钟钩子；时钟钩子逐个解析命令行参数，不按子串匹配。
 
 ## 步骤文件、模拟快照与场景
 

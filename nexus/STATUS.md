@@ -1,8 +1,8 @@
 # Argus Nexus 当前状态
 
-更新时间：2026-12-10。
+更新时间：2026-12-11。
 
-阶段 0、Task 1.0—Task 1.6 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；身份配置、历史归属和 Node 测试清理保护已建立，活动身份仍未切换，下一项为 Task 1.7。
+阶段 0、Task 1.0—Task 1.7 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；身份配置、历史归属和 Node/原生测试保护已建立，活动身份仍未切换，下一项为 Task 1.8。
 
 ## 已完成
 
@@ -48,6 +48,8 @@
 
 - Task 1.6 已完成，实现提交 `9138c492`。Node 开发身份使用与 Rust 一致的工作区哈希，启动器只接受当前工作区开发身份或当前活动产品的测试身份；测试启动不会触发开发历史格式清理。
 - 测试身份从共享身份契约动态派生。开发数据清理限制在本工作区的精确身份、默认历史路径与非链接目录；未知自定义历史、无效设置、链接路径、其他产品和其他工作区均拒绝清理。测试清理校验当前产品测试前缀、两个数据根及精确目录，不清理其他标签或 Argus 正式标识。
+- Task 1.7 已完成，实现提交 `3f1dd881`：共享原生启动校验在维护模式分发前验证完整活动产品测试身份，原生测试根、构建查询、探针与时钟钩子使用一致规则。探针传入完整 id，C++ 钩子逐项解析并核对参数。
+- 测试模式在开发与发行构建中均拒绝服务、管理员授权、IFEO、登录启动、快捷键、传感器安装、外壳启动与真实进程操作；跳过安装状态/登录启动查询、管理员路由、规则执行及自动化。旧历史移动和设置读取失败测试继续在临时树中覆盖普通模式。
 
 ## 当前工作区
 
@@ -58,6 +60,8 @@ Task 1.3 开始时 `main` 干净且 HEAD 为 `8de79591`，项目级 Git 身份�
 当前运行时仍使用原版身份，Task 1.5 的 Nexus 身份配置及 Task 1.5.1 的 owner 适配未激活，未安装或发布 Nexus。Task 1.5.1 只做了主程序 `cargo check`，没有启动程序或生成安装包。
 
 Task 1.6 的 Node 脚本已按活动身份准备，但当前活动来源仍是上游清单。没有启动原生应用或运行启动/重建测试。
+
+Task 1.7 从 `e55ba0b1` 接续；保留已开始的实现并完成收尾。当前仍只有带推送保护的 `upstream`，无 `origin`，`v0.8.0` 与 `UPSTREAM.json` 一致。主程序开发构建和窗口探针已重建，使用临时根完成最小模拟窗口启动；没有激活 Nexus 正式身份或运行安装器。
 
 ## Task 1.3 验证记录
 
@@ -100,6 +104,25 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 - 测试仅使用身份资源、虚构路径和系统临时目录，没有读取或写入真实用户配置、活动安装目录或设备。没有运行应用启动、开发重建、Rust 构建或完整测试套件。
 - 为避免清除未知位置，开发历史设置指向非默认目录时 Node 数据清理会拒绝运行，目录与其中的数据保持原样。运行时身份仍为上游 Argus，Task 1.5/1.5.1 的 Nexus 运行时适配仍未激活。
 
+## Task 1.7 验证
+
+沿用固定 Rust `1.100.1-x86_64-pc-windows-msvc`、现有 MSVC/SDK 和项目 Node `26.13.1`，Rust 使用 `ARGUS_LOCALE=en-US`；Cargo 构建与测试命令均使用 `--locked --offline`。
+
+- `cargo test -p argus-app --lib nexus_test::tests`：3 项通过，覆盖当前/错误产品、正式/开发 id、缺失/重复/畸形参数、维护模式和只读构建查询。
+- `cargo test -p argus --lib commands::dispatch::tests`：2 项通过，覆盖后台与主线程分发前拒绝系统操作，保留本地控制和退出。
+- `cargo test -p argus --lib native_runtime::tests`：1 项通过，使用虚构根核对两个数据目录；正式、开发与他方测试 id 不跟随测试根。
+- `cargo test -p argus --lib isolated_test_identity_never_checks_installed_image_state`：1 项通过；安装状态查询闭包在测试身份下没有执行。
+- `settings_unread_at_start_hold_back_what_they_decide` 与 `history_settings_move_clear_and_reset_through_sampler_and_dispatch`：各 1 项通过。收尾审查发现新拦截会影响原有历史测试，已用显式普通模式在临时树保留原行为覆盖，实际隔离启动仍启用拦截。上述聚焦 Rust 共 9 项通过。
+- 身份、开发数据、精确测试目录三组 Node 测试共 14 项通过。辅助编译启动脚本 `leak-build.test.mjs` 另有 1 项通过，`build-leak-tools.mjs` 的语法检查通过。
+- `cargo fmt -p argus-app -p argus -p argus-window-probe --check`、`node scripts/notices.mjs --check` 通过。锁文件仅新增探针对既有工作区 `argus-app` 的依赖，没有增删第三方包。
+- `cargo build -p argus --bin argus` 最终开发构建通过。`cargo build --release -p argus-window-probe --features capture` 最终正常入口构建通过；新增 `build.rs` 复用项目运行库配置，解决共享身份依赖带入空 `msvcrt.lib` 后的链接缺失，未改变全局工具链或 `RUSTFLAGS`。前期曾用临时链接参数构建，最终证据采用无临时参数的正常入口。
+- `node scripts/build-leak-tools.mjs` 通过，先执行 10 组 C++ 参数解析 fixture，再构建时钟钩子与两个辅助程序。覆盖参数子串伪装、错误/重复 id、缺少测试开关和维护模式。
+- 最终 `ui-shots task17-final-native-identity tools/window-probe/steps/about-links.json` 使用临时测试根和模拟快照，通过 6 张窗口捕获及命令检查；退出码 0，前台违规、拒绝控制与未空闲步骤均为 0，stderr 为空。测试配置及空临时根已清理，最终窗口证据归档于内层忽略目录 `archives.local/2026-12-11/task-1.7/`。
+- 错误产品 id 与缺少测试开关的两组探针调用，使用不存在的虚构程序路径，在创建子进程前拒绝；主程序带测试标识与 `--argus-service` 的组合也在维护分发前拒绝。
+- 13 份行为与交接文档的 `docs:lint` 通过，docs 引用覆盖 1,377 个文件；`git diff --check` 与两个提交首行的 Conventional Commit 检查通过。开发重建暂停已解除。
+
+只访问测试创建的临时数据和项目构建产物，没有读取真实用户配置或活动安装目录，没有操作服务、任务计划、IFEO、安装器或驱动。活动来源仍为 `upstreamManifest`，更新仍固定 Unconfigured，签名与版本校验保留。未重建或运行发行主程序，未实测时钟注入；安装、管理员、驱动、完整工作区和跨系统检查未在本任务重跑，既有失败记录继续保留。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -119,4 +142,4 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.7 开始，同步原生测试控制与路径保护。用户可以随时提出其他目标，代理根据依赖安排。Task 1.5/1.5.1 的 Nexus 运行时身份与历史归属适配仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.8 开始，隔离服务名称、管道、受保护目录与归属判断，并保留传感器并发限制。用户可以随时提出其他目标，代理根据依赖安排。Task 1.5/1.5.1 的 Nexus 运行时身份与历史归属适配仍未激活，继续保留更新闸门、签名和版本校验，不读写真实用户配置或活动安装目录，不配置真实公开地址或操作远端。

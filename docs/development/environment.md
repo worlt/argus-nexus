@@ -8,7 +8,7 @@
 
 测量与界面检查脚本把自身的环境传给探针和测试实例，在运行脚本的终端里设置即可。
 
-程序与脚本自行设置的变量不在本页列出，例如测试为自己的子进程设置的 `ARGUS_HANDLE_FIXTURE`，以及 `src-gpui/build.rs` 在编译时设置的 `ARGUS_VERSION`。
+程序与脚本自行设置的变量通常不在本页列出。探针传给隔离子进程、供时钟钩子核对的 `ARGUS_TEST_IDENTIFIER` 单独列出，因为它参与测试身份校验。
 
 ## 渲染与帧诊断
 
@@ -57,6 +57,7 @@
 | `ARGUS_PROBE_OBSERVE_PIDS` | 逗号分隔的进程 ID | 探针的 `run` | 额外采样这些进程的资源，记入 `observedProcesses` |
 | `ARGUS_PROBE_STACK_FILE` | 输出文件路径 | 探针的 `run` | 对测试实例的界面线程与 `VSyncProvider` 线程做调用栈采样，写入该文件 |
 | `ARGUS_PROBE_CLOCK_DLL` | `clock-hook.dll` 的路径 | 探针的 `run` | 探针收到 `clock` 命令时把它注入测试实例，以加快其时钟 |
+| `ARGUS_TEST_IDENTIFIER` | 当前活动产品的完整测试标识 | 探针子进程与时钟钩子 | 绑定经探针校验的 `--identifier` 参数 |
 | `ARGUS_TEST_CLOCK_RATE` | 1–3600 的整数 | 注入测试实例的 `clock-hook.dll` | 时钟加快的倍数 |
 | `ARGUS_TEST_CLOCK_LOG` | 尚不存在的文件路径 | 注入测试实例的 `clock-hook.dll` | 时钟记录的输出文件，每秒一行 JSON |
 | `ARGUS_PROBE_CAPTURE` | `print` | 探针的 `capture`、`capture-flyout`、`capture-window` | 截图改用 `PrintWindow`，不经 Windows.Graphics.Capture |
@@ -66,7 +67,8 @@
 - `ARGUS_PROBE_PERFORMANCE_CORES`：探针设置亲和性后回读，`started` 事件记录掩码。仅限单处理器组。
 - `ARGUS_PROBE_OBSERVE_PIDS`：这些进程不加入作业。探针的 `observe` 命令可在运行中替换这组进程。
 - `ARGUS_PROBE_STACK_FILE`：找到窗口 2 秒后开始采样，约每 10 ms 一次，最长 40 秒，仅 x86_64。符号在该文件所在目录查找。
-- `ARGUS_PROBE_CLOCK_DLL`：仅限带 `--test` 与独立测试标识的实例；`leak-native.mjs` 自动设置。设置后，`perf-native.mjs` 在预热结束时发送 `clock`。
+- `ARGUS_PROBE_CLOCK_DLL`：仅限带 `--test` 或 `--fixture` 及完整活动产品测试标识的实例；`leak-native.mjs` 自动设置。设置后，`perf-native.mjs` 在预热结束时发送 `clock`。
+- `ARGUS_TEST_IDENTIFIER`：仅由窗口探针传给已校验的隔离子进程；时钟钩子要求其值与参数中的完整 `--identifier` 相同。
 - `ARGUS_TEST_CLOCK_RATE`、`ARGUS_TEST_CLOCK_LOG`：缺少任一项、倍数超出范围或记录文件无法新建时，时钟钩子不安装，探针报错退出。
 - `ARGUS_PROBE_CAPTURE`：截图使用 `PrintWindow` 的 `PW_RENDERFULLCONTENT`，用于核对两种方法的结果。`capture-preview` 不受该变量影响。
 
@@ -89,7 +91,7 @@
 - `ARGUS_TEST_TRAY_DELAY_MS`：仅限带 `--test` 与独立测试标识的实例；`resilience-native.mjs --tray-delay` 自动设置。
 - `ARGUS_TEST_BACKDROP_BUILD`：`backdrop-fallback.json` 自带此设置。
 
-`ARGUS_TEST_DATA_ROOT` 用于无法写入用户目录的沙箱，例如设为 `target\test-profiles`。独立测试标识（`dev.argus.taskmanager.test.<标签>`）的配置与本地数据改放在 `<路径>\APPDATA\<标识>` 与 `<路径>\LOCALAPPDATA\<标识>`。
+`ARGUS_TEST_DATA_ROOT` 用于无法写入用户目录的沙箱，例如设为 `target\test-profiles`。当前活动产品的完整测试标识（`<活动标识>.test.<标签>`）的配置与本地数据改放在 `<路径>\APPDATA\<标识>` 与 `<路径>\LOCALAPPDATA\<标识>`。
 
 这些数据不写入真实的 `%APPDATA%`、`%LOCALAPPDATA%`，其他标识不受影响。在启动测试脚本前设置 `ARGUS_TEST_DATA_ROOT`，脚本据此写入设置、清理目录并传给实例。
 

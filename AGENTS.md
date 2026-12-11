@@ -49,7 +49,7 @@ Argus Nexus 是基于 Argus 0.8.0 的独立衍生开发项目，保留上游完�
 开发机通常有人在同时使用。
 
 - 不要把窗口调到前台、抢焦点，也不要截取整个桌面或用桌面复制录屏，那会拍到与项目无关的内容。要看 Argus，只抓它自己的窗口（Windows.Graphics.Capture 的窗口捕获，被挡住也能录）。
-- 启动测试实例用现成的脚本（`scripts/ui-shots.mjs`、`ui-steps.mjs`、`ui-smoke.mjs`、`perf-native.mjs` 等）：它们使用独立标识 `--test --identifier dev.argus.taskmanager.test.<标签>`，隐藏启动后不激活地显示在最底层，全程监视前台，并在结束时删除该标识在 `%APPDATA%` 和 `%LOCALAPPDATA%` 下的目录。不换标识的实例与已安装的 Argus 共用单实例锁和设置：安装版正在运行时会转交给它，没在运行时会读写真实的设置。需要自己写启动代码时照 `tools/window-probe/AGENTS.md` 办理。
+- 启动测试实例用现成的脚本（`scripts/ui-shots.mjs`、`ui-steps.mjs`、`ui-smoke.mjs`、`perf-native.mjs` 等）：它们从共享身份配置派生 `--test --identifier <活动产品标识>.test.<标签>`，隐藏启动后不激活地显示在最底层，全程监视前台，并在结束时删除该标识的精确测试目录。设置 `ARGUS_TEST_DATA_ROOT` 时只使用该临时根，否则使用 `%APPDATA%` 和 `%LOCALAPPDATA%`。不换标识的实例与已安装的 Argus 共用单实例锁和设置：安装版正在运行时会转交给它，没在运行时会读写真实的设置。需要自己写启动代码时照 `tools/window-probe/AGENTS.md` 办理。
 - 再次启动、快捷键、托盘和任务管理器替换都会请求激活窗口，不要在正在使用的桌面上自动触发这些路径；需要验证系统焦点时在独立桌面上进行（同见 `tools/window-probe/AGENTS.md`）。
 - 偶尔弹出一个窗口或对话框可以接受，接连弹出不行。可能显示界面的操作（外壳处理程序、文件关联、浏览器）先单独试一次，确认安静后再重复，次数尽量少，并清理临时注册的条目。
 - 不要改机器上真实的系统设置（启动项、服务等）。需要测试这些功能时用临时条目，测完清理。

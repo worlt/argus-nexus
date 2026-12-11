@@ -71,7 +71,7 @@ cargo build --release -p argus-window-probe --features capture
 | `--warmup <秒>` | 开始测量前的预热时长 | 25，可为 0 |
 | `--phases <列表>` | 以逗号分隔的阶段，写法见表后的说明 | 见[测量一个构建](#测量一个构建) |
 | `--probe <路径>` | 探针的路径 | `target/release/argus-window-probe.exe` |
-| `--identifier <标识>` | 测试实例的应用标识 | `dev.argus.taskmanager.test.<标签>` |
+| `--identifier <标识>` | 测试实例的应用标识 | `<当前活动产品标识>.test.<标签>` |
 | `--scenario <JSON路径>` | 按场景文件中的阶段测量，见[场景文件](#场景文件) | 指定后不再读取 `--phases` |
 | `--fixture <JSON路径>` | 使用固定快照，见[固定快照](#固定快照) | 无 |
 | `--stream-fixture` | 平移时间戳并逐秒推进样本 | 须与 `--fixture` 同用，快照须带时间戳 |

@@ -4,7 +4,7 @@
 
 这次只增加盘点和交接资料，未修改运行时代码、产品清单、安装器、语言资源、更新公钥或工作流。原版构建与启动证据仍见 [BASELINE.md](BASELINE.md)，不能据此声称 Nexus 身份已经隔离。
 
-后续进展：Task 1.2 已在[兼容策略](COMPATIBILITY.md)选定独立标识、导入和更新规则，实施任务见 [todo](../tasks/todo.md)。本清单保留 Task 1.1 时的当前源码值与待设计问题；表中“待定”不表示后续设计仍未完成，也不表示源码已切换。
+后续进展：Task 1.2 已在[兼容策略](COMPATIBILITY.md)选定独立标识、导入和更新规则，实施任务见 [todo](../tasks/todo.md)。除 R03 已于 2026-12-11 按 Task 1.7 更新外，本清单保留 Task 1.1 时的源码值与待设计问题；表中“待定”不表示后续设计仍未完成，也不表示源码已切换。
 
 ## 阅读方式
 
@@ -38,7 +38,7 @@
 | --- | --- | --- | --- |
 | R01 | 正式标识 `dev.argus.taskmanager`；可由 `--identifier` 覆盖 | [应用清单](../resources/app.json#L4)、[启动参数](../src-gpui/src/lib.rs#L108) | 兼容：影响数据根目录、单实例、窗口应用 ID、管理员任务、自动化连接及安装钩子；Task 1.2 确定独立 Nexus 标识后一起实施 |
 | R02 | 开发标识 `<正式标识>.devbuild.<工作区路径哈希>` | [Rust 派生](../crates/argus-app/src/config.rs#L50)、[开发脚本](../scripts/dev-data.mjs) | 兼容：Rust 与 Node 派生必须一致，不能与正式版或另一工作区共用设置和锁 |
-| R03 | 测试标识 `dev.argus.taskmanager.test.<标签>`、环境变量 `ARGUS_TEST_DATA_ROOT` | [路径白名单](../src-gpui/src/native_runtime.rs#L39)、[清理白名单](../scripts/lib/owned-test.mjs#L9)、[捕获时钟保护](../tools/window-probe/clock-hook.cpp#L110) | 兼容：测试启动、控制、打包查询和清理均有前缀检查；改前缀必须同步。设置变量不会移动正式版数据目录 |
+| R03 | 测试标识 `<活动产品标识>.test.<标签>`；环境变量 `ARGUS_TEST_DATA_ROOT`、`ARGUS_TEST_IDENTIFIER` | [身份与启动校验](../crates/argus-app/src/nexus_test.rs)、[路径覆盖](../src-gpui/src/native_runtime.rs)、[精确目录清理](../scripts/lib/owned-test.mjs)、[时钟参数核验](../tools/window-probe/clock-hook-command.h) | Task 1.6/1.7 已同步启动、控制、打包查询和清理；探针传完整 id 给时钟钩子逐项核对。仅完整活动测试身份可覆盖目录，正式/开发 id 不受影响；当前活动产品仍是上游 Argus |
 | R04 | 单实例 mutex `<id>-sim`，消息窗口类 `<id>-sic`、窗口名 `<id>-siw`，消息常量 `1542` | [单实例实现](../src-gpui/src/instance.rs#L143) | 兼容：保留旧名原本用于旧版激活；Nexus 必须使用独立 id，避免把启动请求交给 Argus |
 | R05 | 主窗口 `app_id = identifier`；快捷方式 AppUserModelID 使用 `BUNDLEID`；托盘 GUID 由标识和程序路径派生 | [窗口参数](../src-gpui/src/frontend.rs#L852)、[快捷方式属性](../packaging/windows/utils.nsh#L74)、[托盘派生](../src-gpui/src/shell/tray_identity.rs#L9) | 兼容：任务栏分组、固定快捷方式、托盘身份与程序位置关联，需要和安装、管理员副本一起核对 |
 | R06 | 登录启动项：`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下名称 `Argus`，参数 `--hidden`；对应 StartupApproved 项 | [启动项实现](../src-gpui/src/autostart.rs#L17)、[写入逻辑](../src-gpui/src/autostart.rs#L141) | 兼容：项名来自产品名，安装位置来自卸载项；Nexus 不能接管或在卸载时删除 Argus 的启动项 |
