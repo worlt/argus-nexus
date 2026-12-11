@@ -1,6 +1,6 @@
 # 并存、数据与更新兼容策略
 
-设计日期：2026-12-10，进展更新：2026-12-11。Task 1.2 设计已采纳。Task 1.3 应用内更新闸门、Task 1.4 可选公开入口、Task 1.5.1 历史写入归属、Task 1.6 Node 启动与清理保护、Task 1.7 原生测试保护及 Task 1.8 服务/目录隔离支持已实施。活动身份仍未切换，下一项为 Task 1.9 管理员授权隔离。设计依据提交 `0854ef1d` 的源码和[产品身份盘点](IDENTITY-INVENTORY.md)，对应决定见[决策记录](DECISIONS.md)，实际闸门证据见[更新闸门记录](UPDATE-GATE.md)。
+设计日期：2026-12-10，进展更新：2026-12-11。Task 1.2 设计已采纳。Task 1.3 应用内更新闸门、Task 1.4 可选公开入口、Task 1.5.1 历史写入归属、Task 1.6 Node 启动与清理保护、Task 1.7 原生测试保护、Task 1.8 服务/目录隔离支持及 Task 1.9 管理员授权隔离已实施。活动身份仍未切换，下一项为 Task 1.10 自动化与诊断隔离。设计依据提交 `0854ef1d` 的源码和[产品身份盘点](IDENTITY-INVENTORY.md)，对应决定见[决策记录](DECISIONS.md)，实际闸门证据见[更新闸门记录](UPDATE-GATE.md)。
 
 采用独立安装、独立配置和独立更新信任链。Argus 数据仅在用户主动导入时读取；设置按允许清单复制，历史复制成只读快照。Nexus 不接管 Argus 的安装、服务、授权或更新缓存。以下标识是后续实施的确定值，当前程序仍使用原版身份。
 
@@ -34,7 +34,7 @@
 | 正式服务、特权管道 | `ArgusNexusPrivileged`、`\\.\pipe\ArgusNexus.Privileged.v1` |
 | 开发服务、特权管道 | `ArgusNexusPrivilegedDev.<hash>`、`\\.\pipe\ArgusNexus.Privileged.Dev.<hash>.v1` |
 | 受保护根 | 正式 `%ProgramFiles%\Argus Nexus Privileged`；开发 `%ProgramFiles%\Argus Nexus Privileged Dev\<hash>` |
-| 管理员任务、交接对象 | `ArgusNexus.<完整id>.<SID>`、`Local\ArgusNexus.Admin.<nonce>.<suffix>` |
+| 管理员任务、交接对象 | `ArgusNexus.<完整id>.<SID>`、`Local\ArgusNexus.Admin.<完整id>.<SID>.<nonce>.<suffix>` |
 | 用户自动化管道 | `\\.\pipe\ArgusNexus.Automation.<完整id>.<session>.<SID>` |
 | MCP 显示名称、调用方式 | `argus-nexus`；保留 `--mcp`，客户端需显式配置 Nexus 程序路径 |
 | 单实例、主窗口、托盘 | 使用各自完整 id，保留现有 mutex、消息窗口和 GUID 派生算法 |
@@ -123,6 +123,10 @@ Task 1.5.1 的实现提交为 `8a865441`。owner 只会在活动身份来源为 
 Task 1.8 实现提交 `27d0a54e` 为服务名、管道、受保护根和所有权判断接入同一身份配置。正式 Nexus 与各开发工作区使用独立命名；Argus 保留原服务名和路径。SCM 服务映像命令核对确切路径和完整实例 id；既有账户、ACL、管道 PID、映像及协议检查保留。
 
 原版 `ArgusPrivileged`、`Argus Runtime`、`Argus Sensor Setup` 以及原版账户授权均是外部资源，Nexus 不安装覆盖、不刷新、不撤销、不清理。Nexus 的旧路径兼容代码只在自己的受保护根下解析为 `.legacy` 子目录，不指向 Program Files 下的 Argus 旧目录。
+
+Task 1.9 实现提交 `ec87c0e9`。Nexus 管理员任务和交接对象分别绑定完整实例 id 与 SID；grant 和启动记录保存相同归属。读取、刷新、撤销及旧目录和卸载清理均核验归属，缺失或不匹配的记录拒绝授权并保留待修复。Argus 保持原任务与交接名称，仍可读取没有 Nexus 归属字段的旧 grant。
+
+5 项定向单元测试验证正式/开发工作区命名、任务 XML 的 SID 与映像、grant 拒绝路径及临时记录保留。测试没有注册系统任务或连接服务；真实任务注册留待可丢弃环境。活动身份仍为 `upstreamManifest`，更新闸门保持 `Unconfigured`。
 
 Nexus 自己将来产生的旧目录兼容代码继续保留，但清理入口必须先确认 Nexus 归属。不能直接删除现有旧版兼容实现，也不能让保留它们成为访问原版目录的理由。管理员任务、grant、受保护副本、快捷方式及撤销必须使用同一完整 id 和 SID；缺授权、账户不符或记录损坏时显示未授权，要求在 Nexus 正常流程重新选择。
 

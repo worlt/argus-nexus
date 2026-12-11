@@ -2,7 +2,7 @@
 
 更新时间：2026-12-11。
 
-阶段 0、Task 1.0—Task 1.8 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；服务与目录隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.9。
+阶段 0、Task 1.0—Task 1.9 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置；服务、目录和管理员授权隔离支持已实现但尚未激活，活动身份仍来自上游清单，下一项为 Task 1.10。
 
 ## 已完成
 
@@ -132,6 +132,16 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 检查只用模拟 SCM 回调和虚构路径，没有连接真实服务或 PawnIO，也没有访问真实用户配置及活动安装目录。没有运行完整测试套件、安装器、窗口截图或管理员验收。并发访问 PawnIO 的系统验收仍留在 Task 1.21；未通过前继续失败关闭。
 
+## Task 1.9 检查记录
+
+实现提交 `ec87c0e9` 将 Nexus 管理员任务、交接对象、grant、启动记录、撤销和兼容清理绑定完整实例 id 与 SID。缺少或不匹配归属的记录不参与授权、刷新或清理；撤销移除精确 Nexus 任务并保留受损记录。Argus 原任务与交接名称及无归属字段旧 grant 读取行为保留。
+
+- 5 项定向测试通过，覆盖 grant 身份拒绝、受损记录保留、任务名称归属、生成的任务 XML 及正式/开发工作区交接命名。
+- `git diff --check` 与实现提交首行 Conventional Commit 检查通过。
+- 测试仅用虚构 id、SID、映像路径和系统临时目录；没有注册任务、连接真实服务、访问用户配置或活动安装目录，也没有操作 PawnIO。
+
+未进行 Task Scheduler 注册、管理员启动或可丢弃环境验收。活动来源仍为 `upstreamManifest`，Nexus 身份未启用；更新仍固定为 `Unconfigured`。真实注册与安装验收留到 Task 1.21。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -149,4 +159,4 @@ Rust 全工作区验证结果不能写成全绿。Task 1.4 直接相关的 Rust 
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.9 开始，隔离管理员授权与撤销，并与系统资源工作包连续推进。用户可以随时提出其他目标，代理根据真实依赖安排。活动身份仍来自上游清单，继续保留更新闸门、签名和版本校验；不访问真实用户配置、活动安装目录、服务或 PawnIO，不配置公开地址或操作远端。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.10 开始，隔离自动化与诊断入口，再按依赖完成 Task 1.11 的 IFEO 归属保护。用户可以随时提出其他目标，代理根据真实依赖安排。活动身份仍来自上游清单，继续保留更新闸门、签名和版本校验；不访问真实用户配置、活动安装目录、服务或 PawnIO，不配置公开地址或操作远端。
