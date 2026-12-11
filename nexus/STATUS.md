@@ -209,11 +209,11 @@ Task 1.15 的身份接线已有前置支持。本次核对确认 `resources/nexu
 
 Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定向测试 5 项通过，原生宿主签名测试 6 项通过，`Unconfigured` 更新门禁回归测试 1 项通过。Nexus 安装元数据测试只在临时目录中使用模拟契约。
 
-用户本次要求活动身份继续保持 `upstreamManifest`，因此最终切换未执行，Task 1.15 仍未完成。更新闸门继续保持 `Unconfigured`。独立测试根构建与启动、完整硬编码交叉路径复核仍未完成。本次没有启动应用或安装器，也没有访问真实用户配置、活动安装目录、服务或 PawnIO。
+用户本次要求活动身份继续保持 `upstreamManifest`，因此最终切换未执行，Task 1.15 仍未完成。更新闸门继续保持 `Unconfigured`。Nexus 身份自身的独立根构建与启动仍待最终切换前验证。本次没有访问真实用户配置、活动安装目录、服务或 PawnIO，也没有运行安装器。
 
 2026-12-11 补充完成独立临时测试根的构建与启动核对。`cargo build --locked -p argus --bin argus` 通过；随后构建发布版主程序和带 capture 的窗口探针也通过。使用仓库虚构 fixture、测试标识 `dev.argus.taskmanager.test.fixture-startup-20261211b` 和 `target/task-1-15-fixture-root-20261211b`，由窗口探针直接启动发布版主程序，约 155 ms 创建隐藏窗口，退出码为 0，前台违规为 0，stderr 为空。临时根内只生成该测试身份的 `APPDATA`、`LOCALAPPDATA`、设置、历史占位和诊断文件。
 
-同日运行现有 `scripts/test-dev-startup.mjs` 的 Node 开发启动包装器时，构建部分通过，但探针返回 `isolated startup did not exit cleanly`，没有生成启动报告。随后用相同活动产品身份改为探针直接启动发布构建并使用 fixture，验证通过；因此包装器失败记录为启动器组合的未解决限制，不作为主程序启动失败证据。先前一次未使用 fixture 的直接启动也退出 0，但记录了本机采样元数据，本次不作为“仅虚构或临时数据”的主要证据。
+2026-12-11 首次运行现有 `scripts/test-dev-startup.mjs` 时，探针报告子进程退出码为 1、没有创建窗口、前台违规为 0。源码核对发现应用要求测试身份同时带 `--test` 或 `--fixture`；启动包装器传了测试标识但漏传 `--test`，因此应用在窗口创建前拒绝启动。包装器现已补上传入 `--test`，并在失败时同时保留 stderr 和 stdout，避免丢失探针的 JSON 退出报告。使用 `ARGUS_TEST_DATA_ROOT` 指向仓库 `target/startup-isolated-investigation` 后重跑，visible 与 hidden 两种启动均通过，前台违规均为 0。脚本清理了随机测试身份目录。此验证覆盖当前 upstreamManifest 下的隔离启动包装器，不代表 Nexus 身份已激活。
 
 硬编码交叉路径复核覆盖 `crates/argus-app/src`、`crates/argus-service/src`、`src-gpui/src`、`scripts`、`packaging` 和 `resources`。运行时身份、数据根、服务/管道、受保护根、安装元数据和测试根均从活动身份或 `resources/nexus-identity.json` 派生。发现的 Argus 路径均落在上游活动身份兼容分支、Nexus 对 Argus 服务和旧目录的冲突保护、测试断言或虚构 fixture 中，没有发现当前活动路径将 Nexus 资源交叉写入 Argus 的入口。`src-gpui/src/updater.rs` 仍保留上游 Argus 产物名和路由常量，当前由 `Unconfigured` 门禁和空 Nexus 信任集阻断，独立 Nexus 更新源启用前仍需另行替换或绑定。
 

@@ -15,7 +15,10 @@ mkdirSync(output, { recursive: true });
 function run(executable, args, options = {}) {
   const result = spawnSync(executable, args, { cwd: root, windowsHide: true, stdio: "inherit", ...options });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`${executable} failed (${result.status}): ${result.stderr ?? ""}`);
+  if (result.status !== 0) {
+    const output = [result.stderr, result.stdout].filter(Boolean).join("\n");
+    throw new Error(`${executable} failed (${result.status}): ${output}`);
+  }
   return result;
 }
 run("cargo", ["build", "--locked", "-p", "argus"]);
@@ -50,6 +53,7 @@ for (const hidden of [false, true]) {
         resolve("scripts/desktop.mjs"),
         "dev",
         "--once",
+        "--test",
         "--identifier",
         id,
         "--stop-after",
