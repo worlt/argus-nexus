@@ -89,6 +89,7 @@ pub fn is_interface_copy(path: &Path) -> bool {
         })
 }
 
+/// The protected-root path binds this shared IFEO value to one product instance.
 fn replacement(dir: &Path) -> Value {
     Value::string(&format!(
         "{} --task-manager",
@@ -450,6 +451,12 @@ mod tests {
         for entry in [
             Observation {
                 debugger: Some(restored.replacement.clone()),
+                filtered: false,
+            },
+            Observation {
+                debugger: Some(replacement(std::path::Path::new(
+                    r"C:\Fixtures\Argus Nexus Privileged",
+                ))),
                 filtered: false,
             },
             Observation {

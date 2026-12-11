@@ -700,6 +700,8 @@ mod tests {
         let scratch = Scratch::new();
         let path = format!(r"{}\taskmgr.exe", scratch.0);
         let expected = super::super::replacement(Path::new(r"C:\Program Files\Argus Privileged"));
+        let other_product =
+            super::super::replacement(Path::new(r"C:\Program Files\Argus Nexus Privileged"));
         // An absent key stays absent, including repeated recovery attempts.
         remove_owned_in(HKEY_CURRENT_USER, &path, &expected).unwrap();
         assert!(
@@ -710,6 +712,7 @@ mod tests {
         let key = create_in(HKEY_CURRENT_USER, &path).unwrap();
         for foreign in [
             Value::string("other.exe"),
+            other_product,
             Value::string(r#""C:\other\argus-taskmgr-launcher.exe" --task-manager"#),
             Value {
                 kind: REG_EXPAND_SZ.0,

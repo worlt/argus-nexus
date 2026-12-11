@@ -222,6 +222,34 @@ mod tests {
         }
     }
     #[test]
+    fn another_products_ifoe_value_cannot_be_claimed_or_restored() {
+        let argus =
+            super::super::replacement(std::path::Path::new(r"C:\Fixtures\Argus Privileged"));
+        let nexus =
+            super::super::replacement(std::path::Path::new(r"C:\Fixtures\Argus Nexus Privileged"));
+        for (owned, foreign) in [(argus.clone(), nexus.clone()), (nexus, argus)] {
+            let live = Observation {
+                debugger: Some(foreign.clone()),
+                filtered: false,
+            };
+            let mut store = Memory {
+                live: live.clone(),
+                ..Default::default()
+            };
+            assert!(enable(&mut store, "owner".into(), "ui.exe".into(), owned.clone()).is_err());
+            assert_eq!(store.live, live);
+            assert!(store.disk.is_none());
+
+            let mut store = Memory::default();
+            let mut journal = enable(&mut store, "owner".into(), "ui.exe".into(), owned).unwrap();
+            store.live.debugger = Some(foreign.clone());
+            let writes = store.writes;
+            assert!(restore(&mut store, &mut journal).is_err());
+            assert_eq!(store.live.debugger, Some(foreign));
+            assert_eq!(store.writes, writes);
+        }
+    }
+    #[test]
     fn backup_failure_never_changes_registry_and_commit_failure_rolls_back() {
         for phase in [Phase::Prepared, Phase::Active] {
             let mut s = Memory {
