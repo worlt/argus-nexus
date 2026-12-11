@@ -83,6 +83,9 @@ pub fn development_identifier(workspace: &str) -> String {
 pub fn valid_identifier(identifier: &str) -> bool {
     crate::nexus_identity::valid_identifier(identifier)
 }
+pub fn test_identifier_is_valid(candidate: &str) -> bool {
+    crate::nexus_identity::test_identifier_is_valid(candidate, identifier())
+}
 pub fn runtime_identifier_is_valid(
     candidate: &str,
     test_mode: bool,

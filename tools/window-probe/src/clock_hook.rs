@@ -73,10 +73,7 @@ unsafe fn call(process: HANDLE, function: usize, parameter: Option<*const c_void
 
 pub fn install(process: HANDLE, pid: u32, args: &[String]) -> Result<u32> {
     ensure!(
-        args.iter().any(|v| v == "--test")
-            && args
-                .windows(2)
-                .any(|v| v[0] == "--identifier" && v[1].starts_with("dev.argus.taskmanager.test.")),
+        argus_app::nexus_test::identifier(&args[1..]).is_some(),
         "clock hook requires an isolated test child"
     );
     let path = std::fs::canonicalize(std::env::var("ARGUS_PROBE_CLOCK_DLL")?)?;

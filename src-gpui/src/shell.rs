@@ -160,11 +160,7 @@ pub(crate) fn is_visible(hwnd: HWND) -> bool {
 pub(crate) fn test_tray_delay() -> Option<Duration> {
     *RUNTIME.tray_delay.get_or_init(|| {
         let args: Vec<_> = std::env::args().collect();
-        if !args.iter().any(|arg| arg == "--test")
-            || !args.windows(2).any(|pair| {
-                pair[0] == "--identifier" && pair[1].starts_with("dev.argus.taskmanager.test.")
-            })
-        {
+        if argus_app::nexus_test::identifier(&args[1..]).is_none() {
             return None;
         }
         let millis = std::env::var("ARGUS_TEST_TRAY_DELAY_MS")
@@ -241,17 +237,15 @@ fn detect_mica() -> bool {
     // Keep the composition renderer unchanged to exercise the real solid fallback.
     let test_build = if cfg!(debug_assertions) {
         let args: Vec<_> = std::env::args().collect();
-        (args.iter().any(|arg| arg == "--test")
-            && args.windows(2).any(|pair| {
-                pair[0] == "--identifier" && pair[1].starts_with("dev.argus.taskmanager.test.")
-            }))
-        .then(|| {
-            std::env::var("ARGUS_TEST_BACKDROP_BUILD")
-                .ok()?
-                .parse()
-                .ok()
-        })
-        .flatten()
+        argus_app::nexus_test::identifier(&args[1..])
+            .is_some()
+            .then(|| {
+                std::env::var("ARGUS_TEST_BACKDROP_BUILD")
+                    .ok()?
+                    .parse()
+                    .ok()
+            })
+            .flatten()
     } else {
         None
     };
@@ -432,7 +426,7 @@ pub fn apply_taskbar_monitor(app: &Host, monitor: &TaskbarMonitor) {
     let Some(main) = app.get_window("main").and_then(|window| window.hwnd().ok()) else {
         return;
     };
-    let test = std::env::args().any(|arg| arg == "--test");
+    let test = app.test_mode();
     match taskbar::Monitor::spawn(
         main,
         monitor.place,

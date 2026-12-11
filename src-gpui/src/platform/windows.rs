@@ -39,7 +39,9 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         if let Ok(hwnd) = native.hwnd() {
             crate::hotkey::install_key_context(hwnd);
             file_drop::install(host, hwnd);
-            argus_service::admin::window_relaunch(&host.config().identifier, hwnd);
+            if !options.test {
+                argus_service::admin::window_relaunch(&host.config().identifier, hwnd);
+            }
             crate::window_motion::install(hwnd, crate::shell::resync_visibility);
             crate::activation::install(hwnd);
             if !options.test {
@@ -67,14 +69,17 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
     }
     if let Err(error) = crate::instance::install(host, |app, args| {
         // An administrator start's verified handoff replaces this process.
-        if !argus_core::privilege::is_elevated()
+        if !app.test_mode()
+            && !argus_core::privilege::is_elevated()
             && argus_service::admin::trusted_handoff(&app.config().identifier, &args)
         {
             app.exit(0);
             return;
         }
-        argus_service::admin::acknowledge(&args);
-        if argus_service::taskmgr::ready::queue(&args) {
+        if !app.test_mode() {
+            argus_service::admin::acknowledge(&args);
+        }
+        if !app.test_mode() && argus_service::taskmgr::ready::queue(&args) {
             app.emit(HostEvent::TaskManagerReady);
         } else if !args.iter().any(|arg| arg == "--hidden") {
             crate::shell::show_main(app);

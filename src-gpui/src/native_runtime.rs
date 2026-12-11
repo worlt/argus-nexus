@@ -21,6 +21,7 @@ pub type Result<T> = anyhow::Result<T>;
 pub use argus_app::channel::Channel;
 pub struct Config {
     pub identifier: String,
+    pub test_mode: bool,
 }
 pub struct Package {
     pub name: String,
@@ -36,7 +37,6 @@ impl Paths {
 }
 /// Test identities may keep their folders below a root of their own, so that a
 /// sandbox without access to the real application-data folders can run them.
-const TEST_DATA_ROOT: &str = "ARGUS_TEST_DATA_ROOT";
 impl Paths {
     fn directory(&self, base: &str) -> Result<PathBuf> {
         self.directory_in(base, |name| std::env::var_os(name))
@@ -48,8 +48,9 @@ impl Paths {
         base: &str,
         variable: impl Fn(&str) -> Option<std::ffi::OsString>,
     ) -> Result<PathBuf> {
-        if self.id.starts_with("dev.argus.taskmanager.test.")
-            && let Some(root) = variable(TEST_DATA_ROOT).filter(|root| !root.is_empty())
+        let test_root = argus_app::nexus_identity::test_data_root_environment_variable();
+        if argus_app::config::test_identifier_is_valid(&self.id)
+            && let Some(root) = variable(test_root).filter(|root| !root.is_empty())
         {
             return Ok(PathBuf::from(root).join(base).join(&self.id));
         }
@@ -213,7 +214,7 @@ pub struct HostServices(Arc<Shared>);
 
 impl HostServices {
     pub fn new(
-        identifier: String,
+        config: Config,
         app: AppState,
         settings: SettingsStore,
         hotkey: HotkeyState,
@@ -222,13 +223,17 @@ impl HostServices {
         updates: Updates,
     ) -> Self {
         let (wake, receiver) = smol::channel::bounded(1);
-        let name = if identifier == argus_app::config::identifier() {
+        let name = if config.identifier == argus_app::config::identifier() {
             argus_app::config::product_name().to_owned()
         } else {
-            format!("{} {identifier}", argus_app::config::product_name())
+            format!(
+                "{} {}",
+                argus_app::config::product_name(),
+                config.identifier
+            )
         };
         Self(Arc::new(Shared {
-            config: Config { identifier },
+            config,
             package: Package { name },
             app,
             settings,
@@ -256,7 +261,14 @@ impl HostServices {
             services: argus_core::services::ServiceCatalog::default(),
             rules: Arc::new(argus_service::RuleRunner::inactive()),
         };
-        Self::for_test_with(identifier, &root.join("settings.json"), root, true, app)
+        Self::for_test_with(
+            identifier,
+            &root.join("settings.json"),
+            root,
+            true,
+            true,
+            app,
+        )
     }
 
     #[cfg(test)]
@@ -265,6 +277,7 @@ impl HostServices {
         settings_path: &std::path::Path,
         history_path: &std::path::Path,
         recording_allowed: bool,
+        test_mode: bool,
         app: AppState,
     ) -> Self {
         let identifier = identifier.into();
@@ -277,7 +290,10 @@ impl HostServices {
         };
         let (updates, _) = crate::updater::init_updates(&identifier, settings.unread());
         Self::new(
-            identifier,
+            Config {
+                identifier,
+                test_mode,
+            },
             app,
             settings,
             HotkeyState::default(),
@@ -289,6 +305,9 @@ impl HostServices {
 
     pub fn config(&self) -> &Config {
         &self.0.config
+    }
+    pub fn test_mode(&self) -> bool {
+        self.0.config.test_mode
     }
     pub fn package_info(&self) -> &Package {
         &self.0.package
@@ -428,37 +447,69 @@ mod tests {
 
     fn lookup(root: Option<&str>) -> impl Fn(&str) -> Option<OsString> {
         let root = root.map(OsString::from);
-        move |name| match name {
-            "APPDATA" => Some(r"C:\Users\a\AppData\Roaming".into()),
-            "ARGUS_TEST_DATA_ROOT" => root.clone(),
-            _ => None,
+        let test_root = argus_app::nexus_identity::test_data_root_environment_variable().to_owned();
+        move |name| {
+            if name == "APPDATA" {
+                Some(r"C:\fixture\APPDATA".into())
+            } else if name == "LOCALAPPDATA" {
+                Some(r"C:\fixture\LOCALAPPDATA".into())
+            } else if name == test_root {
+                root.clone()
+            } else {
+                None
+            }
         }
     }
 
     #[test]
-    fn only_test_identities_follow_the_test_data_root() {
+    fn only_complete_active_test_profiles_use_the_fake_test_data_root() {
+        let active = argus_app::config::identifier();
+        let test_id = format!("{active}.test.native-1");
         let test = Paths {
-            id: "dev.argus.taskmanager.test.shots".into(),
+            id: test_id.clone(),
         };
-        let real = Paths {
-            id: "dev.argus.taskmanager".into(),
-        };
-        assert_eq!(
-            test.directory_in("APPDATA", lookup(Some(r"D:\work\target\test-profiles")))
-                .unwrap(),
-            PathBuf::from(r"D:\work\target\test-profiles\APPDATA\dev.argus.taskmanager.test.shots")
-        );
-        assert_eq!(
-            real.directory_in("APPDATA", lookup(Some(r"D:\work\target\test-profiles")))
-                .unwrap(),
-            PathBuf::from(r"C:\Users\a\AppData\Roaming\dev.argus.taskmanager")
-        );
-        for root in [None, Some("")] {
+        let root = r"D:\fixture\target\test-profiles";
+        for base in ["APPDATA", "LOCALAPPDATA"] {
             assert_eq!(
-                test.directory_in("APPDATA", lookup(root)).unwrap(),
-                PathBuf::from(r"C:\Users\a\AppData\Roaming\dev.argus.taskmanager.test.shots")
+                test.directory_in(base, lookup(Some(root))).unwrap(),
+                PathBuf::from(root).join(base).join(&test_id)
             );
         }
-        assert!(test.directory_in("LOCALAPPDATA", lookup(None)).is_err());
+
+        let development_id = argus_app::config::development_identifier(r"D:\fixture\workspace");
+        let other_product_id = "dev.contoso.monitor.test.native-1";
+        for id in [
+            active.to_owned(),
+            development_id,
+            other_product_id.to_owned(),
+        ] {
+            for base in ["APPDATA", "LOCALAPPDATA"] {
+                assert_eq!(
+                    Paths { id: id.clone() }
+                        .directory_in(base, lookup(Some(root)))
+                        .unwrap(),
+                    PathBuf::from(r"C:\fixture").join(base).join(&id)
+                );
+            }
+        }
+
+        let formal = argus_app::nexus_identity::formal_identifier();
+        if active != formal {
+            assert_eq!(
+                Paths {
+                    id: format!("{formal}.test.native-1")
+                }
+                .directory_in("APPDATA", lookup(Some(root)))
+                .unwrap(),
+                PathBuf::from(r"C:\fixture\APPDATA").join(format!("{formal}.test.native-1"))
+            );
+        }
+
+        for empty_root in [None, Some("")] {
+            assert_eq!(
+                test.directory_in("APPDATA", lookup(empty_root)).unwrap(),
+                PathBuf::from(r"C:\fixture\APPDATA").join(&test_id)
+            );
+        }
     }
 }

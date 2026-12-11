@@ -1,7 +1,7 @@
 // Optional MSVC helpers for black-box, process-local resource soak tests.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -21,13 +21,20 @@ function buildLeakTools() {
   const root = resolve(import.meta.dirname, "..");
   const output = resolve(root, "target/leak-tools");
   mkdirSync(output, { recursive: true });
-  const find = spawnSync(
-    join(process.env["ProgramFiles(x86)"], "Microsoft Visual Studio/Installer/vswhere.exe"),
-    ["-latest", "-products", "*", "-property", "installationPath"],
-    { encoding: "utf8", windowsHide: true },
-  );
-  assert.equal(find.status, 0, find.stderr);
-  const vcvars = join(find.stdout.trim(), "VC/Auxiliary/Build/vcvars64.bat");
+  let vcvars;
+  const compilerEnvironmentReady = ["VCToolsInstallDir", "WindowsSdkDir", "INCLUDE", "LIB"]
+    .every(name => process.env[name]);
+  if (!compilerEnvironmentReady) {
+    const vswhere = join(process.env["ProgramFiles(x86)"] ?? "", "Microsoft Visual Studio/Installer/vswhere.exe");
+    assert(existsSync(vswhere), "load the project MSVC environment or install Visual Studio Build Tools");
+    const find = spawnSync(
+      vswhere,
+      ["-latest", "-products", "*", "-property", "installationPath"],
+      { encoding: "utf8", windowsHide: true },
+    );
+    assert.equal(find.status, 0, find.stderr);
+    vcvars = join(find.stdout.trim(), "VC/Auxiliary/Build/vcvars64.bat");
+  }
   const quote = value => {
     assert(!/["\r\n%]/.test(value), "unsupported build path");
     return `"${value}"`;
@@ -41,9 +48,11 @@ function buildLeakTools() {
   ].join(" ");
   const script = join(output, "build.cmd");
   writeFileSync(script, [
-    "@echo off", "setlocal DisableDelayedExpansion", `call ${quote(vcvars)} >nul`,
-    "if errorlevel 1 exit /b %errorlevel%",
-    compile("clock-hook", "/LD", "synchronization.lib"), "if errorlevel 1 exit /b %errorlevel%",
+    "@echo off", "setlocal DisableDelayedExpansion",
+    ...(vcvars ? ["call " + quote(vcvars) + " >nul", "if errorlevel 1 exit /b %errorlevel%"] : []),
+    compile("clock-hook-command-test", "", "shell32.lib"), "if errorlevel 1 exit /b %errorlevel%",
+    ".\\clock-hook-command-test.exe", "if errorlevel 1 exit /b %errorlevel%",
+    compile("clock-hook", "/LD", "shell32.lib synchronization.lib"), "if errorlevel 1 exit /b %errorlevel%",
     compile("load-worker", "", "ws2_32.lib"), "if errorlevel 1 exit /b %errorlevel%",
     compile("pressure-worker", "", ""), "exit /b %errorlevel%", "",
   ].join("\r\n"));

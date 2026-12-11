@@ -926,6 +926,8 @@ pub fn run(args: &[String]) -> Result<()> {
         args.len() >= 2 && args.iter().any(|a| a == "--hidden"),
         "owned test must start hidden"
     );
+    let test_identifier = argus_app::nexus_test::identifier(&args[1..])
+        .context("owned test requires a complete active-product test identifier")?;
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
@@ -933,6 +935,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let job = Arc::new(Job::limited().context("job object for the owned test")?);
     let mut child = Command::new(&args[0])
         .args(&args[1..])
+        .env("ARGUS_TEST_IDENTIFIER", test_identifier)
         .creation_flags((CREATE_NO_WINDOW | CREATE_SUSPENDED).0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

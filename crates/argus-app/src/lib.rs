@@ -8,6 +8,7 @@ pub mod explorer;
 pub mod installer;
 pub mod nexus_history;
 pub mod nexus_identity;
+pub mod nexus_test;
 pub mod ports;
 pub mod preferences;
 pub mod public_links;

@@ -135,10 +135,20 @@ pub(crate) fn default_identifier() -> String {
 }
 
 pub fn run() -> anyhow::Result<()> {
+    let startup_args: Vec<_> = std::env::args().skip(1).collect();
     // Development builds never install the per-account administrator grant.
-    let test_mode_requested = std::env::args()
-        .skip(1)
-        .any(|argument| matches!(argument.as_str(), "--test" | "--fixture"));
+    let test_mode_requested = argus_app::nexus_test::requested(&startup_args);
+    anyhow::ensure!(
+        !argus_app::nexus_test::contains_test_identifier(&startup_args) || test_mode_requested,
+        "a test identifier requires --test or --fixture"
+    );
+    if test_mode_requested {
+        anyhow::ensure!(
+            argus_app::nexus_test::build_info_query(&startup_args)
+                || argus_app::nexus_test::identifier(&startup_args).is_some(),
+            "invalid isolated test startup or forbidden maintenance mode"
+        );
+    }
     argus_service::admin::configure_support(!cfg!(debug_assertions) && !test_mode_requested);
     for mode in [
         updater::run_mode,
@@ -172,6 +182,12 @@ pub fn run() -> anyhow::Result<()> {
         ),
         "application identifier does not belong to the active product profile"
     );
+    if argus_app::config::test_identifier_is_valid(&options.identifier) {
+        anyhow::ensure!(
+            options.test,
+            "a test identifier requires --test or --fixture"
+        );
+    }
     argus_app::nexus_history::configure_owner(&options.identifier)?;
     anyhow::ensure!(
         options.width.is_finite()
@@ -201,7 +217,7 @@ pub fn run() -> anyhow::Result<()> {
         return Ok(());
     }
     let launch_args = std::env::args().collect::<Vec<_>>();
-    if admin::route(&options.identifier, &launch_args) {
+    if !options.test && admin::route(&options.identifier, &launch_args) {
         return Ok(());
     }
     let _owner = match instance::acquire(&options.identifier, &launch_args) {
@@ -247,7 +263,7 @@ pub fn run() -> anyhow::Result<()> {
         options.hidden,
         options.test
     );
-    let elevated = argus_core::privilege::is_elevated();
+    let elevated = !options.test && argus_core::privilege::is_elevated();
     diagnostics::log_environment(elevated);
     if !options.test {
         diagnostics::log_privileged_state();
@@ -259,7 +275,11 @@ pub fn run() -> anyhow::Result<()> {
         }
     }
     let meta = argus_core::diagnostics::startup_phase("host.metadata", MetaStore::new);
-    let rules = Arc::new(RuleRunner::spawn(elevated));
+    let rules = if options.test {
+        Arc::new(RuleRunner::inactive())
+    } else {
+        Arc::new(RuleRunner::spawn(elevated))
+    };
     let sampler = if options.fixture.is_some() {
         log::info!(target: "argus_startup", "phase=host.sampler; fixture=true; native_collection=false");
         Sampler::inactive()
@@ -285,8 +305,11 @@ pub fn run() -> anyhow::Result<()> {
             rules.clone(),
         )
     };
-    let task_manager_start =
-        argus_service::taskmgr::ready::queue(&std::env::args().collect::<Vec<_>>());
+    let task_manager_start = if options.test {
+        false
+    } else {
+        argus_service::taskmgr::ready::queue(&std::env::args().collect::<Vec<_>>())
+    };
     options.hidden |= task_manager_start;
     let app_state = AppState {
         sampler,
@@ -333,7 +356,10 @@ pub fn run() -> anyhow::Result<()> {
     };
     let (updates, update_worker) = updater::init_updates(&options.identifier, unread);
     let host = Host::new(
-        options.identifier.clone(),
+        native_runtime::Config {
+            identifier: options.identifier.clone(),
+            test_mode: options.test,
+        },
         app_state,
         settings,
         hotkey::HotkeyState::default(),
@@ -375,7 +401,7 @@ pub fn run() -> anyhow::Result<()> {
             Ok(())
         }
     })));
-    if saved.ai_access {
+    if saved.ai_access && !options.test {
         automation::apply(&host, true);
     }
     if task_manager_start && !options.test {

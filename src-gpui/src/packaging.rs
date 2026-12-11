@@ -2,12 +2,7 @@
 pub fn run_mode() -> Option<i32> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
-        Some("--argus-build-info")
-            if args.len() == 1
-                || matches!(args.as_slice(), [_, hidden, test, flag, id]
-            if hidden == "--hidden" && test == "--test" && flag == "--identifier"
-                && id.starts_with("dev.argus.taskmanager.test.") && argus_app::config::valid_identifier(id)) =>
-        {
+        Some("--argus-build-info") if argus_app::nexus_test::build_info_query(&args) => {
             println!(
                 "{}",
                 serde_json::json!({

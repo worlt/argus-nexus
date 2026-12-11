@@ -508,6 +508,7 @@ mod tests {
             &root.join("settings.json"),
             &default,
             true,
+            false, // Exercise ordinary dispatch using only the temporary tree.
             AppState {
                 meta,
                 rules,
@@ -737,7 +738,10 @@ mod tests {
                 assert!(!update_worker);
             }
             Host::new(
-                "dev.argus.taskmanager.test.settings-unread".into(),
+                crate::native_runtime::Config {
+                    identifier: "dev.argus.taskmanager.test.settings-unread".into(),
+                    test_mode: false, // Model ordinary commands against temporary data.
+                },
                 AppState {
                     sampler: crate::sampler::Sampler::inactive(),
                     elevated: false,

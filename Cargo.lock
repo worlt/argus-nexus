@@ -429,6 +429,7 @@ name = "argus-window-probe"
 version = "0.8.0"
 dependencies = [
  "anyhow",
+ "argus-app",
  "half",
  "png",
  "serde_json",

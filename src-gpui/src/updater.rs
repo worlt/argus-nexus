@@ -127,6 +127,14 @@ fn is_portable(id: &str) -> bool {
     )
 }
 
+fn portable_for_identity(id: &str, installed_state: impl FnOnce() -> bool) -> bool {
+    if argus_app::config::test_identifier_is_valid(id) {
+        true
+    } else {
+        installed_state()
+    }
+}
+
 /// `exe` is the installed image, a Task Manager interface copy (only an
 /// installation sets the replacement up), or an administrator copy of the
 /// installed image.
@@ -167,7 +175,10 @@ pub fn run_mode() -> Option<i32> {
 /// `settings_unread`: the saved settings could not be read at start
 /// (`SettingsStore::unread`).
 pub fn init_updates(identifier: &str, settings_unread: bool) -> (Updates, bool) {
-    let portable = is_portable(identifier);
+    // An isolated test profile must not inspect installed-image state. Besides
+    // keeping tests independent of a user's installation, this prevents a
+    // test launch from consulting per-user install registrations.
+    let portable = portable_for_identity(identifier, || is_portable(identifier));
     let key_empty = argus_app::config::manifest()["updater"]["pubkey"]
         .as_str()
         .unwrap_or_default()

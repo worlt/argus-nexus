@@ -32,7 +32,8 @@ fn settings_view_with(app: &Host, refresh_gpus: bool) -> SettingsView {
     }
     SettingsView {
         settings,
-        autostart: autostart::enabled(&app.package_info().name),
+        autostart: !argus_app::config::test_identifier_is_valid(&app.config().identifier)
+            && autostart::enabled(&app.package_info().name),
         hotkey_error: crate::shell::hotkey::error(app),
         default_hotkey: crate::settings::DEFAULT_HOTKEY,
         graphics_adapters: crate::settings::list_graphics_adapters(refresh_gpus),

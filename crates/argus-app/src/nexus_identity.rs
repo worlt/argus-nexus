@@ -274,8 +274,7 @@ pub fn runtime_identifier_is_valid(
         return false;
     }
     if test_mode {
-        return profile_suffix(identifier, base_identifier, &contract().test_marker)
-            .is_some_and(valid_test_tag);
+        return test_identifier_is_valid(identifier, base_identifier);
     }
     if development_build {
         return profile_suffix(identifier, base_identifier, &contract().development_marker)
@@ -284,6 +283,13 @@ pub fn runtime_identifier_is_valid(
                 .is_some_and(valid_test_tag);
     }
     identifier.eq_ignore_ascii_case(base_identifier)
+}
+
+/// A complete test profile of this product, never a formal or development id.
+pub fn test_identifier_is_valid(identifier: &str, base_identifier: &str) -> bool {
+    valid_identifier(identifier)
+        && profile_suffix(identifier, base_identifier, &contract().test_marker)
+            .is_some_and(valid_test_tag)
 }
 
 fn profile_suffix<'a>(identifier: &'a str, base_identifier: &str, marker: &str) -> Option<&'a str> {

@@ -90,6 +90,27 @@ fn distribution_disables_release_and_development_builds_with_existing_keys() {
 }
 
 #[test]
+fn isolated_test_identity_never_checks_installed_image_state() {
+    let identifier = format!("{}.test.update-isolation", argus_app::config::identifier());
+    let mut inspected_install = false;
+    assert!(super::portable_for_identity(&identifier, || {
+        inspected_install = true;
+        false
+    }));
+    assert!(!inspected_install);
+
+    let mut checked_install = false;
+    assert!(!super::portable_for_identity(
+        argus_app::config::identifier(),
+        || {
+            checked_install = true;
+            false
+        }
+    ));
+    assert!(checked_install);
+}
+
+#[test]
 fn saved_true_and_forged_ready_cannot_check_any_route_or_download() {
     let root = tempfile::tempdir().unwrap();
     let app = host(root.path());

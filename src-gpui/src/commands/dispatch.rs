@@ -31,6 +31,9 @@ pub enum OnMain {
 /// Carries out a command on the interface thread, leaving what writes the
 /// settings to do off it.
 pub fn execute_on_main(host: &Host, command: AppCommand) -> OnMain {
+    if host.test_mode() && test_forbidden(&command) {
+        return OnMain::Done(Err(test_mode_error()));
+    }
     match command {
         AppCommand::SetLanguage { language } => {
             let (view, unsaved) = commands::set_language(host, language);
@@ -88,6 +91,9 @@ impl OnMain {
 }
 
 pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionError> {
+    if host.test_mode() && test_forbidden(&command) {
+        return Err(test_mode_error());
+    }
     let app = host.app();
     let dir = host.history_dir();
     match command {
@@ -501,5 +507,128 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
                 results,
             }))
         }
+    }
+}
+
+fn test_forbidden(command: &AppCommand) -> bool {
+    matches!(
+        command,
+        AppCommand::RestartExplorer { .. }
+            | AppCommand::RunTask(_)
+            | AppCommand::OpenUserAccounts
+            | AppCommand::SignOutUser { .. }
+            | AppCommand::TaskManagerStatus
+            | AppCommand::OpenNativeTaskManager
+            | AppCommand::ManageTaskManager { .. }
+            | AppCommand::TaskManagerReady
+            | AppCommand::KillProcess { .. }
+            | AppCommand::CreateDump { .. }
+            | AppCommand::RegisteredDebugger
+            | AppCommand::DebugProcess { .. }
+            | AppCommand::ControlProcessWindow { .. }
+            | AppCommand::PrivilegedServiceStatus
+            | AppCommand::ManagePrivilegedService { .. }
+            | AppCommand::AdministratorStatus
+            | AppCommand::SetAdministratorMode { .. }
+            | AppCommand::ApplyAdministratorMode
+            | AppCommand::SetHotkey { .. }
+            | AppCommand::SetHotkeyEnabled { .. }
+            | AppCommand::SuspendHotkey
+            | AppCommand::ResumeHotkey
+            | AppCommand::SetAutostart { .. }
+            | AppCommand::SetKernelSensors { .. }
+            | AppCommand::ListServices
+            | AppCommand::ControlService { .. }
+            | AppCommand::SetServiceStartType { .. }
+            | AppCommand::DeleteService { .. }
+            | AppCommand::SetServiceStartTypeRegistry { .. }
+            | AppCommand::OpenServicesConsole
+            | AppCommand::ListStartup
+            | AppCommand::SetStartupEnabled { .. }
+            | AppCommand::DeleteStartupItem { .. }
+            | AppCommand::HistoryMove { .. }
+            | AppCommand::HistoryResetDir { .. }
+            | AppCommand::HistoryOpenDir
+            | AppCommand::RevealInExplorer { .. }
+            | AppCommand::PickPath { .. }
+            | AppCommand::SetAiAccess { .. }
+            | AppCommand::CheckUpdate
+            | AppCommand::InstallUpdate
+            | AppCommand::SetUpdateSettings { .. }
+            | AppCommand::OpenSensorDriverPage
+            | AppCommand::OpenReleasePage { .. }
+            | AppCommand::OpenHomepage
+            | AppCommand::OpenRepository
+            | AppCommand::OpenUpstreamRepository
+            | AppCommand::OpenDownloadPage
+            | AppCommand::OpenProjectPage { .. }
+            | AppCommand::OpenLatestRelease
+            | AppCommand::OpenCommunity
+            | AppCommand::OpenChannel
+            | AppCommand::OpenUpstreamCommunity
+            | AppCommand::OpenUpstreamChannel
+            | AppCommand::OpenLogDir
+            | AppCommand::CloseConnection { .. }
+            | AppCommand::ProcessBatch(_)
+            | AppCommand::ClearHistory
+    )
+}
+
+fn test_mode_error() -> HostActionError {
+    HostActionError::Action(argus_core::actions::ActionError::Refused)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{OnMain, execute, execute_on_main, test_forbidden};
+    use crate::{app_command::AppCommand, native_runtime::Host};
+
+    #[test]
+    fn test_mode_blocks_system_changes_before_both_dispatch_paths() {
+        let root = tempfile::tempdir().unwrap();
+        let identifier = format!("{}.test.dispatch", argus_app::config::identifier());
+        let host = Host::for_test(identifier, root.path());
+        for command in [
+            AppCommand::SetAutostart { enabled: true },
+            AppCommand::SetKernelSensors { enabled: true },
+            AppCommand::SetAiAccess { enabled: true },
+            AppCommand::ApplyAdministratorMode,
+            AppCommand::ManageTaskManager {
+                action: argus_service::taskmgr::ManageTaskmgrAction::Enable,
+            },
+            AppCommand::KillProcess {
+                pid: 1,
+                create_time: 1,
+                force: true,
+            },
+            AppCommand::CloseConnection {
+                local_address: "127.0.0.1".into(),
+                local_port: 1,
+                remote_address: "127.0.0.1".into(),
+                remote_port: 2,
+            },
+            AppCommand::HistoryMove {
+                dir: r"C:\fixture\source".into(),
+                move_records: true,
+            },
+            AppCommand::OpenServicesConsole,
+        ] {
+            assert!(test_forbidden(&command));
+            assert!(execute(&host, command).is_err());
+        }
+
+        let result = execute_on_main(
+            &host,
+            AppCommand::SetHotkey {
+                hotkey: "Ctrl+Alt+KeyK".into(),
+            },
+        );
+        assert!(matches!(result, OnMain::Done(Err(_))));
+    }
+
+    #[test]
+    fn test_mode_keeps_local_controls_and_process_exit_available() {
+        assert!(!test_forbidden(&AppCommand::SetPaused { paused: true }));
+        assert!(!test_forbidden(&AppCommand::Quit));
     }
 }

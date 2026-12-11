@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cwchar>
 #include <cstring>
+#include "clock-hook-command.h"
 
 static LONGLONG base_qpc, frequency;
 static ULONGLONG base_wall, base_tick;
@@ -107,7 +108,9 @@ static DWORD WINAPI report(void*) {
 
 extern "C" __declspec(dllexport) DWORD WINAPI ArgusInstallClock(void*) {
     const auto command = GetCommandLineW();
-    if (!wcsstr(command, L"--test") || !wcsstr(command, L"dev.argus.taskmanager.test.")) return 0;
+    wchar_t expected[32768];
+    const auto length = GetEnvironmentVariableW(L"ARGUS_TEST_IDENTIFIER", expected, 32768);
+    if (!length || length >= 32768 || !is_isolated_test_command(command, expected)) return 0;
     wchar_t value[32], path[32768];
     if (!GetEnvironmentVariableW(L"ARGUS_TEST_CLOCK_RATE", value, 32)) return 0;
     rate = wcstoul(value, nullptr, 10);
