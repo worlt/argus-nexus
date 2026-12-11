@@ -11,7 +11,7 @@
 
 ## 当前状态
 
-- 阶段 0、Task 1.0—1.12 已完成。Task 1.8 实现提交为 27d0a54e，嵌套旧兼容路径修复提交为 6d89ec96。Task 1.9 管理员授权隔离提交为 ec87c0e9，Task 1.10 自动化与诊断隔离提交为 64023fde，Task 1.11 IFEO 归属回归检查提交为 7d01d668。Task 1.12 安装注册与目标目录约束提交待写入。
+- 阶段 0、Task 1.0—1.12 已完成。Task 1.8 实现提交为 27d0a54e，嵌套旧兼容路径修复提交为 6d89ec96。Task 1.9 管理员授权隔离提交为 ec87c0e9，Task 1.10 自动化与诊断隔离提交为 64023fde，Task 1.11 IFEO 归属回归检查提交为 7d01d668。Task 1.12 安装注册与目标目录约束提交为 b59e05ad。
 - 活动身份仍是 upstreamManifest，更新渠道仍为 Unconfigured；未切换 Nexus 身份。
 - 下一工作包为 Task 1.13，维护升级副本与失败恢复；任务细节见 tasks/todo.md。
 - STATUS.md 保存实际检查与未覆盖风险；COMPATIBILITY.md 和 UPDATE-GATE.md 保存对应策略。
@@ -25,7 +25,7 @@
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.8 实现提交为 `27d0a54e`，嵌套旧兼容路径修复提交为 `6d89ec96`。Task 1.9 管理员授权隔离提交为 `ec87c0e9`，Task 1.10 自动化与诊断隔离提交为 `64023fde`，Task 1.11 IFEO 归属回归检查提交为 `7d01d668`，Task 1.12 安装注册与目标目录约束提交待写入。当前活动身份仍来自上游清单，Nexus 身份尚未激活，更新闸门保持关闭。若我没有提出新目标，从唯一任务清单的 Task 1.13 开始，维护升级副本与失败恢复。用户可随时提出新目标。
+Task 1.8 实现提交为 `27d0a54e`，嵌套旧兼容路径修复提交为 `6d89ec96`。Task 1.9 管理员授权隔离提交为 `ec87c0e9`，Task 1.10 自动化与诊断隔离提交为 `64023fde`，Task 1.11 IFEO 归属回归检查提交为 `7d01d668`，Task 1.12 安装注册与目标目录约束提交为 `b59e05ad`。当前活动身份仍来自上游清单，Nexus 身份尚未激活，更新闸门保持关闭。若我没有提出新目标，从唯一任务清单的 Task 1.13 开始，维护升级副本与失败恢复。用户可随时提出新目标。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。保留更新闸门、签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```
