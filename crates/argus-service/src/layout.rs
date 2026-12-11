@@ -42,17 +42,17 @@ const ASIDE_LIMIT: u32 = 9;
 /// The folder itself: `Argus Privileged` in Program Files, or `Argus
 /// Privileged Dev` for a development build.
 pub(crate) fn root() -> Result<PathBuf> {
+    Ok(crate::identity::current().protected_root_in(&program_files()?))
+}
+
+pub(crate) fn program_files() -> Result<PathBuf> {
     let raw = unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None) }
         .map_err(win)?;
     let base = unsafe { raw.to_string() }.map_err(|_| 87u32);
     unsafe {
         CoTaskMemFree(Some(raw.0.cast()));
     }
-    Ok(PathBuf::from(base?).join(if cfg!(debug_assertions) {
-        "Argus Privileged Dev"
-    } else {
-        "Argus Privileged"
-    }))
+    base.map(PathBuf::from)
 }
 
 /// A new file at `path` that only administrators and SYSTEM can change; an
@@ -92,16 +92,16 @@ pub(crate) fn setup() -> Result<PathBuf> {
     Ok(root()?.join(SETUP))
 }
 
-fn program_files() -> Result<PathBuf> {
-    Ok(root()?.parent().ok_or(87u32)?.to_path_buf())
-}
-
 pub(crate) fn legacy_runtime() -> Result<PathBuf> {
-    Ok(program_files()?.join(LEGACY_RUNTIME))
+    let root = root()?;
+    let programs = program_files()?;
+    Ok(crate::identity::current().legacy_path_in(&programs, &root, LEGACY_RUNTIME))
 }
 
 pub(crate) fn legacy_setup() -> Result<PathBuf> {
-    Ok(program_files()?.join(LEGACY_SETUP))
+    let root = root()?;
+    let programs = program_files()?;
+    Ok(crate::identity::current().legacy_path_in(&programs, &root, LEGACY_SETUP))
 }
 
 /// Makes `path` a folder only administrators and SYSTEM can change, unless
@@ -130,10 +130,45 @@ fn create_protected_in(path: &Path, install_dir: &Path) -> Result<Handle> {
 /// Pins Program Files and the protected folder, made if it is not there:
 /// administrator startup and the sensor driver's setup may come before the
 /// service, or stay after it.
-pub(crate) fn ensure_root() -> Result<(Handle, Handle)> {
+pub(crate) fn ensure_root() -> Result<Vec<Handle>> {
+    let programs = program_files()?;
     let root = root()?;
-    let parent = security::protect_directory(root.parent().ok_or(87u32)?, &root)?;
-    Ok((parent, create_protected_in(&root, &root)?))
+    let mut path = programs.clone();
+    let mut pins = vec![security::protect_directory(&programs, &root)?];
+    for component in crate::identity::protected_root() {
+        path.push(component);
+        pins.push(create_protected_in(&path, &root)?);
+    }
+    Ok(pins)
+}
+
+pub(crate) fn protect_root() -> Result<Vec<Handle>> {
+    let programs = program_files()?;
+    let root = root()?;
+    let mut path = programs.clone();
+    let mut pins = vec![security::protect_directory(&programs, &root)?];
+    for component in crate::identity::protected_root() {
+        path.push(component);
+        pins.push(security::protect_directory(&path, &root)?);
+    }
+    Ok(pins)
+}
+
+pub(crate) fn protect_root_ancestors() -> Result<Vec<Handle>> {
+    let programs = program_files()?;
+    let root = root()?;
+    let mut path = programs.clone();
+    let mut pins = vec![security::protect_present(&programs, &root)?];
+    let components = crate::identity::protected_root();
+    for component in components.iter().take(components.len().saturating_sub(1)) {
+        path.push(component);
+        match security::protect_present(&path, &root) {
+            Ok(pin) => pins.push(pin),
+            Err(2 | 3) => break,
+            Err(code) => return Err(code),
+        }
+    }
+    Ok(pins)
 }
 
 /// The name a replaced `<stem>.exe` keeps while it still runs: `<stem>.old.exe`,

@@ -134,7 +134,39 @@ pub(crate) fn default_identifier() -> String {
     }
 }
 
+fn configure_service_identity() -> anyhow::Result<()> {
+    use argus_app::nexus_identity::{ActiveIdentitySource, ProfileKind};
+
+    if argus_app::nexus_identity::active_source() == ActiveIdentitySource::UpstreamManifest {
+        return Ok(());
+    }
+    let identifier = default_identifier();
+    let profile = argus_app::nexus_identity::profile_for_identifier(&identifier)
+        .ok_or_else(|| anyhow::anyhow!("invalid active Nexus service profile"))?;
+    anyhow::ensure!(
+        matches!(profile.kind(), ProfileKind::Formal | ProfileKind::Development),
+        "test profiles cannot configure a privileged service"
+    );
+    let service_name = profile
+        .service_name()
+        .ok_or_else(|| anyhow::anyhow!("Nexus service name is unavailable"))?;
+    let pipe_name = profile
+        .service_pipe()
+        .ok_or_else(|| anyhow::anyhow!("Nexus service pipe is unavailable"))?;
+    let protected_root = profile
+        .protected_root_components()
+        .ok_or_else(|| anyhow::anyhow!("Nexus protected root is unavailable"))?;
+    argus_service::configure_nexus_service_identity(
+        profile.identifier(),
+        &service_name,
+        &pipe_name,
+        &protected_root,
+    )
+    .map_err(anyhow::Error::new)
+}
+
 pub fn run() -> anyhow::Result<()> {
+    configure_service_identity()?;
     let startup_args: Vec<_> = std::env::args().skip(1).collect();
     // Development builds never install the per-account administrator grant.
     let test_mode_requested = argus_app::nexus_test::requested(&startup_args);

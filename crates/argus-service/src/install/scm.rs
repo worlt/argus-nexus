@@ -80,10 +80,7 @@ pub(super) fn binary(service: &Service, dir: &Path) -> Result<PathBuf> {
     {
         return Err(FOREIGN_SERVICE);
     }
-    let path = command
-        .strip_prefix('"')
-        .and_then(|s| s.strip_suffix(&format!("\" {}", crate::SERVICE_ARG)))
-        .ok_or(FOREIGN_SERVICE)?;
+    let path = crate::identity::service_image_path(&command).ok_or(FOREIGN_SERVICE)?;
     let path = PathBuf::from(path);
     let filename = path
         .file_name()
@@ -236,7 +233,7 @@ pub(super) fn stop(service: &Service) -> Result<()> {
 }
 
 fn command(path: &Path) -> Vec<u16> {
-    wide(&format!("\"{}\" {}", path.display(), crate::SERVICE_ARG))
+    wide(&format!("\"{}\" {}", path.display(), crate::service_command_line()))
 }
 
 fn set_binary(service: &Service, path: &Path) -> Result<()> {
@@ -310,7 +307,7 @@ impl ScmControl for Machine<'_> {
             unsafe {
                 CreateServiceW(
                     self.manager.0,
-                    PCWSTR(wide(crate::SERVICE_NAME).as_ptr()),
+                    PCWSTR(wide(crate::service_name()).as_ptr()),
                     PCWSTR(
                         wide(&if cfg!(debug_assertions) {
                             tr!("service.displayNameDev")

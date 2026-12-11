@@ -1179,7 +1179,7 @@ pub(crate) mod tests {
         assert!(matches!(
             server
                 .call(Operation::DeleteService {
-                    name: crate::SERVICE_NAME.into()
+                    name: crate::service_name().into()
                 })
                 .unwrap(),
             Reply::Error(argus_core::actions::ActionError::Refused)
@@ -1396,7 +1396,7 @@ pub(crate) mod tests {
         ] {
             let started = Instant::now();
             let reply =
-                request_with_timeout(crate::PIPE_NAME, pid, operation, Duration::from_secs(2));
+                request_with_timeout(crate::pipe_name(), pid, operation, Duration::from_secs(2));
             println!(
                 "{}",
                 serde_json::json!({"probe":name,"ms":started.elapsed().as_millis(),"error":reply.as_ref().err(),"ok":reply.is_ok()})
@@ -1416,7 +1416,7 @@ pub(crate) mod tests {
                     };
                     let started = Instant::now();
                     let reply = match request_with_timeout(
-                        crate::PIPE_NAME,
+                        crate::pipe_name(),
                         pid,
                         operation,
                         Duration::from_secs(2),

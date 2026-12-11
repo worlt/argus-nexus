@@ -148,6 +148,12 @@ struct NativeSource {
 impl crate::snapshot::Source for NativeSource {
     type Value = CpuSensors;
     fn read(&mut self) -> CpuSensors {
+        if crate::ensure_sensor_service_compatible().is_err() {
+            self.reader = None;
+            self.driver_version = None;
+            self.state = SensorState::ServiceUnavailable;
+            return CpuSensors::unavailable(self.state);
+        }
         if self.package_only && self.affinity.is_none() {
             self.affinity = cpu::Affinity::set(0, 0);
             if self.affinity.is_none() {
@@ -234,7 +240,7 @@ impl SensorClient {
             let reply = crate::util::stage(
                 "sensor snapshot request",
                 crate::service().call_with_pid(
-                    crate::PIPE_NAME,
+                    crate::pipe_name(),
                     crate::protocol::SensorSnapshotOp,
                     Duration::from_secs(2),
                 ),

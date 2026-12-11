@@ -104,7 +104,7 @@ impl Inspection {
 }
 
 pub(super) fn program_files() -> Result<PathBuf> {
-    Ok(crate::layout::root()?.parent().ok_or(87u32)?.to_owned())
+    crate::layout::program_files()
 }
 
 fn windows_dir() -> Result<PathBuf> {
@@ -354,6 +354,7 @@ pub(super) fn inspect_current_with_trace(
     service: &Service,
     trace: &mut Inspection,
 ) -> Result<Plan> {
+    crate::ensure_sensor_service_compatible()?;
     trace.stage = "QueryServiceStatusEx for running driver";
     let status = state(service)?;
     trace.service_type = Some(status.dwServiceType.0);
@@ -392,7 +393,7 @@ pub(super) fn inspect_current_with_trace(
 /// Ping field, so they retain the existing protected-image preflight.
 pub(super) fn service_device_version() -> Result<Option<u32>> {
     match crate::service().call(
-        crate::PIPE_NAME,
+        crate::pipe_name(),
         crate::protocol::PingOp,
         crate::pipe::REQUEST_TIMEOUT,
     )? {
@@ -403,6 +404,7 @@ pub(super) fn service_device_version() -> Result<Option<u32>> {
 
 /// Ping metadata only: never start a service or load a sensor module.
 pub(crate) fn running_device_version() -> Option<u32> {
+    crate::ensure_sensor_service_compatible().ok()?;
     // Only the service/elevated helper may open the admin-only device.
     if !argus_core::privilege::is_elevated() {
         return None;
@@ -471,6 +473,10 @@ fn inspect_with_trace(service: &Service, trace: &mut Inspection) -> Result<(Plan
 /// A fresh, read-only failure snapshot. Text is a fixed category or hexadecimal
 /// image identity; paths, accounts and version-resource strings stay private.
 pub fn diagnostic_status() -> String {
+    if crate::ensure_sensor_service_compatible().is_err() {
+        return "sensor_driver=not queried; conflicting Argus service is active or unavailable"
+            .into();
+    }
     let mut trace = Inspection {
         stage: "OpenSCManagerW/OpenServiceW",
         ..Default::default()
@@ -501,6 +507,7 @@ pub fn diagnostic_status() -> String {
 
 /// A fixed version IOCTL only: this neither loads a module nor starts a driver.
 pub(crate) fn device_version() -> Option<u32> {
+    crate::ensure_sensor_service_compatible().ok()?;
     let handle = Handle(
         unsafe {
             CreateFileW(

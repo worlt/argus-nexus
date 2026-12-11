@@ -379,7 +379,7 @@ impl Probe {
         }
         self.last = Some((pid, Instant::now()));
         let _ = request_with_timeout(
-            crate::PIPE_NAME,
+            crate::pipe_name(),
             pid,
             Operation::Ping,
             Duration::from_secs(2),

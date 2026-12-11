@@ -421,22 +421,25 @@ impl PathError {
 }
 
 fn classify_protected_path(path: &Path, install_dir: &Path) -> Option<UnsafeTarget> {
-    let legacy = install_dir
-        .parent()
-        .map(|parent| parent.join(crate::util::LEGACY_RUNTIME));
-    classify_protected_path_in(path, install_dir, legacy.as_deref())
+    let programs = install_dir
+        .ancestors()
+        .nth(crate::identity::protected_root().len());
+    let legacy = install_dir.parent().map(|parent| {
+        crate::identity::current().legacy_path_in(
+            programs.unwrap_or(parent),
+            install_dir,
+            crate::util::LEGACY_RUNTIME,
+        )
+    });
+    classify_protected_path_in(path, install_dir, legacy.as_deref(), programs)
 }
 
 fn classify_protected_path_in(
     path: &Path,
     root: &Path,
     legacy: Option<&Path>,
+    programs: Option<&Path>,
 ) -> Option<UnsafeTarget> {
-    match path_relation(path, root) {
-        Some(false) => return Some(UnsafeTarget::ProtectedDir),
-        Some(true) => return Some(UnsafeTarget::ProtectedItem),
-        None => {}
-    }
     if let Some(legacy) = legacy {
         match path_relation(path, legacy) {
             Some(false) => return Some(UnsafeTarget::LegacyRuntimeDir),
@@ -444,10 +447,19 @@ fn classify_protected_path_in(
             None => {}
         }
     }
-    if let Some(programs) = root.parent()
-        && path_relation(path, programs) == Some(false)
-    {
-        return Some(UnsafeTarget::ProgramFiles);
+    match path_relation(path, root) {
+        Some(false) => return Some(UnsafeTarget::ProtectedDir),
+        Some(true) => return Some(UnsafeTarget::ProtectedItem),
+        None => {}
+    }
+    if let Some(programs) = programs {
+        match path_relation(path, programs) {
+            Some(false) => return Some(UnsafeTarget::ProgramFiles),
+            Some(true) if path_relation(root, path) == Some(true) => {
+                return Some(UnsafeTarget::ProtectedDir);
+            }
+            _ => {}
+        }
     }
     None
 }
@@ -973,7 +985,12 @@ pub(crate) mod tests {
             (r"D:\Tools\Argus", None),
         ] {
             assert_eq!(
-                classify_protected_path_in(Path::new(path), root, Some(legacy)),
+                classify_protected_path_in(
+                    Path::new(path),
+                    root,
+                    Some(legacy),
+                    root.parent(),
+                ),
                 expected,
                 "{path}"
             );
@@ -994,6 +1011,35 @@ pub(crate) mod tests {
                 PathError::ReparsePoint.code_for(&real_root.join("owner.sid"), &real_root)
             ),
             Some((UnsafeTarget::ProtectedItem, UnsafeReason::ReparsePoint))
+        );
+    }
+
+    #[test]
+    fn nested_workspace_roots_leave_argus_paths_outside_the_protected_tree() {
+        let programs = Path::new(r"C:\Fixture\Program Files");
+        let prefix = programs.join("Argus Nexus Privileged Dev");
+        let root = prefix.join("0123456789ab");
+        let legacy = root.join(".legacy").join(crate::util::LEGACY_RUNTIME);
+        assert_eq!(
+            classify_protected_path_in(&prefix, &root, Some(&legacy), Some(programs)),
+            Some(UnsafeTarget::ProtectedDir)
+        );
+        assert_eq!(
+            classify_protected_path_in(programs, &root, Some(&legacy), Some(programs)),
+            Some(UnsafeTarget::ProgramFiles)
+        );
+        assert_eq!(
+            classify_protected_path_in(
+                Path::new(r"C:\Fixture\Program Files\Argus Privileged"),
+                &root,
+                Some(&legacy),
+                Some(programs),
+            ),
+            None
+        );
+        assert_eq!(
+            classify_protected_path_in(&legacy, &root, Some(&legacy), Some(programs)),
+            Some(UnsafeTarget::LegacyRuntimeDir)
         );
     }
 

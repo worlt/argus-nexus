@@ -10,6 +10,7 @@ pub mod driver;
 pub mod folder;
 mod handles;
 mod install;
+mod identity;
 mod layout;
 mod network;
 mod operations;
@@ -19,6 +20,7 @@ mod pipe;
 mod pipe_server;
 mod poller;
 mod protocol;
+mod service_conflict;
 mod registration;
 mod security;
 mod sensors;
@@ -42,23 +44,13 @@ pub use network::NetworkFrame;
 pub use protocol::{Operation, Reply, RpcOperation};
 pub use sensors::{MAX_SENSOR_POLL, SensorClient};
 pub use util::{ServiceIssue, UnsafeReason, issue_for_path};
-
-pub const SERVICE_NAME: &str = if cfg!(debug_assertions) {
-    "ArgusPrivilegedDev"
-} else {
-    "ArgusPrivileged"
-};
+pub use identity::IdentityConfigError;
 
 /// Whether `name` is the privileged service of either build, which only
 /// its own install and uninstall change.
 pub fn is_own_service(name: &str) -> bool {
-    name.eq_ignore_ascii_case("ArgusPrivileged") || name.eq_ignore_ascii_case("ArgusPrivilegedDev")
+    identity::is_own_service(name)
 }
-const PIPE_NAME: &str = if cfg!(debug_assertions) {
-    r"\\.\pipe\Argus.Privileged.Dev.v1"
-} else {
-    r"\\.\pipe\Argus.Privileged.v1"
-};
 const SERVICE_ARG: &str = "--argus-service";
 const INSTALL_ARG: &str = "--argus-service-manage";
 /// Run by the NSIS uninstaller once the user agreed to remove the service too.
@@ -69,6 +61,38 @@ const REFRESH_ARG: &str = "--argus-service-refresh";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const PROTOCOL: u32 = 13;
 
+/// Selects the service namespace for a validated Nexus profile. Argus keeps
+/// the historical build-specific identity until the host explicitly opts in.
+pub fn configure_nexus_service_identity(
+    identifier: &str,
+    service_name: &str,
+    pipe_name: &str,
+    protected_root: &[String],
+) -> Result<(), IdentityConfigError> {
+    identity::configure_nexus_service_identity(
+        identifier,
+        service_name,
+        pipe_name,
+        protected_root,
+    )
+}
+
+pub(crate) fn service_name() -> &'static str {
+    identity::service_name()
+}
+
+pub(crate) fn pipe_name() -> &'static str {
+    identity::pipe_name()
+}
+
+pub(crate) fn service_command_line() -> String {
+    identity::service_command_line()
+}
+
+pub(crate) fn ensure_sensor_service_compatible() -> Result<(), u32> {
+    service_conflict::ensure_compatible()
+}
+
 /// Handle service/helper modes before starting the native UI, its singleton or sampler.
 pub fn run_mode() -> Option<i32> {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -78,7 +102,7 @@ pub fn run_mode() -> Option<i32> {
             driver::run_helper,
         )),
         Some(handles::WORKER_ARG) if args.len() == 2 => Some(handles::worker(&args[1]) as i32),
-        Some(SERVICE_ARG) if args.len() == 1 => {
+        Some(SERVICE_ARG) if identity::service_arguments_match(&args[1..]) => {
             argus_core::diagnostics::capture_helper_failures();
             Some(server::dispatch().map_or_else(|e| e as i32, |_| 0))
         }
@@ -155,7 +179,7 @@ pub fn find_handle_lockers(paths: Vec<String>) -> argus_core::handles::HandleRep
     use argus_core::actions::ActionError;
     use argus_core::handles::HandleFailure;
     let service = service().request(
-        PIPE_NAME,
+        pipe_name(),
         Operation::FindHandles {
             paths: paths.clone(),
         },
@@ -264,7 +288,7 @@ pub fn request(operation: Operation) -> Result<Option<Reply>, ServiceIssue> {
     let install_dir = install::directory().ok();
     util::stage(
         "privileged operation service request",
-        service().request(PIPE_NAME, operation, pipe::REQUEST_TIMEOUT),
+        service().request(pipe_name(), operation, pipe::REQUEST_TIMEOUT),
     )
     .map_err(|code| util::issue(code, install_dir.as_deref()))
 }
@@ -284,7 +308,7 @@ pub enum Routed {
 /// error after which the host may still act itself is `Outdated`.
 pub fn route(operation: Operation) -> Result<Routed, ServiceIssue> {
     let install_dir = install::directory().ok();
-    match service().request(PIPE_NAME, operation, pipe::REQUEST_TIMEOUT) {
+    match service().request(pipe_name(), operation, pipe::REQUEST_TIMEOUT) {
         Ok(None) => Ok(Routed::Absent),
         Ok(Some(reply)) => Ok(Routed::Replied(Box::new(reply))),
         Err(util::INCOMPATIBLE) => Ok(Routed::Outdated),

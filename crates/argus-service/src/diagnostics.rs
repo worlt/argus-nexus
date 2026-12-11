@@ -144,14 +144,20 @@ pub(crate) fn report_name(name: &str) -> bool {
     pid.parse::<u32>().is_ok() && created.parse::<u64>().is_ok()
 }
 
-fn pin_root(path: &Path, install_dir: &Path, create: bool) -> Result<(Handle, Handle)> {
+fn pin_root(path: &Path, install_dir: &Path, create: bool) -> Result<Vec<Handle>> {
     if create {
         // The protected folder, which a helper may make before the service does.
-        let (_programs, parent) = crate::layout::ensure_root()?;
-        return Ok((parent, crate::layout::create_protected(path)?));
+        let mut pins = crate::layout::ensure_root()?;
+        pins.push(crate::layout::create_protected(path)?);
+        return Ok(pins);
     }
-    let parent = security::protect_directory(path.parent().ok_or(87u32)?, install_dir)?;
-    Ok((parent, security::protect_directory(path, install_dir)?))
+    let mut pins = crate::layout::protect_root_ancestors()?;
+    pins.push(security::protect_directory(
+        path.parent().ok_or(87u32)?,
+        install_dir,
+    )?);
+    pins.push(security::protect_directory(path, install_dir)?);
+    Ok(pins)
 }
 
 fn save(report: &Report) -> Result<()> {

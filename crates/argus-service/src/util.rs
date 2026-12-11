@@ -76,12 +76,20 @@ impl UnsafeTarget {
 
     fn path(self, install_dir: &Path) -> Result<PathBuf> {
         match self {
-            Self::ProgramFiles => install_dir.parent().ok_or(87).map(Path::to_path_buf),
+            Self::ProgramFiles => install_dir
+                .ancestors()
+                .nth(crate::identity::protected_root().len())
+                .map(Path::to_path_buf)
+                .ok_or(87),
             Self::ProtectedDir | Self::ProtectedItem => Ok(install_dir.to_path_buf()),
-            Self::LegacyRuntimeDir | Self::LegacyRuntimeItem => install_dir
-                .parent()
-                .ok_or(87)
-                .map(|parent| parent.join(LEGACY_RUNTIME)),
+            Self::LegacyRuntimeDir | Self::LegacyRuntimeItem => {
+                let programs = install_dir.parent().ok_or(87u32)?;
+                Ok(crate::identity::current().legacy_path_in(
+                    programs,
+                    install_dir,
+                    LEGACY_RUNTIME,
+                ))
+            }
         }
     }
 

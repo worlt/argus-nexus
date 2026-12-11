@@ -132,7 +132,7 @@ pub(crate) fn open(manager: &Service, access: u32) -> Result<Option<Service>> {
     match unsafe {
         OpenServiceW(
             manager.0,
-            PCWSTR(wide(crate::SERVICE_NAME).as_ptr()),
+            PCWSTR(wide(crate::service_name()).as_ptr()),
             access,
         )
     } {
@@ -147,7 +147,7 @@ pub(crate) fn open(manager: &Service, access: u32) -> Result<Option<Service>> {
 
 /// The registry key of the service's registration.
 pub(crate) fn registration() -> String {
-    format!(r"{SERVICES_KEY}\{}", crate::SERVICE_NAME)
+    format!(r"{SERVICES_KEY}\{}", crate::service_name())
 }
 
 /// Whether the registration's key is gone, which for a service the SCM

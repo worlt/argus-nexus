@@ -251,6 +251,16 @@ pub(super) fn examine(dir: &Path, image: &Path, pin: Pin) -> (Option<(Handle, Ha
     };
     let parent = match pin(parent) {
         Ok(parent) => parent,
+        Err(code @ (2 | 3)) => {
+            return (
+                None,
+                Health::Damaged(Finding {
+                    damage: Damage::Directory,
+                    code,
+                    owner: None,
+                }),
+            );
+        }
         Err(code) => return (None, Health::Unsafe(code)),
     };
     let folder = match pin(dir) {
@@ -325,6 +335,7 @@ pub(super) fn inspect() -> Result<ServiceStatus> {
     if marked_for_deletion(HKEY_LOCAL_MACHINE, &registration()) {
         return Ok(ServiceStatus::new(ServiceState::DeletePending));
     }
+    let _namespace_pins = crate::layout::protect_root_ancestors()?;
     let (_pins, health) = examine(&dir, &image, &|path| security::protect_present(path, &dir));
     if let Health::Damaged(finding) = &health {
         let lacking = match finding.damage {
@@ -348,7 +359,7 @@ pub(super) fn inspect() -> Result<ServiceStatus> {
         &s,
         &security::current_sid()?,
         Some(&dir),
-        |pid| crate::pipe::request(crate::PIPE_NAME, pid, crate::Operation::Ping),
+        |pid| crate::pipe::request(crate::pipe_name(), pid, crate::Operation::Ping),
     ))
 }
 
@@ -442,6 +453,7 @@ pub(crate) fn running_pid() -> Result<Option<u32>> {
     if s.dwCurrentState != SERVICE_RUNNING {
         return Ok(None);
     }
+    let _root_pins = crate::layout::protect_root()?;
     let dir = directory()?;
     let _parent = security::protect_directory(dir.parent().ok_or(87u32)?, &dir)?;
     let _guard = security::protect_directory(&dir, &dir)?;

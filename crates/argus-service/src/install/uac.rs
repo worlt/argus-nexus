@@ -72,6 +72,7 @@ pub(crate) fn run_helper(action: &str, sid: &str) -> Result<()> {
     if action_kind == ManageServiceAction::Uninstall {
         return uninstall();
     }
+    let _root_pins = crate::layout::ensure_root()?;
     let manager = scm(SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE)?;
     let existing = open(&manager, SERVICE_ALL_ACCESS)?;
     let dir = directory()?;
@@ -195,12 +196,7 @@ fn uninstall() -> Result<()> {
     // Deleted first, leaving files without a registration: the rest goes on
     // as when another program deleted the service outright.
     let existing = unless_orphaned(existing, &manager, &dir, true)?;
-    let protected = (|| {
-        let parent = security::protect_directory(dir.parent().ok_or(87u32)?, &dir)?;
-        let directory = security::protect_directory(&dir, &dir)?;
-        Ok((parent, directory))
-    })();
-    let pins = match protected {
+    let pins = match crate::layout::protect_root() {
         Ok(pins) => Some(pins),
         Err(code) if crate::util::is_unsafe_path(code) || matches!(code, 2 | 3 | 5) => None,
         Err(code) => return Err(code),

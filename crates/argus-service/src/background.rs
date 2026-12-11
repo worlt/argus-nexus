@@ -141,7 +141,7 @@ impl RuleRunner {
     pub fn spawn(elevated: bool) -> Self {
         Self::with_executor(ServiceExecutor {
             elevated,
-            pipe: crate::PIPE_NAME,
+            pipe: crate::pipe_name(),
             route: Ok(None),
             outdated: None,
         })
@@ -388,7 +388,7 @@ impl NetworkClient {
             let (pid, frame) = crate::util::stage(
                 "network snapshot request",
                 crate::service().call_with_pid(
-                    crate::PIPE_NAME,
+                    crate::pipe_name(),
                     crate::protocol::NetworkSnapshotOp,
                     TIMEOUT,
                 ),

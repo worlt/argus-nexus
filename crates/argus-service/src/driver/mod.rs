@@ -325,18 +325,11 @@ fn install_package(root: &Path, migrate: bool) -> Result<()> {
 }
 
 pub(crate) fn run_helper() -> Result<()> {
+    crate::ensure_sensor_service_compatible()?;
     if !argus_core::privilege::is_elevated() {
         return Err(5);
     }
-    let programs = program_files()?;
-    let _parent = util::file_stage(
-        "PawnIO setup parent",
-        &programs,
-        protect_setup_path(&programs),
-    )?;
-    // The protected folder, which the setup may make before the service does.
-    let base = crate::layout::root()?;
-    let _base = util::file_stage("PawnIO setup parent", &base, protected_dir(&base))?;
+    let _parents = crate::layout::ensure_root()?;
     let root = crate::layout::setup()?;
     let pin = util::file_stage("PawnIO setup directory", &root, protected_dir(&root))?;
     let lock = util::file_stage(
@@ -359,7 +352,6 @@ pub(crate) fn run_helper() -> Result<()> {
     });
     drop(lock);
     drop(pin);
-    drop(_base);
     release_setup_folder(&root);
     result
 }
@@ -452,6 +444,9 @@ pub fn ensure_ready() -> std::result::Result<(), DriverError> {
     if !SUPPORTED {
         return Err(DriverError::Unsupported);
     }
+    crate::ensure_sensor_service_compatible().map_err(|_| DriverError::Service {
+        issue: util::ServiceIssue::ForeignService,
+    })?;
     require_service()?;
     let install_dir = crate::layout::root().ok();
     let map_code = |code| error_from_code(code, install_dir.as_deref());
