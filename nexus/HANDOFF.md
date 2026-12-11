@@ -11,7 +11,7 @@
 
 ## 当前状态
 
-- 阶段 0、Task 1.0—1.14 已完成。Task 1.8 实现提交为 27d0a54e，嵌套旧兼容路径修复提交为 6d89ec96。Task 1.9 管理员授权隔离提交为 ec87c0e9，Task 1.10 自动化与诊断隔离提交为 64023fde，Task 1.11 IFEO 归属回归检查提交为 7d01d668。Task 1.12 安装注册与目标目录约束提交为 b59e05ad，Task 1.13 安装后维护已有 Nexus 副本提交为 f0855aff。Task 1.14 限定卸载与数据删除范围提交记录在 STATUS.md。
+- 阶段 0、Task 1.0—1.14 已完成。Task 1.8 实现提交为 27d0a54e，嵌套旧兼容路径修复提交为 6d89ec96。Task 1.9 管理员授权隔离提交为 ec87c0e9，Task 1.10 自动化与诊断隔离提交为 64023fde，Task 1.11 IFEO 归属回归检查提交为 7d01d668。Task 1.12 安装注册与目标目录约束提交为 b59e05ad，Task 1.13 安装后维护已有 Nexus 副本提交为 f0855aff。Task 1.14 实现提交为 695b8da2，状态与交接提交为 adbbfe6b。
 - 活动身份仍是 upstreamManifest，更新渠道仍为 Unconfigured；未切换 Nexus 身份。
 - 下一工作包为 Task 1.15，激活完整 Nexus 身份；任务细节见 tasks/todo.md。
 - STATUS.md 保存实际检查与未覆盖风险；COMPATIBILITY.md 和 UPDATE-GATE.md 保存对应策略。

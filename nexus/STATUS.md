@@ -2,7 +2,7 @@
 
 更新时间：2026-12-11。
 
-阶段 0、Task 1.0—Task 1.13 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置。服务、目录、授权、自动化、诊断、IFEO、安装目标和已有副本维护均已具备隔离支持。这些支持尚未激活，活动身份仍来自上游清单，下一项为 Task 1.14。
+阶段 0、Task 1.0—Task 1.14 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置。服务、目录、授权、自动化、诊断、IFEO、安装目标、已有副本维护、卸载和数据清理均已具备隔离支持。这些支持尚未激活，活动身份仍来自上游清单，下一项为 Task 1.15。
 
 ## 已完成
 
@@ -66,7 +66,7 @@ Task 1.7 从 `e55ba0b1` 接续；保留已开始的实现并完成收尾。当�
 
 Task 1.8 实现提交 `27d0a54e` 已保存，嵌套旧兼容路径修复提交为 `6d89ec96`。活动身份仍是 `upstreamManifest`，更新仍为 Unconfigured。没有操作真实服务、PawnIO、用户配置或活动安装目录。后续授权、自动化、安装激活和导入任务按 `tasks/plan.md` 的工作包顺序推进。
 
-Task 1.12 安装身份与目标目录约束的实现提交为 `b59e05ad`。Task 1.13 安装后维护已有 Nexus 副本的实现提交为 `f0855aff`；本次交接补齐状态记录后，下一项按依赖进入 Task 1.14。活动身份仍是 `upstreamManifest`，更新闸门仍为 `Unconfigured`。
+Task 1.12 安装身份与目标目录约束的实现提交为 `b59e05ad`。Task 1.13 安装后维护已有 Nexus 副本的实现提交为 `f0855aff`。卸载与数据清理工作包已完成，详见下方 Task 1.14 检查记录。活动身份仍是 `upstreamManifest`，更新闸门仍为 `Unconfigured`。
 
 ## Task 1.3 验证记录
 
