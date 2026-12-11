@@ -189,6 +189,20 @@ Node 打包入口通过身份契约派生产品名、publisher、安装目录、
 
 检查使用固定身份、虚构路径与临时数据。没有访问真实用户配置、活动安装目录、真实服务或 PawnIO，没有操作管理员任务、IFEO 或驱动。活动身份仍为 `upstreamManifest`，更新闸门仍为 `Unconfigured`。完整安装和已有副本维护验收留到 Task 1.21 的可丢弃环境。
 
+## Task 1.14 检查记录
+
+实现提交 `695b8da2` 为正式 Nexus 卸载增加账户与资源归属清理。卸载先运行管理员准备助手，普通用户会经系统 UAC 启动提升子进程；取消或失败会阻止删除安装文件。准备流程只撤销当前 SID 的 Nexus 管理任务和管理员运行入口，按 IFEO 恢复记录归属恢复任务管理器；发现其他有效账户、任务、运行时或服务引用时保留共享服务与必要文件。Run 项只按完整启动命令与 Nexus 安装器路径精确删除，Nexus 卸载模板不会通用删除同名 Argus 启动项、卸载注册或快捷方式。
+
+数据默认保留。用户明确勾选后，清理 helper 只处理当前身份下的正式 Nexus Roaming/Local 数据根，拒绝非正式身份和不安全根，逐层固定目录句柄且不沿重解析点跟随。设置里配置的根内自定义历史被保留，外部历史根本不会被打开；无法解码的目录名和非空残留会以失败返回，避免报告清理成功。安装器提示明确包括导入快照和备份，九种语言均已补齐。
+
+- `cargo test --locked --offline -p argus-service --lib cleanup::tests`：8 项通过，覆盖临时数据根、外部 junction 目标、自定义历史保留及路径比较。
+- `cargo test --locked --offline -p argus-service --lib nexus_uninstall`：2 项通过，覆盖仅删除当前 SID 运行时与按 IFEO journal owner 决策恢复/保留。
+- `cargo test --locked --offline -p argus-service --lib uninstall_matches_only_current_nexus_launcher_commands`：1 项通过；`cargo test --locked --offline -p argus-app --lib nexus_test::tests`：3 项通过，测试启动身份拒绝卸载维护与清理 helper。
+- Node 打包与安装文案定向测试 8 项通过；九语资源检查各 3,052 个键通过；`pnpm docs:lint` 与 `git diff --check` 通过。
+- 整文件 Rust 格式检查显示多个已有格式差异，未对大文件做无关格式化。NSIS 未编译，当前环境没有 `makensis.exe`。
+
+测试使用虚构身份和临时目录，没有运行安装器、触碰真实用户配置、活动安装目录、服务、IFEO、管理员任务或 PawnIO。更新仍为 `Unconfigured`，活动身份仍为 `upstreamManifest`。卸载、UAC、服务和系统集成的实际行为留到 Task 1.21 的可丢弃环境验收。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。
@@ -206,4 +220,4 @@ Node 打包入口通过身份契约派生产品名、publisher、安装目录、
 
 ## 建议下一步
 
-没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.14 开始，限定卸载和数据删除范围。活动身份仍来自上游清单，更新闸门保持关闭；安装、卸载和特权路径的系统级验收留到 Task 1.21。
+没有更新的用户目标时，从 [tasks/todo.md](../tasks/todo.md) 的 Task 1.15 开始，激活完整 Nexus 身份。活动身份仍来自上游清单，更新闸门保持关闭；安装、卸载和特权路径的系统级验收留到 Task 1.21。
