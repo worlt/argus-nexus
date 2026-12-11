@@ -33,6 +33,7 @@
   "failedToKillApp": "無法結束 {product}。請關閉後重試。",
   "silentDowngrades": "此安裝程式已停用降級，無法執行無訊息安裝，請使用圖形介面。\n",
   "ArgusServiceUpdating": "正在更新 Argus 特殊權限服務…",
+  "ArgusMaintenancePending": "Argus Nexus 已安裝，但原先已授權的服務或系統管理員副本仍需修復。本次未新增授權。請在設定中查看修復狀態，診斷記錄中保留了詳細原因。",
   "ArgusDisableAdmin": "請先在 Argus 設定中關閉以系統管理員身分執行，再解除安裝。",
   "ArgusRemoveService": "偵測到已安裝的 Argus 特殊權限服務。是否一併解除安裝？\n\n解除安裝服務需要系統管理員授權，並會先還原 Windows 工作管理員。選取「否」將保留服務，服務會繼續隨 Windows 啟動。",
   "ArgusServiceRemoveFailed": "特殊權限服務未能解除安裝（可能已取消系統管理員授權）。是否繼續解除安裝 Argus？",

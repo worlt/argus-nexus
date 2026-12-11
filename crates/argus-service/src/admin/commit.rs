@@ -164,7 +164,7 @@ impl Steps for Runtime<'_> {
 
     fn follow(&mut self) -> Result<()> {
         // An older replacement copy must also learn the new startup policy.
-        if self.id == "dev.argus.taskmanager" {
+        if crate::identity::current().is_formal_instance(self.id) {
             let service = crate::layout::root()?;
             if service.exists() {
                 let _guard = security::protect_directory(&service, &service)?;

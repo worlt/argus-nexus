@@ -33,6 +33,7 @@
   "failedToKillApp": "{product} konnte nicht beendet werden. Das Programm schließen und erneut versuchen.",
   "silentDowngrades": "Eine ältere Version kann mit diesem Installationsprogramm nicht im stillen Modus installiert werden. Die grafische Installation verwenden.\n",
   "ArgusServiceUpdating": "Aktualisierung des privilegierten Dienstes Argus…",
+  "ArgusMaintenancePending": "Argus Nexus wurde installiert, aber ein bereits autorisierter Dienst oder eine Administratorkopie muss noch repariert werden. Es wurde keine neue Berechtigung erteilt. Prüfen Sie den Reparaturstatus in den Einstellungen; die Diagnoseprotokolle enthalten Details.",
   "ArgusDisableAdmin": "Deaktivieren Sie vor der Deinstallation „Als Administrator ausführen“ in den Argus-Einstellungen.",
   "ArgusRemoveService": "Der privilegierte Argus-Dienst ist installiert. Soll er ebenfalls deinstalliert werden?\n\nDafür sind Administratorrechte erforderlich. Zuerst wird der Windows-Task-Manager wiederhergestellt. Bei Nein bleibt der Dienst installiert und startet weiterhin mit Windows.",
   "ArgusServiceRemoveFailed": "Der privilegierte Dienst konnte nicht deinstalliert werden. Möglicherweise wurde die Administratorfreigabe abgebrochen. Argus trotzdem deinstallieren?",

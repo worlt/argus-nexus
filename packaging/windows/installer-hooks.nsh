@@ -40,6 +40,36 @@
   ${EndIf}
 !endif
 
+!if "${NEXUSIDENTITY}" == "true"
+  ; The installed host selects the Nexus service and administrator namespaces.
+  ; Refresh only records already owned by this identity. The service helper
+  ; returns successfully when no Nexus service is registered.
+  ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-close-copies'
+  StrCpy $NexusMaintenancePending 0
+
+  ClearErrors
+  ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-admin-refresh' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    StrCpy $NexusMaintenancePending 1
+  ${EndIf}
+  ClearErrors
+
+  ClearErrors
+  ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --argus-service-refresh' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    StrCpy $NexusMaintenancePending 1
+  ${EndIf}
+  ClearErrors
+
+  ${If} $NexusMaintenancePending = 1
+    !insertmacro ARGUS_TEXT $2 ArgusMaintenancePending
+    DetailPrint "$2"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$2" /SD IDOK
+  ${EndIf}
+!endif
+
   ; An update replaces argus.exe, and the refresh above argus.ico, under the
   ; same names. Explorer caches icons by path and index, so the shortcuts on
   ; the desktop and pinned to the taskbar, and the taskbar button, would keep

@@ -33,6 +33,7 @@
   "failedToKillApp": "Couldn't end {product}. Close it and try again.",
   "silentDowngrades": "Downgrades are disabled in this installer. Silent installation cannot continue; use the graphical installer.\n",
   "ArgusServiceUpdating": "Updating the Argus privileged service…",
+  "ArgusMaintenancePending": "Argus Nexus was installed, but an already-authorized service or administrator copy still needs repair. No new authorization was granted. Review the repair status in Settings; diagnostic logs contain details.",
   "ArgusDisableAdmin": "Turn off “Run as administrator” in Argus Settings before uninstalling.",
   "ArgusRemoveService": "The Argus privileged service is installed. Uninstall it as well?\n\nUninstalling the service requires administrator permission and restores Windows Task Manager first. Choose No to keep the service; it will keep starting with Windows.",
   "ArgusServiceRemoveFailed": "The privileged service couldn't be uninstalled (administrator permission may have been declined). Continue uninstalling Argus?",

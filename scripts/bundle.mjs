@@ -52,6 +52,8 @@ const escape = (value) =>
     .replaceAll("$", () => "$$")
     .replaceAll('"', () => '$\\"');
 export function renderInstaller(metadata, paths) {
+  if (metadata.identityKind !== "upstream" && metadata.identityKind !== "nexus")
+    throw Error("Installer metadata must identify the active product source");
   const values = {
     compression: "lzma",
     manufacturer: metadata.publisher,
@@ -73,6 +75,7 @@ export function renderInstaller(metadata, paths) {
     main_binary_name: "argus",
     main_binary_path: paths.binary,
     bundle_id: metadata.identifier,
+    nexus_identity: metadata.identityKind === "nexus" ? "true" : "false",
     copyright: metadata.copyright,
     out_file: paths.output,
     arch: paths.arch ?? "x64",

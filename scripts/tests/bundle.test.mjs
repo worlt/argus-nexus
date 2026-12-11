@@ -16,6 +16,7 @@ test("installer escapes paths and carries native updater restart flags", () => {
       version: "1.2.3-beta.1",
       homepage: "https://example.com",
       identifier: "dev.argus.test",
+      identityKind: "upstream",
       copyright: "Test",
     },
     {
@@ -28,6 +29,7 @@ test("installer escapes paths and carries native updater restart flags", () => {
   );
   assert.ok(text.includes("C:\\a $$b\\argus.exe"));
   assert.ok(text.includes('!define VERSIONWITHBUILD "1.2.3.0"'));
+  assert.ok(text.includes('!define NEXUSIDENTITY "false"'));
   assert.ok(text.includes("--argus-launch-installed $R0"));
   assert.ok(!text.includes("WebView"));
   assert.ok(!text.includes("{{"));
@@ -36,7 +38,7 @@ test("installer escapes paths and carries native updater restart flags", () => {
 test("installer keeps artifact metadata visible and package precedence separate", () => {
   const build = { version: "1.2.3", build: "1.2.3+672.g1234567", buildKind: "test", fileVersion: "1.2.3.672" };
   assert.equal(validateBuildInfo(build, "1.2.3"), build);
-  const text = renderInstaller({ productName: "Argus", publisher: "Test", installationDirectory: "Argus", uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`, manufacturerRootKey: String.raw`Software\Test`, manufacturerKey: String.raw`Software\Test\Argus`, version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", copyright: "Test" },
+  const text = renderInstaller({ productName: "Argus", publisher: "Test", installationDirectory: "Argus", uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`, manufacturerRootKey: String.raw`Software\Test`, manufacturerKey: String.raw`Software\Test\Argus`, version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", identityKind: "upstream", copyright: "Test" },
     { build, binary: "C:/test/argus.exe", output: "C:/test/setup.exe", icon: "C:/test/icon.ico", hooks: "C:/test/hooks.nsh", sizeKiB: 10 });
   assert.ok(text.includes('!define VERSION "1.2.3"'));
   assert.ok(text.includes('!define UNINSTKEY "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Argus"'));
@@ -50,6 +52,42 @@ test("installer keeps artifact metadata visible and package precedence separate"
     assert.throws(() => validateBuildInfo({...build,...change}, "1.2.3"));
   validateBuildInfo({version:"1.2.3",build:"1.2.3",buildKind:"stable",fileVersion:"1.2.3.0"}, "1.2.3");
   validateBuildInfo({version:"1.2.4-beta.1",build:"1.2.4-beta.1",buildKind:"test",fileVersion:"1.2.4.0"}, "1.2.4-beta.1");
+});
+
+test("Nexus installer runs identity-scoped maintenance and reports deferred repair", () => {
+  const metadata = {
+    productName: "Argus Nexus",
+    publisher: "Argus Nexus contributors",
+    installationDirectory: "Argus Nexus",
+    uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus Nexus`,
+    manufacturerRootKey: String.raw`Software\Argus Nexus contributors`,
+    manufacturerKey: String.raw`Software\Argus Nexus contributors\Argus Nexus`,
+    version: "1.2.3",
+    homepage: "",
+    identifier: "dev.worlt.argusnexus",
+    identityKind: "nexus",
+    copyright: "Test",
+  };
+  const text = renderInstaller(metadata, {
+    binary: "C:/test/argus.exe",
+    output: "C:/test/setup.exe",
+    icon: "C:/test/icon.ico",
+    hooks: "C:/test/hooks.nsh",
+    sizeKiB: 10,
+  });
+  const hooks = fs.readFileSync(path.resolve(import.meta.dirname, "../../packaging/windows/installer-hooks.nsh"), "utf8");
+  const maintenanceStart = hooks.indexOf('!if "${NEXUSIDENTITY}" == "true"');
+  const maintenanceEnd = hooks.indexOf("!endif", maintenanceStart);
+  const maintenance = hooks.slice(maintenanceStart, maintenanceEnd);
+
+  assert.ok(text.includes('!define NEXUSIDENTITY "true"'));
+  assert.notEqual(maintenanceStart, -1);
+  assert.notEqual(maintenanceEnd, -1);
+  assert.ok(maintenance.includes("--argus-admin-refresh"));
+  assert.ok(maintenance.includes("--argus-service-refresh"));
+  assert.ok(maintenance.includes("ArgusMaintenancePending"));
+  assert.ok(!maintenance.includes("ReadRegStr"));
+  assert.throws(() => renderInstaller({ ...metadata, identityKind: undefined }, {}), /active product source/);
 });
 
 test("installer supports native arm64 target metadata and PE machine checks", () => {
@@ -69,7 +107,7 @@ test("installer supports native arm64 target metadata and PE machine checks", ()
     cross: false,
   });
   const text = renderInstaller(
-    { productName: "Argus", publisher: "Test", installationDirectory: "Argus", uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`, manufacturerRootKey: String.raw`Software\Test`, manufacturerKey: String.raw`Software\Test\Argus`, version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", copyright: "Test" },
+    { productName: "Argus", publisher: "Test", installationDirectory: "Argus", uninstallKey: String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`, manufacturerRootKey: String.raw`Software\Test`, manufacturerKey: String.raw`Software\Test\Argus`, version: "1.2.3", homepage: "https://example.com", identifier: "dev.argus.test", identityKind: "upstream", copyright: "Test" },
     { arch: "arm64", binary: "C:/test/argus.exe", output: "C:/test/Argus_1.2.3_arm64-setup.exe", icon: "C:/test/icon.ico", hooks: "C:/test/hooks.nsh", sizeKiB: 10 },
   );
   assert.ok(text.includes('!define ARCH "arm64"'));

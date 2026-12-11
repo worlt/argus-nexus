@@ -34,6 +34,7 @@ test("installer metadata follows the active identity without enabling Nexus", ()
   const metadata = installerMetadata();
   const manifest = JSON.parse(readFileSync("resources/app.json", "utf8"));
   assert.equal(metadata.productName, manifest.productName);
+  assert.equal(metadata.identityKind, "upstream");
   assert.equal(metadata.publisher, manifest.publisher);
   assert.equal(metadata.installationDirectory, manifest.productName);
   assert.equal(metadata.artifactPrefix, manifest.productName);
@@ -57,6 +58,7 @@ test("installer metadata derives all registration identities from the active Nex
     fs.writeFileSync(join(root, "resources/nexus-identity.json"), JSON.stringify(nexusContract));
     const metadata = installerMetadata(root);
     assert.equal(metadata.productName, "Argus Nexus");
+    assert.equal(metadata.identityKind, "nexus");
     assert.equal(metadata.publisher, "Argus Nexus contributors");
     assert.equal(metadata.identifier, "dev.worlt.argusnexus");
     assert.equal(metadata.installationDirectory, "Argus Nexus");

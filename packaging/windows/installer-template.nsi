@@ -43,6 +43,7 @@ ManifestDPIAwareness PerMonitorV2
 !define MAINBINARYNAME "{{main_binary_name}}"
 !define MAINBINARYSRCPATH "{{main_binary_path}}"
 !define BUNDLEID "{{bundle_id}}"
+!define NEXUSIDENTITY "{{nexus_identity}}"
 !define COPYRIGHT "{{copyright}}"
 !define OUTFILE "{{out_file}}"
 !define ARCH "{{arch}}"
@@ -59,6 +60,7 @@ Var PassiveMode
 Var UpdateMode
 Var NoShortcutMode
 Var OldMainBinaryName
+Var NexusMaintenancePending
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"

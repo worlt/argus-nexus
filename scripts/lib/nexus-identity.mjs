@@ -43,6 +43,7 @@ export function installerMetadata(root = workspace) {
   if (active.kind === "nexus") {
     return {
       ...manifest,
+      identityKind: active.kind,
       productName: contract.productName,
       publisher: contract.publisher,
       identifier: contract.formalIdentifier,
@@ -55,6 +56,7 @@ export function installerMetadata(root = workspace) {
   }
   return {
     ...manifest,
+    identityKind: active.kind,
     installationDirectory: manifest.productName,
     uninstallKey: "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + manifest.productName,
     manufacturerRootKey: "Software\\" + manifest.publisher,

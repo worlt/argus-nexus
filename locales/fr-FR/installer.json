@@ -33,6 +33,7 @@
   "failedToKillApp": "Impossible de terminer {product}. Fermez-le et réessayez.",
   "silentDowngrades": "Cet installateur ne permet pas de revenir à une version antérieure en mode silencieux. Utilisez l’interface graphique.\n",
   "ArgusServiceUpdating": "Mise à jour du service privilégié Argus…",
+  "ArgusMaintenancePending": "Argus Nexus a été installé, mais un service ou une copie administrateur déjà autorisés doivent encore être réparés. Aucune nouvelle autorisation n’a été accordée. Consultez l’état de réparation dans les paramètres ; les journaux de diagnostic contiennent les détails.",
   "ArgusDisableAdmin": "Avant la désinstallation, désactivez « Exécuter en tant qu’administrateur » dans les paramètres d’Argus.",
   "ArgusRemoveService": "Le service privilégié Argus est installé. Voulez-vous également le désinstaller ?\n\nUne autorisation d’administrateur est nécessaire. Le Gestionnaire des tâches Windows sera d’abord restauré. Si vous choisissez Non, le service restera installé et continuera à démarrer avec Windows.",
   "ArgusServiceRemoveFailed": "Le service privilégié n’a pas pu être désinstallé. L’autorisation d’administrateur a peut-être été annulée. Continuer la désinstallation d’Argus ?",

@@ -235,6 +235,19 @@ impl ServiceIdentity {
         !matches!(self.product, Product::Argus)
     }
 
+    pub(crate) fn is_formal_instance(&self, identifier: &str) -> bool {
+        match &self.product {
+            Product::Argus => {
+                self.service_name == ARGUS_RELEASE_NAME
+                    && identifier.eq_ignore_ascii_case("dev.argus.taskmanager")
+            }
+            Product::NexusFormal {
+                identifier: formal_identifier,
+            } => identifier.eq_ignore_ascii_case(formal_identifier),
+            Product::NexusDevelopment { .. } => false,
+        }
+    }
+
     pub(crate) fn automation_pipe_prefix(&self) -> &'static str {
         if self.is_nexus() {
             &nexus_contract().automation.pipe_prefix
@@ -449,6 +462,23 @@ mod tests {
             Path::new(
                 r"C:\Fixture\Program Files\Argus Nexus Privileged Dev\0123456789ab"
             )
+        );
+    }
+
+    #[test]
+    fn only_a_matching_formal_identity_maintains_task_manager_copies() {
+        let argus = ServiceIdentity::argus(false);
+        let argus_development = ServiceIdentity::argus(true);
+        let nexus = nexus_formal();
+        let nexus_development = development("0123456789ab");
+
+        assert!(argus.is_formal_instance("dev.argus.taskmanager"));
+        assert!(!argus_development.is_formal_instance("dev.argus.taskmanager"));
+        assert!(nexus.is_formal_instance("dev.worlt.argusnexus"));
+        assert!(nexus.is_formal_instance("DEV.WORLT.ARGUSNEXUS"));
+        assert!(!nexus.is_formal_instance("dev.argus.taskmanager"));
+        assert!(
+            !nexus_development.is_formal_instance("dev.worlt.argusnexus.devbuild.0123456789ab")
         );
     }
 
