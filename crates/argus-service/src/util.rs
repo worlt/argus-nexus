@@ -76,16 +76,18 @@ impl UnsafeTarget {
 
     fn path(self, install_dir: &Path) -> Result<PathBuf> {
         match self {
-            Self::ProgramFiles => install_dir
-                .ancestors()
-                .nth(crate::identity::protected_root().len())
-                .map(Path::to_path_buf)
-                .ok_or(87),
+            Self::ProgramFiles => program_files_at_depth(
+                install_dir,
+                crate::identity::protected_root().len(),
+            ),
             Self::ProtectedDir | Self::ProtectedItem => Ok(install_dir.to_path_buf()),
             Self::LegacyRuntimeDir | Self::LegacyRuntimeItem => {
-                let programs = install_dir.parent().ok_or(87u32)?;
+                let programs = program_files_at_depth(
+                    install_dir,
+                    crate::identity::protected_root().len(),
+                )?;
                 Ok(crate::identity::current().legacy_path_in(
-                    programs,
+                    &programs,
                     install_dir,
                     LEGACY_RUNTIME,
                 ))
@@ -96,6 +98,14 @@ impl UnsafeTarget {
     fn is_item(self) -> bool {
         matches!(self, Self::ProtectedItem | Self::LegacyRuntimeItem)
     }
+}
+
+fn program_files_at_depth(install_dir: &Path, protected_root_depth: usize) -> Result<PathBuf> {
+    install_dir
+        .ancestors()
+        .nth(protected_root_depth)
+        .map(Path::to_path_buf)
+        .ok_or(87)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -433,5 +443,16 @@ mod tests {
                 )
             );
         }
+    }
+
+    #[test]
+    fn nested_protected_root_resolves_program_files_for_legacy_paths() {
+        let nested_root = Path::new(
+            r"C:\Fixture\Program Files\Argus Nexus Privileged Dev\0123456789ab",
+        );
+        assert_eq!(
+            program_files_at_depth(nested_root, 2).unwrap(),
+            Path::new(r"C:\Fixture\Program Files")
+        );
     }
 }
