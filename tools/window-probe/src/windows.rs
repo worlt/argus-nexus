@@ -15,6 +15,9 @@ use std::{
     time::{Duration, Instant},
 };
 use windows::Win32::System::JobObjects::*;
+#[path = "windows/competition.rs"]
+mod competition;
+pub use competition::competition;
 use windows::{
     Win32::{
         Foundation::{CloseHandle, FILETIME, HWND, LPARAM, RECT},

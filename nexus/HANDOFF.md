@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从干净主树 65f1e895 补独立桌面 competition 探针并完成开发 EXE 实测：同 id 第二进程退出 0、隐藏首实例变为可见且接收 HWND 不变；异 id 独立持锁、保持隐藏。三个退出码均 0、前台违规 0，未切换桌面；档案导出、四个虚构哨兵、精确清理和受保护文件审计通过。仅重建探针，开发 EXE 复用托盘 v2 的 b64d31a5… 新哈希。档案在外层 archives.local/2026-12-12/g6/competition-65f1e895/，新探针哈希见 input.json，旧探针已保留。发行/跨路径、同时首锁及退出后接管仍未测，建议下一步补发行/跨路径。主树 upstreamManifest、Unconfigured，未激活。
+
 - 2026-12-12 从 9a8a691a 接续补托盘 GUID 只读观测。实际 Shell_NotifyIconW 结构/返回结果进入 inspectLayout.trayObservation；完整测试身份及 ARGUS_TEST_TRAY_OBSERVE=1 才显式创建自有测试托盘。实验树仅重建受影响开发程序，原探针/fixture/契约和发行证据复用。v2 两项观测通过，实际 ADD/SETVERSION 成功、GUID/HWND 稳定、PID/HWND 匹配探针，退出/前台违规均 0，导出/哨兵/精确清理通过。首轮默认跳过托盘创建导致三项断言失败，保留且不计通过。原始证据在外层 archives.local/2026-12-12/g6/tray-9a8a691a/（成功轮 v2/）。只覆盖一个开发测试实例注册，未确认最终删除回执、发行版新增入口、Explorer 重启或点击。下一步独立桌面锁竞争编排；开发 EXE 哈希已变化，见 v2/input.json，其他原产物哈希保持一致。主树 upstreamManifest、Unconfigured，Task 1.15/最终切换继续未完成。
 
 - 2026-12-12 从 58acf0a6 接续，复用独立树已归档且哈希一致的 EXE/探针，补开发/发行 disabled 更新页 fixture 观测：18 项页面检查、16 张捕获通过，退出 0、前台违规 0，精确清理及哨兵通过。首轮无图标按钮缺少测试锚点的失败保留，v2 改用实际窗口模拟指针并打开本地说明确认输入有效。原始证据在外层 archives.local/2026-12-12/g6/observations-58acf0a6/；详情见 G6-VALIDATION-RESULTS.md。更新控件其他状态与真实宿主回答仍未验收；下一步按 [剩余观测入口](G6-REMAINING-OBSERVATIONS.md) 准备托盘 GUID 的只读测试观测及独立桌面的锁竞争编排。主树保持 upstreamManifest、Unconfigured。
@@ -41,12 +43,14 @@
 
 ## 新会话接续
 
-本轮收尾：从 9a8a691a 补测试身份限定的托盘只读观测与显式创建开关。独立树开发构建及实际注册观测通过，两次 GUID/HWND 一致，原生注册回执成功且匹配自有 PID；退出/前台违规为 0，导出/哨兵/清理通过。详见 G6-VALIDATION-RESULTS.md 最新节。下一步独立桌面锁竞争；主树与最终激活约束不变。
+最新接续以 65f1e895 后的独立桌面竞争结果为准：开发同路径已通过，下一步发行/跨路径；下面较早托盘轮提示中的“准备竞争编排”已完成。优先读取 G6-VALIDATION-RESULTS.md 末节、G6-REMAINING-OBSERVATIONS.md 和 STATUS.md 最新节；继续复用托盘开发新哈希与本轮更新的探针，不重复已通过检查。
+
+本轮收尾：从 65f1e895 补独立桌面 competition 探针，开发构建同路径的同 id 转交与异 id 独立运行通过，三个退出码 0、前台违规 0，导出/哨兵/清理通过。详见 G6-VALIDATION-RESULTS.md 最新节。下一步补发行/跨路径竞争；主树与最终激活约束不变。
 
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，G1—G5 准备已完成。G6 独立树起点 bcc19ba4；58acf0a6 记录原构建，9a8a691a 记录 disabled 更新页。最新从 9a8a691a 补开发构建实际托盘注册 GUID 只读观测，结果见 nexus/G6-VALIDATION-RESULTS.md、nexus/G6-REMAINING-OBSERVATIONS.md 与 STATUS.md。档案在外层 archives.local/2026-12-12/g6/tray-9a8a691a/（成功轮 v2/），开发 EXE 新哈希见 v2/input.json；首轮未创建托盘的失败保留。复用仍有效证据，不重复已通过检查；下一步独立桌面锁竞争编排，不在当前桌面二次启动。保留发行版新增入口、托盘最终删除回执/重启/点击、更新其他状态、真实任务栏附着与完整窗口历史写盘缺项。实验契约及活动断言不得合回主树。主树 upstreamManifest、Unconfigured，Task 1.15 与最终切换未完成。真实原版保护/完整并存归 Task 1.20，安装/特权归 Task 1.21，独立发布链归 Task 1.22，不扩大现有访问边界。
+Task 1.0—1.14 已完成，G1—G5 准备已完成。G6 独立树起点 bcc19ba4；58acf0a6 记录原构建，9a8a691a 记录 disabled 更新页，65f1e895 记录托盘。最新补独立桌面 competition 探针，开发同路径同 id 转交和异 id 独立运行已通过。结果见 nexus/G6-VALIDATION-RESULTS.md 末节、nexus/G6-REMAINING-OBSERVATIONS.md 与 STATUS.md。档案在外层 archives.local/2026-12-12/g6/competition-65f1e895/；input.json 记录新探针哈希 18c56b72…，旧探针保留为 probe-before.exe。开发 EXE 沿用托盘 v2 的 b64d31a5… 新哈希，不再使用原构建开发哈希。下一步补发行/跨路径竞争；同时首锁和退出后接管仍未测。复用已有证据，不在当前桌面二次启动。保留托盘最终删除回执/重启/点击、更新其他状态、真实任务栏附着与完整窗口历史写盘缺项。实验契约及活动断言不得合回主树。主树 upstreamManifest、Unconfigured，Task 1.15 与最终切换未完成。真实原版保护/完整并存归 Task 1.20，安装/特权归 Task 1.21，独立发布链归 Task 1.22，不扩大现有访问边界。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```

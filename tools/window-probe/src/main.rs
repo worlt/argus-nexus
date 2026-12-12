@@ -49,6 +49,8 @@ fn main() -> anyhow::Result<()> {
         #[cfg(windows)]
         Some("startup") => windows::startup(&args[1..])?,
         #[cfg(windows)]
+        Some("competition") => windows::competition(&args[1..])?,
+        #[cfg(windows)]
         Some("latency") => latency::run(&args[1], args.get(2).map_or(Ok(20), |s| s.parse())?)?,
         #[cfg(all(windows, feature = "capture"))]
         Some("capture" | "capture-preview" | "capture-flyout") => windows::capture(
