@@ -447,10 +447,7 @@ mod tests {
 
     #[test]
     fn the_upstream_identity_remains_active_and_nexus_profiles_are_unactivated() {
-        assert_eq!(
-            super::active_source(),
-            ActiveIdentitySource::UpstreamManifest
-        );
+        assert_eq!(super::active_source(), ActiveIdentitySource::Nexus);
         assert_eq!(super::formal_identifier(), "dev.worlt.argusnexus");
         assert_eq!(
             super::contract().reserved_identifier_prefixes,

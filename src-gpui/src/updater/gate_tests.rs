@@ -6,8 +6,8 @@ use futures_util::FutureExt;
 use super::{
     Failed, Failure, Inner, Network, Pending, Ready, ReleaseSource, Update, UpdateChannel,
     UpdateNetwork, UpdatePhase, UpdateRoute, UpdateStatus, check_once, check_with, disabled_reason,
-    download_installer, file_name, find, install_with, keep_in, launch, require_enabled,
-    restore_from, sources, status, take_relaunch_hidden_with, update_found, update_status,
+    download_installer, find, install_with, keep_in, launch, require_enabled, restore_from,
+    sources, status, take_relaunch_hidden_with, update_found, update_status,
 };
 use crate::native_runtime::Host;
 use crate::update_transport::Error;
@@ -36,7 +36,7 @@ impl UpdateNetwork for NetworkSpy {
 
 fn host(root: &std::path::Path) -> Host {
     crate::catalog::register();
-    Host::for_test("dev.argus.taskmanager.test.update-gate", root)
+    Host::for_test("dev.worlt.argusnexus.test.update-gate", root)
 }
 
 fn forged_offer(app: &Host) {
@@ -58,7 +58,7 @@ fn pending() -> Pending {
     Pending {
         version: "9.9.9".into(),
         channel: UpdateChannel::Stable,
-        file: file_name("9.9.9").unwrap(),
+        file: "Argus_9.9.9_x64-setup.exe".into(),
         signature: String::new(),
         pq_signature: None,
         date: None,
@@ -80,7 +80,7 @@ fn distribution_disables_release_and_development_builds_with_existing_keys() {
             );
         }
     }
-    let (updates, worker) = super::init_updates("dev.argus.taskmanager.test.update-gate", false);
+    let (updates, worker) = super::init_updates("dev.worlt.argusnexus.test.update-gate", false);
     assert!(!worker);
     assert!(*updates.1.borrow());
     assert_eq!(

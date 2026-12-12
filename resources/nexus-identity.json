@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "activeIdentitySource": "upstreamManifest",
+  "activeIdentitySource": "nexus",
   "productName": "Argus Nexus",
   "publisher": "Argus Nexus contributors",
   "formalIdentifier": "dev.worlt.argusnexus",

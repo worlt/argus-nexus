@@ -93,26 +93,25 @@ for (const product of activationFixture.products) {
   });
 }
 
-test("the active product stays on the upstream manifest while Nexus remains separate", () => {
+test("the active product uses the Nexus identity while upstream remains reserved", () => {
   const upstream = JSON.parse(readFileSync("resources/app.json", "utf8"));
-  assert.equal(contract.activeIdentitySource, "upstreamManifest");
-  assert.equal(activeIdentity().kind, "upstream");
-  assert.equal(activeIdentity().identifier, upstream.identifier);
-  assert.equal(activeIdentity().productName, upstream.productName);
+  assert.equal(contract.activeIdentitySource, "nexus");
+  assert.equal(activeIdentity().kind, "nexus");
+  assert.equal(activeIdentity().identifier, contract.formalIdentifier);
+  assert.equal(activeIdentity().productName, contract.productName);
   assert.deepEqual(contract.reservedIdentifierPrefixes, [upstream.identifier]);
   assert.equal(formalNexusIdentity(contract).identifier, "dev.worlt.argusnexus");
 });
 
-test("installer metadata follows the active identity without enabling Nexus", () => {
+test("installer metadata follows the active Nexus identity", () => {
   const metadata = installerMetadata();
-  const manifest = JSON.parse(readFileSync("resources/app.json", "utf8"));
-  assert.equal(metadata.productName, manifest.productName);
-  assert.equal(metadata.identityKind, "upstream");
-  assert.equal(metadata.publisher, manifest.publisher);
-  assert.equal(metadata.installationDirectory, manifest.productName);
-  assert.equal(metadata.artifactPrefix, manifest.productName);
-  assert.match(metadata.uninstallKey, /\\Argus$/u);
-  assert.equal(contract.activeIdentitySource, "upstreamManifest");
+  assert.equal(metadata.productName, contract.productName);
+  assert.equal(metadata.identityKind, "nexus");
+  assert.equal(metadata.publisher, contract.publisher);
+  assert.equal(metadata.installationDirectory, contract.installationDirectory);
+  assert.equal(metadata.artifactPrefix, contract.productName);
+  assert.match(metadata.uninstallKey, /\\Argus Nexus$/u);
+  assert.equal(contract.activeIdentitySource, "nexus");
 });
 
 test("installer metadata derives all registration identities from the active Nexus contract", () => {

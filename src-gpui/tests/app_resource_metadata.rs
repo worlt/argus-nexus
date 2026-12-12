@@ -43,16 +43,16 @@ fn nexus_fields_follow_contract_and_keep_upstream_copyright() {
 }
 
 #[test]
-fn current_contract_keeps_upstream_resources() {
+fn current_contract_selects_nexus_resources() {
     let manifest = manifest();
     let identity = identity();
-    assert_eq!(identity["activeIdentitySource"], "upstreamManifest");
+    assert_eq!(identity["activeIdentitySource"], "nexus");
     let selected = metadata::select(&manifest, &identity);
     assert_eq!(
         selected.product_name,
-        manifest["productName"].as_str().unwrap()
+        identity["productName"].as_str().unwrap()
     );
-    assert_eq!(selected.publisher, manifest["publisher"].as_str().unwrap());
+    assert_eq!(selected.publisher, identity["publisher"].as_str().unwrap());
 }
 
 #[test]

@@ -577,7 +577,7 @@ mod tests {
         let mut settings: Settings = serde_json::from_str(r#"{"hotkey": ""}"#).unwrap();
         settings.migrate();
         assert_eq!(settings.hotkey, DEFAULT_HOTKEY);
-        assert!(settings.hotkey_enabled);
+        assert!(!settings.hotkey_enabled);
 
         let mut settings: Settings =
             serde_json::from_str(r#"{"hotkey": "   ", "hotkeyEnabled": false}"#).unwrap();
@@ -589,19 +589,19 @@ mod tests {
             serde_json::from_str(r#"{"hotkey": "Ctrl+Alt+KeyK"}"#).unwrap();
         settings.migrate();
         assert_eq!(settings.hotkey, "Ctrl+Alt+KeyK");
-        assert!(settings.hotkey_enabled);
+        assert!(!settings.hotkey_enabled);
     }
 
     #[test]
-    fn hotkey_default_follows_product_identity_without_changing_the_active_one() {
+    fn hotkey_default_follows_active_nexus_identity() {
         use crate::nexus_identity::ActiveIdentitySource::{Nexus, UpstreamManifest};
 
         assert!(Settings::defaults_for_identity(UpstreamManifest).hotkey_enabled);
         assert!(!Settings::defaults_for_identity(Nexus).hotkey_enabled);
 
         let missing: Settings = serde_json::from_str(r#"{"hotkey": "Ctrl+Alt+KeyK"}"#).unwrap();
-        assert!(missing.hotkey_enabled);
-        assert_eq!(crate::nexus_identity::active_source(), UpstreamManifest);
+        assert!(!missing.hotkey_enabled);
+        assert_eq!(crate::nexus_identity::active_source(), Nexus);
     }
 
     #[test]
@@ -634,7 +634,7 @@ mod tests {
         let directory = scratch();
         let path = directory.join("settings.json");
         let store = SettingsStore::load(path.clone());
-        assert!(store.get().hotkey_enabled);
+        assert!(!store.get().hotkey_enabled);
 
         for enabled in [false, true] {
             store
@@ -1332,6 +1332,7 @@ mod tests {
             file,
             serde_json::json!({
                 "theme": "dark", "onboarding": 1, "seenVersion": "0.6.0", "trayInterval": 30000,
+                "hotkeyEnabled": true,
                 "historyKeepDays": null,
                 "desktopMonitor": {"locked": true},
                 "taskbarMonitor": {"style": "figures"},

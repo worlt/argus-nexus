@@ -291,6 +291,10 @@ pub(crate) mod tests {
 
     #[test]
     fn nexus_identity_does_not_trust_upstream_update_keys() {
+        let embedded = TrustedKeys::embedded();
+        assert!(embedded.minisign.is_empty());
+        assert!(embedded.pq.is_empty());
+        assert!(!embedded.pq_required);
         let keys = TrustedKeys::for_identity(
             argus_app::nexus_identity::ActiveIdentitySource::Nexus,
             || {

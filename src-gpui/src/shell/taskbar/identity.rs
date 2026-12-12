@@ -58,12 +58,12 @@ mod tests {
     }
 
     #[test]
-    fn taskbar_active_classes_remain_upstream_until_activation() {
-        assert_eq!(active_source(), ActiveIdentitySource::UpstreamManifest);
+    fn taskbar_active_classes_match_nexus_identity() {
+        assert_eq!(active_source(), ActiveIdentitySource::Nexus);
         let classes = active();
         assert_eq!(classes.control, for_source(active_source()).control);
         assert_eq!(classes.monitor, for_source(active_source()).monitor);
-        assert_eq!(argus_app::config::product_name(), "Argus");
+        assert_eq!(argus_app::config::product_name(), "Argus Nexus");
     }
 
     #[test]

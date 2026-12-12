@@ -36,13 +36,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn upstream_identity_does_not_activate_nexus_history_ownership() {
+    fn nexus_history_owner_matches_active_identity() {
+        assert_eq!(nexus_identity::active_source(), ActiveIdentitySource::Nexus);
+        assert!(active_owner("dev.argus.taskmanager").is_err());
+        let owner = active_owner("dev.worlt.argusnexus.test.history-owner")
+            .unwrap()
+            .unwrap();
+        assert_eq!(owner.product_id(), "dev.worlt.argusnexus");
         assert_eq!(
-            nexus_identity::active_source(),
-            ActiveIdentitySource::UpstreamManifest
+            owner.instance_id(),
+            "dev.worlt.argusnexus.test.history-owner"
         );
-        assert!(active_owner("dev.argus.taskmanager").unwrap().is_none());
-        configure_owner("dev.argus.taskmanager").unwrap();
     }
 
     #[test]

@@ -4,7 +4,7 @@ import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, sym
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { assertionFiles, experimentalAssertions } from "../lib/g6-assertions.mjs";
+import { readIdentityContract } from "../lib/nexus-identity.mjs";
 import { cleanupTestProfile, testDirectories, testIdentifier } from "../lib/owned-test.mjs";
 import { prepareProfileEvidence } from "../lib/profile-evidence.mjs";
 import { acquireSettingsLock } from "../lib/settings-lock.mjs";
@@ -17,33 +17,11 @@ function scratch(run) {
   finally { rmSync(parent, { recursive: true, force: true }); }
 }
 
-test("G6 patch is reviewable and applicable without changing the checkout", () => {
-  const sources = new Map(assertionFiles.map((file) => [file, readFileSync(file, "utf8").replaceAll("\r\n", "\n")]));
-  const after = experimentalAssertions(sources);
-  for (const [file, before] of sources) {
-    assert.notEqual(after.get(file), before);
-    assert.equal(readFileSync(file, "utf8").replaceAll("\r\n", "\n"), before);
-  }
-  assert(after.get(assertionFiles[0]).includes("Distribution::Unconfigured"));
-  assert(after.get(assertionFiles[0]).includes("active_metadata_and_runtime_wrappers_match_shared_fixture"));
-  assert(after.get(assertionFiles[4]).includes("fn upstream_fields_remain_from_manifest()"));
-  assert(after.get(assertionFiles[5]).includes("Argus Nexus$/u"));
-  assert(after.get(assertionFiles[6]).includes("assert!(!missing.hotkey_enabled);"));
-  assert(after.get(assertionFiles[6]).includes("assert!(!store.get().hotkey_enabled);"));
-  assert(after.get(assertionFiles[6]).includes("for enabled in [false, true]"));
-  assert(after.get(assertionFiles[7]).includes('super::init_updates("dev.worlt.argusnexus.test.update-gate", false)'));
-  assert(after.get(assertionFiles[8]).includes("let embedded = TrustedKeys::embedded();"));
-  assert(after.get(assertionFiles[9]).includes('assert!(file_name("9.9.9").is_none());'));
-  assert.throws(() => experimentalAssertions(new Map(sources).set(assertionFiles[0], "changed")));
-  scratch(({ parent }) => {
-    const patch = join(parent, "assertions.patch");
-    const generated = spawnSync(process.execPath, ["scripts/g6-assertion-patch.mjs", patch], { encoding: "utf8", env: { ...process.env, ARGUS_LOCALE: "en-US" } });
-    assert.equal(generated.status, 0, generated.stderr);
-    const checked = spawnSync("git", ["apply", "--check", patch], { encoding: "utf8" });
-    assert.equal(checked.status, 0, checked.stderr);
-    const text = readFileSync(patch, "utf8");
-    assert(!text.includes("diff --git a/resources/"));
-  });
+test("active identity contract is Nexus and distribution remains unconfigured", () => {
+  const contract = readIdentityContract();
+  assert.equal(contract.activeIdentitySource, "nexus");
+  assert.equal(contract.formalIdentifier, "dev.worlt.argusnexus");
+  assert(readFileSync("crates/argus-app/src/config.rs", "utf8").includes("Distribution::Unconfigured"));
 });
 
 test("evidence exports profile bytes, owner and hashes before exact cleanup", () => scratch(({ parent, root, environment }) => {

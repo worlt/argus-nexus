@@ -231,15 +231,15 @@ mod tests {
     }
 
     #[test]
-    fn active_metadata_stays_on_the_upstream_manifest_until_identity_activation() {
-        assert_eq!(super::product_name(), "Argus");
-        assert_eq!(super::identifier(), "dev.argus.taskmanager");
-        assert_eq!(super::automation_pipe_prefix(), "Argus");
-        assert_eq!(super::mcp_server_name(), "argus");
-        assert_eq!(super::installer_log_prefix(), "Argus-installer");
+    fn active_metadata_matches_nexus_identity() {
+        assert_eq!(super::product_name(), "Argus Nexus");
+        assert_eq!(super::identifier(), "dev.worlt.argusnexus");
+        assert_eq!(super::automation_pipe_prefix(), "ArgusNexus");
+        assert_eq!(super::mcp_server_name(), "argus-nexus");
+        assert_eq!(super::installer_log_prefix(), "Argus-Nexus-installer");
         assert_eq!(
             crate::nexus_identity::active_source(),
-            crate::nexus_identity::ActiveIdentitySource::UpstreamManifest
+            crate::nexus_identity::ActiveIdentitySource::Nexus
         );
     }
     #[test]

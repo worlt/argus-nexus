@@ -1328,10 +1328,20 @@ fn ranks_above(version: &str, than: &str) -> bool {
 /// Whether an installer kept from an earlier run may still be offered in
 /// `channel`, once it passes its signatures again.
 fn restorable(pending: &Pending, channel: UpdateChannel) -> bool {
+    restorable_for_product(pending, channel, ReleaseProduct::active())
+}
+
+fn restorable_for_product(
+    pending: &Pending,
+    channel: UpdateChannel,
+    product: Option<ReleaseProduct>,
+) -> bool {
     pending.channel == channel
         && offers(channel, &pending.version)
         && newer(&pending.version, env!("CARGO_PKG_VERSION"))
-        && file_name(&pending.version).as_deref() == Some(pending.file.as_str())
+        && file_name_for_product(&pending.version, crate::platform::INSTALLER_ARCH, product)
+            .as_deref()
+            == Some(pending.file.as_str())
 }
 
 /// Offers an installer kept from an earlier run after checking it again, or
@@ -1822,16 +1832,17 @@ mod tests {
 
     #[test]
     fn sources_follow_the_route() {
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest);
         let proxy = "https://example.org/";
         assert_eq!(
-            sources(UpdateRoute::Direct, proxy),
+            sources_for_product(UpdateRoute::Direct, proxy, product),
             vec![ReleaseSource::GitHub]
         );
         assert_eq!(
-            sources(UpdateRoute::Proxy, proxy),
+            sources_for_product(UpdateRoute::Proxy, proxy, product),
             vec![ReleaseSource::Proxy(proxy.into())]
         );
-        let auto = sources(UpdateRoute::Auto, PROXY_PRESETS[1]);
+        let auto = sources_for_product(UpdateRoute::Auto, PROXY_PRESETS[1], product);
         assert_eq!(auto[0], ReleaseSource::GitHub);
         assert_eq!(auto[1], ReleaseSource::Official);
         assert_eq!(auto[2], ReleaseSource::Proxy(PROXY_PRESETS[1].into()));
@@ -1840,6 +1851,10 @@ mod tests {
 
     #[test]
     fn nexus_identity_has_no_upstream_release_fallback() {
+        assert!(file_name("9.9.9").is_none());
+        for route in [UpdateRoute::Direct, UpdateRoute::Proxy, UpdateRoute::Auto] {
+            assert!(sources(route, PROXY_PRESETS[0]).is_empty());
+        }
         let product = ReleaseProduct::for_identity(ActiveIdentitySource::Nexus);
         assert!(product.is_none());
         for route in [UpdateRoute::Direct, UpdateRoute::Proxy, UpdateRoute::Auto] {
@@ -1912,8 +1927,11 @@ mod tests {
     #[test]
     fn a_proxy_that_makes_no_address_is_told_as_such() {
         crate::catalog::register();
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest);
         let source = ReleaseSource::Proxy("contoso proxy/".into());
-        let error = source.manifest(UpdateChannel::Stable).unwrap_err();
+        let error = source
+            .manifest_for_product(UpdateChannel::Stable, product)
+            .unwrap_err();
         assert_eq!(error, tr!("updater.proxyInvalid"));
         assert_ne!(error, "updater.proxyInvalid");
         assert_eq!(source.label(), "proxy");
@@ -1988,6 +2006,7 @@ mod tests {
 
     #[test]
     fn mirrored_manifests_and_installers_fall_back_to_the_same_upstream_version() {
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest);
         let version = "1.2.3-beta.1";
         for arch in ["x64", "arm64"] {
             let upstream = Url::parse(&format!(
@@ -1995,25 +2014,25 @@ mod tests {
             ))
             .unwrap();
             let mirror = ReleaseSource::Official
-                .artifact_for(&upstream, version, arch)
+                .artifact_for_product(&upstream, version, arch, product)
                 .unwrap();
             assert_eq!(mirror.host_str(), Some("dl.argustask.com"));
             assert_eq!(
                 ReleaseSource::GitHub
-                    .artifact_for(&mirror, version, arch)
+                    .artifact_for_product(&mirror, version, arch, product)
                     .unwrap(),
                 upstream
             );
             assert_eq!(
                 ReleaseSource::Proxy("https://example.org/".into())
-                    .artifact_for(&mirror, version, arch)
+                    .artifact_for_product(&mirror, version, arch, product)
                     .unwrap()
                     .as_str(),
                 format!("https://example.org/{upstream}")
             );
             assert!(
                 ReleaseSource::Official
-                    .artifact_for(&upstream, "1.2.2", arch)
+                    .artifact_for_product(&upstream, "1.2.2", arch, product)
                     .is_err()
             );
         }
@@ -2022,11 +2041,17 @@ mod tests {
             (UpdateChannel::Beta, "beta.json"),
         ] {
             assert_eq!(
-                ReleaseSource::Official.manifest(channel).unwrap().as_str(),
+                ReleaseSource::Official
+                    .manifest_for_product(channel, product)
+                    .unwrap()
+                    .as_str(),
                 format!("{OFFICIAL_FEEDS}/{file}")
             );
             assert_eq!(
-                ReleaseSource::GitHub.manifest(channel).unwrap().as_str(),
+                ReleaseSource::GitHub
+                    .manifest_for_product(channel, product)
+                    .unwrap()
+                    .as_str(),
                 format!("{REPO}/releases/latest/download/{file}")
             );
         }
@@ -2037,6 +2062,7 @@ mod tests {
     /// request; proxies keep their own host.
     #[test]
     fn a_direct_download_goes_to_github_only() {
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest);
         let (version, arch) = ("1.2.3", "x64");
         let file = format!("Argus_{version}_{arch}-setup.exe");
         let upstream = Url::parse(&format!("{REPO}/releases/download/v{version}/{file}")).unwrap();
@@ -2044,7 +2070,7 @@ mod tests {
         for original in [&upstream, &mirror] {
             assert_eq!(
                 ReleaseSource::GitHub
-                    .artifact_for(original, version, arch)
+                    .artifact_for_product(original, version, arch, product)
                     .unwrap(),
                 upstream
             );
@@ -2058,17 +2084,17 @@ mod tests {
         for original in foreign.map(|url| Url::parse(&url).unwrap()) {
             assert!(
                 ReleaseSource::GitHub
-                    .artifact_for(&original, version, arch)
+                    .artifact_for_product(&original, version, arch, product)
                     .is_err(),
                 "{original}"
             );
             assert!(
                 ReleaseSource::Official
-                    .artifact_for(&original, version, arch)
+                    .artifact_for_product(&original, version, arch, product)
                     .is_err()
             );
             let proxied = ReleaseSource::Proxy("https://example.org/".into())
-                .artifact_for(&original, version, arch)
+                .artifact_for_product(&original, version, arch, product)
                 .unwrap();
             assert_eq!(proxied.host_str(), Some("example.org"));
         }
@@ -2091,17 +2117,18 @@ mod tests {
 
     #[test]
     fn kept_installers_have_plain_names() {
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest);
         assert_eq!(
-            file_name_for("0.2.0-beta.1", "x64").as_deref(),
+            file_name_for_product("0.2.0-beta.1", "x64", product).as_deref(),
             Some("Argus_0.2.0-beta.1_x64-setup.exe")
         );
         assert_eq!(
-            file_name_for("0.2.0-beta.1", "arm64").as_deref(),
+            file_name_for_product("0.2.0-beta.1", "arm64", product).as_deref(),
             Some("Argus_0.2.0-beta.1_arm64-setup.exe")
         );
-        assert_eq!(file_name("../x"), None);
-        assert_eq!(file_name("1.0\\x"), None);
-        assert_eq!(file_name(""), None);
+        assert_eq!(file_name_for_product("../x", "x64", product), None);
+        assert_eq!(file_name_for_product("1.0\\x", "x64", product), None);
+        assert_eq!(file_name_for_product("", "x64", product), None);
     }
 
     // Signed with throwaway keys, never a release key.
@@ -2469,23 +2496,49 @@ mod tests {
         assert!(offers(beta, "1.2.3-beta.1"));
         assert!(offers(beta, "1.2.3"));
 
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest);
         let kept = |version: &str, channel| Pending {
             version: version.into(),
             channel,
-            file: file_name(version).unwrap(),
+            file: file_name_for_product(version, crate::platform::INSTALLER_ARCH, product).unwrap(),
             signature: String::new(),
             pq_signature: None,
             date: None,
             signed_notes: None,
             source: None,
         };
-        assert!(restorable(&kept("999.0.0", stable), stable));
-        assert!(!restorable(&kept("999.0.0-beta.1", stable), stable));
-        assert!(restorable(&kept("999.0.0-beta.1", beta), beta));
-        assert!(restorable(&kept("999.0.0", beta), beta));
+        assert!(!restorable(&kept("999.0.0", stable), stable));
+        assert!(restorable_for_product(
+            &kept("999.0.0", stable),
+            stable,
+            product
+        ));
+        assert!(!restorable_for_product(
+            &kept("999.0.0-beta.1", stable),
+            stable,
+            product
+        ));
+        assert!(restorable_for_product(
+            &kept("999.0.0-beta.1", beta),
+            beta,
+            product
+        ));
+        assert!(restorable_for_product(
+            &kept("999.0.0", beta),
+            beta,
+            product
+        ));
         // Kept in the other channel, or no newer than this copy.
-        assert!(!restorable(&kept("999.0.0", beta), stable));
-        assert!(!restorable(&kept("0.0.1", stable), stable));
+        assert!(!restorable_for_product(
+            &kept("999.0.0", beta),
+            stable,
+            product
+        ));
+        assert!(!restorable_for_product(
+            &kept("0.0.1", stable),
+            stable,
+            product
+        ));
     }
 
     /// A folder of its own for one test, removed with what is in it.
