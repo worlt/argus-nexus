@@ -252,7 +252,7 @@ Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定�
 
 ## 建议下一步
 
-Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G4 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步准备 G5 双身份测试，之后推进 G6 独立检出验证。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
+Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G5 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步准备 G6 独立检出验证方案。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
 
 ## Task 1.15 G2 普通品牌与提示准备（2026-12-12）
 
@@ -281,3 +281,13 @@ Nexus 分支将欢迎页与设置页的更新来源说明映射到已有渠道�
 `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib shell::taskbar::identity::tests` 最终通过，3 项通过、0 失败。覆盖双身份类名、当前未激活断言，以及两种名称各两轮注册、创建、标题核对、父子关系、当前进程归属、父窗销毁连带子窗销毁和类注销。生命周期使用消息窗口父级与不可见子窗口，不显示窗口或接入 Explorer。初次编译发现经典测试旧常量引用和测试 Win32 包装签名问题，修正后通过；补齐 fixture 类注销后最终复核亦通过（约 38 秒）。使用仓库 target 下的独立测试根，未写入用户配置。
 
 Rust 格式、差异、提交首行及宿主文档检查通过；docs 引用覆盖 1,385 个文件。未运行经典任务栏布局测试、完整工作区测试、完整产品启动或截图检查，本轮证据不代替 Nexus 编译身份下的完整生命周期与界面验收。开发自动重建暂停已解除。未访问真实用户配置、活动安装目录、服务或 PawnIO，未运行安装器、推送或发布。活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`；Task 1.15 仍未完成，下一工作包为 G5，G6 和最终切换继续待办。
+
+## Task 1.15 G5 双身份测试准备（2026-12-12）
+
+测试实现提交 `5ba65e24`，从干净 main、交接提交 `80aab4a9` 继续，G4 实现 `ac6ec50e` 已核对。上游标签对象、解引用提交、只读远端保护与项目级维护者身份符合 UPSTREAM.json；原历史未修改。仅增加测试及共享 JSON fixture，未修改产品逻辑、活动契约、上游清单、版本、依赖或渠道配置。
+
+Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩阵，每侧验证 72 个同产品结果与 72 个跨产品拒绝结果，覆盖正式、开发、测试、非法哈希、空标签、下划线、空分段和路径分隔符。Rust 另验证当前活动 config 包装器与测试标识入口，保留原未激活断言。Node 在各自独立临时目录写入两种契约 fixture，通过实际 activeIdentity、installerMetadata、developmentIdentifier、testIdentifier 和 isActiveTestIdentifier 入口验证元数据、安装注册字符串、标识生成及拒绝边界；finally 清理临时目录，不操作注册表或安装程序。
+
+固定 Rust `1.100.1-x86_64-pc-windows-msvc` 与项目 Node 环境核实后执行：`ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib identity` 为 16 项通过；补充 `config::tests` 为 6 项通过，其中 1 项与前者重复，共 21 项不同用例，0 失败，涵盖新增配置包装器检查、原有上游活动身份及 Unconfigured 断言。`corepack pnpm exec node --test scripts/tests/nexus-identity.test.mjs` 为 11 项通过、0 失败。两份 Rust 文件经 rustfmt，差异与测试提交首行检查通过。开发自动重建暂停已解除。
+
+活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`。Rust Nexus 分支仅在纯函数矩阵中覆盖；临时 Node 契约不改变当前仓库，也不证明 Nexus 编译身份、完整 EXE、配置读写或实际窗口启动通过。未访问真实用户配置、活动安装目录、真实服务或 PawnIO，未运行安装器、推送或发布。G5 准备完成，Task 1.15 未完成；下一步 G6 独立检出验证方案与构建/运行证据，最终身份切换仍须等待允许。
