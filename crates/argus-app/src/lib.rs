@@ -17,4 +17,5 @@ pub mod read_marker;
 pub mod reveal;
 pub mod sampler;
 pub mod settings;
+pub mod settings_import;
 pub mod tasks;

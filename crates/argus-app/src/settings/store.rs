@@ -277,6 +277,33 @@ impl SettingsStore {
         }
     }
 
+    /// Runs `f` while holding the settings write lock, blocking concurrent
+    /// saves. Fails if the settings file was unreadable at startup. When `f`
+    /// returns `Some(next)`, replaces the in-memory settings with `next` and
+    /// replays any changes queued while the lock was held.
+    pub fn with_write_lock<T, E>(
+        &self,
+        f: impl FnOnce(&Path) -> Result<(T, Option<Settings>), E>,
+    ) -> Result<T, E>
+    where
+        E: From<std::io::Error>,
+    {
+        self.writable()?;
+        let mut written = self.saving.lock().unwrap();
+        let revision = self.current.lock().unwrap().revision;
+        let (result, updated) = f(&self.path)?;
+        if let Some(mut next) = updated {
+            next.migrate();
+            *written = revision;
+            let mut current = self.current.lock().unwrap();
+            for change in current.since_copy.drain(..) {
+                change(&mut next);
+            }
+            current.settings = next;
+        }
+        Ok(result)
+    }
+
     /// The settings to write and the revision they hold. Only the holder of
     /// `saving` copies, so the changes made before are in the copy and no
     /// longer needed on top of it.

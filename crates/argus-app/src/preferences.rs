@@ -75,6 +75,11 @@ fn save(path: &Path, root: &Map<String, Value>) -> io::Result<()> {
     fs::rename(temp, path)
 }
 
+pub(crate) fn with_write_lock<T>(f: impl FnOnce() -> T) -> T {
+    let _lock = WRITE.lock().unwrap();
+    f()
+}
+
 /// Reads, changes and replaces the file under the write lock. Malformed data
 /// is never overwritten.
 fn update(
