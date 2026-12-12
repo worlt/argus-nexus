@@ -1,0 +1,29 @@
+{
+  "products": [
+    {
+      "source": "upstreamManifest",
+      "kind": "upstream",
+      "identifier": "dev.argus.taskmanager",
+      "productName": "Argus",
+      "publisher": "Argus contributors"
+    },
+    {
+      "source": "nexus",
+      "kind": "nexus",
+      "identifier": "dev.worlt.argusnexus",
+      "productName": "Argus Nexus",
+      "publisher": "Argus Nexus contributors"
+    }
+  ],
+  "profiles": [
+    { "suffix": "", "accepted": [true, false, false, false] },
+    { "suffix": ".devbuild.2d4d646ed1c5", "accepted": [false, true, false, false] },
+    { "suffix": ".test.fixture-1", "accepted": [false, true, true, true] },
+    { "suffix": ".test.startup.abcdef12", "accepted": [false, true, true, true] },
+    { "suffix": ".devbuild.short", "accepted": [false, false, false, false] },
+    { "suffix": ".test.", "accepted": [false, false, false, false] },
+    { "suffix": ".test.bad_tag", "accepted": [false, false, false, false] },
+    { "suffix": ".test.bad..tag", "accepted": [false, false, false, false] },
+    { "suffix": ".test.fixture/1", "accepted": [false, false, false, false] }
+  ]
+}

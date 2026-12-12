@@ -404,6 +404,48 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    fn dual_identity_runtime_matrix_matches_shared_fixture() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/fixtures/identity-activation.json"))
+                .unwrap();
+        let products = fixture["products"].as_array().unwrap();
+        let modes = [(false, false), (false, true), (true, false), (true, true)];
+        for product in products {
+            let base = product["identifier"].as_str().unwrap();
+            for profile in fixture["profiles"].as_array().unwrap() {
+                let candidate = format!("{base}{}", profile["suffix"].as_str().unwrap());
+                for (index, (test_mode, development_build)) in modes.iter().copied().enumerate() {
+                    assert_eq!(
+                        super::runtime_identifier_is_valid(
+                            &candidate,
+                            base,
+                            test_mode,
+                            development_build,
+                        ),
+                        profile["accepted"][index].as_bool().unwrap(),
+                        "{candidate}: test={test_mode}, development={development_build}"
+                    );
+                    for other in products
+                        .iter()
+                        .filter(|other| other["identifier"] != product["identifier"])
+                    {
+                        assert!(!super::runtime_identifier_is_valid(
+                            &candidate,
+                            other["identifier"].as_str().unwrap(),
+                            test_mode,
+                            development_build,
+                        ));
+                    }
+                }
+                assert_eq!(
+                    super::test_identifier_is_valid(&candidate, base),
+                    profile["accepted"][2].as_bool().unwrap(),
+                );
+            }
+        }
+    }
+
+    #[test]
     fn the_upstream_identity_remains_active_and_nexus_profiles_are_unactivated() {
         assert_eq!(
             super::active_source(),

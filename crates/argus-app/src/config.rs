@@ -142,6 +142,47 @@ pub fn app_title() -> String {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn active_metadata_and_runtime_wrappers_match_shared_fixture() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/fixtures/identity-activation.json"))
+                .unwrap();
+        let active = fixture["products"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|product| product["identifier"].as_str() == Some(super::identifier()))
+            .unwrap();
+        assert_eq!(active["productName"].as_str(), Some(super::product_name()));
+        let modes = [(false, false), (false, true), (true, false), (true, true)];
+        for product in fixture["products"].as_array().unwrap() {
+            for profile in fixture["profiles"].as_array().unwrap() {
+                let candidate = format!(
+                    "{}{}",
+                    product["identifier"].as_str().unwrap(),
+                    profile["suffix"].as_str().unwrap()
+                );
+                for (index, (test_mode, development_build)) in modes.iter().copied().enumerate() {
+                    let expected =
+                        product == active && profile["accepted"][index].as_bool().unwrap();
+                    assert_eq!(
+                        super::runtime_identifier_is_valid(
+                            &candidate,
+                            test_mode,
+                            development_build
+                        ),
+                        expected,
+                        "{candidate}: test={test_mode}, development={development_build}"
+                    );
+                }
+                assert_eq!(
+                    super::test_identifier_is_valid(&candidate),
+                    product == active && profile["accepted"][2].as_bool().unwrap(),
+                );
+            }
+        }
+    }
+
+    #[test]
     fn upstream_metadata_does_not_configure_nexus_distribution() {
         assert_eq!(super::distribution(), super::Distribution::Unconfigured);
         assert!(super::distribution().update_disabled_key().is_some());

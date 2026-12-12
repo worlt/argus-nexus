@@ -7,6 +7,7 @@ import { test } from "node:test";
 import {
   activeIdentity,
   deriveNexusPaths,
+  developmentIdentifier,
   developmentNexusIdentity,
   formalNexusIdentity,
   isActiveTestIdentifier,
@@ -19,6 +20,78 @@ import {
 } from "../lib/nexus-identity.mjs";
 
 const contract = readIdentityContract();
+const activationFixture = JSON.parse(readFileSync(
+  "crates/argus-app/tests/fixtures/identity-activation.json", "utf8",
+));
+
+test("both products obey the shared Rust/Node runtime override matrix", () => {
+  const modes = [
+    { testMode: false, developmentBuild: false },
+    { testMode: false, developmentBuild: true },
+    { testMode: true, developmentBuild: false },
+    { testMode: true, developmentBuild: true },
+  ];
+  for (const product of activationFixture.products) {
+    for (const profile of activationFixture.profiles) {
+      const candidate = product.identifier + profile.suffix;
+      for (const [index, mode] of modes.entries()) {
+        assert.equal(
+          runtimeIdentifierIsValid(candidate, product.identifier, mode, contract),
+          profile.accepted[index],
+          `${candidate}: ${JSON.stringify(mode)}`,
+        );
+        for (const other of activationFixture.products.filter((other) => other !== product)) {
+          assert.equal(runtimeIdentifierIsValid(candidate, other.identifier, mode, contract), false);
+        }
+      }
+    }
+  }
+});
+
+for (const product of activationFixture.products) {
+  test(`${product.source} fixture selects metadata and scopes generated test identities`, () => {
+    const root = fs.mkdtempSync(join(os.tmpdir(), "nexus-activation-"));
+    try {
+      fs.mkdirSync(join(root, "resources"));
+      fs.copyFileSync("resources/app.json", join(root, "resources/app.json"));
+      fs.writeFileSync(join(root, "resources/nexus-identity.json"), JSON.stringify({
+        ...contract, activeIdentitySource: product.source,
+      }));
+      assert.deepEqual(activeIdentity(root), {
+        kind: product.kind, identifier: product.identifier, productName: product.productName,
+      });
+      const metadata = installerMetadata(root);
+      assert.equal(metadata.identityKind, product.kind);
+      assert.equal(metadata.productName, product.productName);
+      assert.equal(metadata.identifier, product.identifier);
+      assert.equal(metadata.publisher, product.publisher);
+      assert.equal(metadata.installationDirectory, product.productName);
+      assert.equal(metadata.artifactPrefix, product.productName);
+      assert.equal(metadata.uninstallKey, `Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${product.productName}`);
+      assert.equal(metadata.manufacturerKey, `Software\\${product.publisher}\\${product.productName}`);
+      assert.equal(metadata.manufacturerRootKey, `Software\\${product.publisher}`);
+      const development = developmentIdentifier(root);
+      assert.ok(development.startsWith(`${product.identifier}.devbuild.`));
+      assert.equal(runtimeIdentifierIsValid(development, product.identifier, {
+        testMode: false, developmentBuild: true,
+      }), true);
+      const identifier = testIdentifier("startup.abcdef12", root);
+      assert.equal(identifier, `${product.identifier}.test.startup.abcdef12`);
+      assert.equal(isActiveTestIdentifier(identifier, root), true);
+      assert.equal(isActiveTestIdentifier(development, root), false);
+      assert.equal(isActiveTestIdentifier(product.identifier, root), false);
+      assert.equal(isActiveTestIdentifier(identifier.toUpperCase(), root), false);
+      for (const other of activationFixture.products.filter((other) => other !== product)) {
+        assert.equal(isActiveTestIdentifier(`${other.identifier}.test.startup.abcdef12`, root), false);
+      }
+      for (const tag of ["", "bad_tag", "bad..tag", "fixture/1"]) {
+        assert.throws(() => testIdentifier(tag, root));
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
 
 test("the active product stays on the upstream manifest while Nexus remains separate", () => {
   const upstream = JSON.parse(readFileSync("resources/app.json", "utf8"));
