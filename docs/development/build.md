@@ -35,6 +35,8 @@ CI 的 `check.yml` 运行同一项检查；`pnpm verify` 在这三个包有改�
 
 GPUI 提供应用的 Windows manifest，声明普通权限、PerMonitorV2 DPI 感知和 Common Controls。应用构建脚本嵌入图标与版本资源。
 
+主程序的 PE 产品名、文件描述和公司名按 `resources/nexus-identity.json` 的活动身份选择。`upstreamManifest` 使用 `resources/app.json` 的产品名和 publisher，`nexus` 使用身份契约中的对应字段。版权始终保留上游清单原文，版本号仍由 `build-support/build-version.rs` 派生；清单、身份契约或图标变更均触发资源重建。
+
 主程序不依赖 manifest 中的 Common Controls 6 才能启动。安装程序从临时目录运行主程序的副本 `argus-version.exe` 来比较版本，在部分电脑上这个进程加载的是 `System32` 中的 `comctl32.dll` 5.82。导入一个 5.82 版缺少的函数，程序就会提示找不到入口而无法启动。
 
 `GetWindowSubclass` 因此与 Windows SDK 的导入库一样按序号 411 导入，见 `src-gpui/src/subclass.rs`。仅 6.0 版才有的 `TaskDialogIndirect` 在弹出对话框时才查找，见 vendored GPUI 的 `src/task_dialog.rs`。

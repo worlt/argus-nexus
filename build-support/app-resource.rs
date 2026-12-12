@@ -1,5 +1,8 @@
 use std::{env, fs, path::PathBuf};
 
+#[path = "app-resource-metadata.rs"]
+mod metadata;
+
 /// `version` is the version the build shows; `build` the last part of the
 /// numeric file version.
 pub fn configure(version: &str, build: u16) {
@@ -8,8 +11,12 @@ pub fn configure(version: &str, build: u16) {
     }
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("..");
     let manifest = root.join("resources/app.json");
-    let metadata: serde_json::Value =
+    let identity = root.join("resources/nexus-identity.json");
+    let manifest_data: serde_json::Value =
         serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    let identity_data: serde_json::Value =
+        serde_json::from_slice(&fs::read(&identity).unwrap()).unwrap();
+    let metadata = metadata::select(&manifest_data, &identity_data);
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let numeric = format!(
         "{},{build}",
@@ -25,16 +32,16 @@ pub fn configure(version: &str, build: u16) {
         quote(&icon.display().to_string()),
         numeric,
         numeric,
-        quote(metadata["productName"].as_str().unwrap()),
-        quote(metadata["productName"].as_str().unwrap()),
+        quote(metadata.product_name),
+        quote(metadata.product_name),
         version,
         version,
-        quote(metadata["publisher"].as_str().unwrap()),
-        quote(metadata["copyright"].as_str().unwrap())
+        quote(metadata.publisher),
+        quote(metadata.copyright)
     );
     let file = out.join("app.rc");
     fs::write(&file, resource).unwrap();
-    for path in [manifest, icon] {
+    for path in [manifest, identity, icon] {
         println!("cargo:rerun-if-changed={}", path.display());
     }
     embed_resource::compile_for(file, ["argus"], embed_resource::NONE)
