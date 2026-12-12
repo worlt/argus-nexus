@@ -41,6 +41,7 @@ fn window(class: PCWSTR, parent: Option<HWND>, [x, y, width, height]: [i32; 4]) 
 /// A hidden secondary taskbar owned by this test's thread. Refresh the worker
 /// directly on it so no test window can attach to Explorer.
 struct Fixture {
+    _classes: std::sync::MutexGuard<'static, ()>,
     host: HWND,
     buttons: HWND,
     worker: Worker,
@@ -49,6 +50,7 @@ struct Fixture {
 
 impl Fixture {
     fn new(vertical: bool) -> Self {
+        let classes = identity::TEST_CLASSES.lock().unwrap();
         let root = w!("ArgusTestClassicTaskbar");
         let strip = w!("WorkerW");
         let buttons = w!("MSTaskListWClass");
@@ -56,7 +58,7 @@ impl Fixture {
             register(class, Some(stand_in_procedure), None);
         }
         register(buttons, Some(button_proc), None);
-        register(WINDOW_CLASS, Some(window_procedure), None);
+        register(identity::active().monitor, Some(window_procedure), None);
         let along = |start, length| {
             if vertical {
                 [0, start, 48, length]
@@ -112,6 +114,7 @@ impl Fixture {
             changes: 0,
         });
         Self {
+            _classes: classes,
             host,
             buttons,
             worker,
@@ -140,6 +143,7 @@ impl Drop for Fixture {
         self.worker.detach();
         unsafe {
             let _ = DestroyWindow(self.host);
+            let _ = UnregisterClassW(identity::active().monitor, Some(instance()));
         }
     }
 }

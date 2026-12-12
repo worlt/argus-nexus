@@ -39,6 +39,7 @@
 mod classic;
 #[cfg(test)]
 mod classic_tests;
+mod identity;
 
 use super::taskbar_draw::{
     Glow, Group, Layout, Look, PaintScratch, Painter, Reserve, Spot, block_of, lay_out_column,
@@ -519,8 +520,6 @@ fn register(class: PCWSTR, procedure: WNDPROC, background: Option<HBRUSH>) {
     }
 }
 
-const CONTROL_CLASS: PCWSTR = w!("ArgusTaskbarMonitorControl");
-const WINDOW_CLASS: PCWSTR = w!("ArgusTaskbarMonitor");
 /// The test stand-in's classes: its tray and start button go by the shell's
 /// class names, local to this process, so that finding them takes the same
 /// path.
@@ -529,13 +528,15 @@ const TRAY_CLASS: PCWSTR = w!("TrayNotifyWnd");
 const START_CLASS: PCWSTR = w!("Start");
 
 fn run(shared: Arc<Shared>, main: HWND, test: bool) {
-    register(CONTROL_CLASS, Some(control_procedure), None);
-    register(WINDOW_CLASS, Some(window_procedure), None);
+    let classes = identity::active();
+    let title = windows::core::HSTRING::from(argus_app::config::product_name());
+    register(classes.control, Some(control_procedure), None);
+    register(classes.monitor, Some(window_procedure), None);
     let control = unsafe {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            CONTROL_CLASS,
-            w!("Argus"),
+            classes.control,
+            &title,
             WS_POPUP,
             0,
             0,
@@ -585,8 +586,8 @@ fn run(shared: Arc<Shared>, main: HWND, test: bool) {
         let _ = DestroyWindow(control);
         let module = Some(instance());
         for class in [
-            WINDOW_CLASS,
-            CONTROL_CLASS,
+            classes.monitor,
+            classes.control,
             START_CLASS,
             TRAY_CLASS,
             STAND_IN_CLASS,
@@ -1056,11 +1057,12 @@ impl Worker {
         if let Some(window) = self.window.filter(|window| alive(*window)) {
             return Some(window);
         }
+        let title = windows::core::HSTRING::from(argus_app::config::product_name());
         let window = unsafe {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_NOPARENTNOTIFY,
-                WINDOW_CLASS,
-                w!("Argus"),
+                identity::active().monitor,
+                &title,
                 WS_CHILD | WS_CLIPSIBLINGS,
                 0,
                 0,

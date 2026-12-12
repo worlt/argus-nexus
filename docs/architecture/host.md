@@ -196,6 +196,10 @@ Shell 报告 `NIN_POPUPOPEN` 后，主窗口的原生计时器（`SetTimer`）�
 
 任务栏监控（`shell/taskbar.rs`）是所选显示器任务栏的分层子窗口，运行在独立线程 `argus-taskbar` 的消息循环中。跨线程的父子窗口共用输入队列，单独的线程使界面线程繁忙时不阻塞任务栏，Explorer 卡顿也只影响这个线程。窗口带 `WS_EX_NOPARENTNOTIFY`，创建与销毁不向 Explorer 发送通知。
 
+`shell/taskbar/identity.rs` 按活动产品选择监控与控制窗口类。上游使用 `ArgusTaskbarMonitor` 和 `ArgusTaskbarMonitorControl`。Nexus 分支使用 `ArgusNexusTaskbarMonitor` 和 `ArgusNexusTaskbarMonitorControl`。注册、创建与注销使用同一选择，两种附属窗口的标题取活动产品名。
+
+实例通过自身保存的 HWND 控制和销毁窗口，监控子窗口的父窗口是本次选定的任务栏。Windows 系统类名与测试替身类名保持独立。
+
 ### 多显示器
 
 组件页的**显示器**默认为**主显示器**，始终跟随系统设置的主显示器；也可选择某一台显示器，按其设备路径记住（Windows 不报告路径时用 GDI 名称）。用户可见的行为见[显示器](../guide/resident-mode.md#显示器)。监控按所选显示器附着到以下任务栏：
