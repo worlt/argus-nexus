@@ -46,9 +46,14 @@ struct Fixture {
     buttons: HWND,
     worker: Worker,
     axis: usize,
+    scale: f32,
 }
 
 impl Fixture {
+    fn px(&self, dip: i32) -> i32 {
+        (dip as f32 * self.scale).round() as i32
+    }
+
     fn new(vertical: bool) -> Self {
         let classes = identity::TEST_CLASSES.lock().unwrap();
         let root = w!("ArgusTestClassicTaskbar");
@@ -59,20 +64,36 @@ impl Fixture {
         }
         register(buttons, Some(button_proc), None);
         register(identity::active().monitor, Some(window_procedure), None);
+        let host = window(root, None, [0, 0, 48, 48]);
+        let scale = unsafe { GetDpiForWindow(host) }.max(96) as f32 / 96.;
+        let px = |dip: i32| (dip as f32 * scale).round() as i32;
+        let thickness = px(48);
         let along = |start, length| {
             if vertical {
-                [0, start, 48, length]
+                [0, start, thickness, length]
             } else {
-                [start, 0, length, 48]
+                [start, 0, length, thickness]
             }
         };
-        let length = if vertical { 700 } else { 980 };
-        let host = window(root, None, along(0, length));
-        let scale = unsafe { GetDpiForWindow(host) }.max(96) as f32 / 96.;
-        let clock = if vertical { 72. } else { 160. };
-        let end = length - (clock * scale).round() as i32;
+        let length = px(if vertical { 700 } else { 980 });
+        let [_, _, w, h] = along(0, length);
+        unsafe {
+            SetWindowPos(
+                host,
+                None,
+                0,
+                0,
+                w,
+                h,
+                SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER,
+            )
+            .unwrap();
+        }
+        let clock = if vertical { 72 } else { 160 };
+        let end = length - px(clock);
         let strip = window(strip, Some(host), along(0, end));
-        let buttons = window(buttons, Some(strip), along(end - 196, 196));
+        let buttons_len = px(196);
+        let buttons = window(buttons, Some(strip), along(end - buttons_len, buttons_len));
         let groups = (0..6)
             .map(|i| Group {
                 cells: vec![Cell {
@@ -119,6 +140,7 @@ impl Fixture {
             buttons,
             worker,
             axis: usize::from(vertical),
+            scale,
         }
     }
 
@@ -157,8 +179,9 @@ fn classic_bar_fits_whole_readings_and_restores_after_translation_on_either_axis
         let buttons = rect_of(bar.buttons).unwrap();
         assert!(buttons[bar.axis + 2] < monitor[bar.axis]);
         assert!((1..6).contains(&bar.worker.layout.tiles.len()));
+        let initial = bar.px(196);
         let narrowed = bar.button_length();
-        assert!((1..196).contains(&narrowed));
+        assert!((1..initial).contains(&narrowed));
 
         unsafe {
             SetWindowPos(
@@ -175,17 +198,22 @@ fn classic_bar_fits_whole_readings_and_restores_after_translation_on_either_axis
         bar.refresh();
         assert_eq!(bar.button_length(), narrowed);
         bar.worker.detach();
-        assert_eq!(bar.button_length(), 196);
+        assert_eq!(bar.button_length(), initial);
     }
 }
 
 #[test]
 fn classic_bar_remembers_the_minimum_and_refits_when_the_shell_changes_the_band() {
     let mut bar = Fixture::new(false);
-    unsafe { SetWindowLongPtrW(bar.buttons, GWLP_USERDATA, 160) };
+    let initial = bar.px(196);
+    let minimum = bar.px(160);
+    let expanded = bar.px(420);
+    let resized = bar.px(300);
+    let thickness = bar.px(48);
+    unsafe { SetWindowLongPtrW(bar.buttons, GWLP_USERDATA, minimum as isize) };
     bar.refresh();
     assert!(bar.worker.window.is_none());
-    assert_eq!(bar.button_length(), 196);
+    assert_eq!(bar.button_length(), initial);
     let attempts = RESIZES.get();
     for _ in 0..3 {
         bar.refresh();
@@ -198,22 +226,22 @@ fn classic_bar_remembers_the_minimum_and_refits_when_the_shell_changes_the_band(
         SetWindowPos(
             bar.buttons,
             None,
-            end - 420,
+            end - expanded,
             0,
-            420,
-            48,
+            expanded,
+            thickness,
             SWP_NOACTIVATE | SWP_NOZORDER,
         )
         .unwrap();
     }
     bar.refresh();
     assert!(bar.worker.window.is_some());
-    assert!((160..420).contains(&bar.button_length()));
+    assert!((minimum..expanded).contains(&bar.button_length()));
     let attempts = RESIZES.get();
     bar.refresh();
     assert_eq!(RESIZES.get(), attempts);
     bar.worker.detach();
-    assert_eq!(bar.button_length(), 420);
+    assert_eq!(bar.button_length(), expanded);
 
     bar.refresh();
     unsafe {
@@ -222,14 +250,14 @@ fn classic_bar_remembers_the_minimum_and_refits_when_the_shell_changes_the_band(
             None,
             0,
             0,
-            300,
-            48,
+            resized,
+            thickness,
             SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER,
         )
         .unwrap();
     }
     bar.worker.detach();
-    assert_eq!(bar.button_length(), 300);
+    assert_eq!(bar.button_length(), resized);
 }
 
 #[test]
@@ -237,8 +265,15 @@ fn classic_bar_follows_the_tray_and_restores_within_the_strip() {
     let mut bar = Fixture::new(false);
     let strip = unsafe { GetParent(bar.buttons) }.unwrap();
     let end = rect_of(strip).unwrap()[2] - rect_of(bar.host).unwrap()[0];
+    let thickness = bar.px(48);
+    let tray_inset = bar.px(36);
+    let tray_moved = bar.px(12);
     register(TRAY_CLASS, Some(stand_in_procedure), None);
-    let tray = window(TRAY_CLASS, Some(bar.host), [end - 36, 0, 84, 48]);
+    let tray = window(
+        TRAY_CLASS,
+        Some(bar.host),
+        [end - tray_inset, 0, bar.px(84), thickness],
+    );
     bar.refresh();
     let right = rect_of(bar.worker.window.unwrap()).unwrap()[2];
     assert!(right < rect_of(tray).unwrap()[0]);
@@ -247,7 +282,7 @@ fn classic_bar_follows_the_tray_and_restores_within_the_strip() {
         SetWindowPos(
             tray,
             None,
-            end - 12,
+            end - tray_moved,
             0,
             0,
             0,
@@ -256,7 +291,10 @@ fn classic_bar_follows_the_tray_and_restores_within_the_strip() {
         .unwrap();
     }
     bar.refresh();
-    assert_eq!(rect_of(bar.worker.window.unwrap()).unwrap()[2], right + 24);
+    assert_eq!(
+        rect_of(bar.worker.window.unwrap()).unwrap()[2],
+        right + (tray_inset - tray_moved)
+    );
 
     // Explorer gives the buttons a new width that extends past their strip.
     unsafe {
@@ -265,8 +303,8 @@ fn classic_bar_follows_the_tray_and_restores_within_the_strip() {
             None,
             0,
             0,
-            220,
-            48,
+            bar.px(220),
+            thickness,
             SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER,
         )
         .unwrap();
