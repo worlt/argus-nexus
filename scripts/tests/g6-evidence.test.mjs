@@ -27,6 +27,12 @@ test("G6 patch is reviewable and applicable without changing the checkout", () =
   assert(after.get(assertionFiles[0]).includes("active_metadata_and_runtime_wrappers_match_shared_fixture"));
   assert(after.get(assertionFiles[4]).includes("fn upstream_fields_remain_from_manifest()"));
   assert(after.get(assertionFiles[5]).includes("Argus Nexus$/u"));
+  assert(after.get(assertionFiles[6]).includes("assert!(!missing.hotkey_enabled);"));
+  assert(after.get(assertionFiles[6]).includes("assert!(!store.get().hotkey_enabled);"));
+  assert(after.get(assertionFiles[6]).includes("for enabled in [false, true]"));
+  assert(after.get(assertionFiles[7]).includes('super::init_updates("dev.worlt.argusnexus.test.update-gate", false)'));
+  assert(after.get(assertionFiles[8]).includes("let embedded = TrustedKeys::embedded();"));
+  assert(after.get(assertionFiles[9]).includes('assert!(file_name("9.9.9").is_none());'));
   assert.throws(() => experimentalAssertions(new Map(sources).set(assertionFiles[0], "changed")));
   scratch(({ parent }) => {
     const patch = join(parent, "assertions.patch");

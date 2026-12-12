@@ -4,6 +4,9 @@ export const assertionFiles = [
   "crates/argus-app/src/config.rs", "crates/argus-app/src/nexus_identity.rs",
   "crates/argus-app/src/nexus_history.rs", "src-gpui/src/shell/taskbar/identity.rs",
   "src-gpui/tests/app_resource_metadata.rs", "scripts/tests/nexus-identity.test.mjs",
+  "crates/argus-app/src/settings.rs",
+  "src-gpui/src/updater/gate_tests.rs", "src-gpui/src/update_signature.rs",
+  "src-gpui/src/updater.rs",
 ];
 
 // Produce prospective contents only; never mutate a checkout or its contract.
@@ -57,5 +60,20 @@ export function experimentalAssertions(sources) {
     for (const [from, to] of [["installer metadata follows the active identity without enabling Nexus", "G6 installer metadata matches Nexus experiment"], ['"upstreamManifest"', '"nexus"'], ['"upstream"', '"nexus"'], ['manifest.productName', 'contract.productName'], ['manifest.publisher', 'contract.publisher'], ['Argus$/u', 'Argus Nexus$/u']]) text = replace(text, from, to);
     return text;
   });
+  block(assertionFiles[6], "fn a_cleared_hotkey_reads_as_turned_off()", (text) =>
+    replace(text, "assert!(settings.hotkey_enabled);", "assert!(!settings.hotkey_enabled);"));
+  block(assertionFiles[6], "fn hotkey_default_follows_product_identity_without_changing_the_active_one()", (text) => {
+    text = replace(text, "hotkey_default_follows_product_identity_without_changing_the_active_one", "g6_missing_hotkey_uses_compiled_nexus_default");
+    text = replace(text, "assert!(missing.hotkey_enabled);", "assert!(!missing.hotkey_enabled);");
+    return replace(text, "crate::nexus_identity::active_source(), UpstreamManifest", "crate::nexus_identity::active_source(), Nexus");
+  });
+  block(assertionFiles[6], "fn hotkey_choice_survives_settings_store_save_and_reload()", (text) =>
+    replace(text, "assert!(store.get().hotkey_enabled);", "assert!(!store.get().hotkey_enabled);"));
+  block(assertionFiles[7], "fn distribution_disables_release_and_development_builds_with_existing_keys()", (text) =>
+    replace(text, 'super::init_updates("dev.argus.taskmanager.test.update-gate", false)', 'super::init_updates("dev.worlt.argusnexus.test.update-gate", false)'));
+  block(assertionFiles[8], "fn nexus_identity_does_not_trust_upstream_update_keys()", (text) =>
+    replace(text, "let keys = TrustedKeys::for_identity(", "let embedded = TrustedKeys::embedded();\n        assert!(embedded.minisign.is_empty());\n        assert!(embedded.pq.is_empty());\n        assert!(!embedded.pq_required);\n        let keys = TrustedKeys::for_identity("));
+  block(assertionFiles[9], "fn nexus_identity_has_no_upstream_release_fallback()", (text) =>
+    replace(text, "let product = ReleaseProduct::for_identity(ActiveIdentitySource::Nexus);", 'assert!(file_name("9.9.9").is_none());\n        for route in [UpdateRoute::Direct, UpdateRoute::Proxy, UpdateRoute::Auto] {\n            assert!(sources(route, PROXY_PRESETS[0]).is_empty());\n        }\n        let product = ReleaseProduct::for_identity(ActiveIdentitySource::Nexus);'));
   return result;
 }
