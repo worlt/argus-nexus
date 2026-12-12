@@ -84,6 +84,7 @@
 | --- | --- | --- |
 | `ARGUS_TEST_HISTORY` | `1` | 允许测试实例记录历史 |
 | `ARGUS_TEST_FIXTURE_HISTORY` | `1` | 模拟快照的虚构采样写盘；同时要求 `ARGUS_TEST_HISTORY=1`、完整测试标识和绝对临时根，拒绝自定义历史目录 |
+| `ARGUS_TEST_UPDATE_OBSERVE` | `1` | 在模拟快照、完整测试标识和绝对临时根下启用实际宿主更新门禁的只读观测；不执行更新命令 |
 | `ARGUS_TEST_TRAY_DELAY_MS` | 1–10000 的整数 | 故障注入：每次托盘调用改为等待该毫秒数后报告成功 |
 | `ARGUS_TEST_BACKDROP_BUILD` | Windows 构建号 | 仅开发构建的独立测试实例：以该构建号判定系统背景材质的支持情况 |
 | `ARGUS_TEST_DATA_ROOT` | 文件夹路径 | 独立测试标识的配置与本地数据改放在该文件夹下 |

@@ -2,6 +2,7 @@
 
 本页列出窗口探针接受的命令，以及检查界面平台路径、生成界面相关素材的测试与工具。
 虚构历史写盘仍使用 `app` 转发 `sample` 与 `inspectLayout`，启用条件见[测试控制](test-controls.md#数据与命令)。
+实际宿主更新门禁使用布局报告的 `updateGateObservation` 只读观测，启用条件及示例步骤见[布局检查的字段](test-controls.md#布局检查的字段)。
 
 在 4K 图表实验中，可设置 `ARGUS_GPUI_CHART_DECISIONS=1`，对照原生 `mark` 与相邻的图层准入和分配事件。字段见[帧跟踪记录](../performance/frame-trace.md#前景与表面回收)。
 

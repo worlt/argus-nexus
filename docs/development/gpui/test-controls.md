@@ -284,6 +284,8 @@
 | --- | --- |
 | `page` | 当前页面，取值同 `page` 控制 |
 | `trayObservation` | 本测试进程实际托盘通知的只读记录，未建立时为 `null`；字段见下文 |
+| `updateGateObservation` | 实际宿主更新门禁与内存状态的只读记录，未满足显式观测条件时为 `null`；字段见下文 |
+| `fixtureUpdateState` | 仅在更新观测启用时返回前端模拟更新状态，用于与实际宿主状态对照 |
 | `fixtureHistory` | 虚构模式下关闭写入器并读盘：`range`、`frame`、`owner`、`samples`；后续样本开始新段 |
 | `selectedRow` | 当前页选中行的标题，未选中时为 `null` |
 | `pickedRows` | 进程页同时选中的各行标题，按列表顺序；只选中一行或未选中时为空数组 |
@@ -342,6 +344,14 @@
 ### 托盘注册观测的字段
 
 `trayObservation` 仅在完整测试身份下建立；实际托盘创建须显式设置 `ARGUS_TEST_TRAY_OBSERVE=1`。它记录完整 `identifier`、运行副本 `executable`、`pid`、实际通知结构中的 `guid`、`hwnd`、`usesGuid` 和 `registered`。`calls` 保留最近 16 次原生调用的 `message`、`success` 与 `simulated`。读取不触发通知区交互，延时注入的模拟成功不计为注册成功。
+
+`updateGateObservation` 要求 `ARGUS_TEST_UPDATE_OBSERVE=1`、模拟快照、宿主与窗口一致的完整测试标识及绝对 `ARGUS_TEST_DATA_ROOT`。`source=actualHost` 表示数据来自宿主，与 `data.updates` 的模拟回答独立。读取不调用更新命令、不清理状态、不发布事件，也不访问磁盘、网络或安装注册。
+
+记录包含 `identifier`、`productId`、`pid`、`developmentBuild`、`distributionDisabledKey`、`gateEnabled` 和 `disabledReason`。`settingsUnread` 与 `savedUpdateCheck` 来自已加载的设置；`minisignKeyPresent`、`releaseProductConfigured` 和 `candidateSourceCount` 来自当前编译身份。
+
+`status` 为宿主现有状态，`hasReady`、`generation`、`nextCheck` 和 `restoreWaitSatisfied` 分别表示待安装对象是否存在、任务代次、下次检查时间和恢复等待条件。等待条件成立不表示执行过缓存恢复。
+
+`steps/update-gate-observation.json` 保存自动检查为开启，再改变前端模拟回答并比较完整宿主观测。观测不主动执行被拒绝的命令，也不提供网络调用次数；命令副作用须由对应的门禁测试验证。
 
 ### 监控与托盘的字段
 

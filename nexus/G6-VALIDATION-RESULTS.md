@@ -1,5 +1,19 @@
 # G6 独立树验证记录
 
+## 开发窗口实际宿主更新门禁只读观测（2026-12-12，接续 331584e1）
+
+从干净主树 `331584e1` 接续，新增 `updater/observation.rs` 与 `inspectLayout.updateGateObservation`。实际执行门禁和观测共用无副作用的原因判断；观测直接读取宿主已有内存，不调用会撤销 offer、发布事件的 `status` / `require_enabled`，不执行检查、下载、缓存恢复或安装命令。仅显式 `ARGUS_TEST_UPDATE_OBSERVE=1`、fixture、宿主与窗口一致的完整活动测试身份及绝对临时根同时成立才返回数据，否则为 null。
+
+先核对旧开发、完整发行、capture 探针、fixture 与实验契约哈希，归档实验树全部已有差异、23 份源码及旧开发 EXE。首次实验补丁预检查因 report.rs 的既有注释位置不同而拒绝，未应用任何部分；随后单独应用 updater 补丁并在原注释旁加入观测，不覆盖实验身份和活动断言。两项 Nexus 编译身份定向测试通过，覆盖入口条件拒绝，以及虚构 Ready/代次/等待条件在重复读取后不变、禁用原因与实际执行门禁一致。
+
+开发主程序构建通过，补上前端模拟状态的对照字段后最终重建退出 0（1 分 32 秒）。开发 EXE SHA-256 为 `4488d9dee2df5e416023c7ec44fbe6cbe50f25bf93b7dd43c2130540d32ce994`；发行 `5132ea38…`、探针 `6493b88a…`、fixture 与实验契约保持原值，未重建发行或探针。
+
+两轮经本树 ui-shots 隐藏启动，均使用新的完整测试标识和绝对临时根。开启轮保存 `updateCheck=true`，三次只读观测均为实际宿主 disabled、`updater.channelUnconfigured`、gateEnabled=false、无 Ready、generation=0、nextCheck=0，状态无版本/检查时间/接收字节。Nexus minisign 公钥不存在、发布产品未配置、候选来源数 0；禁用原因与宿主状态 error 相同，PID 与探针启动事件一致。前端模拟状态确实切换为 ready、error，而完整宿主观测保持相同；没有点击模拟安装入口。关闭开关轮的一项检查得到 null。
+
+共四项窗口检查通过，两轮退出码与前台违规均为 0，stderr、失败与未空闲列表为空。自有档案在清理前导出，开启轮导出的设置仍保存 updateCheck=true；每轮四个虚构哨兵不变，自有测试目录、本轮两个临时根和 PID 均已清理。上轮保留的历史哨兵根未处理。档案为外层 `archives.local/2026-12-12/g6/update-observation-331584e1/`，开启/关闭轮分别为 `enabled/`、`disabled/`，实际输入和最终产物哈希见各轮 input.json。
+
+只证明开发 fixture 窗口可读取实际宿主门禁及当前内存状态，不是宿主回答到更新页的完整接线，也不提供网络调用计数或全部命令副作用证据；已有门禁注入测试仍按原范围保留。发行新观测入口、settings unread 场景和更新控件完整状态机尚未实测。主树 `upstreamManifest`、`Unconfigured` 不变，最终激活继续待办。建议下一步补发行构建的同一只读观测，再按需要补 unread 条件。
+
 ## 发行窗口虚构历史写盘（2026-12-12，接续 3a6b805d）
 
 从干净主树 3a6b805d 接续，复用既有 Nexus 独立树及开发轮的虚构历史入口。先保存实验差异、未跟踪源码和旧发行 EXE，逐一核对开发 EXE、capture 探针、契约、fixture 与步骤哈希；没有修改主树或实验树源码。使用固定 Rust 1.100.1 MSVC 和项目 Node 26.13.1，经正常 build.mjs 入口构建辅助程序与完整发行主程序，退出 0，总耗时 624.462 秒；未使用 quick 或跳过辅助程序。

@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从 `331584e1` 补开发 fixture 下实际宿主更新门禁只读入口。两项定向测试、最终开发构建及开启/关闭两轮四项窗口检查通过，退出/前台违规均 0。保存 updateCheck=true 仍实际 disabled、渠道未配置、无 Ready/来源/minisign 公钥；前端模拟 ready/error 改变而宿主观测不变，关闭开关返回 null。导出/四哨兵/测试目录/本轮两个临时根/PID 清理通过。新开发 `4488d9de…`，发行 `5132ea38…`、探针 `6493b88a…` 保持原范围；档案为外层 `archives.local/2026-12-12/g6/update-observation-331584e1/`。建议下一步补发行同一只读入口；不将开发观测计作更新页真实后端接线、网络计数或完整命令矩阵。主树 upstreamManifest、Unconfigured，最终激活未完成。
+
 - 2026-12-12 从干净主树 `3a6b805d` 补完整发行构建的同一虚构历史链路。已有实验源码不变，旧发行 EXE 和实验差异先归档；正常 build.mjs 包含辅助程序，退出 0、624.462 秒。发行窗口四 sample 的磁盘范围、CPU `12.5` 和完整 owner 读回通过，退出/前台违规均 0，导出、四哨兵、测试身份目录、本轮临时根及 PID 清理通过。新发行 EXE `5132ea38…`，开发 `d90a251e…`、探针 `6493b88a…` 未变，完整哈希见外层 `archives.local/2026-12-12/g6/history-release-3a6b805d/run/input.json`。旧发行 `1a27b071…` 只代表旧轮范围。实际结果见 `G6-VALIDATION-RESULTS.md` 首节；建议下一步准备 fixture 下实际宿主更新门禁的只读观测。真实采样/维护与历史页查询仍未验收，上轮开发哨兵根继续保留。主树 `upstreamManifest`、`Unconfigured`，最终切换未完成。
 
 - 2026-12-12 从 `ce7a807e` 补开发窗口虚构历史写盘。新增显式 `ARGUS_TEST_FIXTURE_HISTORY=1`，同时要求 `ARGUS_TEST_HISTORY=1`、fixture、完整测试 id 和绝对临时根；拒绝自定义历史目录及链接。四个 sample 经窗口 Sampler 通道调用实际记录器，窗口存活时关闭写入器并从磁盘读回 CPU `12.5`、日文件范围和完整 Nexus owner。退出/前台违规均 0，导出、四哨兵、精确清理及 PID 审计通过。实验树已重建开发 EXE，最终哈希以外层 `archives.local/2026-12-12/g6/history-ce7a807e/v2/input.json` 为准，不能继续沿用旧开发哈希。探针 `6493b88a…` 与发行旧产物保持原范围。建议下一步补发行同一虚构链路；真实采样/维护与历史页后端查询未验收。主树保持 `upstreamManifest`、`Unconfigured`。
@@ -53,7 +55,13 @@
 
 ## 新会话接续
 
-最新接续：开发与完整发行窗口的虚构历史写盘均已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。下面较早的竞争接续段落仅保留为历史，开发和发行 EXE 均已因虚构历史入口发生变化。
+最新接续：开发 fixture 下实际宿主更新门禁只读观测已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。开发 EXE 已更新为 4488d9de…；下面较早的历史写盘与竞争段落仅保留当轮范围。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。331584e1 后已补开发 fixture 下实际宿主更新门禁只读观测：两项测试和开启/关闭两轮四项窗口检查通过，退出/前台违规 0，导出/哨兵/本轮临时根/PID 清理通过。新开发 4488d9de…，发行 5132ea38…、探针 6493b88a…；完整哈希与源码见外层 archives.local/2026-12-12/g6/update-observation-331584e1/。下一步补发行构建的同一只读观测，先归档实验差异和旧发行产物，再重建受影响程序；实验身份和活动断言不得合回主树。保持主树 upstreamManifest、Unconfigured，不启用 live，不访问真实配置/服务/PawnIO，不运行安装器、不推送、不发布。真实采样/维护、历史页查询、真实任务栏及仿宿主布局失败保留，最终激活未完成。
+```
+
+以下为发行历史写盘轮的接续记录，当前下一步以上段更新观测为准。
 
 ```text
 继续 Argus Nexus，项目目录 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并核对 Git。从 3a6b805d 后已补完整发行窗口虚构历史写盘，正常发行构建、四 sample 的日文件/完整 owner、退出 0、前台违规 0、导出/哨兵/本轮临时根及 PID 清理通过。最新发行 5132ea38…、开发 d90a251e…、探针 6493b88a…，完整哈希见外层 archives.local/2026-12-12/g6/history-release-3a6b805d/run/input.json；实验树原差异保留。下一步准备 fixture 下实际宿主更新门禁的只读观测，先读 G6-VALIDATION-RESULTS.md 首节及 G6-REMAINING-OBSERVATIONS.md。真实采样/维护、历史页真实查询、真实任务栏及仿宿主读数布局失败仍未解决；上轮开发哨兵根保持保留。不启用 live，不访问真实配置/服务/PawnIO。主树 upstreamManifest、Unconfigured，最终激活未完成。不推送、不发布、不运行安装器。

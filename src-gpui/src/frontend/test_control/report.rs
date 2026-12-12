@@ -235,6 +235,12 @@ impl Desktop {
                     "atEnd":about_max > 0.5 && (about_offset-about_max).abs() < 0.5},
                 "settingsScrollY":f32::from(self.nav.settings_rail.scroll.max_offset().y),"settingsTop":self.nav.settings_rail.scroll.top_item(),"sections":self.section_rail_state()});
             layout["trayObservation"] = crate::shell::test_tray_observation(&self.host);
+            layout["updateGateObservation"] =
+                crate::updater::observation::snapshot(&self.host, &self.options);
+            if !layout["updateGateObservation"].is_null() {
+                layout["fixtureUpdateState"] =
+                    json!(self.held.updates.get().map(|status| status.state));
+            }
             if self.options.fixture.is_some()
                 && std::env::var_os("ARGUS_TEST_FIXTURE_HISTORY").is_some_and(|v| v == "1")
             {

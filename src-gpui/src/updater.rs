@@ -37,6 +37,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::settings::{UpdateChannel, UpdateRoute};
 
+pub(crate) mod observation;
+
 /// The upstream repository and its official release distribution hosts.
 pub(crate) const REPO: &str = argus_app::public_links::UPSTREAM_REPOSITORY;
 const OFFICIAL_FEEDS: &str = "https://update.argustask.com";
@@ -266,15 +268,7 @@ fn disabled_reason(
 /// Checks the immutable build capability again, even if an offer was forged
 /// or an asynchronous result outlived the state that started it.
 pub(crate) fn require_enabled(app: &Host) -> Result<(), String> {
-    let key_empty = super::update_signature::TrustedKeys::embedded()
-        .minisign
-        .is_empty();
-    let Some(reason) = disabled_reason(
-        argus_app::config::distribution().update_disabled_key(),
-        cfg!(debug_assertions),
-        key_empty,
-        app.settings().unread(),
-    ) else {
+    let Some(reason) = gate_reason(app) else {
         return Ok(());
     };
     let updates = app.updates();
@@ -289,6 +283,19 @@ pub(crate) fn require_enabled(app: &Host) -> Result<(), String> {
         publish(app, &status);
     }
     Err(reason)
+}
+
+/// The capability decision alone, without revoking offers or publishing events.
+fn gate_reason(app: &Host) -> Option<String> {
+    let key_empty = super::update_signature::TrustedKeys::embedded()
+        .minisign
+        .is_empty();
+    disabled_reason(
+        argus_app::config::distribution().update_disabled_key(),
+        cfg!(debug_assertions),
+        key_empty,
+        app.settings().unread(),
+    )
 }
 
 pub fn start(app: &Host) {

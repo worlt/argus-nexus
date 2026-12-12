@@ -1,0 +1,26 @@
+{
+  "about": "Read the actual host updater under ARGUS_TEST_UPDATE_OBSERVE=1, a complete test identity, fixture and absolute scratch root. Saved updateCheck=true and frontend-only ready/error answers must not alter the host observation. This does not issue update commands or exercise network/installer effects.",
+  "run": { "settings": { "updateCheck": true } },
+  "steps": [
+    { "inspect": "layout", "label": "initial", "expect": {
+      "updateGateObservation.source": "actualHost",
+      "updateGateObservation.distributionDisabledKey": "updater.channelUnconfigured",
+      "updateGateObservation.gateEnabled": false,
+      "updateGateObservation.settingsUnread": false,
+      "updateGateObservation.savedUpdateCheck": true,
+      "updateGateObservation.status.state": "disabled",
+      "updateGateObservation.status.portable": true,
+      "updateGateObservation.status.version": null,
+      "updateGateObservation.status.checkedAt": null,
+      "updateGateObservation.status.received": 0,
+      "updateGateObservation.hasReady": false,
+      "updateGateObservation.generation": 0,
+      "updateGateObservation.nextCheck": 0,
+      "updateGateObservation.restoreWaitSatisfied": true
+    } },
+    { "control": { "data": { "updates": { "state": "ready", "version": "9.9.9", "portable": false } } } },
+    { "inspect": "layout", "label": "fixture-ready", "expect": { "fixtureUpdateState": "ready" }, "expectSame": { "updateGateObservation": "initial" } },
+    { "control": { "data": { "updates": { "state": "error", "error": "fictional fixture error" } } } },
+    { "inspect": "layout", "label": "fixture-error", "expect": { "fixtureUpdateState": "error" }, "expectSame": { "updateGateObservation": "initial" } }
+  ]
+}
