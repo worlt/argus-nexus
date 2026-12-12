@@ -252,7 +252,7 @@ Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定�
 
 ## 建议下一步
 
-Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G3 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步继续 G4 任务栏附属窗口身份，之后推进双身份测试和 G6 独立检出验证。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
+Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G4 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步准备 G5 双身份测试，之后推进 G6 独立检出验证。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
 
 ## Task 1.15 G2 普通品牌与提示准备（2026-12-12）
 
@@ -271,3 +271,13 @@ Nexus 分支将欢迎页与设置页的更新来源说明映射到已有渠道�
 `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --test app_resource_metadata` 通过，5 项通过、0 失败，约 2 分 26 秒。覆盖上游字段保留、Nexus 字段选择及版权保留、当前未激活断言、未知来源和 schema 拒绝。编译同时成功执行当前上游身份的资源生成与编译；已核对生成 app.rc 的产品名、描述、publisher、版权与既有版本派生值，并确认 Cargo 构建依赖记录包含身份契约。Rust 文件经过 rustfmt；差异和提交首行检查通过。构建说明文档检查通过，docs 引用覆盖 1,384 个文件。开发自动重建暂停已解除。
 
 没有修改活动契约、上游清单、版本、依赖或更新配置。测试只在内存里选择 Nexus 分支；未构建 Nexus 完整 EXE，未启动应用或读取其 Windows 文件属性，也未通过修改契约时间戳实测增量重建。Nexus EXE 与实际运行验收仍归 G6，Task 1.15 未完成；G4—G6 继续待办。未访问真实用户配置、活动安装目录、服务或 PawnIO，未运行安装器、推送或发布。活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`。
+
+## Task 1.15 G4 任务栏附属窗口身份准备（2026-12-12）
+
+实现提交 `ac6ec50e`，从干净 main、交接提交 `9649236a` 继续，G3 实现 `9e84fb74` 已核对。新增宿主模块 `shell/taskbar/identity.rs`，按活动身份选择监控与控制类名：上游名称保留，Nexus 使用兼容策略规定的 `ArgusNexusTaskbarMonitor` 与 `ArgusNexusTaskbarMonitorControl`。注册、创建和注销共用选择，两个附属窗口标题取 `config::product_name()`。经典任务栏 fixture 同步使用选择器，并将共享类注册测试串行化、销毁后注销，避免与生命周期测试争用。Windows 系统类名、测试替身 `ArgusTestTaskbar` 及其标题保留。
+
+源码核对：产品窗口通过各自保存的 HWND 控制与销毁，监控只附着到本次选定的宿主；未发现两个产品类名用于全局查找。窗口探针的 `Search` 先核对目标 PID，任务栏相关截图查找的是独立测试替身，不需要修改步骤或探针。未据同名推断存在跨产品控制冲突。
+
+`ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib shell::taskbar::identity::tests` 最终通过，3 项通过、0 失败。覆盖双身份类名、当前未激活断言，以及两种名称各两轮注册、创建、标题核对、父子关系、当前进程归属、父窗销毁连带子窗销毁和类注销。生命周期使用消息窗口父级与不可见子窗口，不显示窗口或接入 Explorer。初次编译发现经典测试旧常量引用和测试 Win32 包装签名问题，修正后通过；补齐 fixture 类注销后最终复核亦通过（约 38 秒）。使用仓库 target 下的独立测试根，未写入用户配置。
+
+Rust 格式、差异、提交首行及宿主文档检查通过；docs 引用覆盖 1,385 个文件。未运行经典任务栏布局测试、完整工作区测试、完整产品启动或截图检查，本轮证据不代替 Nexus 编译身份下的完整生命周期与界面验收。开发自动重建暂停已解除。未访问真实用户配置、活动安装目录、服务或 PawnIO，未运行安装器、推送或发布。活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`；Task 1.15 仍未完成，下一工作包为 G5，G6 和最终切换继续待办。
