@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 完成 **Task 1.19（在历史页查看导入快照）**，实现提交 `a0b7f47c`：新增 `src-gpui/src/commands/history_snapshots.rs` 与 `src-gpui/src/frontend/pages/history/snapshots.rs`，接入快照列表/导入/移除与 5 个只读快照查询端口，并在历史页区分“当前记录”与“导入快照”、不合并日期/不混入实时进程或事件/不启动录制，补齐九语 21 组文案。`argus --lib history_snapshots`（1 项）与 `history::state::tests`（12 项）、`scripts/i18n.mjs`（9 语各 3,112 键）、`rustfmt` 与 `git diff --check` 通过。下一步推进 **Task 1.20（完成普通权限并存与导入验收）**。
+
 - 2026-12-12 完成 **Task 1.18（复制并校验历史快照）**，实现提交 `1e55846c`：新增 `crates/argus-app/src/history_import/`，实现 v3/v4 白名单历史快照只读复制、反链接/父子目录校验、活动迁移与观察文件拒绝、复制后 `history::range` 校验、`imported-snapshot` 归属隔离、原子发布与 staging 中断恢复。`argus-app --lib history_import` 4 项新增测试、`rustfmt` 与 `git diff --check` 通过。下一步推进 **Task 1.19（在历史页查看导入快照）**。
 
 - 2026-12-12 完成 **Task 1.17（接通设置导入预览与撤销界面）**，实现提交 `fc5125a5`：新增 `src-gpui/src/commands/settings_import.rs` 与 `src-gpui/src/frontend/dialogs/settings_import.rs`，在设置页数据分组与首次向导首页接入显式导入入口，支持浏览/预览、历史默认不选说明、差异与冲突勾选、排除项分类展示、每单元独立提交结果与条件撤销，并补齐九语 39 组文案。`argus --lib settings_import` 定向测试、`scripts/i18n.mjs`（9 语各 3,091 键）、`rustfmt` 与 `git diff --check` 通过。下一步推进 **Task 1.18（复制并校验历史快照）**。
@@ -71,7 +73,13 @@
 
 ## 新会话接续
 
-最新接续：**Task 1.18 已完成**（实现提交 `1e55846c`），只读历史快照复制、校验、发布与中断恢复已就绪。详见 STATUS.md 最新节与 tasks/todo.md。
+最新接续：**Task 1.19 已完成**（实现提交 `a0b7f47c`），历史页只读查看与管理导入快照已就绪。详见 STATUS.md 最新节与 tasks/todo.md。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.19 已完成（a0b7f47c）：新增 commands/history_snapshots.rs 与 frontend/pages/history/snapshots.rs，在历史页区分当前记录与 Argus 只读导入快照、接通列表/导入/移除与 5 个只读查询端口（校验 imported-snapshot 归属、丢弃跨源过期回复、不合并日期、不混入实时进程/事件、不启动录制），补齐九语 21 组文案；argus --lib history_snapshots（1 项）与 history::state::tests（12 项）、scripts/i18n.mjs（9 语各 3,112 键）、rustfmt 与 git diff --check 通过。更新渠道保持 Unconfigured，未访问真实配置/历史/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.20（完成普通权限并存与导入验收），汇总本地验收矩阵并补齐端到端隔离证据。
+```
+
+以下为 Task 1.18 轮的历史接续记录。
 
 ```text
 继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.18 已完成（1e55846c）：crates/argus-app/src/history_import/ 实现 v3/v4 白名单历史快照只读复制、反链接/父子目录/活动迁移/观察文件校验、复制后 history::range 校验、imported-snapshot 归属隔离、原子发布与 staging 中断恢复；argus-app --lib history_import 4 项新增测试、rustfmt 与 git diff --check 通过。更新渠道保持 Unconfigured，未访问真实配置/历史/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.19（在历史页查看导入快照），区分当前记录与导入快照、保持只读查询与九语完整。

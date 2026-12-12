@@ -2,6 +2,21 @@
 
 更新时间：2026-12-12。
 
+## Task 1.19：在历史页查看导入快照（2026-12-12）
+
+完成 **Task 1.19**，实现提交为 `a0b7f47c`（`feat(ui): view and manage read-only imported Argus history snapshots`）：
+- 宿主只读快照命令：新增 `src-gpui/src/commands/history_snapshots.rs`，并在 `app_command.rs` 与 `commands/dispatch.rs` 接线 `ListHistorySnapshots`、`ImportHistorySnapshot`、`RemoveHistorySnapshot` 及 5 个只读查询命令（`SnapshotHistoryRange`、`SnapshotHistoryPoints`、`SnapshotHistoryChannels`、`SnapshotHistoryFrame`、`SnapshotHistoryTable`）；所有快照读取均校验 `valid_tx_id` 与 `.argus-nexus-owner.json` 的 `purpose == "imported-snapshot"` 后直接调用只读 `app_commands::history_*`，不触发目录认领、修复、保留清理或格式重建；移除仅删除 Nexus 副本，来源保持不变。
+- 历史页来源区分与只读查看：新增 `src-gpui/src/frontend/pages/history/snapshots.rs` 并在 `history/mod.rs`、`navigator.rs`、`picker.rs`、`tip.rs` 与 `settings/results.rs` 接通数据来源切换条（“当前记录”与各导入快照）、“导入 Argus 历史快照”目录选择、“移除快照副本”、只读说明条与内联错误提示；切换来源时清空缓存并附带 `PendingCommand` 快照标识丢弃跨源过期回复，确保快照与当前记录不合并日期、不混入实时进程或事件、不恢复实时观察或自动开始记录，且快照时钟定格于快照末时间戳。
+- 九语本地化：在 9 种语言的 `locales/*/history.json` 补齐 21 组 `history.snapshot.*` 文案（覆盖数据来源标签、操作按钮、只读提示、提示条及全部本地化错误）。
+
+实际检查：
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib history_snapshots`：1 项新增宿主生命周期测试通过（覆盖导入、列表、只读 range/channels/frame 查询、移除 Nexus 副本且原来源文件完整保留、移除后查询拒绝）。
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib history::state::tests`：12 项历史状态回归测试全部通过。
+- `node scripts/i18n.mjs`：9 种语言各 3,112 键全部通过。
+- 全部 13 个新增/修改 Rust 文件 `rustfmt --edition 2024 --check` 与 `git diff --check` 通过。
+
+限制与边界：仅在临时目录运行宿主单元测试与历史状态测试，未运行实机桌面窗口截图核对，未访问真实用户配置/历史目录、服务、PawnIO 或安装目录；更新渠道保持 `Unconfigured`，普通权限并存与端到端导入验收留待 **Task 1.20**。
+
 ## Task 1.18：复制并校验历史快照（2026-12-12）
 
 完成 **Task 1.18**，实现提交为 `1e55846c`（`feat: implement read-only history snapshot copy, verification, and recovery`）：
