@@ -745,6 +745,40 @@ pub enum AppCommand {
         unit: argus_app::settings_import::ImportUnit,
         tx_id: String,
     },
+    ListHistorySnapshots,
+    ImportHistorySnapshot {
+        source_dir: String,
+    },
+    RemoveHistorySnapshot {
+        tx_id: String,
+    },
+    SnapshotHistoryRange {
+        tx_id: String,
+    },
+    SnapshotHistoryPoints {
+        tx_id: String,
+        from: i64,
+        to: i64,
+        bucket: i64,
+        origin: i64,
+        keys: Vec<String>,
+    },
+    SnapshotHistoryChannels {
+        tx_id: String,
+        from: i64,
+        to: i64,
+    },
+    SnapshotHistoryFrame {
+        tx_id: String,
+        ts: i64,
+    },
+    SnapshotHistoryTable {
+        tx_id: String,
+        from: i64,
+        to: i64,
+        trend: String,
+        points: usize,
+    },
     ProcessBatch(ProcessBatchRequest),
 }
 
@@ -773,6 +807,7 @@ pub enum PendingCommand {
         keys: Vec<String>,
     },
     HistoryPoints {
+        snapshot_tx: Option<String>,
         from: i64,
         to: i64,
         bucket: i64,
@@ -780,12 +815,20 @@ pub enum PendingCommand {
         keys: Vec<String>,
     },
     HistoryFrame {
+        snapshot_tx: Option<String>,
         ts: i64,
     },
     HistoryTable {
+        snapshot_tx: Option<String>,
         from: i64,
         to: i64,
         trend: String,
+    },
+    SnapshotHistoryRange {
+        tx_id: String,
+    },
+    SnapshotHistoryChannels {
+        tx_id: String,
     },
     ServiceStartType {
         name: String,
@@ -801,9 +844,29 @@ impl PendingCommand {
             Self::CreateDump { .. } => "create_dump",
             Self::WatchProcess { .. } => "watch_process",
             Self::WatchPoints { .. } => "watch_points",
-            Self::HistoryPoints { .. } => "history_points",
-            Self::HistoryFrame { .. } => "history_frame",
-            Self::HistoryTable { .. } => "history_table",
+            Self::HistoryPoints { snapshot_tx, .. } => {
+                if snapshot_tx.is_some() {
+                    "snapshot_history_points"
+                } else {
+                    "history_points"
+                }
+            }
+            Self::HistoryFrame { snapshot_tx, .. } => {
+                if snapshot_tx.is_some() {
+                    "snapshot_history_frame"
+                } else {
+                    "history_frame"
+                }
+            }
+            Self::HistoryTable { snapshot_tx, .. } => {
+                if snapshot_tx.is_some() {
+                    "snapshot_history_table"
+                } else {
+                    "history_table"
+                }
+            }
+            Self::SnapshotHistoryRange { .. } => "snapshot_history_range",
+            Self::SnapshotHistoryChannels { .. } => "snapshot_history_channels",
             Self::ServiceStartType { .. } => "set_service_start_type",
         }
     }
@@ -854,6 +917,8 @@ pub enum AppReply {
     SettingsImportPreview(crate::commands::SettingsImportPreviewReply),
     SettingsImportCommit(crate::commands::SettingsImportCommitReply),
     SettingsImportUndo(crate::commands::SettingsImportUndoReply),
+    HistorySnapshots(Vec<argus_app::history_import::HistorySnapshotManifest>),
+    HistorySnapshotImported(argus_app::history_import::HistorySnapshotManifest),
     Batch(BatchReply),
 }
 
@@ -909,6 +974,12 @@ impl AppReply {
             }
             Self::SettingsImportUndo(v) => {
                 serde_json::to_value(v).expect("serializable settings import undo")
+            }
+            Self::HistorySnapshots(v) => {
+                serde_json::to_value(v).expect("serializable history snapshots")
+            }
+            Self::HistorySnapshotImported(v) => {
+                serde_json::to_value(v).expect("serializable imported history snapshot")
             }
             Self::Batch(v) => json!({
                 "kind": v.kind,
@@ -1152,6 +1223,14 @@ impl AppCommand {
             Self::PreviewSettingsImport { .. } => "preview_settings_import",
             Self::CommitSettingsImport { .. } => "commit_settings_import",
             Self::UndoSettingsImport { .. } => "undo_settings_import",
+            Self::ListHistorySnapshots => "list_history_snapshots",
+            Self::ImportHistorySnapshot { .. } => "import_history_snapshot",
+            Self::RemoveHistorySnapshot { .. } => "remove_history_snapshot",
+            Self::SnapshotHistoryRange { .. } => "snapshot_history_range",
+            Self::SnapshotHistoryPoints { .. } => "snapshot_history_points",
+            Self::SnapshotHistoryChannels { .. } => "snapshot_history_channels",
+            Self::SnapshotHistoryFrame { .. } => "snapshot_history_frame",
+            Self::SnapshotHistoryTable { .. } => "snapshot_history_table",
             Self::ProcessBatch(_) => "batch",
         }
     }
@@ -1420,20 +1499,64 @@ impl AppCommand {
                 origin,
                 keys,
             } => PendingCommand::HistoryPoints {
+                snapshot_tx: None,
                 from: *from,
                 to: *to,
                 bucket: *bucket,
                 origin: *origin,
                 keys: keys.clone(),
             },
-            Self::HistoryFrame { ts } => PendingCommand::HistoryFrame { ts: *ts },
+            Self::SnapshotHistoryPoints {
+                tx_id,
+                from,
+                to,
+                bucket,
+                origin,
+                keys,
+            } => PendingCommand::HistoryPoints {
+                snapshot_tx: Some(tx_id.clone()),
+                from: *from,
+                to: *to,
+                bucket: *bucket,
+                origin: *origin,
+                keys: keys.clone(),
+            },
+            Self::HistoryFrame { ts } => PendingCommand::HistoryFrame {
+                snapshot_tx: None,
+                ts: *ts,
+            },
+            Self::SnapshotHistoryFrame { tx_id, ts } => PendingCommand::HistoryFrame {
+                snapshot_tx: Some(tx_id.clone()),
+                ts: *ts,
+            },
             Self::HistoryTable {
                 from, to, trend, ..
             } => PendingCommand::HistoryTable {
+                snapshot_tx: None,
                 from: *from,
                 to: *to,
                 trend: trend.clone(),
             },
+            Self::SnapshotHistoryTable {
+                tx_id,
+                from,
+                to,
+                trend,
+                ..
+            } => PendingCommand::HistoryTable {
+                snapshot_tx: Some(tx_id.clone()),
+                from: *from,
+                to: *to,
+                trend: trend.clone(),
+            },
+            Self::SnapshotHistoryRange { tx_id } => PendingCommand::SnapshotHistoryRange {
+                tx_id: tx_id.clone(),
+            },
+            Self::SnapshotHistoryChannels { tx_id, .. } => {
+                PendingCommand::SnapshotHistoryChannels {
+                    tx_id: tx_id.clone(),
+                }
+            }
             Self::SetServiceStartType { name, start_type } => PendingCommand::ServiceStartType {
                 name: name.clone(),
                 start_type: *start_type,

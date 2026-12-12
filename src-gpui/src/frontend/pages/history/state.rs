@@ -1383,7 +1383,7 @@ mod tests {
         assert!(history.frame_request(20).is_some());
         assert!(history.retry_table_read(&first, cache));
         let retry = history.frame_request(20).unwrap().pending();
-        assert!(matches!(retry, PendingCommand::HistoryFrame { ts: 20 }));
+        assert!(matches!(retry, PendingCommand::HistoryFrame { ts: 20, .. }));
         assert!(!history.retry_table_read(&retry, cache));
         assert!(history.frame_request(20).is_none());
     }

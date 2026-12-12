@@ -4,6 +4,7 @@
 
 mod dispatch;
 mod history;
+pub mod history_snapshots;
 mod process;
 mod services;
 mod settings;
@@ -27,6 +28,11 @@ pub use history::{
     clear_history, history_channels, history_events, history_frame, history_move, history_open_dir,
     history_points, history_range, history_reset_dir, history_table, history_usage,
     set_history_enabled, set_history_options, watch_points, watch_process,
+};
+pub use history_snapshots::{
+    import_history_snapshot, list_history_snapshots, remove_history_snapshot,
+    snapshot_history_channels, snapshot_history_frame, snapshot_history_points,
+    snapshot_history_range, snapshot_history_table,
 };
 pub(crate) use process::set_extra_counters;
 pub use process::{

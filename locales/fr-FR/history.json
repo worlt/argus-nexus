@@ -403,5 +403,30 @@
   },
   "page": {
     "system": "Historique système"
+  },
+  "snapshot": {
+    "sourceLabel": "Source de données",
+    "sourceCurrent": "Enregistrements actuels",
+    "sourceImported": "Instantanés importés (Argus)",
+    "banner": "Affichage d'un instantané en lecture seule importé depuis Argus. Stocké séparément des enregistrements actuels ; les dates ne sont pas fusionnées et aucun enregistrement ni nettoyage n'est déclenché.",
+    "import": "Importer un instantané d'historique Argus",
+    "importing": "Importation…",
+    "remove": "Supprimer la copie de l'instantané",
+    "removing": "Suppression…",
+    "empty": "Aucun instantané d'historique importé depuis Argus.",
+    "item": "Instantané ({days} jour(s))",
+    "importedToast": "Instantané d'historique importé ({days} jours)",
+    "removedToast": "Copie de l'instantané supprimée",
+    "error": {
+      "sourceNotFound": "Dossier d'historique Argus valide ou fichier marqueur introuvable.",
+      "emptySource": "Le dossier sélectionné ne contient aucun fichier d'historique quotidien lisible.",
+      "migrationInProgress": "Une migration est en cours dans le dossier source ; attendez la fin et fermez Argus avant d'importer.",
+      "sourceActive": "Le fichier d'historique source est utilisé ou a changé pendant la copie ; fermez Argus normalement puis réessayez.",
+      "unsupportedFormat": "La source contient une version de format d'historique non prise en charge (seuls ARGH v3 et v4 sont pris en charge).",
+      "unsupportedWatchFiles": "La source contient des fichiers d'observation de processus, pas encore pris en charge pour l'importation en lecture seule.",
+      "verificationFailed": "L'instantané copié a échoué à la vérification de lisibilité et d'intégrité et n'a pas été publié.",
+      "unsafePath": "Le chemin a échoué à la validation de sécurité (liens symboliques, points d'analyse ou dossiers qui se chevauchent refusés).",
+      "io": "Échec de lecture/écriture de l'instantané : {error}"
+    }
   }
 }

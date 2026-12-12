@@ -379,5 +379,30 @@
   },
   "page": {
     "system": "系統歷程"
+  },
+  "snapshot": {
+    "sourceLabel": "資料來源",
+    "sourceCurrent": "目前記錄",
+    "sourceImported": "匯入快照（Argus）",
+    "banner": "目前檢視的是從 Argus 匯入的唯讀快照，與目前記錄分開存放，不合併日期，也不會啟動錄製或清理。",
+    "import": "匯入 Argus 歷史快照",
+    "importing": "正在匯入…",
+    "remove": "移除快照副本",
+    "removing": "正在移除…",
+    "empty": "暫無從 Argus 匯入的歷史快照。",
+    "item": "快照（{days} 天）",
+    "importedToast": "已匯入歷史快照（{days} 天）",
+    "removedToast": "已移除快照複本",
+    "error": {
+      "sourceNotFound": "找不到有效的 Argus 歷史目錄或標記檔案。",
+      "emptySource": "所選目錄中沒有可讀的日歷史檔案。",
+      "migrationInProgress": "來源歷史目錄正在移轉，請等待完成並結束原版程式後再匯入。",
+      "sourceActive": "來源歷史檔案正被佔用或在複製期間發生變化，請先正常結束原版 Argus 後重試。",
+      "unsupportedFormat": "來源包含不支援的歷史格式版本（僅支援 ARGH v3 與 v4）。",
+      "unsupportedWatchFiles": "來源包含處理程序觀察檔案，目前版本暫不支援唯讀匯入觀察資料。",
+      "verificationFailed": "複製後的快照未能通過可讀範圍與完整性校驗，已放棄發布。",
+      "unsafePath": "路徑安全校驗未通過（拒絕符號連結、重解析點或重疊目錄）。",
+      "io": "快照讀寫失敗：{error}"
+    }
   }
 }

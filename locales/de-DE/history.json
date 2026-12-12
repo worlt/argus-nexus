@@ -397,5 +397,30 @@
   },
   "page": {
     "system": "Systemverlauf"
+  },
+  "snapshot": {
+    "sourceLabel": "Datenquelle",
+    "sourceCurrent": "Aktuelle Aufzeichnungen",
+    "sourceImported": "Importierte Snapshots (Argus)",
+    "banner": "Schreibgeschützter Snapshot aus Argus wird angezeigt. Getrennt von aktuellen Aufzeichnungen gespeichert; Tage werden nicht zusammengeführt und weder Aufzeichnung noch Bereinigung ausgelöst.",
+    "import": "Argus-Verlaufssnapshot importieren",
+    "importing": "Wird importiert…",
+    "remove": "Snapshot-Kopie entfernen",
+    "removing": "Wird entfernt…",
+    "empty": "Keine Verlaufssnapshots aus Argus importiert.",
+    "item": "Snapshot ({days} Tag(e))",
+    "importedToast": "Verlaufsschnappschuss importiert ({days} Tage)",
+    "removedToast": "Schnappschusskopie entfernt",
+    "error": {
+      "sourceNotFound": "Gültiger Argus-Verlaufsordner oder Markierungsdatei nicht gefunden.",
+      "emptySource": "Der ausgewählte Ordner enthält keine lesbaren Tagesverlaufsdateien.",
+      "migrationInProgress": "Im Quellordner läuft eine Migration; warten Sie den Abschluss ab und schließen Sie Argus vor dem Import.",
+      "sourceActive": "Die Quellverlaufsdatei wird verwendet oder wurde beim Kopieren geändert; schließen Sie Argus regulär und versuchen Sie es erneut.",
+      "unsupportedFormat": "Die Quelle enthält eine nicht unterstützte Verlaufsformatversion (nur ARGH v3 und v4 werden unterstützt).",
+      "unsupportedWatchFiles": "Die Quelle enthält Prozessbeobachtungsdateien, die für den schreibgeschützten Snapshot-Import noch nicht unterstützt werden.",
+      "verificationFailed": "Der kopierte Snapshot hat die Lesbarkeits- und Integritätsprüfung nicht bestanden und wurde nicht veröffentlicht.",
+      "unsafePath": "Pfad hat die Sicherheitsprüfung nicht bestanden (symbolische Links, Reparse-Punkte oder überlappende Ordner werden abgelehnt).",
+      "io": "Fehler beim Lesen/Schreiben des Snapshots: {error}"
+    }
   }
 }

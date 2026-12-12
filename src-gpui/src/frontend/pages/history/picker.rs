@@ -462,6 +462,7 @@ impl Desktop {
             picker.asked = Some(ask_key);
         }
         let ask_events = overview
+            && self.perf.active_snapshot_tx.is_none()
             && picker
                 .events_asked
                 .is_none_or(|at| at.elapsed() >= Duration::from_secs(60));
@@ -469,14 +470,15 @@ impl Desktop {
             picker.events_asked = Some(Instant::now());
         }
         if ask_hours {
+            let cmd = self.history_source_command(crate::app_command::AppCommand::HistoryPoints {
+                from,
+                to: now,
+                bucket: HOUR,
+                origin: from,
+                keys,
+            });
             self.request(
-                crate::app_command::AppCommand::HistoryPoints {
-                    from,
-                    to: now,
-                    bucket: HOUR,
-                    origin: from,
-                    keys,
-                },
+                cmd,
                 Some(Answer::HistoryDays),
                 crate::app_command::RequestMeta::default(),
                 window,

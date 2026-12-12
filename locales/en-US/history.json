@@ -397,5 +397,30 @@
   },
   "page": {
     "system": "System history"
+  },
+  "snapshot": {
+    "sourceLabel": "Data source",
+    "sourceCurrent": "Current records",
+    "sourceImported": "Imported snapshots (Argus)",
+    "banner": "Viewing a read-only snapshot imported from Argus. Stored separately from current records; dates are not merged and recording or retention cleanup is never triggered.",
+    "import": "Import Argus history snapshot",
+    "importing": "Importing…",
+    "remove": "Remove snapshot copy",
+    "removing": "Removing…",
+    "empty": "No history snapshots imported from Argus.",
+    "item": "Snapshot ({days} day(s))",
+    "importedToast": "Imported history snapshot ({days} days)",
+    "removedToast": "Removed snapshot copy",
+    "error": {
+      "sourceNotFound": "Valid Argus history folder or marker file not found.",
+      "emptySource": "Selected folder contains no readable daily history files.",
+      "migrationInProgress": "Source history folder has an active migration in progress; wait until it finishes and close Argus before importing.",
+      "sourceActive": "Source history file is in use or changed during copy; close Argus normally and try again.",
+      "unsupportedFormat": "Source contains an unsupported history format version (only ARGH v3 and v4 are supported).",
+      "unsupportedWatchFiles": "Source contains process observation files, which are not yet supported for read-only snapshot import.",
+      "verificationFailed": "Copied snapshot failed readability and integrity verification and was not published.",
+      "unsafePath": "Path failed safety validation (symlinks, reparse points, or overlapping folders are rejected).",
+      "io": "Snapshot read/write failed: {error}"
+    }
   }
 }

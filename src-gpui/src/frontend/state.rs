@@ -116,6 +116,16 @@ pub(in crate::frontend) struct PerformanceState {
     pub history_move_to: Option<String>,
     /// Whether the records move along with it.
     pub history_move_records: bool,
+    /// Imported Argus history snapshots available for read-only viewing.
+    pub history_snapshots: Vec<argus_app::history_import::HistorySnapshotManifest>,
+    /// Currently selected imported snapshot `tx_id`; `None` means current Nexus records.
+    pub active_snapshot_tx: Option<String>,
+    /// Last recorded timestamp (Unix ms) of the active snapshot, so its clock holds still.
+    pub active_snapshot_end: Option<i64>,
+    /// Last error from importing, listing, querying, or removing history snapshots.
+    pub snapshot_error: Option<String>,
+    /// Whether the initial snapshot list request has been issued.
+    pub snapshots_loaded: bool,
     /// Why the process watch's last status query failed.
     pub watch_error: Option<String>,
     /// Counts the watch actions sent, so that the answer to an earlier one

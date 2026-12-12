@@ -579,14 +579,15 @@ impl Desktop {
                 continue;
             }
             let margin = span / 4 + bucket;
+            let cmd = self.history_source_command(crate::app_command::AppCommand::HistoryPoints {
+                from: from - margin,
+                to: now + bucket,
+                bucket,
+                origin,
+                keys: keys.clone(),
+            });
             self.request(
-                crate::app_command::AppCommand::HistoryPoints {
-                    from: from - margin,
-                    to: now + bucket,
-                    bucket,
-                    origin,
-                    keys: keys.clone(),
-                },
+                cmd,
                 Some(Answer::HistoryAhead(id.to_string())),
                 crate::app_command::RequestMeta {
                     history_part: crate::app_command::HistoryPart::Points,

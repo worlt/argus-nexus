@@ -180,8 +180,10 @@ impl Desktop {
         }
         if frame_of {
             let ts = if frame > 0 { frame } else { point.0 };
+            let cmd =
+                self.history_source_command(crate::app_command::AppCommand::HistoryFrame { ts });
             self.request(
-                crate::app_command::AppCommand::HistoryFrame { ts },
+                cmd,
                 Some(Answer::HistoryTip),
                 crate::app_command::RequestMeta {
                     history_tip: Some(point),
@@ -200,13 +202,14 @@ impl Desktop {
                 .find(|l| l.id == hover.lane)
                 .cloned();
             let trend = lane.map_or("cpu", |lane| self.history_trend_of(&lane));
+            let cmd = self.history_source_command(crate::app_command::AppCommand::HistoryTable {
+                from: point.0,
+                to: point.0 + point.1,
+                trend: trend.to_owned(),
+                points: 1,
+            });
             self.request(
-                crate::app_command::AppCommand::HistoryTable {
-                    from: point.0,
-                    to: point.0 + point.1,
-                    trend: trend.to_owned(),
-                    points: 1,
-                },
+                cmd,
                 Some(Answer::HistoryTip),
                 crate::app_command::RequestMeta {
                     history_tip: Some(point),

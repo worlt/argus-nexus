@@ -469,6 +469,43 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         AppCommand::UndoSettingsImport { unit, tx_id } => Ok(AppReply::SettingsImportUndo(
             commands::undo_settings_import(host, unit, &tx_id)?,
         )),
+        AppCommand::ListHistorySnapshots => Ok(AppReply::HistorySnapshots(
+            commands::list_history_snapshots(host)?,
+        )),
+        AppCommand::ImportHistorySnapshot { source_dir } => Ok(AppReply::HistorySnapshotImported(
+            commands::import_history_snapshot(host, &source_dir)?,
+        )),
+        AppCommand::RemoveHistorySnapshot { tx_id } => Ok(AppReply::HistorySnapshots(
+            commands::remove_history_snapshot(host, &tx_id)?,
+        )),
+        AppCommand::SnapshotHistoryRange { tx_id } => Ok(AppReply::HistoryRange(
+            commands::snapshot_history_range(host, &tx_id)?,
+        )),
+        AppCommand::SnapshotHistoryPoints {
+            tx_id,
+            from,
+            to,
+            bucket,
+            origin,
+            keys,
+        } => Ok(AppReply::Series(commands::snapshot_history_points(
+            host, &tx_id, from, to, bucket, origin, keys,
+        )?)),
+        AppCommand::SnapshotHistoryChannels { tx_id, from, to } => Ok(AppReply::HistoryChannels(
+            commands::snapshot_history_channels(host, &tx_id, from, to)?,
+        )),
+        AppCommand::SnapshotHistoryFrame { tx_id, ts } => Ok(AppReply::HistoryFrame(
+            commands::snapshot_history_frame(host, &tx_id, ts)?,
+        )),
+        AppCommand::SnapshotHistoryTable {
+            tx_id,
+            from,
+            to,
+            trend,
+            points,
+        } => Ok(AppReply::HistoryTable(commands::snapshot_history_table(
+            host, &tx_id, from, to, trend, points,
+        )?)),
         AppCommand::ProcessBatch(batch) => {
             let command_name = batch.operation.command_name().to_owned();
             let results = batch

@@ -16,6 +16,7 @@ mod picker;
 mod readings;
 mod series;
 mod settings;
+mod snapshots;
 mod state;
 mod table;
 mod tip;
@@ -377,14 +378,16 @@ impl HistoryState {
     ) -> bool {
         use crate::app_command::PendingCommand;
         match (pending, cache) {
-            (PendingCommand::HistoryFrame { ts }, Some(Answer::HistoryFrame))
+            (PendingCommand::HistoryFrame { ts, .. }, Some(Answer::HistoryFrame))
                 if self.frame_at != Some(*ts) =>
             {
                 self.frame_at = None;
                 true
             }
             (
-                PendingCommand::HistoryTable { from, to, trend },
+                PendingCommand::HistoryTable {
+                    from, to, trend, ..
+                },
                 Some(
                     cache
                     @ (Answer::HistoryTable | Answer::HistoryTrends | Answer::HistoryCurve(_)),
@@ -439,6 +442,12 @@ impl Desktop {
         // An observed run that ended holds still at its last record's end.
         if let Some(run) = self.perf.history.run.filter(|run| !run.live) {
             return run.last;
+        }
+        // An imported read-only snapshot holds still at its own last timestamp.
+        if self.perf.history.source == Source::System && self.perf.active_snapshot_tx.is_some() {
+            if let Some(end) = self.perf.active_snapshot_end {
+                return end;
+            }
         }
         match self.perf.history.points.as_ref().and_then(Points::newest) {
             Some(newest) if newest <= now + SECOND && now - newest < 10 * SECOND => newest,
@@ -708,7 +717,8 @@ impl Desktop {
     /// Whether the table lists the running processes: in moment mode, while
     /// the window follows the newest readings and no moment is pinned.
     fn history_table_live(&self) -> bool {
-        self.perf.history.mode == TableMode::Moment
+        self.perf.active_snapshot_tx.is_none()
+            && self.perf.history.mode == TableMode::Moment
             && self.perf.history.follow
             && self.perf.history.pin.is_none()
     }
@@ -842,13 +852,15 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         let command = match self.perf.history.source {
-            Source::System => crate::app_command::AppCommand::HistoryPoints {
-                from,
-                to,
-                bucket,
-                origin,
-                keys,
-            },
+            Source::System => {
+                self.history_source_command(crate::app_command::AppCommand::HistoryPoints {
+                    from,
+                    to,
+                    bucket,
+                    origin,
+                    keys,
+                })
+            }
             Source::Watch => {
                 let Some(run) = self.perf.history.run else {
                     return;
@@ -1023,6 +1035,16 @@ impl Desktop {
             self.history_wait_for_points(window, cx);
             return;
         }
+        if !self.perf.snapshots_loaded {
+            self.perf.snapshots_loaded = true;
+            self.request(
+                crate::app_command::AppCommand::ListHistorySnapshots,
+                None,
+                crate::app_command::RequestMeta::default(),
+                window,
+                cx,
+            );
+        }
         let clock = self.history_clock();
         self.perf.history.anchor(clock);
         let now = self.history_now();
@@ -1034,12 +1056,24 @@ impl Desktop {
             .is_none_or(|at| asked.duration_since(at) >= Duration::from_secs(60))
         {
             self.perf.history.channels_asked = Some(asked);
-            let from = self.perf.history.extent.0;
+            let (ch_from, ch_to) = if self.perf.active_snapshot_tx.is_some() {
+                (
+                    self.perf.history.first.unwrap_or(0),
+                    self.perf.active_snapshot_end.unwrap_or(now + MINUTE),
+                )
+            } else {
+                (
+                    self.perf.history.extent.0.min(now - series::DAY),
+                    now + MINUTE,
+                )
+            };
+            let cmd =
+                self.history_source_command(crate::app_command::AppCommand::HistoryChannels {
+                    from: ch_from,
+                    to: ch_to,
+                });
             self.request(
-                crate::app_command::AppCommand::HistoryChannels {
-                    from: from.min(now - series::DAY),
-                    to: now + MINUTE,
-                },
+                cmd,
                 Some(Answer::HistoryChannels),
                 crate::app_command::RequestMeta::default(),
                 window,
@@ -1055,8 +1089,9 @@ impl Desktop {
             .is_none_or(|at| asked.duration_since(at) >= Duration::from_secs(60))
         {
             self.perf.history.range_asked = Some(asked);
+            let cmd = self.history_source_command(crate::app_command::AppCommand::HistoryRange);
             self.request(
-                crate::app_command::AppCommand::HistoryRange,
+                cmd,
                 Some(Answer::HistoryRange),
                 crate::app_command::RequestMeta::default(),
                 window,
@@ -1375,6 +1410,7 @@ impl Desktop {
             TableMode::Moment => {
                 let moment = self.history_moment();
                 if let Some(command) = self.perf.history.frame_request(moment) {
+                    let command = self.history_source_command(command);
                     self.request(
                         command,
                         Some(Answer::HistoryFrame),
@@ -1442,6 +1478,7 @@ impl Desktop {
                 .history
                 .range_request(&cache, range, trend, moving, in_flight, Instant::now())
         {
+            let command = self.history_source_command(command);
             self.request(
                 command,
                 Some(cache),
@@ -1529,6 +1566,8 @@ impl Desktop {
                 | PendingCommand::WatchPoints { .. }
                 | PendingCommand::HistoryFrame { .. }
                 | PendingCommand::HistoryTable { .. }
+                | PendingCommand::SnapshotHistoryRange { .. }
+                | PendingCommand::SnapshotHistoryChannels { .. }
                 | PendingCommand::Unit("history_channels" | "history_events")
         ) && !(matches!(pending, PendingCommand::Unit("history_range"))
             && cache == Some(&Answer::HistoryRange))
@@ -1543,6 +1582,19 @@ impl Desktop {
         } else {
             Source::System
         };
+        let pending_snapshot_tx = match pending {
+            PendingCommand::HistoryPoints { snapshot_tx, .. }
+            | PendingCommand::HistoryFrame { snapshot_tx, .. }
+            | PendingCommand::HistoryTable { snapshot_tx, .. } => snapshot_tx.as_deref(),
+            PendingCommand::SnapshotHistoryRange { tx_id }
+            | PendingCommand::SnapshotHistoryChannels { tx_id } => Some(tx_id.as_str()),
+            _ => None,
+        };
+        if source == Source::System
+            && pending_snapshot_tx != self.perf.active_snapshot_tx.as_deref()
+        {
+            return true;
+        }
         let other_run = match pending {
             PendingCommand::WatchPoints {
                 pid, create_time, ..
@@ -1617,6 +1669,7 @@ impl Desktop {
                     bucket,
                     origin,
                     keys,
+                    ..
                 }
                 | PendingCommand::WatchPoints {
                     from,
@@ -1667,6 +1720,16 @@ impl Desktop {
             return true;
         }
         let Ok(answer) = result else {
+            if pending_snapshot_tx.is_some()
+                && let Err(err) = result
+            {
+                let msg = err
+                    .localized_message()
+                    .map(|m| m.into_owned())
+                    .unwrap_or_else(|| label("history.snapshot.error.verificationFailed"));
+                self.perf.snapshot_error = Some(msg);
+                cx.notify();
+            }
             // Kept as it was; asked again on the next poll.
             return true;
         };
@@ -1678,6 +1741,7 @@ impl Desktop {
                     bucket,
                     origin,
                     keys,
+                    ..
                 }
                 | PendingCommand::WatchPoints {
                     from,
@@ -1731,7 +1795,11 @@ impl Desktop {
                     }
                 }
             }
-            (PendingCommand::Unit("history_channels"), AppReply::HistoryChannels(channels)) => {
+            (
+                PendingCommand::Unit("history_channels")
+                | PendingCommand::SnapshotHistoryChannels { .. },
+                AppReply::HistoryChannels(channels),
+            ) => {
                 let channels = readings::channels(channels);
                 if channels.len() != self.perf.history.channels.len()
                     || channels
@@ -1776,6 +1844,22 @@ impl Desktop {
             }
             (PendingCommand::Unit("history_range"), AppReply::HistoryRange(range)) => {
                 self.perf.history.first = range.map(|(first, _)| first);
+            }
+            (PendingCommand::SnapshotHistoryRange { .. }, AppReply::HistoryRange(range)) => {
+                let prev = (self.perf.history.first, self.perf.active_snapshot_end);
+                self.perf.history.first = range.map(|(first, _)| first);
+                self.perf.active_snapshot_end = range.map(|(_, last)| last);
+                if let Some((first, last)) = *range
+                    && prev != (Some(first), Some(last))
+                {
+                    let end = last.max(first + MINUTE);
+                    self.perf.history.set_range(Range::Fixed(first, end), end);
+                    self.perf.history.settle();
+                    self.perf.history.channels_asked = None;
+                    self.perf.history.points_asked = None;
+                    self.perf.history.overview_asked = None;
+                    self.load_history(window, cx);
+                }
             }
             _ => {}
         }
@@ -2209,6 +2293,8 @@ impl Desktop {
             self.perf.history.geometry.borrow_mut().content = room;
         }
         let bar = self.history_bar(window, cx);
+        let snapshot_strip = (self.perf.history.source == Source::System)
+            .then(|| self.history_snapshot_strip(window, cx));
         let chart = self.region(
             regions::RegionKind::HistoryChart,
             StyleRefinement::default()
@@ -2243,6 +2329,7 @@ impl Desktop {
             .gap(px(10.))
             .line_height(relative(1.4))
             .child(bar)
+            .when_some(snapshot_strip, |d, strip| d.child(strip))
             .child(chart)
             .child(self.history_splitter(cx))
             .child(table)

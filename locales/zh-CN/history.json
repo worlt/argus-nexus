@@ -379,5 +379,30 @@
   },
   "page": {
     "system": "系统历史"
+  },
+  "snapshot": {
+    "sourceLabel": "数据来源",
+    "sourceCurrent": "当前记录",
+    "sourceImported": "导入快照（Argus）",
+    "banner": "当前查看的是从 Argus 导入的只读快照，与当前记录分开存放，不合并日期，也不会启动录制或清理。",
+    "import": "导入 Argus 历史快照",
+    "importing": "正在导入…",
+    "remove": "移除快照副本",
+    "removing": "正在移除…",
+    "empty": "暂无从 Argus 导入的历史快照。",
+    "item": "快照（{days} 天）",
+    "importedToast": "已导入历史快照（{days} 天）",
+    "removedToast": "已移除快照副本",
+    "error": {
+      "sourceNotFound": "未找到有效的 Argus 历史目录或标记文件。",
+      "emptySource": "所选目录中没有可读的日历史文件。",
+      "migrationInProgress": "来源历史目录正在迁移，请等待完成并退出原版程序后再导入。",
+      "sourceActive": "来源历史文件正被占用或在复制期间发生变化，请先正常退出原版 Argus 后重试。",
+      "unsupportedFormat": "来源包含不支持的历史格式版本（仅支持 ARGH v3 与 v4）。",
+      "unsupportedWatchFiles": "来源包含进程观察文件，当前版本暂不支持只读导入观察数据。",
+      "verificationFailed": "复制后的快照未能通过可读范围与完整性校验，已放弃发布。",
+      "unsafePath": "路径安全校验未通过（拒绝符号链接、重解析点或重叠目录）。",
+      "io": "快照读写失败：{error}"
+    }
   }
 }

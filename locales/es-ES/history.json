@@ -403,5 +403,30 @@
   },
   "page": {
     "system": "Historial del sistema"
+  },
+  "snapshot": {
+    "sourceLabel": "Fuente de datos",
+    "sourceCurrent": "Registros actuales",
+    "sourceImported": "Instantáneas importadas (Argus)",
+    "banner": "Viendo una instantánea de solo lectura importada de Argus. Se almacena por separado de los registros actuales; no se combinan fechas ni se inicia grabación ni limpieza.",
+    "import": "Importar instantánea de historial de Argus",
+    "importing": "Importando…",
+    "remove": "Eliminar copia de instantánea",
+    "removing": "Eliminando…",
+    "empty": "No hay instantáneas de historial importadas de Argus.",
+    "item": "Instantánea ({days} día(s))",
+    "importedToast": "Instantánea de historial importada ({days} días)",
+    "removedToast": "Copia de la instantánea eliminada",
+    "error": {
+      "sourceNotFound": "No se encontró una carpeta o marcador de historial de Argus válido.",
+      "emptySource": "La carpeta seleccionada no contiene archivos de historial diario legibles.",
+      "migrationInProgress": "La carpeta de origen tiene una migración en curso; espere a que termine y cierre Argus antes de importar.",
+      "sourceActive": "El archivo de historial de origen está en uso o cambió durante la copia; cierre Argus y vuelva a intentarlo.",
+      "unsupportedFormat": "El origen contiene una versión de formato de historial no compatible (solo se admiten ARGH v3 y v4).",
+      "unsupportedWatchFiles": "El origen contiene archivos de observación de procesos, aún no compatibles con la importación de instantáneas de solo lectura.",
+      "verificationFailed": "La instantánea copiada no superó la verificación de legibilidad e integridad y no se publicó.",
+      "unsafePath": "La ruta no superó la validación de seguridad (se rechazan enlaces simbólicos, puntos de análisis o carpetas superpuestas).",
+      "io": "Error de lectura/escritura de instantánea: {error}"
+    }
   }
 }

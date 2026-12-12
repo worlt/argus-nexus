@@ -168,6 +168,59 @@ impl Desktop {
                         });
                     }
                     self.preview_settings_import_action(window, cx);
+                } else if self.overlay.busy.remove("historySnapshotBrowse")
+                    && let AppReply::OptionalText(Some(path)) = reply
+                    && !path.trim().is_empty()
+                {
+                    self.perf.snapshot_error = None;
+                    self.overlay.busy.insert("historySnapshotImport".into());
+                    self.request(
+                        AppCommand::ImportHistorySnapshot {
+                            source_dir: path.clone(),
+                        },
+                        None,
+                        RequestMeta::default(),
+                        window,
+                        cx,
+                    );
+                }
+            }
+            "list_history_snapshots" => {
+                if let AppReply::HistorySnapshots(list) = reply {
+                    self.perf.history_snapshots = list.clone();
+                    if let Some(active) = &self.perf.active_snapshot_tx
+                        && !list.iter().any(|snap| &snap.tx_id == active)
+                    {
+                        self.select_history_snapshot(None, window, cx);
+                    }
+                }
+            }
+            "import_history_snapshot" => {
+                self.overlay.busy.remove("historySnapshotImport");
+                if let AppReply::HistorySnapshotImported(snap) = reply {
+                    self.perf.snapshot_error = None;
+                    self.perf
+                        .history_snapshots
+                        .retain(|item| item.tx_id != snap.tx_id);
+                    self.perf.history_snapshots.insert(0, snap.clone());
+                    self.notify_toast(
+                        ToastKind::Success,
+                        tr!("history.snapshot.importedToast", days = snap.day_count),
+                    );
+                    self.select_history_snapshot(Some(snap.tx_id.clone()), window, cx);
+                }
+            }
+            "remove_history_snapshot" => {
+                self.overlay.busy.remove("historySnapshotRemove");
+                if let AppReply::HistorySnapshots(list) = reply {
+                    self.perf.snapshot_error = None;
+                    self.perf.history_snapshots = list.clone();
+                    self.notify_toast(ToastKind::Success, label("history.snapshot.removedToast"));
+                    if let Some(active) = &self.perf.active_snapshot_tx
+                        && !list.iter().any(|snap| &snap.tx_id == active)
+                    {
+                        self.select_history_snapshot(None, window, cx);
+                    }
                 }
             }
             "preview_settings_import" => {
@@ -192,9 +245,8 @@ impl Desktop {
                     if res.preferences_reloaded
                         && let Ok(dir) = self.host.path().app_config_dir()
                     {
-                        self.prefs = crate::frontend::prefs::Prefs::load(
-                            dir.join("preferences.json"),
-                        );
+                        self.prefs =
+                            crate::frontend::prefs::Prefs::load(dir.join("preferences.json"));
                     }
                     self.overlay.settings_import.commit_result = Some(res.clone());
                 }
@@ -225,9 +277,8 @@ impl Desktop {
                     if res.preferences_reloaded
                         && let Ok(dir) = self.host.path().app_config_dir()
                     {
-                        self.prefs = crate::frontend::prefs::Prefs::load(
-                            dir.join("preferences.json"),
-                        );
+                        self.prefs =
+                            crate::frontend::prefs::Prefs::load(dir.join("preferences.json"));
                     }
                 }
             }
@@ -441,6 +492,20 @@ impl Desktop {
             "pick_path" if self.overlay.busy.remove("importBrowse") => {
                 self.overlay.settings_import.error = Some(message.to_owned());
             }
+            "pick_path" if self.overlay.busy.remove("historySnapshotBrowse") => {
+                self.perf.snapshot_error = Some(message.to_owned());
+            }
+            "list_history_snapshots" => {
+                self.perf.snapshot_error = Some(message.to_owned());
+            }
+            "import_history_snapshot" => {
+                self.overlay.busy.remove("historySnapshotImport");
+                self.perf.snapshot_error = Some(message.to_owned());
+            }
+            "remove_history_snapshot" => {
+                self.overlay.busy.remove("historySnapshotRemove");
+                self.perf.snapshot_error = Some(message.to_owned());
+            }
             "preview_settings_import" => {
                 self.overlay.busy.remove("importPreview");
                 self.overlay.settings_import.error = Some(message.to_owned());
@@ -453,8 +518,7 @@ impl Desktop {
                 if self.overlay.busy.remove("importUndoSettings") {
                     self.overlay.settings_import.settings_undo_error = Some(message.to_owned());
                 } else if self.overlay.busy.remove("importUndoPreferences") {
-                    self.overlay.settings_import.preferences_undo_error =
-                        Some(message.to_owned());
+                    self.overlay.settings_import.preferences_undo_error = Some(message.to_owned());
                 } else {
                     self.overlay.settings_import.error = Some(message.to_owned());
                 }
