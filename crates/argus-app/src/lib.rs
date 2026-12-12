@@ -5,6 +5,7 @@ pub mod commands;
 pub mod config;
 pub mod desktop_identity;
 pub mod explorer;
+pub mod history_import;
 pub mod installer;
 pub mod installer_policy;
 pub mod nexus_history;
