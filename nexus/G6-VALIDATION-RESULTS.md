@@ -1,5 +1,17 @@
 # G6 独立树验证记录
 
+## 发行窗口 settings unread 隔离只读观测（2026-12-12，接续 2ed4f085）
+
+从干净主树 `2ed4f085` 接续，复用开发轮的 `settings unread` 观测入口、独占锁辅助、步骤、Nexus 实验契约与 capture 探针。构建前先归档 G6 独立实验树全部 28 份实验源码、原差异、状态和旧发行 EXE（`e9b78ff6…`）；未修改源码或重跑已有定向测试。正常 `scripts/build.mjs` 包含辅助程序，完整发行构建退出 0、耗时 560.126 秒，未使用 `--quick`、跳过辅助程序或生成安装包。
+
+新发行 EXE SHA-256 为 `04f4f49f32b5900c3b4e4143c7ea3a295d404a1730de30a6e7c9338166755616`（39,534,592 字节）；开发 `48ebd340…`、探针 `6493b88a…`、fixture 与契约保持原值。旧发行 `e9b78ff6…` 已归档，仅代表此前更新门禁观测范围。
+
+开启/关闭两轮共四项窗口检查通过，实际观测 `developmentBuild=false`。开启轮磁盘写入 `updateCheck=false, closeToTray=true, theme=light` 并真实独占锁定：实际宿主 `settingsUnread=true`、`settingsStartFailureRecorded=true`、`historyRecordingAllowed=false`、`savedUpdateCheck=true`（回退默认值）；`distributionDisabledKey=updater.channelUnconfigured` 而 `disabledReasonKey=app.settingsUnread`、`disabledReason` 等于 `status.error` 且含 `Argus Nexus`，证明发行构建下 `settingsUnread` 同样优先于渠道未配置；`gateEnabled=false`、`hasReady=false`、`generation=0`、`nextCheck=0`、`minisignKeyPresent=false`、`releaseProductConfigured=false`、`candidateSourceCount=0`、`pid` 与探针启动事件（PID 23804）一致。前端模拟 `ready`/`error` 切换不改变宿主观测；关闭开关轮（PID 8136）返回 `null`。
+
+两轮应用及包装器退出码均 0、前台违规均 0，失败、未空闲与 stderr 为空。两轮导出诊断日志均含 `read settings` 与未读取警告、无 panic；导出 `settings.json` 的 SHA-256（`615ec086…`）与启动前写入字节完全一致，无 `settings.json.bad` 或 `settings.json.partial`。导出 6 份文件哈希、每轮四哨兵、测试身份目录、本轮两个临时根及 PID 清理通过（汇总脚本初版按不存在的 `exited.focusViolations` 断言导致关闭轮未启动，修正为统计 `foreground` 事件后直接汇总已通过的开启轮并补跑关闭轮通过，不重跑开启轮）。7 份主树受保护文件、28 份实验源码与原实验差异、上游标签与 1,657 条历史、只读远端和项目 Git 身份复核通过。
+
+原始证据为外层 `archives.local/2026-12-12/g6/settings-unread-release-2ed4f085/`，`artifacts-before.json`、`build.exit.json`、`build-artifact.json`、`source-before.json`、`enabled/`、`disabled/`、`combined-summary.json` 与 `final-audit.json` 记录归档、构建、观测、导出与清理。主树 `upstreamManifest`、`Unconfigured`，Task 1.15 与最终激活未完成。仅补齐发行 fixture 下 `settings unread` 宿主只读观测，不代替真实采样/维护、历史页查询、真实任务栏附着、仿宿主读数布局修复或更新控件完整状态机。
+
 ## 开发窗口 settings unread 隔离只读观测（2026-12-12，接续 6ecff08d）
 
 从干净主树 `6ecff08d` 接续，新增 `src-gpui/src/test_settings.rs`（显式 `ARGUS_TEST_SETTINGS_READ_PATIENCE_MS` 覆盖启动等待，仅在模拟快照、完整测试身份及绝对临时根下生效）、`updater::observation` 的 `disabledReasonKey` / `settingsStartFailureRecorded` / `historyRecordingAllowed` 只读字段、`scripts/lib/settings-lock.mjs`（Windows `FILE_SHARE_NONE` 独占锁辅助）与 `ui-shots.mjs --hold-settings-lock`，以及 `tools/window-probe/steps/settings-unread-observation.json`。不伪造 `SettingsStore::unread`，启动时真实独占打开测试 `settings.json`，窗口显示后释放锁以核对运行期与退出刷新均不覆写原文件。
