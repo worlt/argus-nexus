@@ -1,5 +1,21 @@
 # G6 独立树验证记录
 
+## 发行窗口虚构历史写盘（2026-12-12，接续 3a6b805d）
+
+从干净主树 3a6b805d 接续，复用既有 Nexus 独立树及开发轮的虚构历史入口。先保存实验差异、未跟踪源码和旧发行 EXE，逐一核对开发 EXE、capture 探针、契约、fixture 与步骤哈希；没有修改主树或实验树源码。使用固定 Rust 1.100.1 MSVC 和项目 Node 26.13.1，经正常 build.mjs 入口构建辅助程序与完整发行主程序，退出 0，总耗时 624.462 秒；未使用 quick 或跳过辅助程序。
+
+新发行 EXE SHA-256 为 5132ea382d1554041159d909ecc031a4b87d117efc8ca71407e5695eba34e6c4。开发 EXE 保持 d90a251e…，capture 探针保持 6493b88a…，本轮未重建它们。实际 PE 产品名与描述为 Argus Nexus，publisher 为 Argus Nexus contributors，版权仍为 © 2026 Argus contributors，版本为 0.8.0+1712.gbcc19ba；版本中的旧检出号不代表未提交实验源码的完整状态，须结合归档补丁与源码哈希判断。旧发行 1a27b071… 已保留，只代表旧轮范围。
+
+本轮使用完整测试标识 dev.worlt.argusnexus.test.g6-history-release-3a6b805d、全新绝对临时根、虚构 desktop fixture 及双历史开关，经本树 ui-shots 和显式 capture 探针隐藏启动。四个 sample 经窗口 Sampler 通道调用实际记录器；窗口存活时关闭写入器后从磁盘读回范围 1767225600000—1767225605000，首帧 CPU 为 12.5。owner 的 productId 为 dev.worlt.argusnexus、instanceId 为上述完整测试标识、purpose 为 active-history、layoutVersion 为 1，导出 owner 与读回值一致。
+
+一项窗口检查通过，应用及包装器退出 0，前台违规 0；失败、未空闲和 stderr 均为空。清理前导出配置、归属文件、2026-01-01.hist 及 idx/measure/proc/roll 配套文件，保存并复核 SHA-256；四个虚构哨兵保持一致。测试身份的 APPDATA/LOCALAPPDATA 目录已精确清理，PID 已退出。本轮剩余哨兵逐文件核验后删除，随后仅删除空目录，临时根已移除。
+
+清理包装器初次因 PowerShell 5.1 将 JSON 数组套成一层对象数组而在数量校验处停止，当时未删除哨兵；修正数组接收后原检查通过，没有重跑窗口验证。上轮开发测试保留的两个临时根未处理，不将本轮清理结果扩展到它们。
+
+本地证据为外层 archives.local/2026-12-12/g6/history-release-3a6b805d/：build.exit.json 和 build-artifact.json 记录构建，source-before.json 与实验补丁记录来源，run/input.json、run/summary.json、run/profile/ 和 scratch-cleanup.json 记录运行、导出与清理。实验源码、主树七份受保护文件及 Git 历史保护均保持原值。
+
+仅补齐完整发行构建的虚构窗口到记录器写盘链路，不覆盖真实 Collector、历史维护/移动/恢复、历史页真实后端查询、正式身份或完整并存。真实任务栏和仿宿主读数布局失败仍未解决。主树 upstreamManifest、Unconfigured，Task 1.15 与最终切换继续未完成；建议下一步准备 fixture 下实际宿主更新门禁的只读观测。
+
 ## 开发窗口虚构历史写盘（2026-12-12）
 
 从主树 `ce7a807e` 接续，独立 Nexus 树新增显式虚构历史模式，使用 `tools/window-probe/steps/fixture-history.json`。仅接收 fixture `sample`，经窗口持有的 Sampler 通道调用实际 HistoryRecorder，不创建 Collector、服务客户端、规则或维护线程；不启用 live。完整测试身份、双记录开关、绝对临时根及默认历史位置为启动前提，链接组件被拒绝。

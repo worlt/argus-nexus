@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从干净主树 `3a6b805d` 补完整发行构建的同一虚构历史链路。已有实验源码不变，旧发行 EXE 和实验差异先归档；正常 build.mjs 包含辅助程序，退出 0、624.462 秒。发行窗口四 sample 的磁盘范围、CPU `12.5` 和完整 owner 读回通过，退出/前台违规均 0，导出、四哨兵、测试身份目录、本轮临时根及 PID 清理通过。新发行 EXE `5132ea38…`，开发 `d90a251e…`、探针 `6493b88a…` 未变，完整哈希见外层 `archives.local/2026-12-12/g6/history-release-3a6b805d/run/input.json`。旧发行 `1a27b071…` 只代表旧轮范围。实际结果见 `G6-VALIDATION-RESULTS.md` 首节；建议下一步准备 fixture 下实际宿主更新门禁的只读观测。真实采样/维护与历史页查询仍未验收，上轮开发哨兵根继续保留。主树 `upstreamManifest`、`Unconfigured`，最终切换未完成。
+
 - 2026-12-12 从 `ce7a807e` 补开发窗口虚构历史写盘。新增显式 `ARGUS_TEST_FIXTURE_HISTORY=1`，同时要求 `ARGUS_TEST_HISTORY=1`、fixture、完整测试 id 和绝对临时根；拒绝自定义历史目录及链接。四个 sample 经窗口 Sampler 通道调用实际记录器，窗口存活时关闭写入器并从磁盘读回 CPU `12.5`、日文件范围和完整 Nexus owner。退出/前台违规均 0，导出、四哨兵、精确清理及 PID 审计通过。实验树已重建开发 EXE，最终哈希以外层 `archives.local/2026-12-12/g6/history-ce7a807e/v2/input.json` 为准，不能继续沿用旧开发哈希。探针 `6493b88a…` 与发行旧产物保持原范围。建议下一步补发行同一虚构链路；真实采样/维护与历史页后端查询未验收。主树保持 `upstreamManifest`、`Unconfigured`。
 
 - 2026-12-12 在已有 Nexus 独立实验树运行三项仿任务栏宿主定向测试，两项通过，覆盖附着、尺寸调整、分离恢复和托盘位置跟随；一项读数数量布局断言失败。结果见 `G6-VALIDATION-RESULTS.md` 首节。未访问真实 Explorer/任务栏，实验树原有改动保持不变。
@@ -51,13 +53,13 @@
 
 ## 新会话接续
 
-最新接续：开发窗口虚构历史写盘已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。下面较早的竞争接续段落仅保留为历史，开发 EXE 已因本轮入口发生变化。
+最新接续：开发与完整发行窗口的虚构历史写盘均已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。下面较早的竞争接续段落仅保留为历史，开发和发行 EXE 均已因虚构历史入口发生变化。
 
 ```text
-继续 Argus Nexus，项目目录 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并核对 Git。ce7a807e 后已补开发窗口虚构历史写盘，四 sample 的日文件/完整 owner、退出 0、前台违规 0、导出/哨兵/清理通过。最终产物哈希见外层 archives.local/2026-12-12/g6/history-ce7a807e/v2/input.json，探针复用 6493b88a…，实验树原差异保留。下一步补发行构建同一虚构链路，先读 G6-VALIDATION-RESULTS.md 首节及 G6-REMAINING-OBSERVATIONS.md。真实采样/维护、真实历史查询、真实任务栏及仿任务栏读数布局失败仍未解决；不启用 live、不访问真实配置/服务/PawnIO。主树 upstreamManifest、Unconfigured，最终激活未完成。不推送、不发布、不运行安装器。
+继续 Argus Nexus，项目目录 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并核对 Git。从 3a6b805d 后已补完整发行窗口虚构历史写盘，正常发行构建、四 sample 的日文件/完整 owner、退出 0、前台违规 0、导出/哨兵/本轮临时根及 PID 清理通过。最新发行 5132ea38…、开发 d90a251e…、探针 6493b88a…，完整哈希见外层 archives.local/2026-12-12/g6/history-release-3a6b805d/run/input.json；实验树原差异保留。下一步准备 fixture 下实际宿主更新门禁的只读观测，先读 G6-VALIDATION-RESULTS.md 首节及 G6-REMAINING-OBSERVATIONS.md。真实采样/维护、历史页真实查询、真实任务栏及仿宿主读数布局失败仍未解决；上轮开发哨兵根保持保留。不启用 live，不访问真实配置/服务/PawnIO。主树 upstreamManifest、Unconfigured，最终激活未完成。不推送、不发布、不运行安装器。
 ```
 
-最新接续以 7545acb9 后的独立桌面竞争结果为准：同时抢首锁与退出后接管已通过，下一步转向剩余 G6 观测。优先读取 G6-VALIDATION-RESULTS.md 末节、G6-REMAINING-OBSERVATIONS.md 和 STATUS.md 最新节；继续复用本轮实验探针和已有产物，不重复已通过检查。
+以下为 7545acb9 后独立桌面竞争轮的历史接续记录；其中产物哈希和当时未覆盖项不代表最新状态。最新接续以上段发行历史写盘结果为准。
 
 本轮收尾：从 7545acb9 增加 `initial-race` 与 `owner-takeover` 模式，开发/发行各一轮通过，八个进程退出码均为 0，四份档案导出/哨兵/目录清理通过。详见 G6-VALIDATION-RESULTS.md 最新节。下一步处理剩余 G6 观测；主树与最终激活约束不变。
 
