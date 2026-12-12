@@ -231,6 +231,10 @@ Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定�
 
 盘点与交接的 5 份文档结构及链接检查通过，指向 docs/ 的引用覆盖 1,381 个文件；提交首行检查和 `git diff --check` 通过。该结果只证明文档检查与本轮差异核对，不增加产品运行或激活证据。
 
+2026-12-12 完成 Task 1.15 的 G1 快捷键默认值准备。`Settings::default` 按活动身份选择 `hotkey_enabled`：upstreamManifest 保持开启，Nexus 默认关闭；组合键与显式值保留，未增加迁移。设置仍只持久化与活动身份默认值不同的项目，因此 Nexus 用户显式开启时会保存 true。
+
+定向检查 `ARGUS_LOCALE=en-US cargo test --locked -p argus-app --lib hotkey` 通过，5 项通过、0 失败；覆盖两种身份的默认分支、当前 upstreamManifest 缺字段读取、Nexus 默认值下显式开启值的持久化表示，以及当前活动身份下 false/true 写盘后读取。`cargo fmt --check -p argus-app` 和 `git diff --check` 通过。此轮没有切换活动身份、构建或启动产品；Nexus 实际配置读取和启动证据仍待 G6，不构成 Task 1.15 激活验收。活动身份仍为 `upstreamManifest`，渠道仍为 `Unconfigured`。
+
 ## 已知限制
 
 - 还没有配置真实的 Nexus GitHub 远端地址。

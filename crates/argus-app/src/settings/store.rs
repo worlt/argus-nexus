@@ -290,8 +290,15 @@ impl SettingsStore {
 /// The file's contents for `settings`: what differs from the defaults,
 /// within groups of settings as well.
 pub(super) fn saved(settings: &Settings) -> serde_json::Result<Vec<u8>> {
+    saved_with_defaults(settings, &Settings::default())
+}
+
+pub(super) fn saved_with_defaults(
+    settings: &Settings,
+    defaults: &Settings,
+) -> serde_json::Result<Vec<u8>> {
     let mut value = serde_json::to_value(settings)?;
-    without_defaults(&mut value, &serde_json::to_value(Settings::default())?);
+    without_defaults(&mut value, &serde_json::to_value(defaults)?);
     serde_json::to_vec_pretty(&value)
 }
 

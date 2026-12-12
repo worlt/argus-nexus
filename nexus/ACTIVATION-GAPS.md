@@ -18,14 +18,14 @@
 
 | 编号 | 源码或证据 | 缺口与完成要求 |
 | --- | --- | --- |
-| G1 默认快捷键 | [Settings 默认值](../crates/argus-app/src/settings.rs#L299)仍为 `hotkey_enabled: true` | 为 Nexus 身份准备默认关闭分支，上游默认值保持原行为。保留组合键和用户显式保存的选择；默认值变更不新增迁移。验证空配置、缺字段、显式 true/false 及保存后读取，不以测试模式禁用快捷键代替默认值验证 |
+| G1 默认快捷键 | [Settings 默认值](../crates/argus-app/src/settings.rs#L299)已按活动身份选择 | 已准备 Nexus 默认关闭分支，上游默认值保持原行为。组合键和显式保存值不变，也未新增迁移。定向测试验证两种身份的默认值、当前身份的缺字段行为、Nexus 默认下显式开启值会被保存，以及当前身份设置写盘后读取。活动身份仍为 upstreamManifest，Nexus 实际启动和配置读取仍待独立身份验收 |
 | G2 普通品牌与提示 | [开发标题](../crates/argus-app/src/config.rs#L134)直接读取 `app.devTitle`；[原生文案](../locales/zh-CN/native.json#L4)、[欢迎页](../locales/zh-CN/onboarding.json#L8)、[设置与关于页文案](../locales/zh-CN/settings.json)、[托盘与版本提示](../locales/zh-CN/shell.json)、[更新提示](../locales/zh-CN/updates.json)以及操作错误提示仍有固定 Argus 文案 | 准备按产品身份选择的品牌文案或产品占位符，九语同步；保留明确标为上游的来源、社区、许可和第三方名称。服务 SCM 名称已有隔离，但[服务显示名和说明](../crates/argus-service/src/install/scm.rs#L313)仍读固定 Argus 翻译。安装器卸载已有 Nexus 专用文案，普通安装页仍使用 [Argus 文案](../packaging/windows/installer-ui.nsh#L782)；[字符串生成器](../scripts/lib/installer-locales.mjs)支持 `{product}`，不会自动替换文字中的 Argus。关闭的更新功能也不能显示 Nexus 已有上游发布来源的承诺 |
 | G3 EXE 产品属性 | [PE 资源生成器](../build-support/app-resource.rs#L10)只读 `resources/app.json`，用其产品名、publisher 生成 `ProductName`、`FileDescription`、`CompanyName`；重建依赖只有该清单和图标 | 让产品属性与活动身份契约一致，并跟踪身份契约变更触发资源重建。上游原行为、原版权和版本号保留。安装器的元数据派生已接入契约，不能据此推断主程序 PE 属性也已接入；此项不涉及取得 Windows 签名资格 |
 | G4 任务栏附属窗口 | [窗口类](../src-gpui/src/shell/taskbar.rs#L522)仍为 `ArgusTaskbarMonitorControl` 和 `ArgusTaskbarMonitor`；创建窗口时标题也固定为 Argus | 按产品身份分流为兼容策略约定的 Nexus 类名，覆盖注册、创建、销毁及相关探针查找；核对实例/进程与所属窗口边界。当前检索未发现这些产品类名被用于跨产品全局查找，不能仅凭同名宣称已发生控制冲突。`Shell_TrayWnd`、`TrayNotifyWnd` 等 Windows 类名保留，测试替身单独处理 |
 | G5 激活相关测试断言 | [Rust 活动配置测试](../crates/argus-app/src/config.rs#L194)、[Rust 未激活断言](../crates/argus-app/src/nexus_identity.rs#L409)和 [Node 活动身份测试](../scripts/tests/nexus-identity.test.mjs#L23)明确要求当前为上游身份 | 当前约束下继续保留防止提前激活的断言。准备显式覆盖两种产品的逻辑/fixture 测试；最终允许切换时，更新活动状态期望，同时保留上游兼容用例。不能简单删除失败断言，也不能把仅有纯派生测试记作 Nexus 实际启动证据 |
 | G6 Nexus 构建与运行证据 | 已有 [Task 1.15 启动记录](STATUS.md#task-115-身份激活准备核对)使用 `dev.argus.taskmanager.test.*`；58 项更新测试覆盖路由、签名和门禁，不覆盖完整 Nexus 启动 | 先准备保持当前工作区契约不变的独立检出/构建验证方案，使用 Nexus 测试标识、虚构 fixture 与独立临时根验证开发/发行构建、窗口/锁/托盘和历史归属；检查更新与公开入口保持关闭、前台违规和清理结果。测试根只证明测试路径隔离，普通权限完整并存矩阵仍留到 Task 1.20。真实原版保护对照尚未补做，当前禁止访问真实配置、安装和系统资源的边界继续有效 |
 
-G1—G5 可以先准备未启用的分支或测试；当前活动产品行为须保持上游。G6 的 Nexus 编译身份验证与最终活动清单切换尚未执行，不能通过临时修改当前工作区契约绕过用户约束。独立验证方案不能自动启动普通正式身份、访问真实用户根或安装/连接服务。新标志或图标属于可另行安排的品牌设计，不因保留现有图标判定身份隔离失败，也不删除已有素材许可。
+G1 已完成未启用支持；G2—G5 可以继续准备分支或测试，当前活动产品行为须保持上游。G6 的 Nexus 编译身份验证与最终活动清单切换尚未执行，不能通过临时修改当前工作区契约绕过用户约束。独立验证方案不能自动启动普通正式身份、访问真实用户根或安装/连接服务。新标志或图标属于可另行安排的品牌设计，不因保留现有图标判定身份隔离失败，也不删除已有素材许可。
 
 ## 后续任务的边界
 
@@ -43,4 +43,10 @@ Git 起点为干净 `main`、HEAD `38168df0`；`v0.8.0` 指向 `ce337336127e43fd
 
 本轮静态核对范围覆盖共享契约、活动配置、默认设置、主窗口/托盘与任务栏窗口、PE 资源、语言目录、服务显示文本、安装元数据/页面/语言生成器和活动身份测试。既有 `ce4d2603` 的 58 项测试结果沿用 [STATUS.md](STATUS.md) 的历史记录，本轮没有重跑。5 份文档结构及链接检查、1,381 个文件的 docs 引用检查、提交首行和差异检查通过；没有新增构建、窗口、系统或真实数据检查证据。
 
-建议先完成 G1 的身份相关快捷键默认值及定向数据往返验证，再处理 G2—G4 的品牌与资源接线、G5 的双身份测试准备。实际任务仍只在 [Task 1.15](../tasks/todo.md#task-115激活完整-nexus-身份) 跟踪；完成准备后仍保持活动开关不变，等待允许最终切换和对应证据验证。
+G1 默认值准备及定向验证已完成，见下节。建议下一步处理 G2—G4 的品牌与资源接线，再准备 G5 双身份测试。实际任务仍只在 [Task 1.15](../tasks/todo.md#task-115激活完整-nexus-身份) 跟踪；完成准备后仍保持活动开关不变，等待允许最终切换和对应证据验证。
+
+## G1 默认快捷键准备（2026-12-12）
+
+`Settings::default` 按活动身份派生快捷键开关默认值：upstreamManifest 仍开启，Nexus 默认关闭。组合键不变，缺少 `hotkeyEnabled` 时沿用当前身份的默认值；保存仍只写入与当前身份默认值不同的设置，因此 Nexus 下显式开启会保留为 `true`，默认关闭会继续省略该字段。未增加设置迁移。
+
+`ARGUS_LOCALE=en-US cargo test --locked -p argus-app --lib hotkey` 通过，5 项通过、0 失败，覆盖两种身份的默认值、当前 upstreamManifest 缺字段读取、显式 Nexus 开启值的保存表示，以及当前活动身份下 false/true 写盘后读取。`cargo fmt --check -p argus-app` 与 `git diff --check` 通过。活动契约保持不变；Nexus 实际身份下的完整启动与配置读取仍未验证，不计作 Task 1.15 激活验收。

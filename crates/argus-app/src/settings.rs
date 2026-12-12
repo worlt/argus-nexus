@@ -296,7 +296,7 @@ impl Default for Settings {
             taskbar_monitor: TaskbarMonitor::default(),
             thresholds: Thresholds::default(),
             hotkey: DEFAULT_HOTKEY.into(),
-            hotkey_enabled: true,
+            hotkey_enabled: hotkey_enabled_default(crate::nexus_identity::active_source()),
             rules: Vec::new(),
             history: true,
             history_keep_days: HistoryLimit::default().days,
@@ -316,6 +316,24 @@ impl Default for Settings {
             hardware_acceleration: true,
             graphics_adapter: GraphicsAdapter::default(),
         }
+    }
+}
+
+fn hotkey_enabled_default(source: crate::nexus_identity::ActiveIdentitySource) -> bool {
+    matches!(
+        source,
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest
+    )
+}
+
+#[cfg(test)]
+impl Settings {
+    pub(super) fn defaults_for_identity(
+        source: crate::nexus_identity::ActiveIdentitySource,
+    ) -> Self {
+        let mut settings = Self::default();
+        settings.hotkey_enabled = hotkey_enabled_default(source);
+        settings
     }
 }
 
@@ -572,6 +590,63 @@ mod tests {
         settings.migrate();
         assert_eq!(settings.hotkey, "Ctrl+Alt+KeyK");
         assert!(settings.hotkey_enabled);
+    }
+
+    #[test]
+    fn hotkey_default_follows_product_identity_without_changing_the_active_one() {
+        use crate::nexus_identity::ActiveIdentitySource::{Nexus, UpstreamManifest};
+
+        assert!(Settings::defaults_for_identity(UpstreamManifest).hotkey_enabled);
+        assert!(!Settings::defaults_for_identity(Nexus).hotkey_enabled);
+
+        let missing: Settings = serde_json::from_str(r#"{"hotkey": "Ctrl+Alt+KeyK"}"#).unwrap();
+        assert!(missing.hotkey_enabled);
+        assert_eq!(crate::nexus_identity::active_source(), UpstreamManifest);
+    }
+
+    #[test]
+    fn explicit_hotkey_choice_is_saved_against_the_nexus_default() {
+        use crate::nexus_identity::ActiveIdentitySource::Nexus;
+
+        let defaults = Settings::defaults_for_identity(Nexus);
+        let enabled = Settings {
+            hotkey_enabled: true,
+            ..defaults.clone()
+        };
+        let bytes = store::saved_with_defaults(&enabled, &defaults).unwrap();
+        let stored: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(stored["hotkeyEnabled"], true);
+        let restored: Settings = serde_json::from_slice(&bytes).unwrap();
+        assert!(restored.hotkey_enabled);
+
+        let disabled = Settings {
+            hotkey_enabled: false,
+            ..defaults.clone()
+        };
+        let bytes = store::saved_with_defaults(&disabled, &defaults).unwrap();
+        let stored: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert!(stored.get("hotkeyEnabled").is_none());
+        assert!(!defaults.hotkey_enabled);
+    }
+
+    #[test]
+    fn hotkey_choice_survives_settings_store_save_and_reload() {
+        let directory = scratch();
+        let path = directory.join("settings.json");
+        let store = SettingsStore::load(path.clone());
+        assert!(store.get().hotkey_enabled);
+
+        for enabled in [false, true] {
+            store
+                .update(|settings| settings.hotkey_enabled = enabled)
+                .unwrap();
+            assert_eq!(
+                SettingsStore::load(path.clone()).get().hotkey_enabled,
+                enabled
+            );
+        }
+
+        std::fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]
