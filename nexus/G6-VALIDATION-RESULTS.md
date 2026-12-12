@@ -1,5 +1,13 @@
 # G6 独立树验证记录
 
+## 替身任务栏附着定向检查（2026-12-12）
+
+在已有独立 Nexus 实验树运行三项 `argus` 库内 classic taskbar 测试。测试使用测试进程创建的仿任务栏窗口，不访问 Explorer、真实任务栏或用户系统设置。
+
+`classic_bar_remembers_the_minimum_and_refits_when_the_shell_changes_the_band` 与 `classic_bar_follows_the_tray_and_restores_within_the_strip` 通过，覆盖附属窗口附着、尺寸调整、跟随托盘区域变化及分离后的宿主布局恢复。`classic_bar_fits_whole_readings_and_restores_after_translation_on_either_axis` 在 `classic_tests.rs:159` 的可显示读数数量断言失败；窗口位置断言先通过，但本轮未查明该布局结果与预期不符的原因，因此该项不计通过。
+
+测试命令为 `cargo test --locked -p argus --lib <测试名>`，使用项目固定 Rust 1.100.1 MSVC 工具链。未运行完整工作区测试，未启动完整应用窗口。证据仅说明 Nexus 实验编译配置下的仿宿主路径行为，真实 Explorer/任务栏仍未验证。实验树中原有未提交改动保持不变，主树活动身份仍为 `upstreamManifest`、更新渠道仍为 `Unconfigured`。
+
 最新补充：2026-12-12 从 6275fdd5 补发行同路径及开发/发行跨路径的独立桌面竞争，详见末节；仅重建探针，开发/发行 EXE 复用已有哈希。
 
 日期：2026-12-12。执行依据为 [G6 方案](G6-VALIDATION-PLAN.md)，起点为准备入口提交 bcc19ba4fe3655c492ef1b0fe2db0abdb330de4e。仅在独立树编译 Nexus 身份，主工作区不激活。

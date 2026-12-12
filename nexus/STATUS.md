@@ -2,6 +2,12 @@
 
 更新时间：2026-12-12。
 
+## G6 替身任务栏附着检查（2026-12-12）
+
+在已有 Nexus 独立实验树运行 `cargo test --locked -p argus --lib` 的三项 classic taskbar 定向测试，测试创建进程内的仿任务栏宿主，不访问 Explorer 或真实任务栏。两项通过：任务栏按钮带宽变化时附属窗口重新适配，以及托盘位置变化时附属窗口跟随并在分离后恢复。另一项在“完整读数数量”布局断言失败，不能计作通过。该结果支持仿宿主下的附着、跟随和恢复路径，不证明真实任务栏兼容，也未启动完整 Nexus 窗口。
+
+测试使用固定 Argus Rust/MSVC 环境。实验树已有未提交的 Nexus 身份与 G6 测试改动，未覆盖或改写这些改动；主树活动身份仍为 `upstreamManifest`，更新渠道仍为 `Unconfigured`。真实 Explorer 附着、完整窗口历史写盘、更新其他状态和强制终止后的 abandoned mutex 仍待处理。
+
 ## G6 同时首锁与退出后接管（2026-12-12）
 
 从干净主树 `7545acb9` 接续，复用 `competition-6275fdd5` 的开发/发行 EXE、fixture、Nexus 实验契约与最新哈希。探针新增 `initial-race` 和 `owner-takeover` 模式，保留顺序竞争入口。实验树差异和旧探针先归档，在既有 Nexus 独立树仅重建探针，最终探针 SHA-256 为 `6493b88ad95167f11560b8ab129c153abd21429db34907715ced0da32174780d`。
