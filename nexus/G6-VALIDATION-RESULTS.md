@@ -1,5 +1,17 @@
 # G6 独立树验证记录
 
+## 发行窗口实际宿主更新门禁只读观测（2026-12-12，接续 fa0ff5a3）
+
+从干净主树 `fa0ff5a3` 接续，复用开发轮的只读入口、步骤、Nexus 实验契约和 capture 探针。24 份实验源码与上轮 source-tested.json 哈希一致，构建前归档全部源码、实验差异及旧发行 EXE；未修改源码或重跑已有定向测试。正常 scripts/build.mjs 包含辅助程序，完整发行构建退出 0，总耗时 552.462 秒，未使用 quick、跳过辅助程序或生成安装器。
+
+新发行 EXE SHA-256 为 `e9b78ff6e6b92abd86fae2f50fb7e46cb357adced399a41f7cda09e58e0f3ac7`；开发 `4488d9de…`、探针 `6493b88a…`、fixture 与契约保持原值。旧发行 `5132ea38…` 已备份，仅代表此前历史写盘及更早范围。
+
+开启/关闭两轮共四项窗口检查通过，实际观测的 developmentBuild=false。保存 updateCheck=true 时，宿主仍 disabled、渠道原因键为 updater.channelUnconfigured、gateEnabled=false、无 Ready，generation/nextCheck 均为 0，无版本/检查时间且接收字节为 0；Nexus minisign 公钥不存在、发布产品未配置、候选来源数 0。前端 fixture 的 ready/error 回答切换后，完整宿主观测保持不变；观测关闭轮返回 null。PID 与探针启动事件一致，没有执行检查、下载或安装命令。
+
+两轮应用及包装器退出码均 0、前台违规均 0，失败、未空闲与 stderr 为空。清理前导出自有档案，10 份导出文件哈希通过，开启轮设置保留 updateCheck=true；每轮四个虚构哨兵未变，两个测试身份目录、本轮两个临时根已精确删除，PID 均退出。旧轮保留根未处理。7 份主树受保护文件哈希/blob、24 份实验源码及原实验差异、上游标签与 1,657 条历史、只读远端和项目 Git 身份复核通过。
+
+原始证据为外层 archives.local/2026-12-12/g6/update-observation-release-fa0ff5a3/，build.exit.json、build-artifact.json、source-before.json、enabled/、disabled/、scratch-cleanup.json 与 final-audit.json 分别记录构建、输入、观测、导出和清理。主树 upstreamManifest、Unconfigured，Task 1.15 与最终激活未完成。仅补齐发行 fixture 下实际宿主只读观测，不证明网络调用计数、更新页真实后端接线或完整命令矩阵。建议下一步准备 settings unread 的隔离只读观测；真实采样/维护、历史页查询、真实任务栏与既有仿宿主布局失败仍待处理。
+
 ## 开发窗口实际宿主更新门禁只读观测（2026-12-12，接续 331584e1）
 
 从干净主树 `331584e1` 接续，新增 `updater/observation.rs` 与 `inspectLayout.updateGateObservation`。实际执行门禁和观测共用无副作用的原因判断；观测直接读取宿主已有内存，不调用会撤销 offer、发布事件的 `status` / `require_enabled`，不执行检查、下载、缓存恢复或安装命令。仅显式 `ARGUS_TEST_UPDATE_OBSERVE=1`、fixture、宿主与窗口一致的完整活动测试身份及绝对临时根同时成立才返回数据，否则为 null。
