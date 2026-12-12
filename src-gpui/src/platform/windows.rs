@@ -59,7 +59,10 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         if !options.test {
             crate::shell::hotkey::init(host, &native);
         }
-        if !options.test || crate::shell::test_tray_delay().is_some() {
+        if !options.test
+            || crate::shell::test_tray_delay().is_some()
+            || crate::shell::test_tray_enabled()
+        {
             let _ = crate::shell::build_tray(host);
         }
         crate::shell::apply_taskbar_monitor(host, &host.settings().get().taskbar_monitor);

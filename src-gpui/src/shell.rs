@@ -12,6 +12,7 @@ mod taskbar_draw;
 mod tray;
 mod tray_icon;
 mod tray_identity;
+mod tray_observation;
 
 use std::sync::{
     Arc, Mutex, OnceLock,
@@ -173,12 +174,30 @@ pub(crate) fn test_tray_delay() -> Option<Duration> {
     })
 }
 
+/// Explicit opt-in to a real tray owned by an isolated test process.
+pub(crate) fn test_tray_enabled() -> bool {
+    std::env::var("ARGUS_TEST_TRAY_OBSERVE").as_deref() == Ok("1")
+        && argus_app::nexus_test::identifier(&std::env::args().skip(1).collect::<Vec<_>>())
+            .is_some()
+}
+
 pub(super) fn notify_icon(message: NOTIFY_ICON_MESSAGE, data: &NOTIFYICONDATAW) -> bool {
-    if let Some(delay) = test_tray_delay() {
+    let simulated = test_tray_delay();
+    let success = if let Some(delay) = simulated {
         std::thread::sleep(delay);
-        return true;
+        true
+    } else {
+        unsafe { Shell_NotifyIconW(message, data).as_bool() }
+    };
+    tray_observation::record(message, data, success, simulated.is_some());
+    success
+}
+
+pub(crate) fn test_tray_observation(app: &Host) -> serde_json::Value {
+    if !app.test_mode() {
+        return serde_json::Value::Null;
     }
-    unsafe { Shell_NotifyIconW(message, data).as_bool() }
+    tray_observation::snapshot()
 }
 
 /// Whether the taskbar is light (`SystemUsesLightTheme`; dark when unset,
@@ -364,7 +383,11 @@ pub fn build_tray(app: &Host) -> anyhow::Result<()> {
         worker.recreate();
         return Ok(());
     }
-    let guid = tray_identity::guid(&app.config().identifier, &std::env::current_exe()?);
+    let executable = std::env::current_exe()?;
+    let guid = tray_identity::guid(&app.config().identifier, &executable);
+    if app.test_mode() {
+        tray_observation::begin(&app.config().identifier, &executable);
+    }
     let _ = RUNTIME.tray_id.set(guid);
     let mut native = NativeTray::new(hwnd, guid);
     let settings = app.settings().get();

@@ -8,7 +8,7 @@
 
 `run` 仅接受带 `--test` 或 `--fixture` 和当前活动产品完整测试标识的启动参数。探针会在创建子进程前校验参数；时钟钩子再逐个解析参数，并核对探针传入的标识。默认超时为 10 分钟。指定 `--stop-after` 时，探针在实例退出期限后再等 30 秒，两者合计最长 3 小时，可用于同一进程的两小时内存对照。
 
-步骤的 `probe` 向探针发送一行命令，写法见[步骤的键](verification.md#步骤的键)。除 `app`、`mark`、`observe`、`commit-limit` 和 `clock` 外，命令在主窗口出现后才生效。
+步骤的 `probe` 向探针发送一行命令，写法见[步骤的键](verification.md#步骤的键)。除 `app`、`mark`、`observe`、`commit-limit` 和 `clock` 外，命令在主窗口出现后才生效。`app {"inspectLayout":"标签"}` 的 `ui-layout.trayObservation` 可只读核对本进程实际托盘通知的 GUID 与结果，字段见[布局检查的字段](test-controls.md#布局检查的字段)，无需单击通知区。
 
 | 命令 | 作用 |
 | --- | --- |

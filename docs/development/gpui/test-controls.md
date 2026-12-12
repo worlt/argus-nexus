@@ -279,6 +279,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | `page` | 当前页面，取值同 `page` 控制 |
+| `trayObservation` | 本测试进程实际托盘通知的只读记录，未建立时为 `null`；字段见下文 |
 | `selectedRow` | 当前页选中行的标题，未选中时为 `null` |
 | `pickedRows` | 进程页同时选中的各行标题，按列表顺序；只选中一行或未选中时为空数组 |
 | `processTree` | 进程页的视图，以及列表的可见行与子行数、已展开的父行数、是否在搜索、各行标题、排序是否暂停与选中行是否整行可见（`selectedInView`） |
@@ -332,6 +333,10 @@
 分数缩放下元素边界按设备像素取整，逻辑像素的读数可与目标相差不到一个物理像素，例如 125% 下 138 读作 137.6。因此 `vitals.settled` 表示概况带高度与目标相差不到一个物理像素。`pageBar.sideMarker.fullWidth` 同样按一个物理像素判断：侧栏选中项和可视区域的右边缘相差不到一个物理像素时为 `true`。
 
 模拟快照下的复制操作（菜单、快捷键与详细信息面板的复制按钮）不写入系统剪贴板，文字记在 `lastCopy`。`tableCsv` 供核对文件名、表头、筛选与行顺序。
+
+### 托盘注册观测的字段
+
+`trayObservation` 仅在完整测试身份下建立；实际托盘创建须显式设置 `ARGUS_TEST_TRAY_OBSERVE=1`。它记录完整 `identifier`、运行副本 `executable`、`pid`、实际通知结构中的 `guid`、`hwnd`、`usesGuid` 和 `registered`。`calls` 保留最近 16 次原生调用的 `message`、`success` 与 `simulated`。读取不触发通知区交互，延时注入的模拟成功不计为注册成功。
 
 ### 监控与托盘的字段
 

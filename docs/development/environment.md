@@ -100,6 +100,8 @@
 
 模拟快照下，表格导出结果由 `inspectLayout.tableCsv` 提供，见[布局检查的字段](gpui/test-controls.md#布局检查的字段)。
 
+`ARGUS_TEST_TRAY_OBSERVE=1` 仅对通过完整测试身份校验的实例启用实际托盘创建，默认测试模式跳过创建。`inspectLayout.trayObservation` 只读取得注册观测，不触发托盘动作。`ARGUS_TEST_TRAY_DELAY_MS` 注入的成功会标记为 `simulated`，不会计入实际注册成功；字段见[布局检查的字段](gpui/test-controls.md#布局检查的字段)。
+
 ## 语言
 
 `ARGUS_LOCALE` 的取值为语言标签，如 `en-US`。它设定开发脚本提示所用的语言，以及尚未设定语言的进程（`cargo test`、句柄扫描子进程）的初始语言。

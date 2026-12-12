@@ -2,6 +2,8 @@
 
 日期：2026-12-12。执行依据为 [G6 方案](G6-VALIDATION-PLAN.md)，起点为准备入口提交 bcc19ba4fe3655c492ef1b0fe2db0abdb330de4e。仅在独立树编译 Nexus 身份，主工作区不激活。
 
+后续补充按末尾各节记录；较早的缺项和产物哈希只描述当轮产物，不能替代源码变化后的记录。
+
 ## 实验与证据范围
 
 独立树为 target/worktrees/g6-nexus-20261212-bcc19ba4，detached 检出完整历史，没有 seed 主树产物。主树及上游 v0.8.0 的标签对象、解引用提交、1,657 条历史、祖先关系、只读远端保护及项目级提交身份均已核对。主树契约和受保护配置的 Git blob、SHA-256 在执行前归档。
@@ -64,4 +66,18 @@ Task 1.15 与最终身份切换保持未完成。开发和发行产物只允许�
 
 每轮清理前均导出自有档案，4 个虚构哨兵哈希不变，完整测试 id 的 APPDATA/LOCALAPPDATA 目录已精确清理，所属 PID 已退出。主树原有 7 份受保护文件的 SHA-256 与 Git blob、upstreamManifest、Unconfigured、上游标签/历史、只读远端及项目 Git 身份已复核。
 
-disabled 状态与禁用提示由 fixture 提供，本轮只证明对应 UI 的渲染和交互，不证明真实宿主回答或真实更新网络。托盘运行 GUID、锁竞争/转交、真实任务栏附着、完整窗口历史写盘以及更新页其他状态仍未覆盖；入口和证据要求见 [剩余观测入口](G6-REMAINING-OBSERVATIONS.md)。Task 1.15 与最终切换继续未完成。
+disabled 状态与禁用提示由 fixture 提供，本轮只证明对应 UI 的渲染和交互，不证明真实宿主回答或真实更新网络。托盘运行 GUID、锁竞争/转交、真实任务栏附着、完整窗口历史写盘以及更新页其他状态在该轮尚未覆盖；后续结果见下节。Task 1.15 与最终切换继续未完成。
+
+## 托盘 GUID 补充观测（2026-12-12，接续 9a8a691a）
+
+已核对主树 HEAD 9a8a691a 及干净状态、上游标签/1,657 条历史、只读远端和项目身份。新增测试观测模块，从真正发送给 Shell_NotifyIconW 的结构读取 GUID/HWND，连同 API 返回值关联完整测试 id、运行副本 EXE 与自有 PID；inspectLayout 只读取得记录，不重新计算 GUID，不读取 Explorer 私有数据，不触发托盘点击。保留最近 16 次调用；延时故障注入单独标记 simulated。
+
+实际启动链路默认跳过测试托盘，首轮三项字段断言因此失败；应用退出 0、前台违规 0、目录已清理。随后新增显式 ARGUS_TEST_TRAY_OBSERVE=1，要求完整活动产品测试身份校验，默认行为保持原样。首轮不计通过，原始记录保留。
+
+修改实验树前已归档其完整差异。只同步主树观测相关源码，Nexus 契约和实验活动断言留在独立树；开发主程序最终构建退出 0，用时 1 分 09 秒。原 capture 探针、fixture、实验契约哈希均与旧档案一致；发行 EXE 仍匹配原哈希。本轮未重建发行版、探针或重跑已通过的身份/更新定向测试。新增源码后的开发 EXE 已变化，旧开发哈希不再代表新产物；本轮 sourceSha256 见本地 v2/input.json。
+
+v2 标签 g6-tray-debug-20261212-9a8a691a-v2，两项观测通过。完整 id 为 dev.worlt.argusnexus.test.g6-tray-debug-20261212-9a8a691a-v2，运行副本位于实验树自己的 target/native-validation 对应标签目录。实际 GUID 为 B9D4997A-4106-84A8-A653-30DAF16CC246，PID 20668、HWND 15927782，与探针独立 started/shown 记录一致。NIM_ADD（0）、NIM_SETVERSION（4）均返回 true 且 simulated=false，usesGuid=true、registered=true，两次读取 GUID/HWND 不变。
+
+运行退出 0、前台违规 0，stderr、失败与未空闲列表为空。清理前导出及四个虚构哨兵哈希检查通过，两个精确数据目录已删除，自有 PID 已退出。原始档案位于外层 archives.local/2026-12-12/g6/tray-9a8a691a/，成功轮 v2/；没有覆盖旧证据。没有生成截图或点击托盘。原生正常退出沿用既有 worker shutdown 删除路径；本轮没有独立取得最终 NIM_DELETE 回执，不把 PID 退出当作删除 API 已确认。
+
+此结果只覆盖 Nexus 开发构建下单个完整测试 id 与运行副本的注册，不证明正式身份、发行版新增观测、跨路径/多实例矩阵、Explorer 重启或点击行为。锁竞争、真实任务栏附着、更新其他状态和完整窗口历史写盘继续待办。主树 upstreamManifest、Unconfigured、受保护配置及历史约束保持原样，Task 1.15 与最终激活未完成。
