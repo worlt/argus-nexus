@@ -30,6 +30,7 @@ use crate::update_signature::{SIGNATURE, Signatures, TrustedKeys, verify_update}
 use crate::update_state::{Inner, Ready};
 pub use crate::update_state::{InstallError, ReleaseEntry, UpdatePhase, UpdateStatus, Updates};
 use crate::update_transport::{Error, Update};
+use argus_app::nexus_identity::{ActiveIdentitySource, active_source};
 use argus_core::tr;
 use argus_update_signature::{Arch, Artifact};
 use serde::{Deserialize, Serialize};
@@ -40,6 +41,37 @@ use crate::settings::{UpdateChannel, UpdateRoute};
 pub(crate) const REPO: &str = argus_app::public_links::UPSTREAM_REPOSITORY;
 const OFFICIAL_FEEDS: &str = "https://update.argustask.com";
 const OFFICIAL_DOWNLOADS: &str = "https://dl.argustask.com";
+
+/// Release metadata is separate from distribution permission. Nexus has no
+/// release product yet and must never inherit these upstream defaults.
+#[derive(Clone, Copy)]
+struct ReleaseProduct {
+    repository: &'static str,
+    feeds: &'static str,
+    downloads: &'static str,
+    installer_prefix: &'static str,
+    mirror_label: &'static str,
+}
+
+impl ReleaseProduct {
+    fn active() -> Option<Self> {
+        Self::for_identity(active_source())
+    }
+
+    fn for_identity(source: ActiveIdentitySource) -> Option<Self> {
+        match source {
+            ActiveIdentitySource::UpstreamManifest => Some(Self {
+                repository: REPO,
+                feeds: OFFICIAL_FEEDS,
+                downloads: OFFICIAL_DOWNLOADS,
+                installer_prefix: "Argus",
+                mirror_label: "argustask.com",
+            }),
+            ActiveIdentitySource::Nexus => None,
+        }
+    }
+}
+
 /// Public GitHub proxies that served release downloads byte for byte when
 /// they were picked (2026-10). They come and go; users can enter their own.
 pub use argus_app::config::PROXY_PRESETS;
@@ -373,7 +405,9 @@ impl ReleaseSource {
     fn label(&self) -> String {
         match self {
             Self::GitHub => "GitHub".into(),
-            Self::Official => "argustask.com".into(),
+            Self::Official => ReleaseProduct::active()
+                .map_or("mirror", |product| product.mirror_label)
+                .into(),
             Self::Proxy(prefix) => Url::parse(prefix)
                 .ok()
                 .and_then(|url| url.host_str().map(str::to_owned))
@@ -382,15 +416,25 @@ impl ReleaseSource {
     }
 
     fn manifest(&self, channel: UpdateChannel) -> Result<Url, String> {
+        self.manifest_for_product(channel, ReleaseProduct::active())
+    }
+
+    fn manifest_for_product(
+        &self,
+        channel: UpdateChannel,
+        product: Option<ReleaseProduct>,
+    ) -> Result<Url, String> {
+        let product = product.ok_or_else(|| tr!("updater.channelUnconfigured"))?;
+        let repo = product.repository;
         let file = match channel {
             UpdateChannel::Stable => "latest.json",
             UpdateChannel::Beta => "beta.json",
         };
         match self {
-            Self::Official => via(&format!("{OFFICIAL_FEEDS}/{file}"), None),
-            Self::GitHub => via(&format!("{REPO}/releases/latest/download/{file}"), None),
+            Self::Official => via(&format!("{}/{file}", product.feeds), None),
+            Self::GitHub => via(&format!("{repo}/releases/latest/download/{file}"), None),
             Self::Proxy(prefix) => via(
-                &format!("{REPO}/releases/latest/download/{file}"),
+                &format!("{repo}/releases/latest/download/{file}"),
                 Some(prefix),
             ),
         }
@@ -401,9 +445,21 @@ impl ReleaseSource {
     }
 
     fn artifact_for(&self, original: &Url, version: &str, arch: &str) -> Result<Url, String> {
-        let file = file_name_for(version, arch).ok_or_else(|| tr!("updater.invalidVersion"))?;
-        let upstream = format!("{REPO}/releases/download/v{version}/{file}");
-        let mirror = format!("{OFFICIAL_DOWNLOADS}/v{version}/{file}");
+        self.artifact_for_product(original, version, arch, ReleaseProduct::active())
+    }
+
+    fn artifact_for_product(
+        &self,
+        original: &Url,
+        version: &str,
+        arch: &str,
+        product: Option<ReleaseProduct>,
+    ) -> Result<Url, String> {
+        let product = product.ok_or_else(|| tr!("updater.channelUnconfigured"))?;
+        let file = file_name_for_product(version, arch, Some(product))
+            .ok_or_else(|| tr!("updater.invalidVersion"))?;
+        let upstream = format!("{}/releases/download/v{version}/{file}", product.repository);
+        let mirror = format!("{}/v{version}/{file}", product.downloads);
         let github_url = if original.as_str() == mirror {
             upstream.as_str()
         } else {
@@ -415,7 +471,9 @@ impl ReleaseSource {
             // stays the one asked.
             Self::GitHub => via(github_url, None)
                 .ok()
-                .filter(on_github)
+                .filter(|url| {
+                    Url::parse(product.repository).is_ok_and(|repo| repo.origin() == url.origin())
+                })
                 .ok_or_else(|| tr!("updater.addressInvalid")),
             Self::Proxy(prefix) => via(github_url, Some(prefix)),
             Self::Official if github_url == upstream => via(&mirror, None),
@@ -424,11 +482,18 @@ impl ReleaseSource {
     }
 }
 
-fn on_github(url: &Url) -> bool {
-    Url::parse(REPO).is_ok_and(|repo| repo.origin() == url.origin())
+fn sources(route: UpdateRoute, proxy: &str) -> Vec<ReleaseSource> {
+    sources_for_product(route, proxy, ReleaseProduct::active())
 }
 
-fn sources(route: UpdateRoute, proxy: &str) -> Vec<ReleaseSource> {
+fn sources_for_product(
+    route: UpdateRoute,
+    proxy: &str,
+    product: Option<ReleaseProduct>,
+) -> Vec<ReleaseSource> {
+    if product.is_none() {
+        return Vec::new();
+    }
     match route {
         UpdateRoute::Direct => vec![ReleaseSource::GitHub],
         UpdateRoute::Proxy => vec![ReleaseSource::Proxy(proxy.into())],
@@ -1096,11 +1161,20 @@ fn file_name(version: &str) -> Option<String> {
 }
 
 fn file_name_for(version: &str, arch: &str) -> Option<String> {
+    file_name_for_product(version, arch, ReleaseProduct::active())
+}
+
+fn file_name_for_product(
+    version: &str,
+    arch: &str,
+    product: Option<ReleaseProduct>,
+) -> Option<String> {
+    let product = product?;
     (!version.is_empty()
         && version
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+')))
-    .then(|| format!("Argus_{version}_{arch}-setup.exe"))
+    .then(|| format!("{}_{version}_{arch}-setup.exe", product.installer_prefix))
 }
 
 /// Saves a verified installer for later. An older one stays until the new one
@@ -1724,6 +1798,57 @@ mod tests {
         assert_eq!(auto[1], ReleaseSource::Official);
         assert_eq!(auto[2], ReleaseSource::Proxy(PROXY_PRESETS[1].into()));
         assert_eq!(auto.len(), 2 + PROXY_PRESETS.len());
+    }
+
+    #[test]
+    fn nexus_identity_has_no_upstream_release_fallback() {
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::Nexus);
+        assert!(product.is_none());
+        for route in [UpdateRoute::Direct, UpdateRoute::Proxy, UpdateRoute::Auto] {
+            assert!(sources_for_product(route, PROXY_PRESETS[0], product).is_empty());
+        }
+        for source in [
+            ReleaseSource::GitHub,
+            ReleaseSource::Official,
+            ReleaseSource::Proxy("https://proxy.example.org/".into()),
+        ] {
+            for channel in [UpdateChannel::Stable, UpdateChannel::Beta] {
+                assert!(source.manifest_for_product(channel, product).is_err());
+            }
+            for arch in ["x64", "arm64"] {
+                assert!(file_name_for_product("1.2.3", arch, product).is_none());
+                // Even a forged source and a valid upstream URL cannot turn
+                // an unconfigured Nexus product into an upstream download.
+                for root in [
+                    format!("{REPO}/releases/download"),
+                    OFFICIAL_DOWNLOADS.into(),
+                    "https://downloads.example.org".into(),
+                ] {
+                    let original =
+                        Url::parse(&format!("{root}/v1.2.3/Argus_1.2.3_{arch}-setup.exe")).unwrap();
+                    assert!(
+                        source
+                            .artifact_for_product(&original, "1.2.3", arch, product)
+                            .is_err()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn upstream_release_metadata_stays_bound_to_upstream_identity() {
+        let product = ReleaseProduct::for_identity(ActiveIdentitySource::UpstreamManifest).unwrap();
+        assert_eq!(product.repository, REPO);
+        assert_eq!(product.feeds, OFFICIAL_FEEDS);
+        assert_eq!(product.downloads, OFFICIAL_DOWNLOADS);
+        assert_eq!(product.mirror_label, "argustask.com");
+        for arch in ["x64", "arm64"] {
+            assert_eq!(
+                file_name_for_product("1.2.3-beta.1", arch, Some(product)),
+                Some(format!("Argus_1.2.3-beta.1_{arch}-setup.exe"))
+            );
+        }
     }
 
     #[test]
