@@ -16,6 +16,7 @@
 - Task 1.15 已补上更新信任根隔离，实现提交 `1f024784`：Nexus 身份使用空信任集且不读取 Argus updater 公钥，上游身份保留原密钥；定向测试通过。身份准备记录提交为 `e2c51ffc`。2026-12-11 使用虚构 fixture 和独立临时根完成发布构建与窗口探针直接启动核对，退出码为 0，隐藏窗口创建且无前台违规；硬编码复核未发现当前活动路径将 Nexus 资源交叉写入 Argus。随后发现 `scripts/test-dev-startup.mjs` 漏传测试模式参数，导致应用在建窗前以 1 退出；已补上 `--test`，并在 `target` 隔离数据根下验证 visible/hidden 两种启动均通过、无前台违规。失败时也会保留探针 stdout。用户要求活动身份保持 upstreamManifest，因此最终切换仍待办；更新闸门继续关闭。
 - 后续从 Task 1.15 可继续的准备工作及依赖开始；身份开关只在允许最终切换时修改。任务细节见 tasks/todo.md。
 - 2026-12-12 已将 `updater.rs` 的上游产物和路由元数据绑定到活动身份，实现提交 `ce4d2603`：上游身份保留原仓库、镜像、代理顺序和安装包名；Nexus 未配置发布产品时不生成候选来源、清单/产物地址或缓存文件名。清单字段 `argus` 和签名协议保留。更新相关定向测试 58 项通过，开发自动重建暂停已解除。独立 Nexus 源与完整产品/架构/渠道签名绑定仍待后续实现，渠道未启用；实际检查见 STATUS.md。
+- 2026-12-12 后续已按 `38168df0` 完成六组激活前缺口盘点，见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)：默认快捷键、九语品牌及服务/安装提示、PE 产品属性、任务栏附属窗口身份、双身份测试、Nexus 自身的隔离构建/运行证据。现有启动证据属于上游活动身份，不能据此声明只差最终开关。本轮只改文档，未重跑 58 项测试。下一工作包先补默认快捷键的未启用支持，保留上游和显式保存选择；其余按 tasks/todo.md 推进。
 - STATUS.md 保存实际检查与未覆盖风险；COMPATIBILITY.md 和 UPDATE-GATE.md 保存对应策略。
 
 ## 工作边界
@@ -27,7 +28,7 @@
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。Task 1.15 已隔离 Nexus 更新信任根（1f024784），开发启动包装器已补上 --test（1c5c92bb），visible/hidden 均通过。2026-12-12 已完成 updater.rs 上游产物与路由的身份绑定（ce4d2603），更新相关定向测试 58 项通过：上游身份保留原行为；Nexus 未配置发布产品时不生成来源、清单/产物地址或缓存文件名，argus 清单字段及签名协议保留。核对最近提交与 STATUS.md 的实际检查结果，再继续 Task 1.15 不依赖最终切换的准备与缺口盘点。活动身份保持 upstreamManifest，渠道保持 Unconfigured；最终切换仍待办，独立更新源与完整签名归属策略仍未实现。
+Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。Task 1.15 已隔离 Nexus 更新信任根（1f024784），开发启动包装器已补上 --test（1c5c92bb），visible/hidden 均通过。2026-12-12 已完成 updater.rs 上游产物与路由的身份绑定（ce4d2603），更新相关定向测试 58 项通过。其后基于 38168df0 完成六组激活前缺口盘点，见 nexus/ACTIVATION-GAPS.md；该轮只改文档，没有重跑测试。下一步先准备按产品身份选择的快捷键默认值：Nexus 默认关闭，保留上游默认值及用户显式保存的选择，验证缺字段与数据往返。其余品牌、PE 资源、任务栏类名、双身份测试与 Nexus 实际构建/启动证据仍待办。活动身份保持 upstreamManifest，渠道保持 Unconfigured；最终切换仍待办，独立源及完整签名/缓存归属留到 Task 1.22。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```
