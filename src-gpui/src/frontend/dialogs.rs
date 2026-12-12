@@ -7,6 +7,7 @@ mod process_actions;
 mod run_task;
 mod scrim;
 mod service_actions;
+mod settings_import;
 mod toasts;
 
 pub(super) use frame::{Ask, DialogFrame, Modal, ModalKind};
@@ -15,6 +16,7 @@ pub(in crate::frontend::dialogs) use outcomes::{
     PRIORITIES, SHARED_HOSTS, hex_code, name_of, runs_from_windows, valid_task,
 };
 pub(super) use scrim::{Scrim, ScrimState};
+pub(in crate::frontend) use settings_import::SettingsImportState;
 
 pub(super) use gpui_kit::component::WindowExt;
 use gpui_kit::component::dialog::Dialog;
@@ -392,7 +394,10 @@ impl Desktop {
                 .iter()
                 .chain(&self.overlay.below)
                 .any(|m| m.kind == ModalKind::Onboarding);
-            if onboarding && modal_kind != ModalKind::Onboarding {
+            if onboarding
+                && modal_kind != ModalKind::Onboarding
+                && modal_kind != ModalKind::SettingsImport
+            {
                 // Never on top of the onboarding, nor in its place: after it.
                 if !self
                     .overlay
@@ -433,6 +438,7 @@ impl Desktop {
                 }
                 ModalKind::Task => self.init_task_forms(&mut args, window, cx),
                 ModalKind::Fonts => self.init_font_dialog(&mut args, window, cx),
+                ModalKind::SettingsImport => self.init_settings_import_dialog(&args, window, cx),
                 ModalKind::Note => self.form(
                     "value",
                     text(&self.marks()[text(&args, "key")], "note"),
@@ -645,6 +651,11 @@ impl Desktop {
             | ModalKind::WhatsNew => self.close_overlay(window, cx),
             ModalKind::HistoryRange => self.history_picker_apply(window, cx),
             ModalKind::Fonts => self.apply_font_pick(window, cx),
+            ModalKind::SettingsImport => {
+                if !in_input && self.overlay.settings_import.has_selected_changes() {
+                    self.commit_settings_import_action(window, cx);
+                }
+            }
             ModalKind::FileLock | ModalKind::Update => {}
             _ => self.act(FrontendAction::Confirm, window, cx),
         }

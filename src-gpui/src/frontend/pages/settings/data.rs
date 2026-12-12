@@ -145,6 +145,23 @@ impl Desktop {
             vec![units],
         ));
         self.history_cards(cards, window, cx);
+        let import_btn = self
+            .btn(
+                "settings-import-open",
+                label("settings.import.action"),
+                None,
+                widgets::Tone::Ghost,
+            )
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.open_settings_import(window, cx);
+            }));
+        cards.push(self.setting_text(
+            "import",
+            "FolderIcon",
+            "settings.import.title",
+            "settings.import.desc",
+            vec![import_btn.into_any_element()],
+        ));
     }
 
     pub(in crate::frontend) fn clear_history(

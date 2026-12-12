@@ -753,5 +753,54 @@
   "unread": {
     "title": "Couldn't read the settings file",
     "notice": "This session uses the default settings and won't save changes; history, the keyboard shortcut and update checks are paused. Close the program that is using the file and restart {product} to restore your settings."
+  },
+  "import": {
+    "title": "Import settings from Argus",
+    "desc": "Read-only copy of allowlisted settings and UI preferences from an Argus config folder without modifying the source; history is excluded by default.",
+    "action": "Import settings",
+    "onboardingHint": "Import allowlisted settings and UI preferences from an existing Argus config if needed; skipping keeps defaults and remains available in Settings.",
+    "sourceLabel": "Argus config folder",
+    "sourcePlaceholder": "Select a folder containing settings.json or preferences.json",
+    "browse": "Browse",
+    "preview": "Preview",
+    "commit": "Import selected",
+    "undo": "Undo import",
+    "historyNote": "History records are not selected by default; original history folders and files remain untouched.",
+    "unit": {
+      "settings": "Application settings (settings.json)",
+      "preferences": "UI preferences (preferences.json)"
+    },
+    "status": {
+      "notFound": "File not found; skipped.",
+      "noChanges": "No changes needed (already matching or nothing selected).",
+      "committed": "Imported {count} item(s).",
+      "undone": "Import undone and previous configuration restored.",
+      "failed": "Import failed: {error}"
+    },
+    "fillMissing": "Import unsaved allowlisted items ({count})",
+    "conflictsTitle": "Overwrite existing saved items (off by default)",
+    "unchangedCount": "Already matching: {count}",
+    "excludedTitle": "Excluded items (not imported, {count})",
+    "reason": {
+      "pathUpdateVersion": "Path, update, version, or migration metadata",
+      "sideEffect": "Side-effecting features (history, rules, hotkeys, monitors, sensors, AI access)",
+      "machineSpecific": "Machine-specific graphics selection",
+      "windowPlacement": "Window placement (default placement used)",
+      "unknown": "Unknown key (preserved in source, not activated)",
+      "invalidValue": "Invalid value or type"
+    },
+    "error": {
+      "emptySource": "Select an Argus config folder first.",
+      "sourceNotFound": "Source file not found.",
+      "sourceTooLarge": "Source file exceeds the 4 MiB size limit.",
+      "invalidSourceFormat": "Source file is not a valid JSON configuration.",
+      "invalidTargetFormat": "Current configuration file is invalid and cannot be merged safely.",
+      "sourceModified": "Source file changed since preview (the source app may still be active); preview again.",
+      "targetModified": "Current configuration changed since preview; preview again.",
+      "undoTargetModified": "Current configuration was modified after import; refused to overwrite and kept backup.",
+      "invalidTransactionState": "This import transaction cannot be undone or was already undone.",
+      "unsafePath": "Path failed safety validation (symlinks or out-of-bounds paths are rejected).",
+      "io": "Read/write failed: {error}"
+    }
   }
 }

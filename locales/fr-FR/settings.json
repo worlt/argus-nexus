@@ -760,5 +760,54 @@
   "unread": {
     "title": "Impossible de lire le fichier de paramètres",
     "notice": "Cette session utilise les paramètres par défaut et n’enregistre pas les modifications ; l’historique, le raccourci clavier et la recherche de mises à jour sont suspendus. Fermez le programme qui utilise le fichier, puis redémarrez {product} pour retrouver vos paramètres."
+  },
+  "import": {
+    "title": "Importer les paramètres depuis Argus",
+    "desc": "Copie en lecture seule des paramètres et préférences autorisés depuis un dossier Argus sans modifier la source ; l'historique est exclu par défaut.",
+    "action": "Importer les paramètres",
+    "onboardingHint": "Il est possible d'importer les paramètres et préférences autorisés depuis une configuration Argus existante ; ignorer conserve les valeurs par défaut et reste accessible dans Paramètres.",
+    "sourceLabel": "Dossier de configuration Argus",
+    "sourcePlaceholder": "Sélectionner un dossier contenant settings.json ou preferences.json",
+    "browse": "Parcourir",
+    "preview": "Aperçu",
+    "commit": "Importer la sélection",
+    "undo": "Annuler l'importation",
+    "historyNote": "L'historique n'est pas sélectionné par défaut ; les dossiers et fichiers d'historique d'origine restent intacts.",
+    "unit": {
+      "settings": "Paramètres de l'application (settings.json)",
+      "preferences": "Préférences d'interface (preferences.json)"
+    },
+    "status": {
+      "notFound": "Fichier introuvable ; ignoré.",
+      "noChanges": "Aucune modification nécessaire (déjà identique ou rien de sélectionné).",
+      "committed": "{count} élément(s) importé(s).",
+      "undone": "Importation annulée et configuration précédente restaurée.",
+      "failed": "Échec de l'importation : {error}"
+    },
+    "fillMissing": "Importer les éléments autorisés non enregistrés ({count})",
+    "conflictsTitle": "Remplacer les éléments déjà enregistrés (désactivé par défaut)",
+    "unchangedCount": "Déjà identiques : {count}",
+    "excludedTitle": "Éléments exclus (non importés, {count})",
+    "reason": {
+      "pathUpdateVersion": "Chemin, mise à jour, version ou métadonnées de migration",
+      "sideEffect": "Fonctions à effets externes (historique, règles, raccourcis, moniteurs, capteurs, accès IA)",
+      "machineSpecific": "Sélection graphique spécifique à l'appareil",
+      "windowPlacement": "Position de la fenêtre (position par défaut utilisée)",
+      "unknown": "Clé inconnue (conservée dans la source, non activée)",
+      "invalidValue": "Valeur ou type non valide"
+    },
+    "error": {
+      "emptySource": "Sélectionnez d'abord un dossier de configuration Argus.",
+      "sourceNotFound": "Fichier source introuvable.",
+      "sourceTooLarge": "Le fichier source dépasse la limite de 4 MiB.",
+      "invalidSourceFormat": "Le fichier source n'est pas une configuration JSON valide.",
+      "invalidTargetFormat": "Le fichier de configuration actuel est invalide et ne peut pas être fusionné en toute sécurité.",
+      "sourceModified": "Le fichier source a changé depuis l'aperçu (l'application source est peut-être encore active) ; relancez l'aperçu.",
+      "targetModified": "La configuration actuelle a changé depuis l'aperçu ; relancez l'aperçu.",
+      "undoTargetModified": "La configuration actuelle a été modifiée après l'importation ; remplacement refusé et sauvegarde conservée.",
+      "invalidTransactionState": "Cette transaction d'importation ne peut pas être annulée ou l'a déjà été.",
+      "unsafePath": "Le chemin a échoué à la validation de sécurité (les liens symboliques ou chemins hors limites sont refusés).",
+      "io": "Échec de lecture/écriture : {error}"
+    }
   }
 }

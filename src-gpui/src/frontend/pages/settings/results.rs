@@ -157,6 +157,80 @@ impl Desktop {
                     }
                 }
             }
+            "pick_path" => {
+                if self.overlay.busy.remove("importBrowse")
+                    && let AppReply::OptionalText(Some(path)) = reply
+                    && !path.trim().is_empty()
+                {
+                    if let Some(input) = self.overlay.forms.get("importSource").cloned() {
+                        input.update(cx, |state, cx| {
+                            state.set_value(path.clone(), window, cx);
+                        });
+                    }
+                    self.preview_settings_import_action(window, cx);
+                }
+            }
+            "preview_settings_import" => {
+                self.overlay.busy.remove("importPreview");
+                if let AppReply::SettingsImportPreview(preview) = reply {
+                    self.overlay.settings_import.preview = Some(preview.clone());
+                    self.overlay.settings_import.error = None;
+                }
+            }
+            "commit_settings_import" => {
+                self.overlay.busy.remove("importCommit");
+                if let AppReply::SettingsImportCommit(res) = reply {
+                    if let Some(view) = &res.settings_view {
+                        self.held.settings = view.clone();
+                        let dark = match view.settings.theme {
+                            crate::settings::Theme::Dark => true,
+                            crate::settings::Theme::Light => false,
+                            crate::settings::Theme::System => self.nav.palette.dark,
+                        };
+                        self.set_theme(dark, window, cx);
+                    }
+                    if res.preferences_reloaded
+                        && let Ok(dir) = self.host.path().app_config_dir()
+                    {
+                        self.prefs = crate::frontend::prefs::Prefs::load(
+                            dir.join("preferences.json"),
+                        );
+                    }
+                    self.overlay.settings_import.commit_result = Some(res.clone());
+                }
+            }
+            "undo_settings_import" => {
+                if let AppReply::SettingsImportUndo(res) = reply {
+                    match res.unit {
+                        argus_app::settings_import::ImportUnit::Settings => {
+                            self.overlay.busy.remove("importUndoSettings");
+                            self.overlay.settings_import.settings_undone = true;
+                            self.overlay.settings_import.settings_undo_error = None;
+                        }
+                        argus_app::settings_import::ImportUnit::Preferences => {
+                            self.overlay.busy.remove("importUndoPreferences");
+                            self.overlay.settings_import.preferences_undone = true;
+                            self.overlay.settings_import.preferences_undo_error = None;
+                        }
+                    }
+                    if let Some(view) = &res.settings_view {
+                        self.held.settings = view.clone();
+                        let dark = match view.settings.theme {
+                            crate::settings::Theme::Dark => true,
+                            crate::settings::Theme::Light => false,
+                            crate::settings::Theme::System => self.nav.palette.dark,
+                        };
+                        self.set_theme(dark, window, cx);
+                    }
+                    if res.preferences_reloaded
+                        && let Ok(dir) = self.host.path().app_config_dir()
+                    {
+                        self.prefs = crate::frontend::prefs::Prefs::load(
+                            dir.join("preferences.json"),
+                        );
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -363,6 +437,27 @@ impl Desktop {
             ),
             "set_graphics_adapter" => {
                 self.notify_toast(ToastKind::Error, wrapped("settings.motion.gpu.error"))
+            }
+            "pick_path" if self.overlay.busy.remove("importBrowse") => {
+                self.overlay.settings_import.error = Some(message.to_owned());
+            }
+            "preview_settings_import" => {
+                self.overlay.busy.remove("importPreview");
+                self.overlay.settings_import.error = Some(message.to_owned());
+            }
+            "commit_settings_import" => {
+                self.overlay.busy.remove("importCommit");
+                self.overlay.settings_import.error = Some(message.to_owned());
+            }
+            "undo_settings_import" => {
+                if self.overlay.busy.remove("importUndoSettings") {
+                    self.overlay.settings_import.settings_undo_error = Some(message.to_owned());
+                } else if self.overlay.busy.remove("importUndoPreferences") {
+                    self.overlay.settings_import.preferences_undo_error =
+                        Some(message.to_owned());
+                } else {
+                    self.overlay.settings_import.error = Some(message.to_owned());
+                }
             }
             _ => return false,
         }

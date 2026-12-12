@@ -760,5 +760,54 @@
   "unread": {
     "title": "No se pudo leer el archivo de configuración",
     "notice": "Esta sesión usa la configuración predeterminada y no guardará los cambios; el historial, el atajo de teclado y la búsqueda de actualizaciones están en pausa. Cierre el programa que está usando el archivo y reinicie {product} para recuperar la configuración."
+  },
+  "import": {
+    "title": "Importar configuración desde Argus",
+    "desc": "Copia de solo lectura de la configuración y preferencias permitidas desde una carpeta de Argus sin modificar el origen; el historial se excluye por defecto.",
+    "action": "Importar configuración",
+    "onboardingHint": "Puede importar la configuración y preferencias permitidas de una instalación existente de Argus; al omitir se mantienen los valores predeterminados y sigue disponible en Configuración.",
+    "sourceLabel": "Carpeta de configuración de Argus",
+    "sourcePlaceholder": "Seleccione una carpeta con settings.json o preferences.json",
+    "browse": "Examinar",
+    "preview": "Vista previa",
+    "commit": "Importar selección",
+    "undo": "Deshacer importación",
+    "historyNote": "El historial no se selecciona por defecto; las carpetas y archivos de historial originales permanecen intactos.",
+    "unit": {
+      "settings": "Configuración de la aplicación (settings.json)",
+      "preferences": "Preferencias de interfaz (preferences.json)"
+    },
+    "status": {
+      "notFound": "Archivo no encontrado; omitido.",
+      "noChanges": "No se requieren cambios (ya coincide o no hay elementos seleccionados).",
+      "committed": "Se importaron {count} elemento(s).",
+      "undone": "Importación deshecha y configuración anterior restaurada.",
+      "failed": "Error de importación: {error}"
+    },
+    "fillMissing": "Importar elementos permitidos no guardados ({count})",
+    "conflictsTitle": "Sobrescribir elementos guardados (desactivado por defecto)",
+    "unchangedCount": "Ya coinciden: {count}",
+    "excludedTitle": "Elementos excluidos (no importados, {count})",
+    "reason": {
+      "pathUpdateVersion": "Ruta, actualización, versión o metadatos de migración",
+      "sideEffect": "Funciones con efectos externos (historial, reglas, atajos, monitores, sensores, acceso IA)",
+      "machineSpecific": "Selección gráfica específica del equipo",
+      "windowPlacement": "Posición de la ventana (se usa la posición predeterminada)",
+      "unknown": "Clave desconocida (conservada en el origen, no activada)",
+      "invalidValue": "Valor o tipo no válido"
+    },
+    "error": {
+      "emptySource": "Seleccione primero una carpeta de configuración de Argus.",
+      "sourceNotFound": "No se encontró el archivo de origen.",
+      "sourceTooLarge": "El archivo de origen supera el límite de 4 MiB.",
+      "invalidSourceFormat": "El archivo de origen no es una configuración JSON válida.",
+      "invalidTargetFormat": "El archivo de configuración actual no es válido y no se puede combinar de forma segura.",
+      "sourceModified": "El archivo de origen cambió desde la vista previa (la aplicación de origen puede seguir activa); vuelva a previsualizar.",
+      "targetModified": "La configuración actual cambió desde la vista previa; vuelva a previsualizar.",
+      "undoTargetModified": "La configuración actual se modificó tras la importación; se rechazó sobrescribir y se conservó la copia de seguridad.",
+      "invalidTransactionState": "Esta transacción de importación no se puede deshacer o ya se deshizo.",
+      "unsafePath": "La ruta no superó la validación de seguridad (se rechazan enlaces simbólicos o rutas fuera de rango).",
+      "io": "Error de lectura/escritura: {error}"
+    }
   }
 }

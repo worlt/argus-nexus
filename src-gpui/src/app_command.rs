@@ -731,6 +731,20 @@ pub enum AppCommand {
         folder: bool,
         task: Option<bool>,
     },
+    PreviewSettingsImport {
+        source_dir: String,
+    },
+    CommitSettingsImport {
+        source_dir: String,
+        settings_preview: Option<argus_app::settings_import::UnitPreview>,
+        settings_selection: Option<argus_app::settings_import::ImportSelection>,
+        preferences_preview: Option<argus_app::settings_import::UnitPreview>,
+        preferences_selection: Option<argus_app::settings_import::ImportSelection>,
+    },
+    UndoSettingsImport {
+        unit: argus_app::settings_import::ImportUnit,
+        tx_id: String,
+    },
     ProcessBatch(ProcessBatchRequest),
 }
 
@@ -837,6 +851,9 @@ pub enum AppReply {
     Startup(Vec<StartupItem>),
     Connections(Vec<Connection>),
     LockReport(LockReport),
+    SettingsImportPreview(crate::commands::SettingsImportPreviewReply),
+    SettingsImportCommit(crate::commands::SettingsImportCommitReply),
+    SettingsImportUndo(crate::commands::SettingsImportUndoReply),
     Batch(BatchReply),
 }
 
@@ -884,6 +901,15 @@ impl AppReply {
             Self::Startup(v) => serde_json::to_value(v).expect("serializable startup items"),
             Self::Connections(v) => serde_json::to_value(v).expect("serializable connections"),
             Self::LockReport(v) => serde_json::to_value(v).expect("serializable lock report"),
+            Self::SettingsImportPreview(v) => {
+                serde_json::to_value(v).expect("serializable settings import preview")
+            }
+            Self::SettingsImportCommit(v) => {
+                serde_json::to_value(v).expect("serializable settings import commit")
+            }
+            Self::SettingsImportUndo(v) => {
+                serde_json::to_value(v).expect("serializable settings import undo")
+            }
             Self::Batch(v) => json!({
                 "kind": v.kind,
                 "command": v.command,
@@ -1123,6 +1149,9 @@ impl AppCommand {
             Self::CloseConnection { .. } => "close_connection",
             Self::FindLockers { .. } => "find_lockers",
             Self::PickPath { .. } => "pick_path",
+            Self::PreviewSettingsImport { .. } => "preview_settings_import",
+            Self::CommitSettingsImport { .. } => "commit_settings_import",
+            Self::UndoSettingsImport { .. } => "undo_settings_import",
             Self::ProcessBatch(_) => "batch",
         }
     }

@@ -447,6 +447,28 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         AppCommand::PickPath { folder, task } => Ok(AppReply::OptionalText(commands::pick_path(
             host, folder, task,
         ))),
+        AppCommand::PreviewSettingsImport { source_dir } => Ok(AppReply::SettingsImportPreview(
+            commands::preview_settings_import(host, &source_dir)?,
+        )),
+        AppCommand::CommitSettingsImport {
+            source_dir,
+            settings_preview,
+            settings_selection,
+            preferences_preview,
+            preferences_selection,
+        } => Ok(AppReply::SettingsImportCommit(
+            commands::commit_settings_import(
+                host,
+                &source_dir,
+                settings_preview,
+                settings_selection,
+                preferences_preview,
+                preferences_selection,
+            )?,
+        )),
+        AppCommand::UndoSettingsImport { unit, tx_id } => Ok(AppReply::SettingsImportUndo(
+            commands::undo_settings_import(host, unit, &tx_id)?,
+        )),
         AppCommand::ProcessBatch(batch) => {
             let command_name = batch.operation.command_name().to_owned();
             let results = batch

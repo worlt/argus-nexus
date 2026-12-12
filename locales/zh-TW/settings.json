@@ -732,5 +732,54 @@
   "unread": {
     "title": "無法讀取設定檔",
     "notice": "本次執行使用預設設定，所做的變更不會儲存；歷程記錄、快速鍵與更新檢查暫停。關閉佔用該檔案的程式後重新啟動 {product}，即可恢復原有設定。"
+  },
+  "import": {
+    "title": "從 Argus 匯入設定",
+    "desc": "從 Argus 設定目錄唯讀複製允許的設定與介面偏好，不修改來源檔案；歷史記錄預設不包含。",
+    "action": "匯入設定",
+    "onboardingHint": "已有 Argus 設定時，可按需匯入允許的設定與介面偏好；略過後仍可在設定頁隨時匯入。",
+    "sourceLabel": "Argus 設定目錄",
+    "sourcePlaceholder": "選擇包含 settings.json 或 preferences.json 的目錄",
+    "browse": "瀏覽",
+    "preview": "預覽差異",
+    "commit": "匯入所選項",
+    "undo": "復原此次匯入",
+    "historyNote": "歷史記錄預設不隨設定匯入，原版歷史目錄與檔案保持原樣。",
+    "unit": {
+      "settings": "應用程式設定 (settings.json)",
+      "preferences": "介面偏好 (preferences.json)"
+    },
+    "status": {
+      "notFound": "找不到該檔案，已略過。",
+      "noChanges": "無需變更（目前設定已一致或未選擇變更項）。",
+      "committed": "已匯入 {count} 項。",
+      "undone": "已復原此次匯入並還原原設定。",
+      "failed": "匯入失敗：{error}"
+    },
+    "fillMissing": "匯入目前未儲存的允許項（{count} 項）",
+    "conflictsTitle": "已儲存項覆寫選擇（預設不覆寫）",
+    "unchangedCount": "與目前設定一致：{count} 項",
+    "excludedTitle": "已排除項（不匯入，共 {count} 項）",
+    "reason": {
+      "pathUpdateVersion": "路徑、更新、版本或移轉標記",
+      "sideEffect": "寫入與外部副作用（歷史、規則、快速鍵、懸浮窗、感測器、AI 存取）",
+      "machineSpecific": "裝置相關圖形選擇",
+      "windowPlacement": "視窗位置（採用預設位置）",
+      "unknown": "未知欄位（保留在來源中，不啟用）",
+      "invalidValue": "數值或類型無效"
+    },
+    "error": {
+      "emptySource": "請先選擇 Argus 設定目錄。",
+      "sourceNotFound": "找不到來源檔案。",
+      "sourceTooLarge": "來源檔案超過大小限制（4 MiB）。",
+      "invalidSourceFormat": "來源檔案不是有效的 JSON 設定。",
+      "invalidTargetFormat": "目前設定檔格式無效，無法安全合併。",
+      "sourceModified": "來源檔案在預覽後發生變化（來源程式可能仍在執行），請重新預覽。",
+      "targetModified": "目前設定在預覽後發生變化，請重新預覽。",
+      "undoTargetModified": "目前設定在匯入後已被修改，已拒絕覆寫並保留備份。",
+      "invalidTransactionState": "該匯入記錄目前無法復原或已復原。",
+      "unsafePath": "路徑安全校驗未通過（拒絕符號連結或越界路徑）。",
+      "io": "讀寫失敗：{error}"
+    }
   }
 }

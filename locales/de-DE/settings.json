@@ -753,5 +753,54 @@
   "unread": {
     "title": "Einstellungsdatei konnte nicht gelesen werden",
     "notice": "Diese Sitzung verwendet die Standardeinstellungen und speichert keine Änderungen; Verlauf, Tastenkombination und Updatesuche sind angehalten. Schließen Sie das Programm, das die Datei verwendet, und starten Sie {product} neu, um Ihre Einstellungen wiederherzustellen."
+  },
+  "import": {
+    "title": "Einstellungen aus Argus importieren",
+    "desc": "Schreibgeschützte Kopie zulässiger Einstellungen und UI-Präferenzen aus einem Argus-Konfigurationsordner ohne Änderung der Quelle; Verlauf ist standardmäßig ausgeschlossen.",
+    "action": "Einstellungen importieren",
+    "onboardingHint": "Zulässige Einstellungen und UI-Präferenzen können bei Bedarf aus einer vorhandenen Argus-Konfiguration importiert werden; nach dem Überspringen bleibt dies in den Einstellungen verfügbar.",
+    "sourceLabel": "Argus-Konfigurationsordner",
+    "sourcePlaceholder": "Ordner mit settings.json oder preferences.json auswählen",
+    "browse": "Durchsuchen",
+    "preview": "Vorschau",
+    "commit": "Auswahl importieren",
+    "undo": "Import rückgängig machen",
+    "historyNote": "Verlaufsdaten sind standardmäßig nicht ausgewählt; ursprüngliche Verlaufsordner und -dateien bleiben unverändert.",
+    "unit": {
+      "settings": "Anwendungseinstellungen (settings.json)",
+      "preferences": "Oberflächenpräferenzen (preferences.json)"
+    },
+    "status": {
+      "notFound": "Datei nicht gefunden; übersprungen.",
+      "noChanges": "Keine Änderungen erforderlich (bereits identisch oder nichts ausgewählt).",
+      "committed": "{count} Eintrag/Einträge importiert.",
+      "undone": "Import rückgängig gemacht und vorherige Konfiguration wiederhergestellt.",
+      "failed": "Import fehlgeschlagen: {error}"
+    },
+    "fillMissing": "Nicht gespeicherte zulässige Einträge importieren ({count})",
+    "conflictsTitle": "Vorhandene gespeicherte Einträge überschreiben (standardmäßig aus)",
+    "unchangedCount": "Bereits identisch: {count}",
+    "excludedTitle": "Ausgeschlossene Einträge (nicht importiert, {count})",
+    "reason": {
+      "pathUpdateVersion": "Pfad-, Update-, Versions- oder Migrationsmetadaten",
+      "sideEffect": "Funktionen mit Nebeneffekten (Verlauf, Regeln, Tastenkürzel, Monitore, Sensoren, KI-Zugriff)",
+      "machineSpecific": "Gerätespezifische Grafikauswahl",
+      "windowPlacement": "Fensterposition (Standardposition wird verwendet)",
+      "unknown": "Unbekannter Schlüssel (in der Quelle belassen, nicht aktiviert)",
+      "invalidValue": "Ungültiger Wert oder Typ"
+    },
+    "error": {
+      "emptySource": "Wählen Sie zuerst einen Argus-Konfigurationsordner aus.",
+      "sourceNotFound": "Quelldatei nicht gefunden.",
+      "sourceTooLarge": "Die Quelldatei überschreitet das Limit von 4 MiB.",
+      "invalidSourceFormat": "Die Quelldatei ist keine gültige JSON-Konfiguration.",
+      "invalidTargetFormat": "Die aktuelle Konfigurationsdatei ist ungültig und kann nicht sicher zusammengeführt werden.",
+      "sourceModified": "Die Quelldatei wurde seit der Vorschau geändert (die Quellanwendung läuft möglicherweise noch); bitte erneut prüfen.",
+      "targetModified": "Die aktuelle Konfiguration wurde seit der Vorschau geändert; bitte erneut prüfen.",
+      "undoTargetModified": "Die aktuelle Konfiguration wurde nach dem Import geändert; Überschreiben abgelehnt, Sicherung bleibt erhalten.",
+      "invalidTransactionState": "Diese Importtransaktion kann nicht rückgängig gemacht werden oder wurde bereits rückgängig gemacht.",
+      "unsafePath": "Pfad hat die Sicherheitsprüfung nicht bestanden (symbolische Links oder unzulässige Pfade werden abgelehnt).",
+      "io": "Lese-/Schreibfehler: {error}"
+    }
   }
 }

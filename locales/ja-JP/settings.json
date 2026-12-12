@@ -738,5 +738,54 @@
   "unread": {
     "title": "設定ファイルを読み込めませんでした",
     "notice": "今回の実行では既定の設定を使用し、変更は保存されません。履歴、ショートカット、アップデートの確認は一時停止しています。ファイルを使用しているプログラムを閉じてから {product} を再起動すると、元の設定に戻ります。"
+  },
+  "import": {
+    "title": "Argus から設定をインポート",
+    "desc": "Argus 設定フォルダーから許可された設定と UI 設定を読み取り専用でコピーします。元ファイルは変更されず、履歴は既定で含まれません。",
+    "action": "設定をインポート",
+    "onboardingHint": "既存の Argus 設定から許可された設定と UI 設定をインポートできます。スキップしても設定画面からいつでも実行できます。",
+    "sourceLabel": "Argus 設定フォルダー",
+    "sourcePlaceholder": "settings.json または preferences.json を含むフォルダーを選択",
+    "browse": "参照",
+    "preview": "プレビュー",
+    "commit": "選択項目をインポート",
+    "undo": "インポートを元に戻す",
+    "historyNote": "履歴レコードは既定では選択されません。元の履歴フォルダーとファイルは変更されません。",
+    "unit": {
+      "settings": "アプリ設定 (settings.json)",
+      "preferences": "UI 設定 (preferences.json)"
+    },
+    "status": {
+      "notFound": "ファイルが見つからないためスキップされました。",
+      "noChanges": "変更はありません（一致済み、または未選択）。",
+      "committed": "{count} 件をインポートしました。",
+      "undone": "インポートを元に戻し、以前の設定を復元しました。",
+      "failed": "インポートに失敗しました: {error}"
+    },
+    "fillMissing": "未保存の許可項目をインポート（{count} 件）",
+    "conflictsTitle": "保存済み項目の上書き選択（既定では上書きしない）",
+    "unchangedCount": "一致済み: {count} 件",
+    "excludedTitle": "除外された項目（インポート対象外、{count} 件）",
+    "reason": {
+      "pathUpdateVersion": "パス・更新・バージョン・移行メタデータ",
+      "sideEffect": "外部影響のある機能（履歴・ルール・ショートカット・モニター・センサー・AI アクセス）",
+      "machineSpecific": "デバイス固有のグラフィック選択",
+      "windowPlacement": "ウィンドウ位置（既定の位置を使用）",
+      "unknown": "不明なキー（元ファイルに保持、無効）",
+      "invalidValue": "無効な値または型"
+    },
+    "error": {
+      "emptySource": "先に Argus 設定フォルダーを選択してください。",
+      "sourceNotFound": "元ファイルが見つかりません。",
+      "sourceTooLarge": "元ファイルが 4 MiB の上限を超えています。",
+      "invalidSourceFormat": "元ファイルは有効な JSON 設定ではありません。",
+      "invalidTargetFormat": "現在の設定ファイルの形式が無効なため、安全に統合できません。",
+      "sourceModified": "プレビュー後に元ファイルが変更されました（元のアプリが実行中の可能性があります）。再度プレビューしてください。",
+      "targetModified": "プレビュー後に現在の設定が変更されました。再度プレビューしてください。",
+      "undoTargetModified": "インポート後に現在の設定が変更されたため上書きを拒否しました。バックアップは保持されています。",
+      "invalidTransactionState": "このインポート履歴は現在元に戻せないか、すでに元に戻されています。",
+      "unsafePath": "パスの安全性検証に失敗しました（シンボリックリンクや範囲外のパスは拒否されます）。",
+      "io": "読み書きに失敗しました: {error}"
+    }
   }
 }

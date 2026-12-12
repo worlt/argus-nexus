@@ -547,6 +547,21 @@ impl Desktop {
                         ),
                     )
                     .child(self.onboarding_row(label("settings.theme.title"), None, themes))
+                    .child(
+                        self.onboarding_row(
+                            label("settings.import.title"),
+                            Some(label("settings.import.onboardingHint")),
+                            self.btn(
+                                "onboarding-import-open",
+                                label("settings.import.action"),
+                                None,
+                                Tone::Ghost,
+                            )
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.open_settings_import(window, cx);
+                            })),
+                        ),
+                    )
                     .children(portable);
             }
             "display" => {

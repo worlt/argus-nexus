@@ -7,6 +7,7 @@ mod history;
 mod process;
 mod services;
 mod settings;
+pub mod settings_import;
 mod updates;
 
 use crate::native_runtime::Host;
@@ -48,6 +49,11 @@ pub use settings::{
     set_graphics_adapter, set_hardware_acceleration, set_hotkey, set_hotkey_enabled,
     set_kernel_sensors, set_language, set_rules, set_taskbar_monitor, set_theme, set_thresholds,
     set_tray, set_update_notify, set_whats_new, suspend_hotkey,
+};
+pub use settings_import::{
+    SettingsImportCommitReply, SettingsImportPreviewReply, SettingsImportUndoReply,
+    UnitCommitOutcome, UnitPreviewOutcome, commit_settings_import, preview_settings_import,
+    undo_settings_import,
 };
 pub use updates::{
     check_update, install_update, open_channel, open_community, open_download_page, open_homepage,

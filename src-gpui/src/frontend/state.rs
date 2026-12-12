@@ -329,6 +329,8 @@ pub(in crate::frontend) struct OverlayModalState {
     pub privilege_acted_at: Option<i64>,
     /// The installed families the font dialog lists.
     pub fonts: FontCatalog,
+    /// State for the settings & preferences import preview/commit/undo dialog.
+    pub settings_import: dialogs::SettingsImportState,
 }
 
 /// The installed font families the font dialog lists, read off the
