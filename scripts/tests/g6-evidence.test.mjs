@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { assertionFiles, experimentalAssertions } from "../lib/g6-assertions.mjs";
 import { cleanupTestProfile, testDirectories, testIdentifier } from "../lib/owned-test.mjs";
 import { prepareProfileEvidence } from "../lib/profile-evidence.mjs";
+import { acquireSettingsLock } from "../lib/settings-lock.mjs";
 
 function scratch(run) {
   const parent = mkdtempSync(join(tmpdir(), "g6-evidence-"));
@@ -115,3 +116,28 @@ test("evidence rejects ambient roots, escapes, overlap and linked profiles", () 
   rmSync(join(directories[0], "junction"));
   assert.equal(readFileSync(join(parent, "external"), "utf8"), "keep");
 }));
+
+test("settings lock holds only owned scratch settings.json exclusively and releases cleanly", async () => {
+  const parent = mkdtempSync(join(tmpdir(), "g6-settings-lock-"));
+  const root = join(parent, "root");
+  mkdirSync(root);
+  const environment = { ARGUS_TEST_DATA_ROOT: root };
+  try {
+    const identifier = testIdentifier("g6-lock");
+    const [config] = testDirectories(identifier, environment);
+    mkdirSync(config, { recursive: true });
+    const file = join(config, "settings.json");
+    writeFileSync(file, '{"updateCheck":false}');
+    await assert.rejects(() => acquireSettingsLock(identifier, { environment: {} }), /ARGUS_TEST_DATA_ROOT/);
+    await assert.rejects(() => acquireSettingsLock(identifier, { environment: { ARGUS_TEST_DATA_ROOT: "relative" } }), /ARGUS_TEST_DATA_ROOT/);
+    const lock = await acquireSettingsLock(identifier, { environment });
+    try {
+      assert.throws(() => readFileSync(file, "utf8"), /EBUSY/);
+    } finally {
+      await lock.release();
+    }
+    assert.equal(readFileSync(file, "utf8"), '{"updateCheck":false}');
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+});

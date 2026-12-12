@@ -1,0 +1,29 @@
+{
+  "about": "Read the actual host under ARGUS_TEST_UPDATE_OBSERVE=1, ARGUS_TEST_SETTINGS_READ_PATIENCE_MS=0 and --hold-settings-lock when settings.json cannot be read at start. Verify settingsUnread takes precedence over channelUnconfigured, history recording stays disabled, and frontend fixture updates do not alter host observation.",
+  "run": { "settings": { "updateCheck": false, "closeToTray": true, "theme": "light" } },
+  "steps": [
+    { "inspect": "layout", "label": "initial", "expect": {
+      "updateGateObservation.source": "actualHost",
+      "updateGateObservation.distributionDisabledKey": "updater.channelUnconfigured",
+      "updateGateObservation.disabledReasonKey": "app.settingsUnread",
+      "updateGateObservation.gateEnabled": false,
+      "updateGateObservation.settingsUnread": true,
+      "updateGateObservation.settingsStartFailureRecorded": true,
+      "updateGateObservation.historyRecordingAllowed": false,
+      "updateGateObservation.savedUpdateCheck": true,
+      "updateGateObservation.status.state": "disabled",
+      "updateGateObservation.status.portable": true,
+      "updateGateObservation.status.version": null,
+      "updateGateObservation.status.checkedAt": null,
+      "updateGateObservation.status.received": 0,
+      "updateGateObservation.hasReady": false,
+      "updateGateObservation.generation": 0,
+      "updateGateObservation.nextCheck": 0,
+      "updateGateObservation.restoreWaitSatisfied": true
+    } },
+    { "control": { "data": { "updates": { "state": "ready", "version": "9.9.9", "portable": false } } } },
+    { "inspect": "layout", "label": "fixture-ready", "expect": { "fixtureUpdateState": "ready" }, "expectSame": { "updateGateObservation": "initial" } },
+    { "control": { "data": { "updates": { "state": "error", "error": "fictional fixture error" } } } },
+    { "inspect": "layout", "label": "fixture-error", "expect": { "fixtureUpdateState": "error" }, "expectSame": { "updateGateObservation": "initial" } }
+  ]
+}

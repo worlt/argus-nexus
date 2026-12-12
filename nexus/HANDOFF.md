@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从干净主树 `6ecff08d` 补开发 fixture 下 `settings unread` 隔离只读观测：新增 `test_settings.rs`、`settings-lock.mjs`、`--hold-settings-lock` 及观测字段，启动时真实独占锁定测试 `settings.json` 并在显示窗口后释放。主树 Node 23 项与 Rust 4 项、G6 Nexus 4 项定向测试及开发构建（91.096 秒）通过；开启/关闭两轮四项窗口检查通过，`app.settingsUnread` 优先于渠道未配置、历史记录禁用、回退默认值、原 `settings.json` 字节完全保留且无 `.bad`/`.partial`，前端模拟 `ready`/`error` 不改变宿主观测，关闭开关返回 `null`；退出/前台违规均 0，导出/四哨兵/本轮临时根/PID 清理与主树保护复核通过。新开发 `48ebd340…`，发行 `e9b78ff6…`、探针 `6493b88a…` 未变；档案为外层 `archives.local/2026-12-12/g6/settings-unread-6ecff08d/`。建议下一步补发行构建同一 `settings unread` 只读观测。主树 `upstreamManifest`、`Unconfigured`，最终激活未完成。
+
 - 2026-12-12 从干净主树 `fa0ff5a3` 补发行 fixture 下实际宿主更新门禁只读观测。24 份实验源码未改，差异及旧发行程序已归档；完整发行构建退出 0、552.462 秒。开启/关闭两轮四项窗口检查通过，保存自动检查 true 仍实际禁用，模拟 ready/error 不改变宿主观测，关闭开关返回 null；退出/前台违规均 0。导出哈希、哨兵、测试目录、本轮临时根/PID 清理和主树保护复核通过。新发行 `e9b78ff6…`，开发 `4488d9de…`、探针 `6493b88a…` 未变。档案为外层 archives.local/2026-12-12/g6/update-observation-release-fa0ff5a3/；下一步准备 settings unread 隔离只读观测。主树 upstreamManifest、Unconfigured，最终激活未完成。
 
 - 2026-12-12 从 `331584e1` 补开发 fixture 下实际宿主更新门禁只读入口。两项定向测试、最终开发构建及开启/关闭两轮四项窗口检查通过，退出/前台违规均 0。保存 updateCheck=true 仍实际 disabled、渠道未配置、无 Ready/来源/minisign 公钥；前端模拟 ready/error 改变而宿主观测不变，关闭开关返回 null。导出/四哨兵/测试目录/本轮两个临时根/PID 清理通过。新开发 `4488d9de…`，发行 `5132ea38…`、探针 `6493b88a…` 保持原范围；档案为外层 `archives.local/2026-12-12/g6/update-observation-331584e1/`。建议下一步补发行同一只读入口；不将开发观测计作更新页真实后端接线、网络计数或完整命令矩阵。主树 upstreamManifest、Unconfigured，最终激活未完成。
@@ -57,7 +59,13 @@
 
 ## 新会话接续
 
-最新接续：开发与发行 fixture 下实际宿主更新门禁只读观测均已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。发行 EXE 已更新为 e9b78ff6…，开发 4488d9de…、探针 6493b88a… 未变；下面较早段落仅保留当轮范围。
+最新接续：开发 fixture 下 `settings unread` 隔离只读观测已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。开发 EXE 已更新为 `48ebd340…`，发行 `e9b78ff6…`、探针 `6493b88a…` 未变；下面较早段落仅保留当轮范围。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。6ecff08d 后已补开发 fixture 下 settings unread 隔离只读观测（真实独占锁 + 启动等待覆盖）：主树与 G6 定向测试、开发构建及开启/关闭两轮四项窗口检查通过，app.settingsUnread 优先于渠道未配置、历史禁用、原 settings.json 字节保留无 .bad/.partial，退出/前台违规 0，导出/哨兵/本轮临时根/PID 清理通过。新开发 48ebd340…，发行 e9b78ff6…、探针 6493b88a…；证据见外层 archives.local/2026-12-12/g6/settings-unread-6ecff08d/。建议下一步补发行构建的 settings unread 同一只读观测（先归档实验差异与旧发行产物，再按正常 build.mjs 重建发行程序）。保持主树 upstreamManifest、Unconfigured，实验契约及活动断言不得合回；不启用 live、不访问真实配置/服务/PawnIO，不运行安装器、不推送、不发布。真实采样/维护、历史页查询、真实任务栏与仿宿主布局失败保留，最终激活未完成。
+```
+
+以下为发行更新门禁观测轮的历史接续记录。
 
 ```text
 继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。fa0ff5a3 后发行 fixture 下实际宿主更新门禁只读观测已通过：完整发行构建退出 0，开启/关闭两轮四项检查通过，退出/前台违规 0，导出/哨兵/本轮临时根/PID 清理通过。新发行 e9b78ff6…，开发 4488d9de…、探针 6493b88a…；证据见外层 archives.local/2026-12-12/g6/update-observation-release-fa0ff5a3/。建议下一步准备 settings unread 隔离只读观测；不将现有证据当作网络计数、更新页真实后端接线或完整命令矩阵。保持主树 upstreamManifest、Unconfigured，实验契约及活动断言不得合回；不启用 live、不访问真实配置/服务/PawnIO，不运行安装器、不推送、不发布。真实采样/维护、历史页查询、真实任务栏与仿宿主布局失败保留，最终激活未完成。

@@ -1,5 +1,17 @@
 # G6 独立树验证记录
 
+## 开发窗口 settings unread 隔离只读观测（2026-12-12，接续 6ecff08d）
+
+从干净主树 `6ecff08d` 接续，新增 `src-gpui/src/test_settings.rs`（显式 `ARGUS_TEST_SETTINGS_READ_PATIENCE_MS` 覆盖启动等待，仅在模拟快照、完整测试身份及绝对临时根下生效）、`updater::observation` 的 `disabledReasonKey` / `settingsStartFailureRecorded` / `historyRecordingAllowed` 只读字段、`scripts/lib/settings-lock.mjs`（Windows `FILE_SHARE_NONE` 独占锁辅助）与 `ui-shots.mjs --hold-settings-lock`，以及 `tools/window-probe/steps/settings-unread-observation.json`。不伪造 `SettingsStore::unread`，启动时真实独占打开测试 `settings.json`，窗口显示后释放锁以核对运行期与退出刷新均不覆写原文件。
+
+主树 Node 定向测试 23 项（含独占锁加锁/拒绝读取/释放保留）、Rust 格式检查与 4 项定向测试通过。同步前先归档 G6 独立实验树原差异、状态和旧开发 EXE（`4488d9de…`），仅同步本次观测接缝，保留实验契约与活动断言。Nexus 编译身份下 4 项定向测试通过，开发构建退出 0、耗时 91.096 秒；新开发 EXE SHA-256 为 `48ebd340b8143931095512d9ecaa06b454e97754bcd84f8ebdda343174a593c4`，发行 `e9b78ff6…` 与探针 `6493b88a…` 未变。
+
+开启/关闭两轮共四项窗口检查通过。开启轮磁盘写入 `updateCheck=false, closeToTray=true, theme=light` 并独占锁定：实际宿主 `settingsUnread=true`、`settingsStartFailureRecorded=true`、`historyRecordingAllowed=false`、`savedUpdateCheck=true`（回退默认值）；`distributionDisabledKey=updater.channelUnconfigured` 而 `disabledReasonKey=app.settingsUnread`、`disabledReason` 等于 `status.error` 且含 `Argus Nexus`，证明 `settingsUnread` 优先于渠道未配置；`gateEnabled=false`、`hasReady=false`、`generation=0`、`nextCheck=0`、`minisignKeyPresent=false`、`releaseProductConfigured=false`、`candidateSourceCount=0`、`developmentBuild=true`、`pid` 与探针一致。前端模拟 `ready`/`error` 切换不改变宿主观测；关闭开关轮返回 `null`。
+
+两轮应用及包装器退出码均 0、前台违规均 0，失败、未空闲与 stderr 为空。两轮导出诊断日志均含 `read settings` 与未读取警告、无 panic；导出 `settings.json` 的 SHA-256（`615ec086…`）与启动前写入字节完全一致，无 `settings.json.bad` 或 `settings.json.partial`。导出 6 份文件哈希、每轮四哨兵、测试身份目录、本轮两个临时根及 PID 清理通过（关闭轮初版临时步骤文件因 PowerShell UTF-8 BOM 在启动前解析失败，改无 BOM JSON 后重跑通过）。7 份主树受保护文件、上游标签与 1,657 条历史、只读远端和项目 Git 身份复核通过。
+
+原始证据为外层 `archives.local/2026-12-12/g6/settings-unread-6ecff08d/`，`artifacts-before.json`、`build-debug.json`、`enabled/`、`disabled/`、`combined-summary.json` 与 `final-audit.json` 记录构建、观测、导出与清理。主树 `upstreamManifest`、`Unconfigured`，Task 1.15 与最终激活未完成。仅验证开发 fixture 下 `settings unread` 宿主只读观测，不代替发行构建同一入口、真实网络/命令副作用或更新控件完整状态机；建议下一步补发行构建的 `settings unread` 同一只读观测。
+
 ## 发行窗口实际宿主更新门禁只读观测（2026-12-12，接续 fa0ff5a3）
 
 从干净主树 `fa0ff5a3` 接续，复用开发轮的只读入口、步骤、Nexus 实验契约和 capture 探针。24 份实验源码与上轮 source-tested.json 哈希一致，构建前归档全部源码、实验差异及旧发行 EXE；未修改源码或重跑已有定向测试。正常 scripts/build.mjs 包含辅助程序，完整发行构建退出 0，总耗时 552.462 秒，未使用 quick、跳过辅助程序或生成安装器。

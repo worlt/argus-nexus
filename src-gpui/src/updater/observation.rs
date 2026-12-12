@@ -37,6 +37,7 @@ fn inspect(app: &Host) -> Value {
     // status()/require_enabled() revoke offers and publish events. Never call
     // them here: even inconsistent mutable state must remain observable as-is.
     let reason = super::gate_reason(app);
+    let reason_key = super::gate_reason_key(app);
     let settings = app.settings().get();
     let inner = app.updates().0.lock().unwrap();
     json!({
@@ -46,9 +47,12 @@ fn inspect(app: &Host) -> Value {
         "pid": std::process::id(),
         "developmentBuild": cfg!(debug_assertions),
         "distributionDisabledKey": argus_app::config::distribution().update_disabled_key(),
+        "disabledReasonKey": reason_key,
         "gateEnabled": reason.is_none(),
         "disabledReason": reason,
         "settingsUnread": app.settings().unread(),
+        "settingsStartFailureRecorded": app.settings().start_failure().is_some(),
+        "historyRecordingAllowed": app.history_dir().recording_allowed,
         "savedUpdateCheck": settings.update_check,
         "minisignKeyPresent": !super::TrustedKeys::embedded().minisign.is_empty(),
         "releaseProductConfigured": super::ReleaseProduct::active().is_some(),
@@ -177,5 +181,81 @@ mod tests {
         assert_eq!(enforced["status"]["state"], "disabled");
         assert_eq!(enforced["hasReady"], false);
         assert_eq!(enforced["generation"], 8);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn observation_reports_unread_settings_precedence_and_preserves_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use std::sync::{Arc, RwLock};
+        use std::time::Duration;
+
+        use argus_app::settings::SettingsStore;
+        use argus_core::{meta::MetaStore, services::ServiceCatalog};
+
+        use crate::hotkey::HotkeyState;
+        use crate::native_runtime::Config;
+        use crate::sampler::Sampler;
+        use crate::{AppState, HistoryDir, Latest};
+
+        crate::catalog::register();
+        let root = tempfile::tempdir().unwrap();
+        let id = format!("{}.test.settings-unread", argus_app::config::identifier());
+        let file = root.path().join("settings.json");
+        let before = br#"{"updateCheck":false,"closeToTray":true,"theme":"light"}"#;
+        std::fs::write(&file, before).unwrap();
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&file)
+            .unwrap();
+        let settings = SettingsStore::load_waiting(file.clone(), Duration::ZERO);
+        let unread = settings.unread();
+        let (updates, worker) = crate::updater::init_updates(&id, unread);
+        assert!(!worker);
+        let history = root.path().join("history");
+        let app = Host::new(
+            Config {
+                identifier: id,
+                test_mode: true,
+            },
+            AppState {
+                sampler: Sampler::inactive(),
+                elevated: false,
+                task_manager_start: false,
+                meta: MetaStore::inactive(),
+                services: ServiceCatalog::default(),
+                rules: Arc::new(argus_service::RuleRunner::inactive()),
+            },
+            settings,
+            HotkeyState::default(),
+            Latest::default(),
+            HistoryDir {
+                path: RwLock::new(history.clone()),
+                default: history,
+                recording_allowed: false,
+            },
+            updates,
+        );
+        let observed = inspect(&app);
+        assert_eq!(observed["source"], "actualHost");
+        assert_eq!(
+            observed["distributionDisabledKey"],
+            "updater.channelUnconfigured"
+        );
+        assert_eq!(observed["disabledReasonKey"], "app.settingsUnread");
+        assert_eq!(observed["gateEnabled"], false);
+        assert_eq!(observed["settingsUnread"], true);
+        assert_eq!(observed["settingsStartFailureRecorded"], true);
+        assert_eq!(observed["historyRecordingAllowed"], false);
+        assert_eq!(observed["savedUpdateCheck"], true);
+        assert_eq!(observed["status"]["state"], "disabled");
+        assert_eq!(observed["status"]["error"], observed["disabledReason"]);
+        drop(held);
+        assert_eq!(inspect(&app), observed);
+        assert!(app.settings().flush().is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), before);
+        assert!(!file.with_extension("json.bad").exists());
+        assert!(!file.with_extension("json.partial").exists());
     }
 }

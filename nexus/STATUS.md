@@ -2,6 +2,16 @@
 
 更新时间：2026-12-12。
 
+## G6 开发 settings unread 隔离只读观测（2026-12-12）
+
+从干净主树 `6ecff08d` 新增 `test_settings.rs`（`ARGUS_TEST_SETTINGS_READ_PATIENCE_MS` 覆盖，限模拟快照、完整测试身份和绝对临时根）、`updater/observation.rs` 的 `disabledReasonKey` / `settingsStartFailureRecorded` / `historyRecordingAllowed` 只读字段、`scripts/lib/settings-lock.mjs` 与 `ui-shots.mjs --hold-settings-lock`（真实 `FILE_SHARE_NONE` 独占锁，显示窗口后释放）及 `steps/settings-unread-observation.json`。不伪造 `unread` 标记。
+
+主树 Node 定向测试 23 项、Rust 格式检查和 4 项定向测试通过。G6 独立实验树先归档原差异与旧开发 EXE（`4488d9de…`），仅同步本次接缝；Nexus 编译身份 4 项定向测试与开发构建通过（退出 0、91.096 秒）。新开发 `48ebd340…`，发行 `e9b78ff6…`、探针 `6493b88a…` 不变。
+
+开启/关闭两轮共四项窗口检查通过，退出/前台违规均 0。磁盘写入 `updateCheck=false, closeToTray=true, theme=light` 且启动独占锁定后，实际宿主 `settingsUnread=true`、`settingsStartFailureRecorded=true`、`historyRecordingAllowed=false`、`savedUpdateCheck=true`，`disabledReasonKey=app.settingsUnread` 优先于 `updater.channelUnconfigured` 且与 `status.error` 一致；前端模拟 `ready`/`error` 不改变宿主观测，关闭开关返回 `null`。两轮诊断日志均记录 `read settings` 警告且无 panic，导出 `settings.json` 哈希（`615ec086…`）与启动前完全一致，无 `.bad`/`.partial`。6 份导出哈希、四哨兵、测试目录、本轮两个临时根及 PID 清理通过；7 份主树受保护文件、上游历史与 Git 保护复核通过。档案为外层 `archives.local/2026-12-12/g6/settings-unread-6ecff08d/`，详见 [G6 实际记录](G6-VALIDATION-RESULTS.md)首节。
+
+主树 `upstreamManifest`、`Unconfigured` 不变，Task 1.15 与最终激活未完成。仅覆盖开发 fixture 下 `settings unread` 只读观测，建议下一步补发行构建同一观测；真实采样/维护、历史页查询、真实任务栏和既有布局失败保持待办。未运行全量测试，未创建开发重建暂停文件。
+
 ## G6 发行实际宿主更新门禁只读观测（2026-12-12）
 
 从干净主树 `fa0ff5a3` 接续，先归档实验源码、差异和旧发行程序。24 份源码未改，复用开发轮定向测试；正常 build.mjs 包含辅助程序，完整发行构建退出 0、552.462 秒。新发行 `e9b78ff6…`，开发 `4488d9de…`、探针 `6493b88a…` 不变。

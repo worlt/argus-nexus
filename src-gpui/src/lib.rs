@@ -30,6 +30,7 @@ mod subclass;
 mod system_fonts;
 mod tasks;
 mod test_history;
+mod test_settings;
 mod tray_anchor;
 mod update_check;
 mod update_signature;
@@ -273,7 +274,7 @@ pub fn run() -> anyhow::Result<()> {
     // holds: mostly the start at sign-in, which no one waits for.
     let settings = SettingsStore::load_waiting(
         paths.app_config_dir()?.join("settings.json"),
-        SettingsStore::read_patience(options.hidden),
+        test_settings::read_patience(&options),
     );
     let initial_settings = settings.get();
     catalog::set_locale(initial_settings.language.resolve());

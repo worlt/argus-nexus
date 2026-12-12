@@ -14,6 +14,7 @@ import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./l
 import { INSPECTIONS, aboutOf, parseSteps, pickFrames, refusals, resizes, runOptions, runSeconds, settles, summary, unlike, unmet, unwanted } from "./lib/ui-shots.mjs";
 import { outdatedSize, windowProbe } from "./lib/window-probe.mjs";
 import { prepareProfileEvidence } from "./lib/profile-evidence.mjs";
+import { acquireSettingsLock } from "./lib/settings-lock.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
@@ -52,6 +53,12 @@ writeFileSync(
   resolve(config, "settings.json"),
   JSON.stringify({ language: option("--language", "zh-CN"), theme: option("--theme", "dark"), closeToTray: false, updateCheck: false, ...needs.settings }),
 );
+const holdSettingsLock = flag("--hold-settings-lock");
+let settingsLock = null;
+if (holdSettingsLock) {
+  assert(!live, "--hold-settings-lock requires fixture mode");
+  settingsLock = await acquireSettingsLock(identifier, { environment: process.env });
+}
 // The development build is enough to look at the interface; measure with --release.
 const source = option("--executable", flag("--release") ? "target/release/argus.exe" : "target/debug/argus.exe");
 assert(existsSync(source), `${source} is missing: build it first`);
@@ -155,6 +162,10 @@ const failures = [];
 const logs = [];
 try {
   for (let i = 0; i < 600 && !shown && !exited; i++) await sleep(50);
+  if (settingsLock) {
+    await settingsLock.release();
+    settingsLock = null;
+  }
   if (!shown) throw Error(`window unavailable: ${error}`);
   const outdated = steps.some(resizes) && outdatedSize(events.find((e) => e.event === "started"), probe);
   if (outdated) throw Error(outdated);
@@ -228,6 +239,10 @@ try {
 } catch (cause) {
   failures.push(String(cause?.message ?? cause));
 } finally {
+  if (settingsLock) {
+    await settingsLock.release();
+    settingsLock = null;
+  }
   child.stdin.write("stop\n");
   for (let i = 0; i < 400 && !exited; i++) await sleep(50);
   if (!exited) child.kill();

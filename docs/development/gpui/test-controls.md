@@ -347,11 +347,15 @@
 
 `updateGateObservation` 要求 `ARGUS_TEST_UPDATE_OBSERVE=1`、模拟快照、宿主与窗口一致的完整测试标识及绝对 `ARGUS_TEST_DATA_ROOT`。`source=actualHost` 表示数据来自宿主，与 `data.updates` 的模拟回答独立。读取不调用更新命令、不清理状态、不发布事件，也不访问磁盘、网络或安装注册。
 
-记录包含 `identifier`、`productId`、`pid`、`developmentBuild`、`distributionDisabledKey`、`gateEnabled` 和 `disabledReason`。`settingsUnread` 与 `savedUpdateCheck` 来自已加载的设置；`minisignKeyPresent`、`releaseProductConfigured` 和 `candidateSourceCount` 来自当前编译身份。
+记录包含 `identifier`、`productId`、`pid`、`developmentBuild`、`distributionDisabledKey`、`disabledReasonKey`、`gateEnabled` 和 `disabledReason`。`settingsUnread`、`settingsStartFailureRecorded`、`historyRecordingAllowed` 与 `savedUpdateCheck` 来自宿主状态。
+
+`minisignKeyPresent`、`releaseProductConfigured` 和 `candidateSourceCount` 来自当前编译身份。
 
 `status` 为宿主现有状态，`hasReady`、`generation`、`nextCheck` 和 `restoreWaitSatisfied` 分别表示待安装对象是否存在、任务代次、下次检查时间和恢复等待条件。等待条件成立不表示执行过缓存恢复。
 
 `steps/update-gate-observation.json` 保存自动检查为开启，再改变前端模拟回答并比较完整宿主观测。观测不主动执行被拒绝的命令，也不提供网络调用次数；命令副作用须由对应的门禁测试验证。
+
+`steps/settings-unread-observation.json` 在启动时独占锁定测试 `settings.json`。它配合 `ARGUS_TEST_SETTINGS_READ_PATIENCE_MS=0` 与 `ui-shots.mjs --hold-settings-lock`，核对 `settingsUnread` 的优先级、历史禁用与原文件保留。
 
 ### 监控与托盘的字段
 

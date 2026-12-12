@@ -241,6 +241,25 @@ pub fn init_updates(identifier: &str, settings_unread: bool) -> (Updates, bool) 
     )
 }
 
+fn disabled_reason_key(
+    distribution: Option<&'static str>,
+    dev_build: bool,
+    key_empty: bool,
+    settings_unread: bool,
+) -> Option<&'static str> {
+    if settings_unread {
+        Some("app.settingsUnread")
+    } else if let Some(key) = distribution {
+        Some(key)
+    } else if dev_build {
+        Some("updater.devBuild")
+    } else if key_empty {
+        Some("updater.noPublicKey")
+    } else {
+        None
+    }
+}
+
 /// Why this run looks for no update, as the updates card says it; None when
 /// it does. Settings that could not be read say whether to look, where from
 /// and through what: neither the checks nor the restoring of an installer
@@ -291,6 +310,18 @@ fn gate_reason(app: &Host) -> Option<String> {
         .minisign
         .is_empty();
     disabled_reason(
+        argus_app::config::distribution().update_disabled_key(),
+        cfg!(debug_assertions),
+        key_empty,
+        app.settings().unread(),
+    )
+}
+
+fn gate_reason_key(app: &Host) -> Option<&'static str> {
+    let key_empty = super::update_signature::TrustedKeys::embedded()
+        .minisign
+        .is_empty();
+    disabled_reason_key(
         argus_app::config::distribution().update_disabled_key(),
         cfg!(debug_assertions),
         key_empty,
