@@ -114,7 +114,7 @@
 
 ## 数据与命令
 
-单实例锁竞争由探针 `competition` 子命令在独立桌面编排，可选 SECOND_EXE 指定后两个实例的程序路径，不新增测试控制或 `inspectLayout` 字段；证据来自实际子进程退出与自有原生窗口可见性变化，见[独立桌面竞争](probe.md#独立桌面竞争)。
+单实例锁竞争由探针 `competition` 子命令在独立桌面编排，可选 SECOND_EXE 指定后续实例的程序路径，MODE 可选 `sequential`、`initial-race` 或 `owner-takeover`，不新增测试控制或 `inspectLayout` 字段；证据来自实际子进程退出与自有原生窗口可见性变化，见[独立桌面竞争](probe.md#独立桌面竞争)。
 
 除 `freezeChartGroups` 外，本节的控制均仅模拟快照。
 

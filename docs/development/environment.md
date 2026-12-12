@@ -48,7 +48,7 @@
 
 ## 窗口探针
 
-`competition` 子命令要求显式绝对 `ARGUS_TEST_DATA_ROOT` 与命令的 ROOT 参数一致，仅接收虚构 fixture 和完整活动产品测试标识。在不切换的独立桌面验证转交，可选 SECOND_EXE 为后两个实例指定另一程序路径，无新增环境开关；命令与输出见[独立桌面竞争](gpui/probe.md#独立桌面竞争)。
+`competition` 子命令要求显式绝对 `ARGUS_TEST_DATA_ROOT` 与命令的 ROOT 参数一致，仅接收虚构 fixture 和完整活动产品测试标识。在不切换的独立桌面验证转交，可选 SECOND_EXE 为后续实例指定另一程序路径，MODE 可选 `sequential`、`initial-race` 或 `owner-takeover`，无新增环境开关；命令与输出见[独立桌面竞争](gpui/probe.md#独立桌面竞争)。
 
 本节的变量作用于窗口探针及其启动的测试实例，读取方各不相同：探针的 `run` 子命令、截图子命令，或注入测试实例的时钟钩子。
 

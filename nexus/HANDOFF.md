@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从干净主树 7545acb9 补同时抢首锁与退出后接管，开发/发行各一轮通过：四轮八个进程退出码 0、前台违规 0，首锁唯一获锁者与退出 0 的转交者成立，首实例自然退出后后续实例重新建立接收窗口。四份档案导出、哨兵/目录精确清理、临时根删除和 PID 审计通过。实验探针 6493b88a…，上一轮 f1c67b55… 保留；档案为外层 archives.local/2026-12-12/g6/competition-7545acb9/，主树 upstreamManifest、Unconfigured。强制终止后的 abandoned mutex 仍未测，其他 G6 缺项保持原范围。
+
 - 2026-12-12 从干净主树 6275fdd5 补发行同路径、开发/发行跨路径竞争，三轮均通过：九个退出码 0、前台违规 0，同 id 转交及异 id 独立接收窗口成立。跨路径使用等哈希普通副本，仅探针重建（27.71 秒，f1c67b55…）；开发 b64d31a5…、发行 1a27b071…、fixture 与实验契约复用。六份档案导出、每轮四个虚构哨兵、精确清理和受保护文件/历史审计通过。档案为外层 archives.local/2026-12-12/g6/competition-6275fdd5/，旧 competition-65f1e895 及其探针均保留。下一步同时抢首锁与退出后接管；不把跨路径副本计作不同工作区构建。主树 upstreamManifest、Unconfigured，最终切换未完成。
 
 - 2026-12-12 从干净主树 65f1e895 补独立桌面 competition 探针并完成开发 EXE 实测：同 id 第二进程退出 0、隐藏首实例变为可见且接收 HWND 不变；异 id 独立持锁、保持隐藏。三个退出码均 0、前台违规 0，未切换桌面；档案导出、四个虚构哨兵、精确清理和受保护文件审计通过。仅重建探针，开发 EXE 复用托盘 v2 的 b64d31a5… 新哈希。档案在外层 archives.local/2026-12-12/g6/competition-65f1e895/，新探针哈希见 input.json，旧探针已保留。发行/跨路径、同时首锁及退出后接管仍未测，建议下一步补发行/跨路径。主树 upstreamManifest、Unconfigured，未激活。
@@ -45,14 +47,14 @@
 
 ## 新会话接续
 
-最新接续以 6275fdd5 后的独立桌面竞争结果为准：发行同路径及开发/发行跨路径已通过，下一步同时抢首锁与退出后接管。优先读取 G6-VALIDATION-RESULTS.md 末节、G6-REMAINING-OBSERVATIONS.md 和 STATUS.md 最新节；继续复用托盘开发新哈希与本轮更新的探针，不重复已通过检查。
+最新接续以 7545acb9 后的独立桌面竞争结果为准：同时抢首锁与退出后接管已通过，下一步转向剩余 G6 观测。优先读取 G6-VALIDATION-RESULTS.md 末节、G6-REMAINING-OBSERVATIONS.md 和 STATUS.md 最新节；继续复用本轮实验探针和已有产物，不重复已通过检查。
 
-本轮收尾：从 6275fdd5 增加可选 SECOND_EXE，发行同路径、开发/发行跨路径同 id 转交与异 id 独立运行均通过，九个退出码 0、前台违规 0，六份档案导出/哨兵/清理通过。详见 G6-VALIDATION-RESULTS.md 最新节。下一步同时抢首锁与退出后接管；主树与最终激活约束不变。
+本轮收尾：从 7545acb9 增加 `initial-race` 与 `owner-takeover` 模式，开发/发行各一轮通过，八个进程退出码均为 0，四份档案导出/哨兵/目录清理通过。详见 G6-VALIDATION-RESULTS.md 最新节。下一步处理剩余 G6 观测；主树与最终激活约束不变。
 
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，G1—G5 准备已完成。G6 独立树起点 bcc19ba4；58acf0a6 记录原构建，9a8a691a 记录 disabled 更新页，65f1e895 记录托盘，6275fdd5 记录首轮开发同路径竞争。最新从 6275fdd5 补发行同路径及开发/发行跨路径，三轮九个退出码均 0、前台违规 0，导出/哨兵/清理通过。结果见 nexus/G6-VALIDATION-RESULTS.md 末节、nexus/G6-REMAINING-OBSERVATIONS.md 与 STATUS.md。新档案在外层 archives.local/2026-12-12/g6/competition-6275fdd5/；新探针 f1c67b55…，旧探针 18c56b72… 保留，原 competition-65f1e895 档案不变。开发 EXE 沿用托盘 v2 的 b64d31a5…，发行沿用 1a27b071…，无需重建主程序。跨路径仅为等哈希副本，不代表不同工作区构建。下一步补同时抢首锁与退出后接管。复用已有证据，不在当前桌面二次启动。保留托盘最终删除回执/重启/点击、更新其他状态、真实任务栏附着与完整窗口历史写盘缺项。实验契约及活动断言不得合回主树。主树 upstreamManifest、Unconfigured，Task 1.15 与最终切换未完成。真实原版保护/完整并存归 Task 1.20，安装/特权归 Task 1.21，独立发布链归 Task 1.22，不扩大现有访问边界。
+Task 1.0—1.14 已完成，G1—G5 准备已完成。G6 独立树起点 bcc19ba4；58acf0a6 记录原构建，9a8a691a 记录 disabled 更新页，65f1e895 记录托盘，6275fdd5 记录首轮开发同路径竞争。7545acb9 后同时抢首锁与退出后接管已补齐，开发/发行各一轮，四轮八个进程退出码均 0、前台违规 0，档案/哨兵/清理通过。结果见 nexus/G6-VALIDATION-RESULTS.md 末节、nexus/G6-REMAINING-OBSERVATIONS.md 与 STATUS.md。新档案在外层 archives.local/2026-12-12/g6/competition-7545acb9/，实验探针 6493b88a…，上一轮 f1c67b55… 保留，开发 EXE 沿用托盘 v2 的 b64d31a5…，发行沿用 1a27b071…，无需重建主程序。复用已有证据，不在当前桌面二次启动。保留强制终止后的 abandoned mutex、托盘最终删除回执/重启/点击、更新其他状态、真实任务栏附着与完整窗口历史写盘缺项。实验契约及活动断言不得合回主树。主树 upstreamManifest、Unconfigured，Task 1.15 与最终切换未完成。真实原版保护/完整并存归 Task 1.20，安装/特权归 Task 1.21，独立发布链归 Task 1.22，不扩大现有访问边界。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```

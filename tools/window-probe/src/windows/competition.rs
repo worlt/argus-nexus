@@ -64,7 +64,7 @@ fn quote(value: &str) -> String {
     out.push('"');
     out
 }
-fn launch(args: &[String], desktop: &str, job: &Job) -> Result<Child> {
+fn launch_suspended(args: &[String], desktop: &str, job: &Job) -> Result<Child> {
     let mut command = wide(&args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" "));
     let mut name = wide(desktop);
     let startup = STARTUPINFOW {
@@ -90,6 +90,11 @@ fn launch(args: &[String], desktop: &str, job: &Job) -> Result<Child> {
     let child = Child(info);
     unsafe {
         AssignProcessToJobObject(job.0, child.0.hProcess)?;
+    }
+    Ok(child)
+}
+fn resume(child: &Child, args: &[String]) -> Result<()> {
+    unsafe {
         anyhow::ensure!(
             ResumeThread(child.0.hThread) != u32::MAX,
             "resume competition child"
@@ -97,8 +102,13 @@ fn launch(args: &[String], desktop: &str, job: &Job) -> Result<Child> {
     }
     println!(
         "{}",
-        serde_json::json!({"event":"competition-started","pid":info.dwProcessId,"args":args})
+        serde_json::json!({"event":"competition-started","pid":child.0.dwProcessId,"args":args})
     );
+    Ok(())
+}
+fn launch(args: &[String], desktop: &str, job: &Job) -> Result<Child> {
+    let child = launch_suspended(args, desktop, job)?;
+    resume(&child, args)?;
     Ok(child)
 }
 fn window(child: &Child, class: &str) -> Option<HWND> {
@@ -164,13 +174,18 @@ fn exit_code(child: &Child) -> Result<u32> {
 }
 pub fn competition(args: &[String]) -> Result<()> {
     anyhow::ensure!(
-        matches!(args.len(), 5 | 6),
-        "competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE]"
+        matches!(args.len(), 5..=7),
+        "competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE] [MODE]"
     );
     let [exe, fixture, root, a, b] = &args[..5] else {
         unreachable!()
     };
     let second_exe = args.get(5).unwrap_or(exe);
+    let mode = args.get(6).map(String::as_str).unwrap_or("sequential");
+    anyhow::ensure!(
+        matches!(mode, "sequential" | "initial-race" | "owner-takeover"),
+        "unknown competition mode"
+    );
     for path in [exe, second_exe, fixture, root] {
         plain(Path::new(path))?;
     }
@@ -230,7 +245,7 @@ pub fn competition(args: &[String]) -> Result<()> {
         SetThreadDesktop(desktop.0)?;
     }
     let desktop_name = format!(r"WinSta0\{name}");
-    let command = |image: &String, id: &str, hidden: bool| {
+    let command = |image: &String, id: &str, hidden: bool, stop_after: u64| {
         let mut cmd = vec![
             image.clone(),
             "--test".into(),
@@ -239,69 +254,173 @@ pub fn competition(args: &[String]) -> Result<()> {
             "--fixture".into(),
             fixture.clone(),
             "--stop-after".into(),
-            "30".into(),
+            stop_after.to_string(),
         ];
         if hidden {
             cmd.push("--hidden".into());
         }
         cmd
     };
-    let first = launch(&command(exe, a, true), &desktop_name, &job)?;
-    let mut main = HWND::default();
-    let mut receiver = HWND::default();
-    wait_until(&monitor, 60, || {
-        anyhow::ensure!(alive(&first), "owner exited before ready");
-        main = window(&first, "Zed::Window").unwrap_or_default();
-        receiver = window(&first, &format!("{a}-sic")).unwrap_or_default();
-        Ok(!main.0.is_null() && !receiver.0.is_null())
-    })?;
-    anyhow::ensure!(
-        !unsafe { IsWindowVisible(main).as_bool() },
-        "owner must initially be hidden"
-    );
-    println!(
-        "{}",
-        serde_json::json!({"event":"competition-owner","pid":first.0.dwProcessId,"mainHwnd":main.0 as usize,"receiverHwnd":receiver.0 as usize,"visible":false})
-    );
-    // A visible restart is intentional here and remains on the inactive desktop.
-    let second = launch(&command(second_exe, a, false), &desktop_name, &job)?;
-    wait_until(&monitor, 20, || {
-        anyhow::ensure!(alive(&first), "owner exited during handover");
-        Ok(!alive(&second) && unsafe { IsWindowVisible(main).as_bool() })
-    })?;
-    let second_code = exit_code(&second)?;
-    anyhow::ensure!(second_code == 0, "same-id restart failed");
-    anyhow::ensure!(
-        window(&first, &format!("{a}-sic")) == Some(receiver),
-        "receiver changed during handover"
-    );
-    println!(
-        "{}",
-        serde_json::json!({"event":"competition-handover","senderPid":second.0.dwProcessId,"exitCode":second_code,"ownerPid":first.0.dwProcessId,"receiverHwnd":receiver.0 as usize,"ownerVisible":true,"evidence":"real sender exited successfully and hidden owner became visible"})
-    );
-    let other = launch(&command(second_exe, b, true), &desktop_name, &job)?;
-    let mut other_main = HWND::default();
-    let mut other_receiver = HWND::default();
-    wait_until(&monitor, 60, || {
-        anyhow::ensure!(alive(&first) && alive(&other), "distinct-id owner exited");
-        other_main = window(&other, "Zed::Window").unwrap_or_default();
-        other_receiver = window(&other, &format!("{b}-sic")).unwrap_or_default();
-        Ok(!other_main.0.is_null() && !other_receiver.0.is_null())
-    })?;
-    anyhow::ensure!(
-        other_receiver != receiver && !unsafe { IsWindowVisible(other_main).as_bool() },
-        "distinct identity did not stay independent"
-    );
-    println!(
-        "{}",
-        serde_json::json!({"event":"competition-independent","pid":other.0.dwProcessId,"mainHwnd":other_main.0 as usize,"receiverHwnd":other_receiver.0 as usize,"visible":false})
-    );
-    wait_until(&monitor, 45, || Ok(!alive(&first) && !alive(&other)))?;
-    let codes = [exit_code(&first)?, second_code, exit_code(&other)?];
-    anyhow::ensure!(codes == [0, 0, 0], "competition owner exit failed");
-    println!(
-        "{}",
-        serde_json::json!({"event":"competition-result","exitCodes":codes,"foregroundViolations":usize::from(monitor.violated.load(Ordering::Relaxed)),"desktopSwitched":false,"pids":[first.0.dwProcessId,second.0.dwProcessId,other.0.dwProcessId]})
-    );
+    match mode {
+        "sequential" => {
+            let first_args = command(exe, a, true, 30);
+            let first = launch(&first_args, &desktop_name, &job)?;
+            let mut main = HWND::default();
+            let mut receiver = HWND::default();
+            wait_until(&monitor, 60, || {
+                anyhow::ensure!(alive(&first), "owner exited before ready");
+                main = window(&first, "Zed::Window").unwrap_or_default();
+                receiver = window(&first, &format!("{a}-sic")).unwrap_or_default();
+                Ok(!main.0.is_null() && !receiver.0.is_null())
+            })?;
+            anyhow::ensure!(
+                !unsafe { IsWindowVisible(main).as_bool() },
+                "owner must initially be hidden"
+            );
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-owner","pid":first.0.dwProcessId,"mainHwnd":main.0 as usize,"receiverHwnd":receiver.0 as usize,"visible":false})
+            );
+            // A visible restart is intentional here and remains on the inactive desktop.
+            let second_args = command(second_exe, a, false, 30);
+            let second = launch(&second_args, &desktop_name, &job)?;
+            wait_until(&monitor, 20, || {
+                anyhow::ensure!(alive(&first), "owner exited during handover");
+                Ok(!alive(&second) && unsafe { IsWindowVisible(main).as_bool() })
+            })?;
+            let second_code = exit_code(&second)?;
+            anyhow::ensure!(second_code == 0, "same-id restart failed");
+            anyhow::ensure!(
+                window(&first, &format!("{a}-sic")) == Some(receiver),
+                "receiver changed during handover"
+            );
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-handover","senderPid":second.0.dwProcessId,"exitCode":second_code,"ownerPid":first.0.dwProcessId,"receiverHwnd":receiver.0 as usize,"ownerVisible":true,"evidence":"real sender exited successfully and hidden owner became visible"})
+            );
+            let other_args = command(second_exe, b, true, 30);
+            let other = launch(&other_args, &desktop_name, &job)?;
+            let mut other_main = HWND::default();
+            let mut other_receiver = HWND::default();
+            wait_until(&monitor, 60, || {
+                anyhow::ensure!(alive(&first) && alive(&other), "distinct-id owner exited");
+                other_main = window(&other, "Zed::Window").unwrap_or_default();
+                other_receiver = window(&other, &format!("{b}-sic")).unwrap_or_default();
+                Ok(!other_main.0.is_null() && !other_receiver.0.is_null())
+            })?;
+            anyhow::ensure!(
+                other_receiver != receiver && !unsafe { IsWindowVisible(other_main).as_bool() },
+                "distinct identity did not stay independent"
+            );
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-independent","pid":other.0.dwProcessId,"mainHwnd":other_main.0 as usize,"receiverHwnd":other_receiver.0 as usize,"visible":false})
+            );
+            wait_until(&monitor, 45, || Ok(!alive(&first) && !alive(&other)))?;
+            let codes = [exit_code(&first)?, second_code, exit_code(&other)?];
+            anyhow::ensure!(codes == [0, 0, 0], "competition owner exit failed");
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-result","mode":mode,"exitCodes":codes,"foregroundViolations":usize::from(monitor.violated.load(Ordering::Relaxed)),"desktopSwitched":false,"pids":[first.0.dwProcessId,second.0.dwProcessId,other.0.dwProcessId]})
+            );
+        }
+        "initial-race" => {
+            let first_args = command(exe, a, true, 5);
+            let second_args = command(second_exe, a, true, 5);
+            let first = launch_suspended(&first_args, &desktop_name, &job)?;
+            let second = launch_suspended(&second_args, &desktop_name, &job)?;
+            resume(&first, &first_args)?;
+            resume(&second, &second_args)?;
+            let class = format!("{a}-sic");
+            let mut first_windows = None;
+            let mut second_windows = None;
+            wait_until(&monitor, 30, || {
+                let first_alive = alive(&first);
+                let second_alive = alive(&second);
+                first_windows = Some((window(&first, "Zed::Window"), window(&first, &class)));
+                second_windows = Some((window(&second, "Zed::Window"), window(&second, &class)));
+                Ok(
+                    (first_windows.is_some_and(|(_, receiver)| receiver.is_some())
+                        && !second_alive)
+                        || (second_windows.is_some_and(|(_, receiver)| receiver.is_some())
+                            && !first_alive),
+                )
+            })?;
+            let first_won = first_windows.is_some_and(|(_, receiver)| receiver.is_some());
+            let second_won = second_windows.is_some_and(|(_, receiver)| receiver.is_some());
+            anyhow::ensure!(
+                first_won ^ second_won,
+                "initial ownership race was ambiguous"
+            );
+            let (winner, loser, winner_windows) = if first_won {
+                (&first, &second, first_windows.unwrap())
+            } else {
+                (&second, &first, second_windows.unwrap())
+            };
+            anyhow::ensure!(
+                alive(winner) && !alive(loser),
+                "initial race winner state changed"
+            );
+            let loser_code = exit_code(loser)?;
+            anyhow::ensure!(loser_code == 0, "initial race loser failed");
+            let winner_main = winner_windows
+                .0
+                .context("initial race winner window missing")?;
+            let winner_receiver = winner_windows.1.unwrap();
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-initial-race","winnerPid":winner.0.dwProcessId,"winnerMainHwnd":winner_main.0 as usize,"winnerReceiverHwnd":winner_receiver.0 as usize,"winnerVisible":unsafe { IsWindowVisible(winner_main).as_bool() },"loserPid":loser.0.dwProcessId,"loserExitCode":loser_code,"simultaneousResume":true})
+            );
+            wait_until(&monitor, 15, || Ok(!alive(winner)))?;
+            let codes = [exit_code(&first)?, exit_code(&second)?];
+            anyhow::ensure!(codes == [0, 0], "initial race owner exit failed");
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-result","mode":mode,"exitCodes":codes,"foregroundViolations":usize::from(monitor.violated.load(Ordering::Relaxed)),"desktopSwitched":false,"pids":[first.0.dwProcessId,second.0.dwProcessId]})
+            );
+        }
+        "owner-takeover" => {
+            let owner_args = command(exe, a, true, 2);
+            let owner = launch(&owner_args, &desktop_name, &job)?;
+            let mut owner_main = HWND::default();
+            let mut owner_receiver = HWND::default();
+            wait_until(&monitor, 30, || {
+                anyhow::ensure!(alive(&owner), "owner exited before ready");
+                owner_main = window(&owner, "Zed::Window").unwrap_or_default();
+                owner_receiver = window(&owner, &format!("{a}-sic")).unwrap_or_default();
+                Ok(!owner_main.0.is_null() && !owner_receiver.0.is_null())
+            })?;
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-owner","pid":owner.0.dwProcessId,"mainHwnd":owner_main.0 as usize,"receiverHwnd":owner_receiver.0 as usize,"visible":false})
+            );
+            wait_until(&monitor, 10, || Ok(!alive(&owner)))?;
+            let owner_code = exit_code(&owner)?;
+            anyhow::ensure!(owner_code == 0, "owner did not exit cleanly");
+            let successor_args = command(second_exe, a, false, 5);
+            let successor = launch(&successor_args, &desktop_name, &job)?;
+            let mut successor_main = HWND::default();
+            let mut successor_receiver = HWND::default();
+            wait_until(&monitor, 30, || {
+                anyhow::ensure!(alive(&successor), "successor exited before ready");
+                successor_main = window(&successor, "Zed::Window").unwrap_or_default();
+                successor_receiver = window(&successor, &format!("{a}-sic")).unwrap_or_default();
+                Ok(!successor_main.0.is_null() && !successor_receiver.0.is_null())
+            })?;
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-takeover","ownerPid":owner.0.dwProcessId,"ownerExitCode":owner_code,"ownerReceiverHwnd":owner_receiver.0 as usize,"successorPid":successor.0.dwProcessId,"successorMainHwnd":successor_main.0 as usize,"successorReceiverHwnd":successor_receiver.0 as usize,"successorVisible":unsafe { IsWindowVisible(successor_main).as_bool() },"evidence":"successor acquired the mutex and created a receiver after the owner exited"})
+            );
+            wait_until(&monitor, 15, || Ok(!alive(&successor)))?;
+            let successor_code = exit_code(&successor)?;
+            anyhow::ensure!(successor_code == 0, "successor exit failed");
+            let codes = [owner_code, successor_code];
+            println!(
+                "{}",
+                serde_json::json!({"event":"competition-result","mode":mode,"exitCodes":codes,"foregroundViolations":usize::from(monitor.violated.load(Ordering::Relaxed)),"desktopSwitched":false,"pids":[owner.0.dwProcessId,successor.0.dwProcessId]})
+            );
+        }
+        _ => unreachable!(),
+    }
     Ok(())
 }
