@@ -1,5 +1,13 @@
 # G6 独立树验证记录
 
+## 仿任务栏读数布局失败排查与复测（2026-12-12，接续 4fa75692）
+
+从干净主树 `4fa75692` 排查此前 `classic_bar_fits_whole_readings_and_restores_after_translation_on_either_axis` 在 `classic_tests.rs:159` 失败的原因。主树 `upstreamManifest` 下先直接复现同一失败；诊断输出确认当前窗口 DPI 为 `168`（`scale = 1.75`），而 `classic_tests.rs` 的仿任务栏高度/宽度固定为未缩放的 `48` 物理像素（约 27.4 DIP），低于 `TaskbarStyle::Curves` 绘制双行曲线块所需的最小高度，导致布局退化为单行文本、`tiles = 0`（实际窗口位置与按钮收缩逻辑均正常，并非 Nexus 身份问题）。
+
+已在主树提交 `16b2b0a0` 将 `src-gpui/src/shell/taskbar/classic_tests.rs` 中全部 96-DPI 逻辑像素尺寸统一按 `GetDpiForWindow(host)` 缩放（96 DPI 下数值完全不变，高 DPI 下保持同比例），随后同步该测试文件到 G6 独立实验树（不改动生产代码，无需重建开发/发行 EXE 或探针）。
+
+实际检查：主树 `upstreamManifest` 下 `rustfmt --check` 与全部 3 项 `classic_bar_` 定向测试通过；G6 独立实验树（`activeIdentitySource = nexus`）下全部 3 项 `classic_bar_` 测试与 3 项 `shell::taskbar::identity::tests`（含 `g6_taskbar_active_classes_match_nexus`）通过，退出码均 0。开发 EXE（`48ebd340…`）、发行 EXE（`04f4f49f…`）与探针（`6493b88a…`）未变更。测试仅使用进程内仿任务栏窗口，不访问真实 Explorer/任务栏；真实 Explorer 附着仍待可丢弃环境或实机交互范围，主树保持 `upstreamManifest`、`Unconfigured`，Task 1.15 与最终激活未完成。
+
 ## 发行窗口 settings unread 隔离只读观测（2026-12-12，接续 2ed4f085）
 
 从干净主树 `2ed4f085` 接续，复用开发轮的 `settings unread` 观测入口、独占锁辅助、步骤、Nexus 实验契约与 capture 探针。构建前先归档 G6 独立实验树全部 28 份实验源码、原差异、状态和旧发行 EXE（`e9b78ff6…`）；未修改源码或重跑已有定向测试。正常 `scripts/build.mjs` 包含辅助程序，完整发行构建退出 0、耗时 560.126 秒，未使用 `--quick`、跳过辅助程序或生成安装包。
