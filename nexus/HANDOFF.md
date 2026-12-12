@@ -23,6 +23,8 @@
 
 ## 工作边界
 
+2026-12-12 从 G6 方案提交 91793570 完成实验断言与隔离证据入口准备。补丁只生成不应用，覆盖配置、身份、历史 owner、任务栏、PE 与 Node 元数据；虚构历史集成测试默认忽略，要求显式空临时根；清理前导出自有档案及哨兵哈希，失败保留目录。Node 23 项、当前 upstreamManifest 编译身份虚构写入器 1 项通过，详见 STATUS.md 最新节。原始档案保存在外层 archives.local/2026-12-12/g6/preparation/，实际测试 id 已精确清理。未创建独立树、应用补丁或构建/运行 Nexus。下一步按当轮任务范围补独立树编译身份、本树 capture 探针、开发/完整发行及最小运行矩阵；主树 upstreamManifest、Unconfigured 和现有访问边界保持不变。
+
 2026-12-12 已完成 G6 [独立检出验证方案](G6-VALIDATION-PLAN.md)准备，从干净 main、交接提交 `4b76a324` 接续，G5 测试提交 `5ba65e24` 已核对。方案明确独立树与主树契约分离、独立编译 Nexus 探针、实验活动断言补丁、开发/发行测试身份运行矩阵、虚构数据、清理前证据导出及精确清理。本轮仅修改文档，没有创建工作树、切换契约、构建或启动 Nexus。下一步先准备实验断言与隔离证据入口，再按下一执行轮范围补实际证据；活动身份保持 upstreamManifest，渠道保持 Unconfigured，Task 1.15 与最终切换仍未完成。
 
 2026-12-12 已完成 G5 双身份测试准备（`5ba65e24`）：Rust/Node 共用身份边界 fixture，覆盖双产品四种模式与跨产品拒绝；Rust 核对活动配置包装器，Node 临时双契约核对元数据及测试标识生成。Rust 21 项不同定向用例、Node 11 项通过；当前未激活与渠道关闭断言保留，活动契约未修改。开发自动重建暂停已解除。G1—G5 准备完成，下一步 G6 独立检出验证方案；Task 1.15 与最终切换仍未完成，不能把 fixture 结果当作 Nexus 编译或启动证据。
@@ -36,7 +38,7 @@
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。G1—G5 准备已完成，G5 测试提交为 5ba65e24，交接为 4b76a324。G6 方案已在 nexus/G6-VALIDATION-PLAN.md 准备，先读该方案与 nexus/ACTIVATION-GAPS.md。下一工作包先准备实验活动断言补丁、虚构历史写入与清理前证据导出入口，再按本轮任务范围补独立树构建/运行证据；本轮方案准备没有创建或启动 Nexus 副本。活动身份保持 upstreamManifest，渠道保持 Unconfigured；不提前切换当前工作区，不访问真实用户配置、活动安装目录、真实服务或 PawnIO。Nexus 实际构建/启动、真实原版保护对照和最终切换均仍待办。独立源及完整签名/缓存归属留到 Task 1.22。
+Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。G1—G5 准备已完成，G5 测试提交为 5ba65e24，交接为 4b76a324。G6 方案已在 nexus/G6-VALIDATION-PLAN.md 准备，先读该方案与 nexus/ACTIVATION-GAPS.md。实验断言补丁生成器、虚构历史写入与清理前证据导出入口已准备并定向验证，见 STATUS.md 最新节。下一工作包按任务范围补独立树编译身份、本树探针及开发/完整发行构建运行证据；尚未创建或启动 Nexus 副本。活动身份保持 upstreamManifest，渠道保持 Unconfigured；不提前切换当前工作区，不访问真实用户配置、活动安装目录、真实服务或 PawnIO。Nexus 实际构建/启动、真实原版保护对照和最终切换均仍待办。独立源及完整签名/缓存归属留到 Task 1.22。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```

@@ -2,6 +2,20 @@
 
 更新时间：2026-12-12。
 
+## G6 实验断言与隔离证据入口准备（2026-12-12）
+
+从干净 main、方案提交 91793570 接续，核对标签对象、解引用提交、1,657 条上游历史、祖先关系、upstream 推送保护和项目级 Git 身份，均符合记录。活动契约与受保护配置保持不变。
+
+新增 scripts/g6-assertion-patch.mjs，只生成不应用六个文件的实验活动断言补丁，覆盖配置、身份、历史 owner、任务栏、PE 与 Node 元数据；双身份 fixture、上游兼容用例和 Unconfigured 断言保留。补丁不包含契约修改，源码锚点不符即停止。当前未激活断言保持原样。
+
+新增默认忽略的 g6_history_evidence 独立集成测试：要求绝对、已存在的空临时根，拒绝链接/reparse 组件，用虚构采样调用真实 HistoryRecorder 并读回日文件；按实际编译身份检查 owner，保留文件供导出。g6-profile-evidence.mjs 与 profile-evidence.mjs 在精确清理前复制自有档案及 SHA-256。ui-shots 可选 --profile-evidence/--sentinels 接入同步导出；要求 fixture、绝对临时根且无步骤 env 覆盖，拒绝链接、硬链接、越界/重叠输出及哨兵变化，失败保留目录并记录失败。
+
+实际检查：项目 Node 定向测试 23 项通过（G6 5 项、已有清理 3 项、ui-shots 15 项），覆盖补丁 git apply --check、导出字节/哈希、精确清理、失败保留、路径和链接拒绝。固定 Rust/MSVC 下，ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --test g6_history_evidence -- --ignored --exact g6_synthetic_history_writer_evidence 在当前 upstreamManifest 下 1 项通过；rustfmt 和 ui-shots 语法检查通过。虚构历史已在清理前导出到外层 archives.local/2026-12-12/g6/preparation/，实际测试 id 目录已精确清理，临时根顶层范围报告保留；实验补丁与 README 一并归档。
+
+6 份文档结构和链接检查通过，docs 引用覆盖 1,392 个文件；提交首行及差异检查通过。开发自动重建暂停已解除。
+
+没有创建工作树、应用实验补丁、切换契约、构建或启动 Nexus。Nexus owner 编译分支、本树探针、开发/完整发行 EXE、完整窗口写盘与运行矩阵仍未执行；本轮仅证明准备入口和上游编译身份的虚构写入器可用。未访问真实配置、安装、服务、PawnIO、任务、IFEO 或卸载项。活动身份仍为 upstreamManifest、渠道仍为 Unconfigured，Task 1.15 未完成。下一步按当轮范围补独立树编译身份、本树探针及构建/运行证据。
+
 ## 本轮 G6 方案准备（2026-12-12）
 
 从干净 `main`、`4b76a32483eebc8d81845f71d052585fe5f63975` 接续，确认 G5 提交 `5ba65e24` 的作者与提交身份正确；`v0.8.0` 标签对象、解引用提交和 1,657 条上游历史与 UPSTREAM.json 一致，基线仍为 HEAD 祖先。仅有带推送保护的 upstream、无 origin，项目级 Git 身份保持指定维护者。
@@ -264,7 +278,7 @@ Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定�
 
 ## 建议下一步
 
-Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G5 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。G6 独立检出方案已准备，下一步先补实验断言、虚构历史写入与清理前导出入口，再按执行范围补独立树构建/运行证据。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
+Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G5 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。G6 方案及实验断言、虚构历史写入、清理前导出入口已准备；下一步按执行范围补独立树编译身份、本树探针及构建/运行证据。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
 
 ## Task 1.15 G2 普通品牌与提示准备（2026-12-12）
 

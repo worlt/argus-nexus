@@ -36,6 +36,12 @@ cargo build --locked --release -p argus-window-probe --features capture
 
 ## 必须先处理的入口限制
 
+2026-12-12 已补准备入口，依据方案提交 91793570：scripts/g6-assertion-patch.mjs 生成六处实验活动断言补丁，包含原表之外的 PE 和历史 owner 断言，不应用补丁、不改契约。可先 git apply --check，再在获准的独立实验树审阅应用；当前主树断言保留。后续检出须使用包含本轮入口的完整提交号。
+
+crates/argus-app/tests/g6_history_evidence.rs 是默认忽略的独立写入器测试，显式指定绝对空 ARGUS_TEST_DATA_ROOT 后运行 --test g6_history_evidence -- --ignored --exact g6_synthetic_history_writer_evidence。它只用虚构采样写入并读回日文件，不启动采集、服务或窗口；Nexus 编译身份下检查完整 owner。测试结束保留文件，同环境下运行 scripts/g6-profile-evidence.mjs 导出后精确清理；该报告只能计作写入器证据。
+
+ui-shots 已支持 --profile-evidence <新输出目录> 与 --sentinels <相对 scratch 路径数组 JSON>，导出在探针退出、精确清理之前执行；哨兵启动前取基线。要求 fixture、绝对临时根、无步骤 env 覆盖，输出位于临时根之外；导出/哨兵失败保留目录。使用说明见 [界面验证](../docs/development/gpui/verification.md)。Node 23 项、当前上游编译身份写入器 1 项已通过；Nexus 分支、本树探针及完整运行矩阵仍未执行。原始准备档案在外层 archives.local/2026-12-12/g6/preparation/。
+
 | 已核对入口 | 对后续执行的要求 |
 | --- | --- |
 | [探针校验](../tools/window-probe/src/windows.rs)依赖编译进探针的活动产品规则；[探针选择器](../scripts/lib/window-probe.mjs)允许回退主树探针 | 必须在 Nexus 独立树重编探针，并给 ui-shots 显式传 `--probe <本树绝对路径>`；不能让主树上游探针校验 Nexus 标识 |

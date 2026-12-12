@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { cleanupTestProfile, panics, testDirectories, testIdentifier } from "./lib/owned-test.mjs";
 import { INSPECTIONS, aboutOf, parseSteps, pickFrames, refusals, resizes, runOptions, runSeconds, settles, summary, unlike, unmet, unwanted } from "./lib/ui-shots.mjs";
 import { outdatedSize, windowProbe } from "./lib/window-probe.mjs";
+import { prepareProfileEvidence } from "./lib/profile-evidence.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
@@ -37,6 +38,14 @@ const live = flag("--live") || needs.live;
 const output = resolve("target/native-validation", label);
 mkdirSync(output, { recursive: true });
 const identifier = testIdentifier(label);
+let beforeCleanup;
+if (option("--profile-evidence")) {
+  assert(!live && Object.keys(needs.env).length === 0, "profile evidence requires fixture mode without step environment overrides");
+  const sentinelsFile = option("--sentinels");
+  const sentinels = sentinelsFile ? JSON.parse(readFileSync(sentinelsFile, "utf8")) : [];
+  assert(Array.isArray(sentinels), "sentinels must be a JSON array of relative scratch paths");
+  beforeCleanup = prepareProfileEvidence(identifier, { environment: process.env, output: option("--profile-evidence"), sentinels });
+}
 const [config] = testDirectories(identifier);
 mkdirSync(config, { recursive: true });
 writeFileSync(
@@ -226,7 +235,16 @@ try {
   // `inspections` and `captures` first: what a reader looks up by name (docs/development/gpui/verification.md#输出与结果).
   const record = { identifier, live, ...summary(steps, results), unsettled, results, failures, events, stderr: error, exitCode };
   writeFileSync(join(output, "results.json"), JSON.stringify(record, null, 2));
-  if (exited) logs.push(...cleanupTestProfile(identifier, { logs: resolve(output, "logs") }));
+  if (exited) {
+    try {
+      logs.push(...cleanupTestProfile(identifier, { logs: resolve(output, "logs"), beforeCleanup }));
+      record.profileCleanup = "completed";
+    } catch (cause) {
+      failures.push("profile export/cleanup failed: " + cause.message);
+      record.profileCleanup = "failed; inspect retained profile";
+    }
+    writeFileSync(join(output, "results.json"), JSON.stringify(record, null, 2));
+  }
   if (!flag("--keep-executable")) {
     try {
       rmSync(executable, { force: true, maxRetries: 5, retryDelay: 200 });

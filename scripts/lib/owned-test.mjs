@@ -69,8 +69,13 @@ export function testDirectories(identifier, environment = process.env) {
  * returned: a test instance that panics aborts, and the place of the panic is
  * written nowhere else.
  */
-export function cleanupTestProfile(identifier, { logs, environment = process.env } = {}) {
+export function cleanupTestProfile(identifier, { logs, beforeCleanup, environment = process.env } = {}) {
   const directories = testDirectories(identifier, environment);
+  // Synchronous export: a failure must preserve the profile for diagnosis.
+  if (beforeCleanup) {
+    const result = beforeCleanup({ identifier, directories: [...directories] });
+    assert(!result || typeof result.then !== "function", "beforeCleanup must be synchronous");
+  }
   let kept = [];
   if (logs) {
     const diagnostics = join(directories[1], "logs", "diagnostics");

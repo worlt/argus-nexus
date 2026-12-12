@@ -66,6 +66,22 @@ cargo build --release -p argus-window-probe --features capture
 | `--width`、`--height` | 指定客户区的逻辑尺寸，代替步骤文件的 `window` |
 | `--keep-executable` | 保留程序副本，留作之后对照的基准程序 |
 
+### 隔离证据导出
+
+`--profile-evidence <新目录>` 在清理前复制自有测试目录中的设置、历史归属及其他文件，并记录 SHA-256。此模式要求绝对 `ARGUS_TEST_DATA_ROOT`、模拟快照且步骤不覆盖环境变量。可用 `--sentinels <JSON 文件>` 指定临时根内的相对路径数组，比较启动前与清理前的虚构哨兵。输出目录须位于临时根之外且尚不存在；遇到链接、导出失败或哨兵变化时保留测试目录。
+
+`node scripts/g6-assertion-patch.mjs <新补丁文件>` 生成供独立实验检出审阅的活动断言补丁，不应用补丁，也不修改身份契约。可用 `git apply --check <补丁文件>` 检查适用性。
+
+虚构历史写入器测试使用以下独立命令。先将 `ARGUS_TEST_DATA_ROOT` 设为绝对路径，指向已存在的空临时根：
+
+```powershell
+cargo test --locked -p argus-app --test g6_history_evidence -- --ignored --exact g6_synthetic_history_writer_evidence
+```
+
+入口用虚构采样调用真实历史写入器并读回日文件，不启动采集器或窗口。它默认忽略，须单独执行，完成后保留文件。
+
+在相同临时根环境下，运行 `node scripts/g6-profile-evidence.mjs <报告中的完整 identifier> <新输出目录>` 导出档案并清理精确测试目录。临时根顶层的 `writer-evidence.json` 保留作范围说明。
+
 ### 输出与结果
 
 截图、录制帧、拼图和 `results.json` 写入 `target/native-validation/<标签>`。测试标识的数据目录在结束时删除，其中的诊断日志先复制到输出目录的 `logs/`。
