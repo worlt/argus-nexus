@@ -114,7 +114,7 @@
 
 ## 数据与命令
 
-单实例锁竞争由探针 `competition` 子命令在独立桌面编排，可选 SECOND_EXE 指定后续实例的程序路径，MODE 可选 `sequential`、`initial-race` 或 `owner-takeover`，不新增测试控制或 `inspectLayout` 字段；证据来自实际子进程退出与自有原生窗口可见性变化，见[独立桌面竞争](probe.md#独立桌面竞争)。
+单实例锁竞争由探针 `competition` 子命令在独立桌面编排，可选 SECOND_EXE 指定后续实例的程序路径。MODE 可选 `sequential`、`initial-race` 或 `owner-takeover`，不新增测试控制或 `inspectLayout` 字段。证据来自实际子进程退出与自有原生窗口可见性变化，见[独立桌面竞争](probe.md#独立桌面竞争)。
 
 除 `freezeChartGroups` 外，本节的控制均仅模拟快照。
 
@@ -149,6 +149,8 @@
 - `freezeChartGroups`：组为 `vitals`、`details`、`other`。
 
 `sample` 首次发送后，曲线开始随时间滚动。控制只含 `sample` 时，只重绘随采样变化的区域，与真实采样相同。
+
+同时设置 `ARGUS_TEST_FIXTURE_HISTORY=1`、`ARGUS_TEST_HISTORY=1` 和绝对 `ARGUS_TEST_DATA_ROOT` 时，完整测试身份的 `sample` 还会通过窗口采样控制通道交给实际历史记录器。该模式不启动采集器、服务客户端、规则或保留期维护，拒绝自定义历史目录。`steps/fixture-history.json` 给出虚构样本示例；省略该开关时，模拟快照保持不写盘。
 
 `chartTime` 与 `fullPaint` 所在控制中的其余键不再处理。
 
@@ -282,6 +284,7 @@
 | --- | --- |
 | `page` | 当前页面，取值同 `page` 控制 |
 | `trayObservation` | 本测试进程实际托盘通知的只读记录，未建立时为 `null`；字段见下文 |
+| `fixtureHistory` | 虚构模式下关闭写入器并读盘：`range`、`frame`、`owner`、`samples`；后续样本开始新段 |
 | `selectedRow` | 当前页选中行的标题，未选中时为 `null` |
 | `pickedRows` | 进程页同时选中的各行标题，按列表顺序；只选中一行或未选中时为空数组 |
 | `processTree` | 进程页的视图，以及列表的可见行与子行数、已展开的父行数、是否在搜索、各行标题、排序是否暂停与选中行是否整行可见（`selectedInView`） |

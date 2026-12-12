@@ -58,6 +58,14 @@ impl Desktop {
             self.fixture_raw = Some(raw.clone());
             let snap: argus_core::Snapshot =
                 serde_json::from_value(raw).expect("valid fixture sample");
+            if std::env::var_os("ARGUS_TEST_FIXTURE_HISTORY").is_some_and(|v| v == "1") {
+                self.host
+                    .app()
+                    .sampler
+                    .send(crate::sampler::Control::FixtureSample(Box::new(
+                        snap.clone(),
+                    )));
+            }
             let prev_state = self
                 .snapshot
                 .as_deref()

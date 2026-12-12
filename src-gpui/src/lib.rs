@@ -29,6 +29,7 @@ mod subclass;
 #[cfg(target_os = "windows")]
 mod system_fonts;
 mod tasks;
+mod test_history;
 mod tray_anchor;
 mod update_check;
 mod update_signature;
@@ -144,7 +145,10 @@ fn configure_service_identity() -> anyhow::Result<()> {
     let profile = argus_app::nexus_identity::profile_for_identifier(&identifier)
         .ok_or_else(|| anyhow::anyhow!("invalid active Nexus service profile"))?;
     anyhow::ensure!(
-        matches!(profile.kind(), ProfileKind::Formal | ProfileKind::Development),
+        matches!(
+            profile.kind(),
+            ProfileKind::Formal | ProfileKind::Development
+        ),
         "test profiles cannot configure a privileged service"
     );
     let service_name = profile
@@ -312,7 +316,11 @@ pub fn run() -> anyhow::Result<()> {
     } else {
         Arc::new(RuleRunner::spawn(elevated))
     };
-    let sampler = if options.fixture.is_some() {
+    let fixture_history =
+        test_history::enabled(&options, &paths.app_local_data_dir()?, &settings.get())?;
+    let sampler = if fixture_history {
+        Sampler::fixture_history()
+    } else if options.fixture.is_some() {
         log::info!(target: "argus_startup", "phase=host.sampler; fixture=true; native_collection=false");
         Sampler::inactive()
     } else {

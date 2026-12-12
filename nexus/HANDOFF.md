@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从 `ce7a807e` 补开发窗口虚构历史写盘。新增显式 `ARGUS_TEST_FIXTURE_HISTORY=1`，同时要求 `ARGUS_TEST_HISTORY=1`、fixture、完整测试 id 和绝对临时根；拒绝自定义历史目录及链接。四个 sample 经窗口 Sampler 通道调用实际记录器，窗口存活时关闭写入器并从磁盘读回 CPU `12.5`、日文件范围和完整 Nexus owner。退出/前台违规均 0，导出、四哨兵、精确清理及 PID 审计通过。实验树已重建开发 EXE，最终哈希以外层 `archives.local/2026-12-12/g6/history-ce7a807e/v2/input.json` 为准，不能继续沿用旧开发哈希。探针 `6493b88a…` 与发行旧产物保持原范围。建议下一步补发行同一虚构链路；真实采样/维护与历史页后端查询未验收。主树保持 `upstreamManifest`、`Unconfigured`。
+
 - 2026-12-12 在已有 Nexus 独立实验树运行三项仿任务栏宿主定向测试，两项通过，覆盖附着、尺寸调整、分离恢复和托盘位置跟随；一项读数数量布局断言失败。结果见 `G6-VALIDATION-RESULTS.md` 首节。未访问真实 Explorer/任务栏，实验树原有改动保持不变。
 
 - 2026-12-12 从干净主树 7545acb9 补同时抢首锁与退出后接管，开发/发行各一轮通过：四轮八个进程退出码 0、前台违规 0，首锁唯一获锁者与退出 0 的转交者成立，首实例自然退出后后续实例重新建立接收窗口。四份档案导出、哨兵/目录精确清理、临时根删除和 PID 审计通过。实验探针 6493b88a…，上一轮 f1c67b55… 保留；档案为外层 archives.local/2026-12-12/g6/competition-7545acb9/，主树 upstreamManifest、Unconfigured。强制终止后的 abandoned mutex 仍未测，其他 G6 缺项保持原范围。
@@ -48,6 +50,12 @@
 保留上游历史与文件来源，新增能力优先放独立模块。使用虚构或临时目录；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。保留签名、版本和更新校验；不运行安装器，不推送或发布。每个工作包按主要风险做一个必要检查，通过后停止；详细协作规则见 AGENTS.md、WORKFLOW.md 和 PROMPTS.md。
 
 ## 新会话接续
+
+最新接续：开发窗口虚构历史写盘已通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。下面较早的竞争接续段落仅保留为历史，开发 EXE 已因本轮入口发生变化。
+
+```text
+继续 Argus Nexus，项目目录 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并核对 Git。ce7a807e 后已补开发窗口虚构历史写盘，四 sample 的日文件/完整 owner、退出 0、前台违规 0、导出/哨兵/清理通过。最终产物哈希见外层 archives.local/2026-12-12/g6/history-ce7a807e/v2/input.json，探针复用 6493b88a…，实验树原差异保留。下一步补发行构建同一虚构链路，先读 G6-VALIDATION-RESULTS.md 首节及 G6-REMAINING-OBSERVATIONS.md。真实采样/维护、真实历史查询、真实任务栏及仿任务栏读数布局失败仍未解决；不启用 live、不访问真实配置/服务/PawnIO。主树 upstreamManifest、Unconfigured，最终激活未完成。不推送、不发布、不运行安装器。
+```
 
 最新接续以 7545acb9 后的独立桌面竞争结果为准：同时抢首锁与退出后接管已通过，下一步转向剩余 G6 观测。优先读取 G6-VALIDATION-RESULTS.md 末节、G6-REMAINING-OBSERVATIONS.md 和 STATUS.md 最新节；继续复用本轮实验探针和已有产物，不重复已通过检查。
 

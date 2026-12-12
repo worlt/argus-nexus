@@ -235,6 +235,11 @@ impl Desktop {
                     "atEnd":about_max > 0.5 && (about_offset-about_max).abs() < 0.5},
                 "settingsScrollY":f32::from(self.nav.settings_rail.scroll.max_offset().y),"settingsTop":self.nav.settings_rail.scroll.top_item(),"sections":self.section_rail_state()});
             layout["trayObservation"] = crate::shell::test_tray_observation(&self.host);
+            if self.options.fixture.is_some()
+                && std::env::var_os("ARGUS_TEST_FIXTURE_HISTORY").is_some_and(|v| v == "1")
+            {
+                layout["fixtureHistory"] = json!(self.host.app().sampler.inspect_fixture_history());
+            }
             // The rows picked together with the selected one (`picks`).
             layout["pickedRows"] = json!(
                 self.picked_rows()

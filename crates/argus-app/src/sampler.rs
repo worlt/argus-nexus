@@ -22,6 +22,7 @@ use argus_core::history::HistoryRecorder;
 #[cfg(windows)]
 use argus_core::power::PowerTracker;
 use argus_core::watch::{WatchAction, WatchError, WatchRecorder, WatchView};
+mod fixture;
 #[cfg(windows)]
 use argus_service::{DiskClient, NetworkClient, RuleRunner, SensorClient};
 
@@ -64,6 +65,9 @@ fn publish_refresh(pending: &mut Option<Instant>, observed: Option<Instant>) -> 
 }
 
 pub enum Control {
+    /// Only the explicitly enabled fixture worker accepts these samples.
+    FixtureSample(Box<Snapshot>),
+    InspectFixtureHistory(Sender<serde_json::Value>),
     Shutdown(Sender<()>),
     Subscribe(Channel<Snapshot>),
     SetInterval(Duration),
@@ -410,6 +414,16 @@ fn cadence(
 }
 
 impl Sampler {
+    /// No collectors, service clients, rules, or maintenance are started.
+    pub fn fixture_history() -> Self {
+        fixture::spawn()
+    }
+
+    pub fn inspect_fixture_history(&self) -> Option<serde_json::Value> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Control::InspectFixtureHistory(tx)).ok()?;
+        rx.recv_timeout(Duration::from_secs(2)).ok()
+    }
     /// Fixtures supply snapshots in the frontend and need no native collectors
     /// or privileged-service clients. Controls on this handle are discarded.
     pub fn inactive() -> Self {
@@ -462,6 +476,9 @@ impl Sampler {
                     let received = rx.recv_timeout(schedule.wait(Instant::now()));
                     let state = window.as_ref().map_or(WindowState::Shown, |probe| probe());
                     let forced = match received {
+                        Ok(Control::FixtureSample(_) | Control::InspectFixtureHistory(_)) => {
+                            continue;
+                        }
                         Ok(Control::SetKernelSensors(enabled)) => {
                             kernel_sensors = enabled;
                             if !enabled {

@@ -1,0 +1,10 @@
+{
+  "about": "Explicit ARGUS_TEST_FIXTURE_HISTORY plus ARGUS_TEST_HISTORY and an absolute scratch root route fictional samples through the window sampler to the real history recorder. inspectLayout.fixtureHistory closes the writer and reads disk while the process remains alive. No native collector or maintenance runs.",
+  "steps": [
+    { "control": { "sample": { "set": { "/timestamp": 1767225600000, "/system/cpu": 12.5 } } } },
+    { "control": { "sample": { "set": { "/timestamp": 1767225601000, "/system/cpu": 12.5 } } } },
+    { "control": { "sample": { "set": { "/timestamp": 1767225605000, "/system/cpu": 12.5 } } } },
+    { "control": { "sample": { "set": { "/timestamp": 1767225606000, "/system/cpu": 12.5 } } } },
+    { "inspect": "layout", "label": "written", "expect": { "fixtureHistory.synthetic": true, "fixtureHistory.nativeCollection": false, "fixtureHistory.samples": 4, "fixtureHistory.frame.system.cpu": 12.5 } }
+  ]
+}

@@ -1,6 +1,7 @@
 # 探针命令与相关测试
 
 本页列出窗口探针接受的命令，以及检查界面平台路径、生成界面相关素材的测试与工具。
+虚构历史写盘仍使用 `app` 转发 `sample` 与 `inspectLayout`，启用条件见[测试控制](test-controls.md#数据与命令)。
 
 在 4K 图表实验中，可设置 `ARGUS_GPUI_CHART_DECISIONS=1`，对照原生 `mark` 与相邻的图层准入和分配事件。字段见[帧跟踪记录](../performance/frame-trace.md#前景与表面回收)。
 
@@ -41,7 +42,9 @@
 
 ## 独立桌面竞争
 
-`competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE] [MODE]` 在新建且不切换的 Windows 桌面验证单实例竞争。要求两个不同的完整活动产品测试标识、绝对路径、全新测试目录，以及与 ROOT 相同的 `ARGUS_TEST_DATA_ROOT`。默认 `sequential` 模式从 EXE 隐藏启动首实例，同标识第二实例请求显示首实例；不同标识实例保持隐藏并建立独立接收窗口。可选 SECOND_EXE 指定后续实例的程序路径，省略时沿用 EXE；该路径同样须为存在且无重解析点的绝对文件路径。
+`competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE] [MODE]` 在新建且不切换的 Windows 桌面验证单实例竞争。要求两个不同的完整活动产品测试标识、绝对路径、全新测试目录，以及与 ROOT 相同的 `ARGUS_TEST_DATA_ROOT`。
+
+默认 `sequential` 模式从 EXE 隐藏启动首实例，同标识第二实例请求显示首实例；不同标识实例保持隐藏并建立独立接收窗口。可选 SECOND_EXE 指定后续实例的程序路径，省略时沿用 EXE；该路径同样须为存在且无重解析点的绝对文件路径。
 
 `initial-race` 模式先挂起创建两个同标识进程，再连续恢复两个主线程，不等待任一进程先完成初始化，随后记录唯一获锁者和退出的转交者。`owner-takeover` 模式等待首实例自然退出，再启动同标识后续实例，记录它重新建立接收窗口的结果。两种模式都使用虚构 fixture 和独立临时数据根。
 

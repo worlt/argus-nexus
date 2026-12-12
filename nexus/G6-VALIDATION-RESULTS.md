@@ -1,5 +1,19 @@
 # G6 独立树验证记录
 
+## 开发窗口虚构历史写盘（2026-12-12）
+
+从主树 `ce7a807e` 接续，独立 Nexus 树新增显式虚构历史模式，使用 `tools/window-probe/steps/fixture-history.json`。仅接收 fixture `sample`，经窗口持有的 Sampler 通道调用实际 HistoryRecorder，不创建 Collector、服务客户端、规则或维护线程；不启用 live。完整测试身份、双记录开关、绝对临时根及默认历史位置为启动前提，链接组件被拒绝。
+
+独立树旧差异及开发 EXE 已先归档；开发重建退出 0，原本树 capture 探针 `6493b88ad95167f11560b8ab129c153abd21429db34907715ced0da32174780d` 未重建。初版成功后，收紧历史目录链接检查并避免普通 fixture 复制样本，重建后 v2 再验证。两轮证据均保留；包装器首轮 BOM 解析错误发生在启动前，修正后执行。
+
+四个虚构样本时间为 `1767225600000/1000/5000/6000`（后三项为同一基准的毫秒偏移）。窗口存活时检查会关闭当前写入器，再调用实际磁盘读取 API；日文件范围 `1767225600000` 至 `1767225605000`，首帧 CPU 为 `12.5`。owner 产品为 `dev.worlt.argusnexus`，完整 id 为 `dev.worlt.argusnexus.test.g6-history-debug-ce7a807e-v2`，用途 `active-history`，布局版本 1。导出的 owner 与窗口读回值一致，实际日文件和配套文件在清理前导出并保存 SHA-256。
+
+应用退出 0、前台违规 0、页面断言通过，无失败、未空闲或 stderr；四个虚构哨兵不变，自有 APPDATA/LOCALAPPDATA 目录精确清理，PID 已退出。主树七份受保护文件哈希及 blob 保持不变。证据在外层 `archives.local/2026-12-12/g6/history-ce7a807e/v2/`；`input.json` 记录最终 EXE、探针、fixture、契约与步骤哈希。主树保持 `upstreamManifest`、`Unconfigured`。
+
+范围仅为开发构建的 fixture 窗口到真实记录器写盘；未执行发行新版入口、真实 Collector 线程、维护/移动/恢复或历史页的真实后端查询，不覆盖完整并存和原版真实资源保护。旧发行 EXE 的证据仅按旧范围复用。真实任务栏未验收，仿宿主读数布局失败未修复。下一步可补发行同一链路；最终激活继续待办。
+
+测试身份目录精确清理已完成。剩余两个临时根各含四个虚构哨兵；自动审批策略拒绝递归删除，保留且记录于归档 `scratch-remaining.json`，不声明临时根已删除。文档检查、Rust 格式和差异检查通过，未运行全量测试。
+
 ## 替身任务栏附着定向检查（2026-12-12）
 
 在已有独立 Nexus 实验树运行三项 `argus` 库内 classic taskbar 测试。测试使用测试进程创建的仿任务栏窗口，不访问 Explorer、真实任务栏或用户系统设置。
