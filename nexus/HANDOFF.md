@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 经用户明确授权完成 **Task 1.15（激活完整 Argus Nexus 产品身份）**，实现提交 `99cced5c`：`resources/nexus-identity.json` 的 `activeIdentitySource` 已切换为 `nexus`，同步活动身份测试断言并保留上游兼容测试与 `Distribution::Unconfigured` 更新门禁。Node 25 项、Rust `argus-app` 185 项（10 忽略）及 `argus` 58 项定向测试通过；主树开发版 `argus.exe` PE 属性为 `Argus Nexus` / `Argus Nexus contributors` / `© 2026 Argus contributors`，隔离测试根 `dev.worlt.argusnexus.test.task-1-15-about` 窗口检查通过、前台违规 0。下一步可进入 **Task 1.16（设置导入允许清单与事务）**。
+
 - 2026-12-12 从干净主树 `4fa75692` 排查并修复 G6 仿任务栏读数布局失败：确认为 168 DPI（175% 缩放）下 `classic_tests.rs` 使用未缩放 `48` 物理像素导致 `Curves` 退化为单行文本、`tiles=0`，与 Nexus 身份无关。主树提交 `16b2b0a0` 按窗口 DPI 缩放夹具全部 96-DPI 逻辑尺寸，主树 `rustfmt --check` 与 3 项 `classic_bar_` 测试通过，同步至 G6 独立实验树后 3 项 `classic_bar_` 与 3 项任务栏身份测试均通过；开发 `48ebd340…`、发行 `04f4f49f…`、探针 `6493b88a…` 未变。G6 本地可隔离观测已齐备，主树保持 `upstreamManifest`、`Unconfigured`，等待用户决定是否推进 Task 1.15 最终身份切换。
 
 - 2026-12-12 从干净主树 `2ed4f085` 补发行 fixture 下 `settings unread` 隔离只读观测：先归档 28 份实验源码、原差异与旧发行 EXE（`e9b78ff6…`），源码未改；正常 `scripts/build.mjs` 完整发行构建退出 0、560.126 秒。开启/关闭两轮四项窗口检查通过，确认 `developmentBuild=false`，`app.settingsUnread` 优先于渠道未配置、历史记录禁用、回退默认值、原 `settings.json` 字节完全保留且无 `.bad`/`.partial`，前端模拟 `ready`/`error` 不改变宿主观测，关闭开关返回 `null`；退出/前台违规均 0，6 份导出哈希/四哨兵/本轮临时根/PID 清理与主树保护复核通过。新发行 `04f4f49f…`，开发 `48ebd340…`、探针 `6493b88a…` 未变；档案为外层 `archives.local/2026-12-12/g6/settings-unread-release-2ed4f085/`。主树 `upstreamManifest`、`Unconfigured`，最终激活未完成。
@@ -63,7 +65,13 @@
 
 ## 新会话接续
 
-最新接续：仿任务栏读数布局失败已查明并修复（`16b2b0a0`），主树与 G6 独立实验树 3 项 `classic_bar_` 测试均通过，详见 G6-VALIDATION-RESULTS.md 首节及 STATUS.md 最新节。开发 `48ebd340…`、发行 `04f4f49f…`、探针 `6493b88a…` 未变；下面较早段落仅保留当轮范围。
+最新接续：**Task 1.15 已完成**（实现提交 `99cced5c`），主树活动身份已切换为 `nexus`，更新渠道保持 `Unconfigured`。详见 STATUS.md 最新节与 tasks/todo.md。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.15 已完成（99cced5c）：主树 activeIdentitySource 已切换为 nexus，Node 25 项、Rust argus-app 185 项与 argus 58 项定向测试通过，主树开发构建 PE 属性为 Argus Nexus，隔离测试根 dev.worlt.argusnexus.test.task-1-15-about 窗口检查通过且前台违规 0。更新渠道保持 Unconfigured，未启用 live、未访问真实配置/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.16（实现设置导入的允许清单与事务），遵循 nexus/COMPATIBILITY.md 的兼容策略。
+```
+
+以下为仿任务栏修复轮的历史接续记录。
 
 ```text
 继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。4fa75692 后已查明并修复 G6 仿任务栏读数布局失败（16b2b0a0）：168 DPI 下 classic_tests.rs 未缩放 48 物理像素导致 Curves 退化、tiles=0，按窗口 DPI 缩放夹具逻辑尺寸后，主树与 G6 独立树全部 3 项 classic_bar_ 测试及 G6 3 项任务栏身份测试均通过；开发 48ebd340…、发行 04f4f49f…、探针 6493b88a… 未变。G6 本地可隔离观测已齐备，下一步等待用户决定是否推进 Task 1.15 最终身份切换（或按需继续其余非激活准备）。保持主树 upstreamManifest、Unconfigured，实验契约及活动断言不得合回；不启用 live、不访问真实配置/服务/PawnIO，不运行安装器、不推送、不发布。

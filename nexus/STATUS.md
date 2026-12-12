@@ -2,6 +2,18 @@
 
 更新时间：2026-12-12。
 
+## Task 1.15：激活完整 Argus Nexus 产品身份（2026-12-12）
+
+经用户明确指令推进 Task 1.15，实现提交为 `99cced5c`（`feat: activate Argus Nexus product identity`）。将 `resources/nexus-identity.json` 的 `activeIdentitySource` 从 `upstreamManifest` 切换为 `nexus`，同步主树活动身份测试断言，同时保留双身份 fixture、上游发布路由/文件名兼容测试及 `Distribution::Unconfigured` 更新门禁。
+
+实际检查：
+- Node 定向测试 25 项全部通过（`nexus-identity.test.mjs`、`dev-data.test.mjs`、`owned-test.test.mjs`、`g6-evidence.test.mjs`）。
+- Rust 定向测试全部通过：`argus-app --lib` 185 项通过（10 项忽略）、`app_resource_metadata` 5 项、`updater` 41 项、`update_signature` 6 项、`shell::taskbar::identity::tests` 3 项、`classic_bar_` 3 项；修改的 Rust 文件 `rustfmt --edition 2024` 通过。
+- 主树开发构建（`cargo build --locked --offline -p argus --bin argus`，1 分 45 秒）与带捕获的 `window-probe`（1 分 19 秒）成功；`target/debug/argus.exe` 实际 PE 属性为 `ProductName=Argus Nexus`、`FileDescription=Argus Nexus`、`CompanyName=Argus Nexus contributors`、`LegalCopyright=© 2026 Argus contributors`。
+- 隔离测试根运行 `ui-shots.mjs task-1-15-about tools/window-probe/steps/about-links.json` 通过：使用测试身份 `dev.worlt.argusnexus.test.task-1-15-about`，6 张捕获与 1 项上游卡片点击断言通过，前台违规 0，临时测试根已清理。
+
+限制与边界：更新渠道保持 `Unconfigured`，未生成签名密钥、未启用 live、未访问真实用户配置/服务/PawnIO、未运行安装器、未推送或发布。下一步可推进 **Task 1.16：实现设置导入的允许清单与事务**。
+
 ## G6 仿任务栏读数布局失败排查与复测（2026-12-12）
 
 从干净主树 `4fa75692` 接续，排查此前 `classic_bar_fits_whole_readings_and_restores_after_translation_on_either_axis` 在 `classic_tests.rs:159` 失败的原因。主树 `upstreamManifest` 下直接复现同一失败，诊断确认为本机 `168 DPI`（175% 缩放）下测试夹具将仿任务栏高度/宽度固定为未缩放的 `48` 物理像素（约 27.4 DIP），低于 `Curves` 样式双行曲线块所需最小高度，导致布局退化为单行文本、`tiles = 0`，并非 Nexus 身份回归。
