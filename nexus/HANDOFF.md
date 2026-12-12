@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 完成 **Task 1.18（复制并校验历史快照）**，实现提交 `1e55846c`：新增 `crates/argus-app/src/history_import/`，实现 v3/v4 白名单历史快照只读复制、反链接/父子目录校验、活动迁移与观察文件拒绝、复制后 `history::range` 校验、`imported-snapshot` 归属隔离、原子发布与 staging 中断恢复。`argus-app --lib history_import` 4 项新增测试、`rustfmt` 与 `git diff --check` 通过。下一步推进 **Task 1.19（在历史页查看导入快照）**。
+
 - 2026-12-12 完成 **Task 1.17（接通设置导入预览与撤销界面）**，实现提交 `fc5125a5`：新增 `src-gpui/src/commands/settings_import.rs` 与 `src-gpui/src/frontend/dialogs/settings_import.rs`，在设置页数据分组与首次向导首页接入显式导入入口，支持浏览/预览、历史默认不选说明、差异与冲突勾选、排除项分类展示、每单元独立提交结果与条件撤销，并补齐九语 39 组文案。`argus --lib settings_import` 定向测试、`scripts/i18n.mjs`（9 语各 3,091 键）、`rustfmt` 与 `git diff --check` 通过。下一步推进 **Task 1.18（复制并校验历史快照）**。
 
 - 2026-12-12 完成 **Task 1.16（设置导入的允许清单与事务）**，实现提交 `0a42b672`：新增 `crates/argus-app/src/settings_import/`，实现只读限长解析、设置/偏好允许清单与排除分类、0.5+ 内存偏好迁移、独立每文件事务/备份/并发哈希核对/中断恢复/条件撤销，并在 `SettingsStore` 与 `preferences` 添加最小写锁接缝。`argus-app --lib` 193 项单元测试（含 8 项新增用例、10 项忽略）及 `rustfmt` 通过。下一步推进 **Task 1.17（接通设置导入预览与撤销界面）**。
@@ -69,7 +71,13 @@
 
 ## 新会话接续
 
-最新接续：**Task 1.17 已完成**（实现提交 `fc5125a5`），设置导入预览、独立提交与条件撤销界面已接通九语、键盘与窄窗口布局。详见 STATUS.md 最新节与 tasks/todo.md。
+最新接续：**Task 1.18 已完成**（实现提交 `1e55846c`），只读历史快照复制、校验、发布与中断恢复已就绪。详见 STATUS.md 最新节与 tasks/todo.md。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.18 已完成（1e55846c）：crates/argus-app/src/history_import/ 实现 v3/v4 白名单历史快照只读复制、反链接/父子目录/活动迁移/观察文件校验、复制后 history::range 校验、imported-snapshot 归属隔离、原子发布与 staging 中断恢复；argus-app --lib history_import 4 项新增测试、rustfmt 与 git diff --check 通过。更新渠道保持 Unconfigured，未访问真实配置/历史/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.19（在历史页查看导入快照），区分当前记录与导入快照、保持只读查询与九语完整。
+```
+
+以下为 Task 1.17 轮的历史接续记录。
 
 ```text
 继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.17 已完成（fc5125a5）：新增 commands/settings_import.rs 与 frontend/dialogs/settings_import.rs，在设置页数据分组与首次启动向导接通显式导入入口、差异/冲突勾选、排除项分类、每单元独立结果与条件撤销，补齐九语 39 组文案；argus --lib settings_import 定向测试、scripts/i18n.mjs（9 语各 3,091 键）与 rustfmt 通过。更新渠道保持 Unconfigured，未访问真实配置/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.18（复制并校验历史快照），遵循 nexus/COMPATIBILITY.md 的只读快照与反链接约束。

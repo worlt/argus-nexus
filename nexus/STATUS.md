@@ -2,6 +2,20 @@
 
 更新时间：2026-12-12。
 
+## Task 1.18：复制并校验历史快照（2026-12-12）
+
+完成 **Task 1.18**，实现提交为 `1e55846c`（`feat: implement read-only history snapshot copy, verification, and recovery`）：
+- 新增独立模块 `crates/argus-app/src/history_import/`（`mod.rs`、`snapshot.rs`、`tests.rs`），不修改 `argus-core` 写入或恢复路径，不对来源调用 `recover` 或 `move_records`。
+- 来源定位与安全校验：支持直接历史目录或子目录 `Argus History`（均要求已有 `.argus-history` 标记，不递归扫描），拒绝符号链接/重解析点与来源/目标重叠或父子包含；使用只读 `FILE_SHARE_READ` 锁定标记与日文件，拒绝活动迁移标记（`.argus-history-copy` / `.argus-history-publish` / `.merge-tmp`）、未实现只读的观察文件（`watch` / `*.watch`）以及 v1/v2 等不支持格式。
+- 暂存复制、校验与发布：仅复制白名单内 `YYYY-MM-DD.{hist,proc,roll,idx}` 到 `<imports_root>/staging-<tx_id>/history/`，逐文件校验 `ARGH\x03`/`ARGH\x04` 头部、字节数与 SHA-256，复制后写入 `.argus-nexus-owner.json`（`purpose = "imported-snapshot"`，与 `active-history` 彻底隔离）并经 `argus_core::history::range` 只读校验可读范围，通过后原子重命名发布并登记至 `snapshots.json`。
+- 中断恢复与管理：提供 `recover_interrupted_snapshots`（仅清理本产品 `imports_root` 下未完成的 `staging-*` 目录，保留已发布快照）、`list_snapshots` 与 `remove_snapshot`。
+
+实际检查：
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib history_import`：4 项新增单元测试全部通过（覆盖 v3 快照复制/范围校验/归属写入/来源哈希不变、`Argus History` 子目录解析、v2/迁移/观察/父子重叠拒绝、以及中断 staging 恢复）。
+- `rustfmt --edition 2024` 与 `git diff --check` 通过。
+
+限制与边界：仅在临时目录使用虚构采样与文件测试，未访问真实用户历史目录、服务、PawnIO 或安装目录；更新渠道保持 `Unconfigured`，历史页快照查看与管理入口留待 **Task 1.19**。
+
 ## Task 1.17：接通设置导入预览与撤销界面（2026-12-12）
 
 完成 **Task 1.17**，实现提交为 `fc5125a5`（`feat(ui): wire settings import preview, per-unit commit, and undo dialog`）：
