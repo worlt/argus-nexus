@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 从 58acf0a6 接续，复用独立树已归档且哈希一致的 EXE/探针，补开发/发行 disabled 更新页 fixture 观测：18 项页面检查、16 张捕获通过，退出 0、前台违规 0，精确清理及哨兵通过。首轮无图标按钮缺少测试锚点的失败保留，v2 改用实际窗口模拟指针并打开本地说明确认输入有效。原始证据在外层 archives.local/2026-12-12/g6/observations-58acf0a6/；详情见 G6-VALIDATION-RESULTS.md。更新控件其他状态与真实宿主回答仍未验收；下一步按 [剩余观测入口](G6-REMAINING-OBSERVATIONS.md) 准备托盘 GUID 的只读测试观测及独立桌面的锁竞争编排。主树保持 upstreamManifest、Unconfigured。
+
 - 阶段 0、Task 1.0—1.14 已完成。Task 1.8 实现提交为 27d0a54e，嵌套旧兼容路径修复提交为 6d89ec96。Task 1.9 管理员授权隔离提交为 ec87c0e9，Task 1.10 自动化与诊断隔离提交为 64023fde，Task 1.11 IFEO 归属回归检查提交为 7d01d668。Task 1.12 安装注册与目标目录约束提交为 b59e05ad，Task 1.13 安装后维护已有 Nexus 副本提交为 f0855aff。Task 1.14 实现提交为 695b8da2，状态与交接提交为 adbbfe6b。
 - 活动身份仍是 upstreamManifest，更新渠道仍为 Unconfigured；未切换 Nexus 身份。
 - Task 1.15 已补上更新信任根隔离，实现提交 `1f024784`：Nexus 身份使用空信任集且不读取 Argus updater 公钥，上游身份保留原密钥；定向测试通过。身份准备记录提交为 `e2c51ffc`。2026-12-11 使用虚构 fixture 和独立临时根完成发布构建与窗口探针直接启动核对，退出码为 0，隐藏窗口创建且无前台违规；硬编码复核未发现当前活动路径将 Nexus 资源交叉写入 Argus。随后发现 `scripts/test-dev-startup.mjs` 漏传测试模式参数，导致应用在建窗前以 1 退出；已补上 `--test`，并在 `target` 隔离数据根下验证 visible/hidden 两种启动均通过、无前台违规。失败时也会保留探针 stdout。用户要求活动身份保持 upstreamManifest，因此最终切换仍待办；更新闸门继续关闭。
@@ -37,12 +39,12 @@
 
 ## 新会话接续
 
-本轮收尾：开发/发行最小窗口矩阵均退出 0、前台违规 0，4 张窗口捕获与 4 项页面断言通过。PE 实际属性、主窗标题和完整测试 id 单实例窗口已核对；清理前档案导出、虚构哨兵哈希及精确清理均通过。主树 7 份受保护文件与上游历史最终审计通过。独立实验树保留供复核。下一步按 G6 实际记录整理剩余观测入口，不能把本轮最小矩阵当作托盘 GUID、锁竞争、完整窗口历史写盘或最终激活验收。
+本轮收尾：复用已有构建和最小窗口证据，新增 disabled 更新页两轮共 18 项页面检查、16 张捕获，退出 0、前台违规 0；清理前导出、虚构哨兵和精确清理通过。失败首轮与修正后证据分别保留，未修改产品源码或实验契约。下一步按 G6-REMAINING-OBSERVATIONS.md 准备托盘 GUID 只读测试观测及独立桌面锁竞争；更新其他状态、真实任务栏附着和完整窗口历史写盘仍待补。主树与最终激活约束不变。
 
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，G1—G5 准备已完成。G6 已在起点 bcc19ba4 的独立树执行，主树生成器补充为 f54ab1ac。先读 nexus/G6-VALIDATION-RESULTS.md 和最新 STATUS.md，复用已记录的编译身份、构建、窗口运行与清理证据，不直接重跑。原始证据与实验补丁在外层 archives.local/2026-12-12/g6/execution-bcc19ba4/，独立树实验契约和断言不得合回主树。主树活动身份保持 upstreamManifest，渠道保持 Unconfigured，Task 1.15 与最终切换仍未完成。按结果记录列明的缺项推进，不扩大真实配置、安装或系统资源访问。真实原版保护对照与完整并存归 Task 1.20，安装和特权验收归 Task 1.21，独立源及完整签名/缓存归属归 Task 1.22。
+Task 1.0—1.14 已完成，G1—G5 准备已完成。G6 独立树起点 bcc19ba4，主树生成器补充 f54ab1ac；58acf0a6 记录原构建/窗口证据。最新一轮复用原产物补 disabled 更新页 fixture 两种 profile，18 项页面检查、16 张捕获通过，详见 nexus/G6-VALIDATION-RESULTS.md、nexus/G6-REMAINING-OBSERVATIONS.md 和最新 STATUS.md。原构建档案在外层 archives.local/2026-12-12/g6/execution-bcc19ba4/，新增观测在 observations-58acf0a6/（成功轮 v2/）；首轮缺失锚点失败保留，不能计入通过轮次。不重复构建或定向测试；下一步准备托盘 GUID 的只读测试观测入口及独立桌面锁竞争编排，保留更新其他状态、真实任务栏附着与完整窗口历史写盘缺项。独立树实验契约和断言不得合回主树。主树保持 upstreamManifest、Unconfigured，Task 1.15 与最终切换未完成。不扩大真实配置、安装或系统资源访问。真实原版保护对照与完整并存归 Task 1.20，安装和特权验收归 Task 1.21，独立源及完整签名/缓存归属归 Task 1.22。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```
