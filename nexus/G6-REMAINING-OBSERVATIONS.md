@@ -1,6 +1,6 @@
 # G6 剩余观测入口
 
-更新日期：2026-12-12。最新从主树提交 65f1e895 补独立桌面锁竞争；托盘记录从 9a8a691a 接续，更新页记录从 58acf0a6 接续。实际结果见 [G6 验证记录](G6-VALIDATION-RESULTS.md)，任务状态只维护在 [todo](../tasks/todo.md)。本文件区分可复用证据与仍需准备的入口，不将入口设计计作验收。
+更新日期：2026-12-12。最新从主树提交 6275fdd5 补发行同路径及开发/发行跨路径竞争；首轮开发竞争从 65f1e895 接续，托盘记录从 9a8a691a 接续，更新页记录从 58acf0a6 接续。实际结果见 [G6 验证记录](G6-VALIDATION-RESULTS.md)，任务状态只维护在 [todo](../tasks/todo.md)。本文件区分可复用证据与仍需准备的入口，不将入口设计计作验收。
 
 ## 本轮已补的窗口观测
 
@@ -22,11 +22,11 @@
 | 缺项 | 已核对入口与最小下一步 | 可接受证据与边界 |
 | --- | --- | --- |
 | 托盘运行 GUID | 已补 [只读观测](../src-gpui/src/shell/tray_observation.rs)，实际注册链路在 [gdi_icon](../src-gpui/src/shell/gdi_icon.rs)，tray_icon 负责像素生成。测试模式默认跳过创建，ARGUS_TEST_TRAY_OBSERVE=1 经完整身份校验显式启用；开发构建两次只读观测通过，实际 GUID、id、EXE、PID/HWND 及 ADD/SETVERSION 成功回执已归档 | 仅单个开发测试实例注册，非正式/发行/跨路径矩阵；删除最终回执、Explorer 重启和点击行为未验证。下一步优先锁竞争。不得点击真实通知区或读取 Explorer 私有数据 |
-| 锁竞争/二次启动转交 | [competition 探针](../tools/window-probe/src/windows/competition.rs)已在不切换的独立桌面验证开发 EXE：同 id 第二进程退出 0、首实例由隐藏变为可见，异 id 建立独立接收窗口且同时存活；job、超时、前台监视及导出清理通过 | 已记录 PID/HWND、可见性、退出码；未直接截获消息负载/回复。发行、跨路径、同时抢首锁及退出后接管仍未覆盖；不得在当前桌面二次启动 |
+| 锁竞争/二次启动转交 | [competition 探针](../tools/window-probe/src/windows/competition.rs)已在不切换的独立桌面验证开发/发行同路径及各自等哈希副本跨路径：同 id 第二进程退出 0、首实例由隐藏变为可见，异 id 建立独立接收窗口且同时存活；job、超时、前台监视及导出清理通过 | 已记录实际 EXE 路径、PID/HWND、可见性、退出码；未直接截获消息负载/回复。同时抢首锁、退出后接管及不同工作区构建仍未覆盖；不得在当前桌面二次启动 |
 | 真实任务栏附着 | 继续复用已通过的隐藏父子窗口生命周期；需要新的运行检查时只用自建替身宿主及 Nexus HWND | 替身只证明该宿主内附着。真实 Explorer 附着仍未执行，不操作现用任务栏补证 |
 | 完整窗口历史写盘 | [启动链路](../src-gpui/src/lib.rs)在 fixture 下使用 Sampler::inactive；打开测试历史开关仍没有真实采样流。先设计只接收虚构采样的测试入口，将样本送入窗口使用的采样器/历史链路 | 在窗口进程存活期间取得实际日文件和完整 owner，清理前导出；不启用 live，不读取真实历史或采集，不把独立写入器结果重复算成窗口写盘 |
 | 更新控件剩余状态 | [更新设置](../src-gpui/src/frontend/pages/settings/update.rs)已有本轮 disabled 画面；设置 unread、通知/更新内容偏好交互、模拟 offered/ready 等其他状态尚未形成完整矩阵。若要观察真实禁用原因，先提供 fixture 下安全读取实际宿主门禁的测试入口 | 分开记录模拟渲染与真实宿主回答；所有公开入口仍受未配置约束，不请求真实更新、不启动安装器。优先补只读宿主观测，避免借助伪造 available/ready 来声明真实更新可用 |
 
-建议下一工作包补发行/跨路径的独立桌面竞争。开发竞争档案在外层 archives.local/2026-12-12/g6/competition-65f1e895/；新探针哈希见 input.json，旧探针保留为 probe-before.exe。开发 EXE 继续使用托盘 v2 新哈希，发行 EXE、fixture 和契约仍复用原证据。托盘证据在外层 archives.local/2026-12-12/g6/tray-9a8a691a/v2/，首轮失败保留。若继续改实验树，先归档当前差异，再重建受影响产物。实验契约与活动断言仍不得合回主树。
+建议下一工作包补同时抢首锁与退出后接管。最新发行/跨路径档案在外层 archives.local/2026-12-12/g6/competition-6275fdd5/，新探针哈希 f1c67b55…；旧探针 18c56b72… 保留为 probe-before.exe，原 competition-65f1e895 档案保持完整。开发 EXE 继续使用托盘 v2 的 b64d31a5…，发行 EXE 1a27b071…、fixture 和契约仍复用原证据。托盘证据在外层 archives.local/2026-12-12/g6/tray-9a8a691a/v2/，首轮失败保留。若继续改实验树，先归档当前差异，再重建受影响产物。实验契约与活动断言仍不得合回主树。
 
 主树始终保持 upstreamManifest、Unconfigured，Task 1.15 与最终身份切换未完成。真实原版保护与完整并存归 Task 1.20，安装/管理员/服务/PawnIO 归 Task 1.21，独立发布链归 Task 1.22；本轮没有扩大这些访问范围。

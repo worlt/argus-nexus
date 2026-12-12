@@ -163,15 +163,22 @@ fn exit_code(child: &Child) -> Result<u32> {
     Ok(code)
 }
 pub fn competition(args: &[String]) -> Result<()> {
-    anyhow::ensure!(args.len() == 5, "competition EXE FIXTURE ROOT ID_A ID_B");
-    let [exe, fixture, root, a, b] = args else {
+    anyhow::ensure!(
+        matches!(args.len(), 5 | 6),
+        "competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE]"
+    );
+    let [exe, fixture, root, a, b] = &args[..5] else {
         unreachable!()
     };
-    for path in [exe, fixture, root] {
+    let second_exe = args.get(5).unwrap_or(exe);
+    for path in [exe, second_exe, fixture, root] {
         plain(Path::new(path))?;
     }
     anyhow::ensure!(
-        Path::new(exe).is_file() && Path::new(fixture).is_file() && Path::new(root).is_dir(),
+        Path::new(exe).is_file()
+            && Path::new(second_exe).is_file()
+            && Path::new(fixture).is_file()
+            && Path::new(root).is_dir(),
         "competition inputs missing"
     );
     anyhow::ensure!(
@@ -223,9 +230,9 @@ pub fn competition(args: &[String]) -> Result<()> {
         SetThreadDesktop(desktop.0)?;
     }
     let desktop_name = format!(r"WinSta0\{name}");
-    let command = |id: &str, hidden: bool| {
+    let command = |image: &String, id: &str, hidden: bool| {
         let mut cmd = vec![
-            exe.clone(),
+            image.clone(),
             "--test".into(),
             "--identifier".into(),
             id.into(),
@@ -239,7 +246,7 @@ pub fn competition(args: &[String]) -> Result<()> {
         }
         cmd
     };
-    let first = launch(&command(a, true), &desktop_name, &job)?;
+    let first = launch(&command(exe, a, true), &desktop_name, &job)?;
     let mut main = HWND::default();
     let mut receiver = HWND::default();
     wait_until(&monitor, 60, || {
@@ -257,7 +264,7 @@ pub fn competition(args: &[String]) -> Result<()> {
         serde_json::json!({"event":"competition-owner","pid":first.0.dwProcessId,"mainHwnd":main.0 as usize,"receiverHwnd":receiver.0 as usize,"visible":false})
     );
     // A visible restart is intentional here and remains on the inactive desktop.
-    let second = launch(&command(a, false), &desktop_name, &job)?;
+    let second = launch(&command(second_exe, a, false), &desktop_name, &job)?;
     wait_until(&monitor, 20, || {
         anyhow::ensure!(alive(&first), "owner exited during handover");
         Ok(!alive(&second) && unsafe { IsWindowVisible(main).as_bool() })
@@ -272,7 +279,7 @@ pub fn competition(args: &[String]) -> Result<()> {
         "{}",
         serde_json::json!({"event":"competition-handover","senderPid":second.0.dwProcessId,"exitCode":second_code,"ownerPid":first.0.dwProcessId,"receiverHwnd":receiver.0 as usize,"ownerVisible":true,"evidence":"real sender exited successfully and hidden owner became visible"})
     );
-    let other = launch(&command(b, true), &desktop_name, &job)?;
+    let other = launch(&command(second_exe, b, true), &desktop_name, &job)?;
     let mut other_main = HWND::default();
     let mut other_receiver = HWND::default();
     wait_until(&monitor, 60, || {

@@ -41,7 +41,7 @@
 
 ## 独立桌面竞争
 
-`competition EXE FIXTURE ROOT ID_A ID_B` 在新建且不切换的 Windows 桌面验证单实例竞争。要求两个不同的完整活动产品测试标识、绝对路径、全新测试目录，以及与 ROOT 相同的 `ARGUS_TEST_DATA_ROOT`。首实例隐藏启动，同标识第二实例请求显示首实例；不同标识实例保持隐藏并建立独立接收窗口。
+`competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE]` 在新建且不切换的 Windows 桌面验证单实例竞争。要求两个不同的完整活动产品测试标识、绝对路径、全新测试目录，以及与 ROOT 相同的 `ARGUS_TEST_DATA_ROOT`。首实例从 EXE 隐藏启动，同标识第二实例请求显示首实例；不同标识实例保持隐藏并建立独立接收窗口。可选 SECOND_EXE 指定后两个实例的程序路径，省略时沿用 EXE；该路径同样须为存在且无重解析点的绝对文件路径。
 
 进程启动输出 `competition-started`，首实例就绪输出 `competition-owner`。转交与异标识就绪分别输出 `competition-handover`、`competition-independent`，最终输出 `competition-result`。事件记录 PID、HWND、可见性、退出码与前台违规。转交证据为实际发送进程成功退出及接收窗口由隐藏变为可见，不直接记录消息负载。
 
