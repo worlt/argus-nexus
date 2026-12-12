@@ -2,6 +2,19 @@
 
 更新时间：2026-12-12。
 
+## Task 1.16：设置导入的允许清单与事务（2026-12-12）
+
+完成 **Task 1.16**，实现提交为 `0a42b672`（`feat: implement allowlisted settings and preferences import transactions`）。新增独立模块 `crates/argus-app/src/settings_import/`，仅在 `SettingsStore::with_write_lock` 与 `preferences::with_write_lock` 留出最小写锁协调接缝：
+- 只读限长解析（4 MiB 上限），不调用会改写或生成 `.bad` 的 `SettingsStore::load`，来源文件全程不变。
+- 精确执行 `nexus/COMPATIBILITY.md` 的设置 10 项允许清单（含类型/范围校验）与偏好已登记键允许清单，排除 `window`、`historyDir`、全部 `update*`、`seenVersion`、`onboarding`、`migrations`、写入/外部副作用、机器相关及未知键；并在内存副本上保留 0.5+ 偏好迁移语义（未修改来源，也不复制 `migrations` 计数）。
+- 设置与偏好作为两个独立单元提交与撤销：默认仅填充目标未显式保存的允许项，冲突项需显式勾选；提交前加写锁并复核来源与目标 SHA-256 哈希，在 `<imports_root>/<tx_id>/` 保存备份与事务记录后原子替换；重复导入相同内容为无操作；中断恢复仅处理本产品 `imports` 目录；撤销时若目标已发生变化则拒绝覆盖并保留备份；日志仅记录单元、数量与事务 ID，不输出原始内容。
+
+实际检查：
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib`：193 项通过（含 8 项新增 `settings_import::tests` 用例）、0 项失败、10 项忽略。
+- `rustfmt --edition 2024 --check`（全部 7 个新增/修改 Rust 文件）与 `git diff --check` 通过。
+
+限制与边界：仅在临时目录使用虚构 JSON 测试，未访问真实用户配置、服务、PawnIO 或安装目录；更新渠道保持 `Unconfigured`，界面入口与命令层接线留待 **Task 1.17**。
+
 ## Task 1.15：激活完整 Argus Nexus 产品身份（2026-12-12）
 
 经用户明确指令推进 Task 1.15，实现提交为 `99cced5c`（`feat: activate Argus Nexus product identity`）。将 `resources/nexus-identity.json` 的 `activeIdentitySource` 从 `upstreamManifest` 切换为 `nexus`，同步主树活动身份测试断言，同时保留双身份 fixture、上游发布路由/文件名兼容测试及 `Distribution::Unconfigured` 更新门禁。

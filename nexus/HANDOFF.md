@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 完成 **Task 1.16（设置导入的允许清单与事务）**，实现提交 `0a42b672`：新增 `crates/argus-app/src/settings_import/`，实现只读限长解析、设置/偏好允许清单与排除分类、0.5+ 内存偏好迁移、独立每文件事务/备份/并发哈希核对/中断恢复/条件撤销，并在 `SettingsStore` 与 `preferences` 添加最小写锁接缝。`argus-app --lib` 193 项单元测试（含 8 项新增用例、10 项忽略）及 `rustfmt` 通过。下一步推进 **Task 1.17（接通设置导入预览与撤销界面）**。
+
 - 2026-12-12 经用户明确授权完成 **Task 1.15（激活完整 Argus Nexus 产品身份）**，实现提交 `99cced5c`：`resources/nexus-identity.json` 的 `activeIdentitySource` 已切换为 `nexus`，同步活动身份测试断言并保留上游兼容测试与 `Distribution::Unconfigured` 更新门禁。Node 25 项、Rust `argus-app` 185 项（10 忽略）及 `argus` 58 项定向测试通过；主树开发版 `argus.exe` PE 属性为 `Argus Nexus` / `Argus Nexus contributors` / `© 2026 Argus contributors`，隔离测试根 `dev.worlt.argusnexus.test.task-1-15-about` 窗口检查通过、前台违规 0。下一步可进入 **Task 1.16（设置导入允许清单与事务）**。
 
 - 2026-12-12 从干净主树 `4fa75692` 排查并修复 G6 仿任务栏读数布局失败：确认为 168 DPI（175% 缩放）下 `classic_tests.rs` 使用未缩放 `48` 物理像素导致 `Curves` 退化为单行文本、`tiles=0`，与 Nexus 身份无关。主树提交 `16b2b0a0` 按窗口 DPI 缩放夹具全部 96-DPI 逻辑尺寸，主树 `rustfmt --check` 与 3 项 `classic_bar_` 测试通过，同步至 G6 独立实验树后 3 项 `classic_bar_` 与 3 项任务栏身份测试均通过；开发 `48ebd340…`、发行 `04f4f49f…`、探针 `6493b88a…` 未变。G6 本地可隔离观测已齐备，主树保持 `upstreamManifest`、`Unconfigured`，等待用户决定是否推进 Task 1.15 最终身份切换。
@@ -65,7 +67,13 @@
 
 ## 新会话接续
 
-最新接续：**Task 1.15 已完成**（实现提交 `99cced5c`），主树活动身份已切换为 `nexus`，更新渠道保持 `Unconfigured`。详见 STATUS.md 最新节与 tasks/todo.md。
+最新接续：**Task 1.16 已完成**（实现提交 `0a42b672`），设置与偏好导入允许清单、独立文件事务、备份、并发核对、恢复与条件撤销已就绪。详见 STATUS.md 最新节与 tasks/todo.md。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.16 已完成（0a42b672）：crates/argus-app/src/settings_import/ 实现只读限长解析、允许清单与排除项、0.5+ 内存偏好迁移、每文件独立事务/备份/并发核对/中断恢复与条件撤销；argus-app --lib 193 项测试通过（含 8 项新增用例、10 项忽略），rustfmt 通过。更新渠道保持 Unconfigured，未访问真实配置/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.17（接通设置导入预览与撤销界面），保持九语、键盘与窄窗口完整。
+```
+
+以下为 Task 1.15 激活轮的历史接续记录。
 
 ```text
 继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.15 已完成（99cced5c）：主树 activeIdentitySource 已切换为 nexus，Node 25 项、Rust argus-app 185 项与 argus 58 项定向测试通过，主树开发构建 PE 属性为 Argus Nexus，隔离测试根 dev.worlt.argusnexus.test.task-1-15-about 窗口检查通过且前台违规 0。更新渠道保持 Unconfigured，未启用 live、未访问真实配置/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.16（实现设置导入的允许清单与事务），遵循 nexus/COMPATIBILITY.md 的兼容策略。
