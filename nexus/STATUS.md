@@ -2,6 +2,18 @@
 
 更新时间：2026-12-12。
 
+## 本轮 G6 方案准备（2026-12-12）
+
+从干净 `main`、`4b76a32483eebc8d81845f71d052585fe5f63975` 接续，确认 G5 提交 `5ba65e24` 的作者与提交身份正确；`v0.8.0` 标签对象、解引用提交和 1,657 条上游历史与 UPSTREAM.json 一致，基线仍为 HEAD 祖先。仅有带推送保护的 upstream、无 origin，项目级 Git 身份保持指定维护者。
+
+新增 [G6 独立检出验证方案](G6-VALIDATION-PLAN.md)，核对仓库工作树管理、构建、原生启动、ui-shots、探针校验与选择、测试根清理、G5 活动断言及历史归属入口。方案明确主工作区契约不变，后续实验差异仅限独立树；本树探针必须重编，不能回退使用主树上游探针。fixture 不能替代配置默认值与实际历史写盘证据，清理前必须导出 owner、设置和哨兵检查结果。
+
+本轮只改方案、任务与交接文档；没有创建工作树、修改产品源码或契约、编译或启动 Nexus，也没有访问真实用户配置、活动安装目录、真实服务、PawnIO 或其他系统资源。G6 仅方案准备完成，构建/运行证据仍待办；活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`，Task 1.15 与最终切换仍未完成。
+
+实际检查：6 份修改/新增文档的结构与链接检查通过，指向 docs/ 的引用检查覆盖 1,387 个文件；提交首行检查与 `git diff --check` 通过。仅增加文档检查证据，没有重跑 G5 或其他代码测试。
+
+## 项目概况
+
 阶段 0、Task 1.0—Task 1.14 已完成。原版构建证据见 [BASELINE.md](BASELINE.md)，字段依据见 [IDENTITY-INVENTORY.md](IDENTITY-INVENTORY.md)，兼容设计见 [COMPATIBILITY.md](COMPATIBILITY.md)，更新闸门证据见 [UPDATE-GATE.md](UPDATE-GATE.md)。更新仍固定禁用，Nexus 公开链接目前也均未配置。服务、目录、授权、自动化、诊断、IFEO、安装目标、已有副本维护、卸载和数据清理均已具备隔离支持。这些支持尚未激活，活动身份仍来自上游清单，下一项为 Task 1.15。
 
 ## 已完成
@@ -252,7 +264,7 @@ Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定�
 
 ## 建议下一步
 
-Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G5 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步准备 G6 独立检出验证方案。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
+Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G5 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。G6 独立检出方案已准备，下一步先补实验断言、虚构历史写入与清理前导出入口，再按执行范围补独立树构建/运行证据。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
 
 ## Task 1.15 G2 普通品牌与提示准备（2026-12-12）
 
