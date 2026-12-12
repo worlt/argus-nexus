@@ -252,7 +252,7 @@ Node 身份与安装派生定向测试 8 项通过，`argus-app` Rust 身份定�
 
 ## 建议下一步
 
-Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1、G2 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步继续 G3 PE 资源，之后推进任务栏类名、双身份测试和 G6 独立检出验证。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
+Task 1.15 的更新信任根、上游产物与路由身份绑定以及 G1—G3 准备已完成，具体边界见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md)。下一步继续 G4 任务栏附属窗口身份，之后推进双身份测试和 G6 独立检出验证。活动身份仍保持 `upstreamManifest`，渠道保持 `Unconfigured`；最终切换和 Nexus 实际启动证据仍待办，系统级验收留到 Task 1.21。
 
 ## Task 1.15 G2 普通品牌与提示准备（2026-12-12）
 
@@ -263,3 +263,11 @@ Nexus 分支将欢迎页与设置页的更新来源说明映射到已有渠道�
 `ARGUS_LOCALE=en-US cargo test --locked -p argus-core --lib i18n`：8 项通过，覆盖九语原生文案解析、产品变量展开、参数不被二次替换、Nexus 更新文案/安全提示分流及既有翻译规则。`node --test scripts/tests/installer-locales.test.mjs`：4 项通过，覆盖全部安装语言的产品变量生成。`pnpm i18n`：九语各 3,052 个键通过。Rust 格式及差异检查通过。开发自动重建暂停已解除。
 
 未构建或启动完整产品，未验证 Nexus 实际窗口、SCM 注册或 NSIS 安装；这些结果不计作 G6 或系统级验收。没有访问真实用户配置、活动安装目录、服务或 PawnIO，没有运行安装器、切换身份、推送或发布。活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`；G3—G6 与最终切换仍待完成。
+
+## Task 1.15 G3 PE 产品属性准备（2026-12-12）
+
+实现提交 `9e84fb74`，从干净 main、交接提交 `e3d3ba76` 继续。`build-support/app-resource.rs` 接入独立元数据选择模块：ProductName 与 FileDescription 使用活动产品名，CompanyName 使用活动 publisher；upstreamManifest 继续取上游清单，Nexus 分支取共享身份契约。LegalCopyright 始终保留上游原文，数值和字符串版本号、图标、manifest 及资源编译方式均保留。身份契约已加入 `cargo:rerun-if-changed`，未知来源或 schema 拒绝构建。
+
+`ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --test app_resource_metadata` 通过，5 项通过、0 失败，约 2 分 26 秒。覆盖上游字段保留、Nexus 字段选择及版权保留、当前未激活断言、未知来源和 schema 拒绝。编译同时成功执行当前上游身份的资源生成与编译；已核对生成 app.rc 的产品名、描述、publisher、版权与既有版本派生值，并确认 Cargo 构建依赖记录包含身份契约。Rust 文件经过 rustfmt；差异和提交首行检查通过。构建说明文档检查通过，docs 引用覆盖 1,384 个文件。开发自动重建暂停已解除。
+
+没有修改活动契约、上游清单、版本、依赖或更新配置。测试只在内存里选择 Nexus 分支；未构建 Nexus 完整 EXE，未启动应用或读取其 Windows 文件属性，也未通过修改契约时间戳实测增量重建。Nexus EXE 与实际运行验收仍归 G6，Task 1.15 未完成；G4—G6 继续待办。未访问真实用户配置、活动安装目录、服务或 PawnIO，未运行安装器、推送或发布。活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`。

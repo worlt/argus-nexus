@@ -19,6 +19,7 @@
 - 2026-12-12 已补 G1 快捷键默认值准备：默认值随活动身份选择，upstreamManifest 仍开启、Nexus 默认关闭；组合键与显式选择保留，无迁移。快捷键定向测试 5 项通过，格式检查通过。测试没有切换活动身份；Nexus 实际启动和配置读取证据仍待补。G2—G6 继续待办，见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md) 与 tasks/todo.md。
 - 2026-12-12 已完成 G2 普通品牌与提示准备（`c22db9d8`）：九语普通品牌使用隐式 `{product}`，共享翻译入口按编译时活动契约选择产品名，覆盖开发标题、托盘、服务显示名与说明及操作错误；普通安装页使用已有 NSIS 产品变量。上游来源、社区、许可和第三方名称保留；Nexus 两处更新来源说明显示渠道未配置提示，PawnIO 安全提示不再显示上游固定目录。共享翻译定向测试 8 项、安装文案生成测试 4 项及九语键检查通过。活动契约未变，未构建或启动完整产品，G3—G6 继续待办。
 - STATUS.md 保存实际检查与未覆盖风险；COMPATIBILITY.md 和 UPDATE-GATE.md 保存对应策略。
+- 2026-12-12 已完成 G3 PE 产品属性准备（`9e84fb74`）：资源生成器按活动契约选择产品名、描述和 publisher，契约文件进入 Cargo 重建依赖；原版权和版本派生保留。PE 元数据定向 Rust 测试 5 项通过，当前上游资源编译成功，生成 RC 与 Cargo 依赖记录已核对。活动契约未变，未启动程序或验收 Nexus 完整 EXE；下一步继续 G4 任务栏附属窗口身份。
 
 ## 工作边界
 
@@ -29,7 +30,7 @@
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。Task 1.15 已隔离 Nexus 更新信任根（1f024784），开发启动包装器已补上 --test（1c5c92bb），visible/hidden 均通过。2026-12-12 已完成 updater.rs 上游产物与路由的身份绑定（ce4d2603），更新相关定向测试 58 项通过。G1 快捷键默认值准备已在 f9790a29 完成，G2 九语品牌与提示准备也已完成：共享翻译定向测试 8 项、安装文案生成测试 4 项及九语键检查通过。下一步继续 G3 PE 资源；任务栏类名、双身份测试与 Nexus 实际构建/启动证据仍待办。活动身份保持 upstreamManifest，渠道保持 Unconfigured；最终切换仍待办，独立源及完整签名/缓存归属留到 Task 1.22。
+Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。Task 1.15 已隔离 Nexus 更新信任根（1f024784），开发启动包装器已补上 --test（1c5c92bb），visible/hidden 均通过。2026-12-12 已完成 updater.rs 上游产物与路由的身份绑定（ce4d2603），更新相关定向测试 58 项通过。G1 快捷键默认值准备已在 f9790a29 完成，G2 九语品牌与提示准备已在 c22db9d8 完成，G3 PE 产品属性准备已在 9e84fb74 完成，5 项定向测试及当前上游资源编译通过。下一步继续 G4 任务栏附属窗口身份；双身份测试与 Nexus 实际构建/启动证据仍待办。活动身份保持 upstreamManifest，渠道保持 Unconfigured；最终切换仍待办，独立源及完整签名/缓存归属留到 Task 1.22。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```
