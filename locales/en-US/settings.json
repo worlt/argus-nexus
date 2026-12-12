@@ -39,14 +39,14 @@
   },
   "language": {
     "title": "Display language",
-    "notSaved": "The language was changed but couldn't be saved; Argus may return to the previous language the next time it starts. {error}"
+    "notSaved": "The language was changed but couldn't be saved; {product} may return to the previous language the next time it starts. {error}"
   },
   "theme": {
     "title": "Theme",
     "system": "Same as Windows",
     "light": "Light",
     "dark": "Dark",
-    "notSaved": "The theme was changed but couldn't be saved; Argus may return to the previous theme the next time it starts. {error}"
+    "notSaved": "The theme was changed but couldn't be saved; {product} may return to the previous theme the next time it starts. {error}"
   },
   "navigation": {
     "title": "Navigation position",
@@ -62,7 +62,7 @@
     },
     "startPage": {
       "title": "Default page",
-      "desc": "The page shown when the window first opens after Argus starts."
+      "desc": "The page shown when the window first opens after {product} starts."
     },
     "trayPage": {
       "title": "Reopen from tray",
@@ -92,7 +92,7 @@
     "runTask": "Start a program or open a file or folder from any page. Not while typing.",
     "pause": "Hold to pause updates on Processes or Performance; release to return to the previous state.",
     "end": "End the selected process or app group, with confirmation.",
-    "taskManager": "Open Argus when Task Manager replacement is enabled.",
+    "taskManager": "Open {product} when Task Manager replacement is enabled.",
     "close": "Close reference",
     "table": "When a list has focus",
     "select": "Select the previous / next item",
@@ -149,7 +149,7 @@
     }
   },
   "hotkey": {
-    "title": "Show or hide Argus",
+    "title": "Show or hide {product}",
     "desc": "Works in most programs.",
     "help": "Press and release a key combination to save it. Esc cancels; Backspace turns the shortcut off.",
     "recording": "Press a new key combination…",
@@ -171,14 +171,14 @@
     },
     "warning": {
       "common": "{shortcut} has its own use in many apps. As a global shortcut, it will stop working there.",
-      "inApp": "{shortcut} switches pages or searches in Argus. As a global shortcut, it will no longer do that.",
+      "inApp": "{shortcut} switches pages or searches in {product}. As a global shortcut, it will no longer do that.",
       "imeSwitch": "Ctrl+Space usually switches the input method. As a global shortcut, it will no longer do that.",
       "numpad": "Keypad digits and the decimal point trigger the shortcut only while Num Lock is on.",
       "printScreen": "{shortcut} may conflict with the Windows screenshot or a screenshot app."
     },
     "error": {
       "invalid": "{shortcut} can't be used as a shortcut: {reason}",
-      "taken": "{shortcut} is in use by Windows or another app (possibly another running Argus). Choose a different combination.",
+      "taken": "{shortcut} is in use by Windows or another app (possibly another running {product}). Choose a different combination.",
       "failed": "Couldn't register {shortcut} (error {code}).",
       "saveFailed": "Couldn't save the setting. The shortcut is unchanged."
     },
@@ -189,13 +189,13 @@
       "lockKey": "Caps Lock, Num Lock and Scroll Lock can't be part of a combination.",
       "needsModifier": "A combination needs Ctrl, Alt or Win (except F13–F24 and Shift+F1–F11). Other Shift-only combinations would interfere with typing in every app.",
       "reserved": "{shortcut} is used by Windows or by most apps.",
-      "taskManager": "Ctrl+Shift+Esc opens Task Manager. To have it open Argus, turn on “Replace Task Manager” in Settings → Permissions.",
+      "taskManager": "Ctrl+Shift+Esc opens Task Manager. To have it open {product}, turn on “Replace Task Manager” in Settings → Permissions.",
       "editing": "{shortcut} is used for copy, paste and other editing."
     }
   },
   "privilege": {
-    "desc": "Lets Argus running as a standard user manage system processes and services, and collect data that requires administrator permission.",
-    "statusDesc": "Argus connects to the service automatically while it runs.",
+    "desc": "Lets {product} running as a standard user manage system processes and services, and collect data that requires administrator permission.",
+    "statusDesc": "{product} connects to the service automatically while it runs.",
     "state": {
       "busy": "Waiting for administrator permission or working on the service…",
       "checking": "Checking service status…",
@@ -211,8 +211,8 @@
       "broken": "Damaged",
       "deletePending": "Being removed"
     },
-    "outdated": "Service version {service} doesn't match Argus {app}. Click Update service.",
-    "incompatible": "Click Update service to install the version that matches Argus; Argus then connects to it.",
+    "outdated": "Service version {service} doesn't match {product} {app}. Click Update service.",
+    "incompatible": "Click Update service to install the version that matches {product}; {product} then connects to it.",
     "install": {
       "title": "Enable the privileged service?",
       "body": "Once it's installed, the current Windows account can use the background service, without asking for permission again, to:\n· end, suspend or resume processes of any user (except critical system processes) and set their priority, I/O priority, memory priority and efficiency mode;\n· start, stop and delete any Windows service and change its startup type, including services of security software and Windows Update;\n· close any IPv4 TCP connection, and see every process's file locks, network traffic, and disk reads and writes;\n· query disk identity, SMART attributes, and health logs using fixed read-only commands;\n· read CPU sensor data and motherboard fan speeds through fixed modules when PawnIO is installed.\n\nOther programs running as a standard user under this account can use these operations too, which effectively gives the account some administrator rights. Install it only on an account that you use yourself. The service starts with Windows. Installing requires administrator permission; the service can be uninstalled in Settings later.",
@@ -223,7 +223,7 @@
       "body": "Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
       "bodyNative": "The background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
       "bodyOther": "The background service is stopped and removed. The configuration another program made for Task Manager entry points stays unchanged. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
-      "bodyUnknown": "If Argus has replaced Task Manager, Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
+      "bodyUnknown": "If {product} has replaced Task Manager, Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by {product}'s current permissions. Uninstalling requires administrator permission.",
       "confirm": "Uninstall service",
       "action": "Uninstall"
     },
@@ -248,10 +248,10 @@
   },
   "taskManager": {
     "title": "Replace Task Manager",
-    "desc": "Makes Ctrl+Shift+Esc and other Task Manager shortcuts open Argus.",
+    "desc": "Makes Ctrl+Shift+Esc and other Task Manager shortcuts open {product}.",
     "confirm": {
       "title": "Replace Task Manager?",
-      "body": "Ctrl+Shift+Esc and other ways of opening Task Manager will open Argus. The change applies to the whole PC; other accounts still open Windows Task Manager. Turning it on requires administrator permission. If Argus fails to start, it attempts to open the built-in Task Manager. Keep the standalone recovery tool so the change can be undone if the interface or the service can't run."
+      "body": "Ctrl+Shift+Esc and other ways of opening Task Manager will open {product}. The change applies to the whole PC; other accounts still open Windows Task Manager. Turning it on requires administrator permission. If {product} fails to start, it attempts to open the built-in Task Manager. Keep the standalone recovery tool so the change can be undone if the interface or the service can't run."
     },
     "enable": "Enable replacement",
     "restore": "Restore Windows Task Manager",
@@ -267,7 +267,7 @@
     "state": {
       "disabled": "Using Windows Task Manager",
       "revoked": "Replacement removed",
-      "enabled": "Replaced by Argus",
+      "enabled": "Replaced by {product}",
       "recoveryNeeded": "Needs restoring",
       "conflict": "Configured by something else"
     },
@@ -306,7 +306,7 @@
     }
   },
   "data": {
-    "intervalDesc": "Shorter intervals give finer charts but make Argus itself use more resources.",
+    "intervalDesc": "Shorter intervals give finer charts but make {product} itself use more resources.",
     "minimized": {
       "title": "Refresh rate while minimized",
       "desc": "Longer intervals cost less in the background, but rules can take up to one interval to apply to newly started programs, and above 5 seconds history is recorded more sparsely. While the desktop or taskbar monitor is shown, sampling follows the refresh rate."
@@ -500,19 +500,19 @@
       "available": "New version available: {version}",
       "downloading": "Downloading {version}",
       "downloadingPercent": "Downloading {version} · {percent}%",
-      "ready": "Argus {version} is ready",
+      "ready": "{product} {version} is ready",
       "installing": "Starting the installer for {version}…",
       "error": "Update failed"
     },
     "current": "Current version {version} · {build}",
     "detail": {
-      "ready": "Installing requires administrator permission. Argus exits during the installation and restarts when it's done.",
+      "ready": "Installing requires administrator permission. {product} exits during the installation and restarts when it's done.",
       "portable": "The portable version doesn't update automatically. Download the new version from the release page.",
       "downloaded": "Downloaded {received} from {source}.",
       "downloadedOf": "Downloaded {received} of {total} from {source}.",
       "checked": "Last checked: {time}.",
       "checkedFrom": "Last checked: {time}, from {source}.",
-      "source": "Updates come from GitHub Releases or the official Argus mirror. Argus verifies the installer signature before installation."
+      "source": "Updates come from GitHub Releases or the official {product} mirror. {product} verifies the installer signature before installation."
     },
     "restart": "Restart and update",
     "download": "Download",
@@ -566,7 +566,7 @@
     "service": "Running as a standard user. The privileged service is connected and carries out actions that need administrator rights.",
     "standard": "Running as a standard user. Information and actions for some system processes are limited.",
     "whatsNew": "What's new",
-    "quit": "Exit Argus",
+    "quit": "Exit {product}",
     "support": "Project and support",
     "links": {
       "website": {
@@ -618,7 +618,7 @@
     },
     "notices": {
       "title": "Third-party components",
-      "desc": "Open-source components included in Argus, with their licenses and copyright notices.",
+      "desc": "Open-source components included in {product}, with their licenses and copyright notices.",
       "view": "View notices",
       "dialog": "Third-party notices"
     },
@@ -632,7 +632,7 @@
       "desc": "Copy the current version, runtime state, hardware and display settings to paste into an issue report.",
       "copy": "Copy diagnostic information",
       "unknown": "Unknown",
-      "version": "Full Argus version",
+      "version": "Full {product} version",
       "windows": "Windows version",
       "build": "Build type",
       "installation": "Installation",
@@ -657,7 +657,7 @@
   },
   "sensors": {
     "title": "Kernel sensors",
-    "desc": "Enable the privileged service first. Installing, updating or starting the PawnIO driver requires administrator permission. Turning this off stops Argus's kernel sensor collection and leaves the driver installed.",
+    "desc": "Enable the privileged service first. Installing, updating or starting the PawnIO driver requires administrator permission. Turning this off stops {product}'s kernel sensor collection and leaves the driver installed.",
     "off": "Off; Windows sensors remain available.",
     "driver": "PawnIO website",
     "preparing": "Preparing the driver. Complete the administrator prompt if shown; the first installation downloads a package."
@@ -673,7 +673,7 @@
     "repair": "Repair authorization",
     "currentAdmin": "Current process: administrator",
     "currentStandard": "Current process: standard permissions",
-    "restart": "Argus restarts after switching, keeping settings and history.",
+    "restart": "{product} restarts after switching, keeping settings and history.",
     "afterOnboarding": "Continue setup after authorizing. Argus restarts with the selected permissions when setup finishes.",
     "standardAccount": "This account has no administrator identity, so automatic administrator startup is unavailable. The privileged service can perform supported administrative actions."
   },
@@ -752,6 +752,6 @@
   },
   "unread": {
     "title": "Couldn't read the settings file",
-    "notice": "This session uses the default settings and won't save changes; history, the keyboard shortcut and update checks are paused. Close the program that is using the file and restart Argus to restore your settings."
+    "notice": "This session uses the default settings and won't save changes; history, the keyboard shortcut and update checks are paused. Close the program that is using the file and restart {product} to restore your settings."
   }
 }

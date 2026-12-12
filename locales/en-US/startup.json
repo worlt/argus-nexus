@@ -22,8 +22,8 @@
     "task": "Scheduled task “{entry}” will be removed from Task Scheduler. This cannot be undone; the program itself is kept.",
     "done": "Deleted startup app {name}.",
     "error": {
-      "accessDenied": "Access denied: startup app {name} could not be deleted. Items for all users need Argus running as administrator; other items may be protected by file or registry permissions.",
-      "taskAccessDenied": "Access denied: scheduled task {name} could not be deleted. Run Argus as administrator and try again.",
+      "accessDenied": "Access denied: startup app {name} could not be deleted. Items for all users need {product} running as administrator; other items may be protected by file or registry permissions.",
+      "taskAccessDenied": "Access denied: scheduled task {name} could not be deleted. Run {product} as administrator and try again.",
       "taskAccessDeniedElevated": "Access denied: scheduled task {name} could not be deleted, even with Argus running as administrator.",
       "notFound": "Startup item {name} was not found.",
       "refused": "Startup app {name} cannot be deleted. Startup tasks of app packages can only be disabled.",
@@ -47,8 +47,8 @@
     "enable": "Enable {name}",
     "disable": "Disable {name}",
     "error": {
-      "accessDenied": "Access denied: startup item {name} could not be changed. Items and scheduled tasks for all users, other accounts or SYSTEM require running Argus as administrator.",
-      "taskAccessDenied": "Access denied: scheduled task {name} could not be changed. Run Argus as administrator and try again.",
+      "accessDenied": "Access denied: startup item {name} could not be changed. Items and scheduled tasks for all users, other accounts or SYSTEM require running {product} as administrator.",
+      "taskAccessDenied": "Access denied: scheduled task {name} could not be changed. Run {product} as administrator and try again.",
       "taskAccessDeniedElevated": "Access denied: scheduled task {name} could not be changed, even with Argus running as administrator.",
       "notFound": "Startup item {name} was not found.",
       "refused": "Startup item {name} cannot be changed."

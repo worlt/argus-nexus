@@ -17,7 +17,7 @@
     "start": "Watch process",
     "stop": "Stop recording",
     "delete": "Delete recording",
-    "note": "Each launch from the same path is recorded separately. Data is kept for up to 7 days. Older data is cleared sooner if storage fills up. Stopping keeps the data. Deleting ends observation and erases the recording. Start observation again after restarting Argus.",
+    "note": "Each launch from the same path is recorded separately. Data is kept for up to 7 days. Older data is cleared sooner if storage fills up. Stopping keeps the data. Deleting ends observation and erases the recording. Start observation again after restarting {product}.",
     "metric": {
       "memory": "Private working set",
       "commit": "Private commit"
@@ -168,7 +168,7 @@
   "gap": {
     "sleep": "Sleep",
     "shutdown": "Shut down or restarted",
-    "notRunning": "Argus not running",
+    "notRunning": "{product} not running",
     "off": "Recording off",
     "unknown": "No records",
     "tip": "No records: {reason}",

@@ -160,7 +160,7 @@
   },
   "desktop": {
     "title": "Desktop monitor",
-    "desc": "Shows the chosen readings in a small window on the desktop. Double-click it to open Argus, or right-click it to open the menu.",
+    "desc": "Shows the chosen readings in a small window on the desktop. Double-click it to open {product}, or right-click it to open the menu.",
     "layout": {
       "title": "Layout",
       "desc": "A panel stacks the device groups vertically; a strip lines them up horizontally and wraps between groups when space runs out.",
@@ -194,7 +194,7 @@
       "title": "Opacity"
     },
     "menu": {
-      "open": "Open Argus",
+      "open": "Open {product}",
       "topmost": "Always on top",
       "locked": "Lock position",
       "settings": "Component settings…",
@@ -381,14 +381,14 @@
     }
   },
   "panel": {
-    "label": "Argus quick panel",
-    "open": "Open Argus",
+    "label": "{product} quick panel",
+    "open": "Open {product}",
     "busiest": "Busiest",
     "update": "Version {version} is ready",
     "updateHint": "See what changed and install",
     "install": "Update",
     "settings": "Tray settings",
-    "quit": "Exit Argus"
+    "quit": "Exit {product}"
   },
   "card": {
     "click": "Click: show or hide the window",

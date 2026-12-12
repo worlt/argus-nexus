@@ -160,7 +160,7 @@
   },
   "desktop": {
     "title": "Monitor de escritorio",
-    "desc": "Muestra las lecturas elegidas en una pequeña ventana del escritorio. Haga doble clic para abrir Argus o clic derecho para abrir el menú.",
+    "desc": "Muestra las lecturas elegidas en una pequeña ventana del escritorio. Haga doble clic para abrir {product} o clic derecho para abrir el menú.",
     "layout": {
       "title": "Disposición",
       "desc": "Un panel apila los grupos de dispositivos; una franja los dispone en horizontal y salta de línea entre grupos si falta espacio.",
@@ -194,7 +194,7 @@
       "title": "Opacidad"
     },
     "menu": {
-      "open": "Abrir Argus",
+      "open": "Abrir {product}",
       "topmost": "Siempre visible",
       "locked": "Bloquear posición",
       "settings": "Configuración de componentes…",
@@ -384,14 +384,14 @@
     }
   },
   "panel": {
-    "label": "Panel rápido de Argus",
-    "open": "Abrir Argus",
+    "label": "Panel rápido de {product}",
+    "open": "Abrir {product}",
     "busiest": "Más activos",
     "update": "La versión {version} está lista",
     "updateHint": "Ver las novedades e instalar",
     "install": "Actualizar",
     "settings": "Configuración de la bandeja",
-    "quit": "Salir de Argus"
+    "quit": "Salir de {product}"
   },
   "card": {
     "click": "Clic: mostrar u ocultar la ventana",

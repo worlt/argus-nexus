@@ -160,7 +160,7 @@
   },
   "desktop": {
     "title": "Desktopanzeige",
-    "desc": "Zeigt die ausgewählten Werte in einem kleinen Fenster auf dem Desktop. Ein Doppelklick öffnet Argus, ein Rechtsklick das Menü.",
+    "desc": "Zeigt die ausgewählten Werte in einem kleinen Fenster auf dem Desktop. Ein Doppelklick öffnet {product}, ein Rechtsklick das Menü.",
     "layout": {
       "title": "Darstellung",
       "desc": "Ein Bereich zeigt die Gerätegruppen untereinander; eine Leiste ordnet sie nebeneinander an und bricht bei Platzmangel zwischen den Gruppen um.",
@@ -194,7 +194,7 @@
       "title": "Deckkraft"
     },
     "menu": {
-      "open": "Argus öffnen",
+      "open": "{product} öffnen",
       "topmost": "Immer im Vordergrund",
       "locked": "Position sperren",
       "settings": "Komponenteneinstellungen…",
@@ -381,14 +381,14 @@
     }
   },
   "panel": {
-    "label": "Argus-Schnellfenster",
-    "open": "Argus öffnen",
+    "label": "{product}-Schnellfenster",
+    "open": "{product} öffnen",
     "busiest": "Höchste Auslastung",
     "update": "Version {version} ist bereit",
     "updateHint": "Neuerungen ansehen und installieren",
     "install": "Aktualisieren",
     "settings": "Einstellungen für den Infobereich",
-    "quit": "Argus beenden"
+    "quit": "{product} beenden"
   },
   "card": {
     "click": "Klicken: Fenster ein- oder ausblenden",

@@ -14,6 +14,8 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use serde::{Deserialize, Serialize};
 
+mod branding;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Locale {
     #[serde(rename = "zh-CN")]
@@ -287,13 +289,13 @@ pub fn set_locale(locale: Locale) {
 
 /// The text for `key` in the current locale; use [`tr!`](crate::tr).
 pub fn text(key: &str) -> String {
-    lookup(locale(), key).to_string()
+    text_in(locale(), key)
 }
 
 /// The text for `key` in a given locale, for text that must not depend on the
 /// current one (a file several people may read).
 pub fn text_in(locale: Locale, key: &str) -> String {
-    lookup(locale, key).to_string()
+    render(lookup(locale, key), &[])
 }
 
 /// The text for `key` with each `{name}` replaced; use [`tr!`](crate::tr).
@@ -375,11 +377,20 @@ fn plural(locale: Locale, count: &str) -> &'static str {
 }
 
 fn render(template: &str, args: &[(&str, &dyn Display)]) -> String {
+    render_product(template, args, branding::product())
+}
+
+fn render_product(template: &str, args: &[(&str, &dyn Display)], product: &str) -> String {
     let mut out = String::with_capacity(template.len() + 16);
     let mut rest = template;
     while let Some(start) = rest.find('{') {
         out.push_str(&rest[..start]);
         let tail = &rest[start + 1..];
+        if let Some(tail) = tail.strip_prefix("product}") {
+            out.push_str(product);
+            rest = tail;
+            continue;
+        }
         let value = tail
             .find('}')
             .and_then(|end| Some((args.iter().find(|(n, _)| *n == &tail[..end])?, end)));
@@ -399,6 +410,7 @@ fn render(template: &str, args: &[(&str, &dyn Display)]) -> String {
 }
 
 fn entry(locale: Locale, key: &str) -> Option<&'static str> {
+    let key = branding::key_for(key, branding::is_nexus());
     locale
         .catalog()
         .get(key)
@@ -554,6 +566,37 @@ mod tests {
         assert_eq!(render("{a} and {b}, {a}", &args), "1 and x, 1");
         assert_eq!(render("{c} {a", &args), "{c} {a");
         assert_eq!(lookup(Locale::EnUs, "no.such.key"), "no.such.key");
+    }
+
+    #[test]
+    fn branding_variables_are_not_applied_to_argument_values() {
+        for product in ["upstream-fixture", "nexus-fixture"] {
+            assert_eq!(
+                render_product(
+                    "{product}: {value}; {product}",
+                    &[("value", &"{product}")],
+                    product
+                ),
+                format!("{product}: {{product}}; {product}")
+            );
+        }
+    }
+
+    #[test]
+    fn branding_catalogs_resolve_product_for_every_native_locale() {
+        for locale in Locale::ALL {
+            for key in [
+                "app.devTitle",
+                "tray.show",
+                "service.displayName",
+                "service.displayNameDev",
+                "service.description",
+            ] {
+                let text = text_in(locale, key);
+                assert!(!text.contains("{product}"));
+                assert!(text.contains(branding::product()));
+            }
+        }
     }
 
     #[test]

@@ -75,6 +75,11 @@ const placeholders = (text) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) 
 const tags = (text) => [...text.matchAll(/<(\w+)>/g)].map((m) => m[1]).sort().join(",");
 const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 const list = (set) => [...set].map((x) => `{${x}}`).join(" ") || "none";
+const runtimePlaceholders = (text) => {
+  const result = placeholders(text);
+  result.delete("product");
+  return result;
+};
 
 const catalogs = new Map(locales.map((l) => [l, load(l)]));
 const source = catalogs.get(SOURCE);
@@ -121,7 +126,7 @@ for (const [locale, namespaces] of catalogs) {
         continue;
       }
       if (typeof original !== "string") continue;
-      const want = placeholders(original);
+      const want = ns === "installer" ? placeholders(original) : runtimePlaceholders(original);
       const forms = typeof value === "string" ? { text: value } : value;
       if (typeof value !== "string") {
         if (!want.has("count")) error(file, `${key}: plural forms need {count} in the source text`);
@@ -132,7 +137,7 @@ for (const [locale, namespaces] of catalogs) {
       }
       for (const [form, text] of Object.entries(forms)) {
         const label = form === "text" ? key : `${key}.${form}`;
-        const got = placeholders(text);
+        const got = ns === "installer" ? placeholders(text) : runtimePlaceholders(text);
         // A plural form may spell its count out ("one process").
         if (form === "one" && maySpellOne(locale) && want.has("count")) got.add("count");
         if (!same(got, want)) error(file, `${label}: placeholders ${list(got)}, ${SOURCE} has ${list(want)}`);
@@ -191,7 +196,7 @@ for (const file of rustFiles) {
       continue;
     }
     const args = new Set(names);
-    const want = placeholders(template);
+    const want = runtimePlaceholders(template);
     if (!same(args, want)) error(where, `tr!("${key}") passes ${list(args)}, the text has ${list(want)}`);
   }
 }
@@ -202,7 +207,7 @@ for (const file of rustFiles.filter(desktop)) {
   for (const match of text.matchAll(/\bi18n::text\(\s*"([\w.]+)"\s*\)/g)) {
     const key = match[1];
     if (!native.has(key) && !application.has(key)) error(rel(file), `unknown i18n::text key: ${key}`);
-    else if (placeholders(native.get(key) ?? application.get(key)).size) error(rel(file), `i18n::text needs formatted arguments: ${key}`);
+    else if (runtimePlaceholders(native.get(key) ?? application.get(key)).size) error(rel(file), `i18n::text needs formatted arguments: ${key}`);
   }
   if (!views(file)) continue;
   for (const match of text.matchAll(/\b(?:counted|quantity)\(\s*"([\w.]+)"/g)) {
@@ -212,7 +217,7 @@ for (const file of rustFiles.filter(desktop)) {
   for (const match of text.matchAll(/\blabel\(\s*"([\w.]+)"\s*\)/g)) {
     const key = match[1];
     if (!native.has(key) && !application.has(key)) error(rel(file), `unknown native view label: ${key}`);
-    else if (placeholders(native.get(key) ?? application.get(key)).size) error(rel(file), `label needs formatted arguments: ${key}`);
+    else if (runtimePlaceholders(native.get(key) ?? application.get(key)).size) error(rel(file), `label needs formatted arguments: ${key}`);
   }
 }
 

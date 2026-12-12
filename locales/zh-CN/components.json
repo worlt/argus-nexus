@@ -160,7 +160,7 @@
   },
   "desktop": {
     "title": "桌面监控",
-    "desc": "在桌面上以小窗口显示所选读数。双击打开 Argus，右键单击打开菜单。",
+    "desc": "在桌面上以小窗口显示所选读数。双击打开 {product}，右键单击打开菜单。",
     "layout": {
       "title": "显示方式",
       "desc": "面板按设备分组竖排；横条横向排列，宽度不足时在组之间换行。",
@@ -194,7 +194,7 @@
       "title": "不透明度"
     },
     "menu": {
-      "open": "打开 Argus",
+      "open": "打开 {product}",
       "topmost": "置顶显示",
       "locked": "锁定位置",
       "settings": "组件设置…",
@@ -372,14 +372,14 @@
     }
   },
   "panel": {
-    "label": "Argus 快捷面板",
-    "open": "打开 Argus",
+    "label": "{product} 快捷面板",
+    "open": "打开 {product}",
     "busiest": "占用最高",
     "update": "新版本 {version} 已就绪",
     "updateHint": "查看更新说明并安装",
     "install": "更新",
     "settings": "托盘设置",
-    "quit": "退出 Argus"
+    "quit": "退出 {product}"
   },
   "card": {
     "click": "单击：显示或隐藏窗口",

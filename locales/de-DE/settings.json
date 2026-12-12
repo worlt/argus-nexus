@@ -39,14 +39,14 @@
   },
   "language": {
     "title": "Anzeigesprache",
-    "notSaved": "Die Sprache wurde geändert, konnte aber nicht gespeichert werden; beim nächsten Start verwendet Argus möglicherweise wieder die vorherige Sprache. {error}"
+    "notSaved": "Die Sprache wurde geändert, konnte aber nicht gespeichert werden; beim nächsten Start verwendet {product} möglicherweise wieder die vorherige Sprache. {error}"
   },
   "theme": {
     "title": "Design",
     "system": "Wie Windows",
     "light": "Hell",
     "dark": "Dunkel",
-    "notSaved": "Das Design wurde geändert, konnte aber nicht gespeichert werden; beim nächsten Start verwendet Argus möglicherweise wieder das vorherige Design. {error}"
+    "notSaved": "Das Design wurde geändert, konnte aber nicht gespeichert werden; beim nächsten Start verwendet {product} möglicherweise wieder das vorherige Design. {error}"
   },
   "navigation": {
     "title": "Navigationsposition",
@@ -62,7 +62,7 @@
     },
     "startPage": {
       "title": "Standardseite",
-      "desc": "Die Seite, die angezeigt wird, wenn das Fenster nach dem Start von Argus zum ersten Mal geöffnet wird."
+      "desc": "Die Seite, die angezeigt wird, wenn das Fenster nach dem Start von {product} zum ersten Mal geöffnet wird."
     },
     "trayPage": {
       "title": "Aus dem Infobereich öffnen",
@@ -92,7 +92,7 @@
     "runTask": "Starten Sie auf jeder Seite ein Programm oder öffnen Sie eine Datei oder einen Ordner. Nicht während der Texteingabe.",
     "pause": "Halten Sie gedrückt, um Aktualisierungen von Prozessen oder Leistung anzuhalten; beim Loslassen gilt wieder der vorherige Zustand.",
     "end": "Beenden Sie den ausgewählten Prozess oder die ausgewählte App-Gruppe mit Bestätigung.",
-    "taskManager": "Öffnen Sie Argus, wenn die Task-Manager-Ersetzung aktiviert ist.",
+    "taskManager": "Öffnen Sie {product}, wenn die Task-Manager-Ersetzung aktiviert ist.",
     "close": "Übersicht schließen",
     "table": "Wenn eine Liste den Fokus hat",
     "select": "Wählen Sie das vorherige/nächste Element aus",
@@ -149,7 +149,7 @@
     }
   },
   "hotkey": {
-    "title": "Argus ein- oder ausblenden",
+    "title": "{product} ein- oder ausblenden",
     "desc": "Funktioniert in den meisten Programmen.",
     "help": "Drücken Sie eine Tastenkombination und lassen Sie sie wieder los, um sie zu speichern. Esc bricht ab; Mit der Rücktaste wird die Tastenkombination deaktiviert.",
     "recording": "Drücken Sie eine neue Tastenkombination…",
@@ -171,14 +171,14 @@
     },
     "warning": {
       "common": "{shortcut} hat in vielen Apps eine eigene Verwendung. Als globale Tastenkombination funktioniert es dort nicht mehr.",
-      "inApp": "{shortcut} wechselt Seiten oder sucht in Argus. Als globale Tastenkombination wird dies nicht mehr der Fall sein.",
+      "inApp": "{shortcut} wechselt Seiten oder sucht in {product}. Als globale Tastenkombination wird dies nicht mehr der Fall sein.",
       "imeSwitch": "Strg+Leertaste wechselt normalerweise die Eingabemethode. Als globale Tastenkombination wird dies nicht mehr der Fall sein.",
       "numpad": "Ziffern und Dezimaltrennzeichen auf dem Ziffernblock lösen die Tastenkombination nur bei eingeschalteter Num-Taste aus.",
       "printScreen": "{shortcut} kann mit dem Windows-Screenshot oder einer Screenshot-App in Konflikt stehen."
     },
     "error": {
       "invalid": "{shortcut} kann nicht als Tastenkombination verwendet werden: {reason}",
-      "taken": "{shortcut} wird von Windows oder einem anderen Programm verwendet, möglicherweise einer weiteren Argus-Instanz. Wählen Sie eine andere Kombination.",
+      "taken": "{shortcut} wird von Windows oder einem anderen Programm verwendet, möglicherweise einer weiteren {product}-Instanz. Wählen Sie eine andere Kombination.",
       "failed": "{shortcut} konnte nicht registriert werden (Fehler {code}).",
       "saveFailed": "Die Einstellung konnte nicht gespeichert werden. Die Tastenkombination bleibt unverändert."
     },
@@ -189,13 +189,13 @@
       "lockKey": "Feststelltaste, Num-Taste und Scroll-Taste können nicht Teil einer Kombination sein.",
       "needsModifier": "Eine Kombination erfordert Strg, Alt oder Win (außer F13–F24 und Umschalt+F1–F11). Andere Nur-Shift-Kombinationen würden das Tippen in jeder App beeinträchtigen.",
       "reserved": "{shortcut} wird von Windows oder den meisten Apps verwendet.",
-      "taskManager": "Strg+Umschalt+Esc öffnet Task-Manager. Um Argus zu öffnen, aktivieren Sie „Task-Manager ersetzen“ unter Einstellungen → Berechtigungen.",
+      "taskManager": "Strg+Umschalt+Esc öffnet Task-Manager. Um {product} zu öffnen, aktivieren Sie „Task-Manager ersetzen“ unter Einstellungen → Berechtigungen.",
       "editing": "{shortcut} wird zum Kopieren, Einfügen und anderen Bearbeitungen verwendet."
     }
   },
   "privilege": {
-    "desc": "Ermöglicht Argus, das als Standardbenutzer ausgeführt wird, Systemprozesse und Dienste zu verwalten und Daten zu erfassen, für die Administratorrechte nötig sind.",
-    "statusDesc": "Argus verbindet sich während der Ausführung automatisch mit dem Dienst.",
+    "desc": "Ermöglicht {product}, das als Standardbenutzer ausgeführt wird, Systemprozesse und Dienste zu verwalten und Daten zu erfassen, für die Administratorrechte nötig sind.",
+    "statusDesc": "{product} verbindet sich während der Ausführung automatisch mit dem Dienst.",
     "state": {
       "busy": "Warten auf Administratorberechtigung oder Arbeiten am Dienst…",
       "checking": "Dienststatus wird überprüft…",
@@ -211,8 +211,8 @@
       "broken": "Beschädigt",
       "deletePending": "Wird entfernt"
     },
-    "outdated": "Die Dienstversion {service} stimmt nicht mit Argus {app} überein. Klicken Sie auf Dienst aktualisieren.",
-    "incompatible": "Klicken Sie auf „Dienst aktualisieren“, um die zu Argus passende Version zu installieren und die Verbindung herzustellen.",
+    "outdated": "Die Dienstversion {service} stimmt nicht mit {product} {app} überein. Klicken Sie auf Dienst aktualisieren.",
+    "incompatible": "Klicken Sie auf „Dienst aktualisieren“, um die zu {product} passende Version zu installieren und die Verbindung herzustellen.",
     "install": {
       "title": "Privilegierten Dienst aktivieren?",
       "body": "Nach der Installation kann das aktuelle Windows-Konto über den Hintergrunddienst ohne erneute Freigabe:\n· Prozesse beliebiger Benutzer beenden, anhalten oder fortsetzen, ausgenommen kritische Systemprozesse, sowie Priorität, I/O-Priorität, Speicherpriorität und Effizienzmodus festlegen;\n· beliebige Windows-Dienste starten, beenden und löschen und ihren Starttyp ändern, einschließlich Diensten von Sicherheitssoftware und Windows Update;\n· beliebige IPv4 TCP-Verbindungen schließen und Dateisperren, Netzwerkverkehr sowie Datenträger-Lese- und Schreibzugriffe aller Prozesse abfragen;\n· Datenträgeridentität, SMART-Attribute und Zustandsprotokolle über fest vorgegebene, ausschließlich lesende Befehle abfragen;\n· bei installiertem PawnIO CPU-Sensordaten und Mainboard-Lüfterdrehzahlen über fest vorgegebene Module auslesen.\n\nAndere Programme, die unter diesem Konto mit Standardrechten laufen, können diese Vorgänge ebenfalls aufrufen. Das Konto erhält damit einen Teil der Administratorrechte. Installieren Sie den Dienst nur für ein selbst genutztes Konto. Er startet mit Windows. Die Installation erfordert eine Administratorfreigabe; der Dienst kann später in den Einstellungen deinstalliert werden.",
@@ -223,7 +223,7 @@
       "body": "Zuerst wird der Windows-Task-Manager wiederhergestellt, dann wird der Hintergrunddienst beendet und entfernt. Aktionen für Systemprozesse und Dienste unterliegen danach wieder den aktuellen Berechtigungen. Die Deinstallation erfordert eine Administratorfreigabe.",
       "bodyNative": "Der Hintergrunddienst wird beendet und entfernt. Aktionen für Systemprozesse und Dienste unterliegen danach wieder den aktuellen Berechtigungen. Die Deinstallation erfordert eine Administratorfreigabe.",
       "bodyOther": "Der Hintergrunddienst wird beendet und entfernt. Die Einrichtung der Task-Manager-Aufrufe durch ein anderes Programm bleibt unverändert. Aktionen für Systemprozesse und Dienste unterliegen danach wieder den aktuellen Berechtigungen. Die Deinstallation erfordert eine Administratorfreigabe.",
-      "bodyUnknown": "Ist der Task-Manager durch Argus ersetzt, wird zuerst der Windows-Task-Manager wiederhergestellt, dann wird der Hintergrunddienst beendet und entfernt. Aktionen für Systemprozesse und Dienste unterliegen danach wieder den aktuellen Berechtigungen. Die Deinstallation erfordert eine Administratorfreigabe.",
+      "bodyUnknown": "Ist der Task-Manager durch {product} ersetzt, wird zuerst der Windows-Task-Manager wiederhergestellt, dann wird der Hintergrunddienst beendet und entfernt. Aktionen für Systemprozesse und Dienste unterliegen danach wieder den aktuellen Berechtigungen. Die Deinstallation erfordert eine Administratorfreigabe.",
       "confirm": "Dienst deinstallieren",
       "action": "Deinstallieren"
     },
@@ -248,10 +248,10 @@
   },
   "taskManager": {
     "title": "Task-Manager ersetzen",
-    "desc": "Strg+Umschalt+Esc und andere Task-Manager-Aufrufe öffnen dann Argus.",
+    "desc": "Strg+Umschalt+Esc und andere Task-Manager-Aufrufe öffnen dann {product}.",
     "confirm": {
       "title": "Task-Manager ersetzen?",
-      "body": "Strg+Umschalt+Esc und andere Task-Manager-Aufrufe öffnen Argus. Die Änderung gilt für den gesamten PC; andere Konten öffnen weiterhin den Windows-Task-Manager. Die Aktivierung erfordert eine Administratorfreigabe. Schlägt der Start fehl, wird versucht, den Windows-Task-Manager zu öffnen. Bewahren Sie das unabhängige Wiederherstellungsprogramm auf, damit die Wiederherstellung auch ohne Oberfläche oder Dienst möglich bleibt."
+      "body": "Strg+Umschalt+Esc und andere Task-Manager-Aufrufe öffnen {product}. Die Änderung gilt für den gesamten PC; andere Konten öffnen weiterhin den Windows-Task-Manager. Die Aktivierung erfordert eine Administratorfreigabe. Schlägt der Start fehl, wird versucht, den Windows-Task-Manager zu öffnen. Bewahren Sie das unabhängige Wiederherstellungsprogramm auf, damit die Wiederherstellung auch ohne Oberfläche oder Dienst möglich bleibt."
     },
     "enable": "Ersetzung aktivieren",
     "restore": "Windows-Task-Manager wiederherstellen",
@@ -267,7 +267,7 @@
     "state": {
       "disabled": "Windows-Task-Manager wird verwendet",
       "revoked": "Ersetzung aufgehoben",
-      "enabled": "Ersetzt durch Argus",
+      "enabled": "Ersetzt durch {product}",
       "recoveryNeeded": "Muss wiederhergestellt werden",
       "conflict": "Von einem anderen Programm eingerichtet"
     },
@@ -306,7 +306,7 @@
     }
   },
   "data": {
-    "intervalDesc": "Kürzere Intervalle ergeben feinere Diagramme, führen aber dazu, dass Argus selbst mehr Ressourcen verbraucht.",
+    "intervalDesc": "Kürzere Intervalle ergeben feinere Diagramme, führen aber dazu, dass {product} selbst mehr Ressourcen verbraucht.",
     "minimized": {
       "title": "Intervall bei minimiertem Fenster",
       "desc": "Längere Intervalle verringern den Hintergrundaufwand, verzögern die Anwendung von Regeln auf neue Programme aber um bis zu ein Intervall. Über 5 Sekunden wird auch der Verlauf seltener aufgezeichnet. Solange die Desktop- oder Taskleistenanzeige zu sehen ist, gilt das Aktualisierungsintervall."
@@ -500,19 +500,19 @@
       "available": "Neue Version verfügbar: {version}",
       "downloading": "{version} wird heruntergeladen",
       "downloadingPercent": "Herunterladen von {version} · {percent} %",
-      "ready": "Argus {version} ist bereit",
+      "ready": "{product} {version} ist bereit",
       "installing": "Installationsprogramm für {version} wird gestartet…",
       "error": "Aktualisierung fehlgeschlagen"
     },
     "current": "Aktuelle Version {version} · {build}",
     "detail": {
-      "ready": "Für die Installation ist eine Administratorberechtigung erforderlich. Argus wird währenddessen beendet und danach neu gestartet.",
+      "ready": "Für die Installation ist eine Administratorberechtigung erforderlich. {product} wird währenddessen beendet und danach neu gestartet.",
       "portable": "Die portable Version wird nicht automatisch aktualisiert. Laden Sie die neue Version von der Release-Seite herunter.",
       "downloaded": "{received} von {source} heruntergeladen.",
       "downloadedOf": "{received} von {total} von {source} heruntergeladen.",
       "checked": "Zuletzt überprüft: {time}.",
       "checkedFrom": "Zuletzt überprüft: {time}, von {source}.",
-      "source": "Updates kommen von GitHub-Releases oder dem offiziellen Argus-Spiegel. Argus überprüft die Signatur des Installationsprogramms vor der Installation."
+      "source": "Updates kommen von GitHub-Releases oder dem offiziellen {product}-Spiegel. {product} überprüft die Signatur des Installationsprogramms vor der Installation."
     },
     "restart": "Neu starten und aktualisieren",
     "download": "Herunterladen",
@@ -566,7 +566,7 @@
     "service": "Wird als Standardbenutzer ausgeführt. Der privilegierte Dienst ist verbunden und führt Aktionen aus, die Administratorrechte erfordern.",
     "standard": "Wird als Standardbenutzer ausgeführt. Informationen und Aktionen für einige Systemprozesse sind begrenzt.",
     "whatsNew": "Neuerungen",
-    "quit": "Argus beenden",
+    "quit": "{product} beenden",
     "support": "Projekt und Support",
     "links": {
       "website": {
@@ -618,7 +618,7 @@
     },
     "notices": {
       "title": "Komponenten von Drittanbietern",
-      "desc": "In Argus enthaltene Open-Source-Komponenten mit ihren Lizenzen und Urheberrechtshinweisen.",
+      "desc": "In {product} enthaltene Open-Source-Komponenten mit ihren Lizenzen und Urheberrechtshinweisen.",
       "view": "Hinweise anzeigen",
       "dialog": "Hinweise Dritter"
     },
@@ -632,7 +632,7 @@
       "desc": "Kopiert die aktuelle Version, den Laufzeitstatus sowie Hardware- und Anzeigeeinstellungen für einen Fehlerbericht.",
       "copy": "Diagnoseinformationen kopieren",
       "unknown": "Unbekannt",
-      "version": "Vollständige Argus-Version",
+      "version": "Vollständige {product}-Version",
       "windows": "Windows-Version",
       "build": "Build-Typ",
       "installation": "Installation",
@@ -657,7 +657,7 @@
   },
   "sensors": {
     "title": "Kernelsensoren",
-    "desc": "Aktivieren Sie zuerst den privilegierten Dienst. Für die Installation, Aktualisierung oder den Start des PawnIO-Treibers ist eine Administratorfreigabe erforderlich. Beim Ausschalten beendet Argus die Erfassung der Kernelsensoren; der Treiber bleibt installiert.",
+    "desc": "Aktivieren Sie zuerst den privilegierten Dienst. Für die Installation, Aktualisierung oder den Start des PawnIO-Treibers ist eine Administratorfreigabe erforderlich. Beim Ausschalten beendet {product} die Erfassung der Kernelsensoren; der Treiber bleibt installiert.",
     "off": "Aus; Windows-Sensoren bleiben verfügbar.",
     "driver": "PawnIO-Website",
     "preparing": "Der Treiber wird vorbereitet. Bestätigen Sie eine gegebenenfalls angezeigte Administratorfreigabe. Bei der ersten Installation müssen Dateien heruntergeladen werden."
@@ -673,7 +673,7 @@
     "repair": "Berechtigung reparieren",
     "currentAdmin": "Aktueller Prozess: Administrator",
     "currentStandard": "Aktueller Prozess: Standardberechtigungen",
-    "restart": "Argus startet nach dem Wechsel neu und behält Einstellungen und Verlauf bei.",
+    "restart": "{product} startet nach dem Wechsel neu und behält Einstellungen und Verlauf bei.",
     "afterOnboarding": "Setzen Sie die Einrichtung nach der Autorisierung fort. Argus startet mit den ausgewählten Berechtigungen neu, wenn das Setup abgeschlossen ist.",
     "standardAccount": "Dieses Konto hat keine Administratoridentität, daher ist der automatische Administratorstart nicht verfügbar. Der privilegierte Dienst kann unterstützte Verwaltungsaktionen ausführen."
   },
@@ -752,6 +752,6 @@
   },
   "unread": {
     "title": "Einstellungsdatei konnte nicht gelesen werden",
-    "notice": "Diese Sitzung verwendet die Standardeinstellungen und speichert keine Änderungen; Verlauf, Tastenkombination und Updatesuche sind angehalten. Schließen Sie das Programm, das die Datei verwendet, und starten Sie Argus neu, um Ihre Einstellungen wiederherzustellen."
+    "notice": "Diese Sitzung verwendet die Standardeinstellungen und speichert keine Änderungen; Verlauf, Tastenkombination und Updatesuche sind angehalten. Schließen Sie das Programm, das die Datei verwendet, und starten Sie {product} neu, um Ihre Einstellungen wiederherzustellen."
   }
 }

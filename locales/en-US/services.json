@@ -41,7 +41,7 @@
     "done": "Deleted service {name}.",
     "pending": "Service {name} is marked for deletion. Windows removes it once it stops and no other program is using it.",
     "error": {
-      "accessDenied": "Access denied: service {name} could not be deleted. Turn on the privileged service in Settings, or run Argus as administrator; protected services may still be out of reach.",
+      "accessDenied": "Access denied: service {name} could not be deleted. Turn on the privileged service in Settings, or run {product} as administrator; protected services may still be out of reach.",
       "notFound": "Service {name} was not found.",
       "refused": "Service {name} cannot be deleted.",
       "serviceOutdated": "Access denied: service {name} could not be deleted. The privileged service version is incompatible; update the service and try again.",
@@ -69,9 +69,9 @@
     "done": "Startup type written to the registry."
   },
   "error": {
-    "accessDenied": "Permission denied for service “{name}”. Enable the privileged service in Settings or run Argus as administrator.",
+    "accessDenied": "Permission denied for service “{name}”. Enable the privileged service in Settings or run {product} as administrator.",
     "notFound": "Service {name} wasn't found.",
-    "refused": "Argus can't change service {name}.",
+    "refused": "{product} can't change service {name}.",
     "serviceOutdated": "Couldn't change service {name}: access denied. The privileged service version is incompatible; update the service and try again.",
     "accessDeniedPrivileged": "Windows denied the change to service “{name}”. Windows or security software may protect this service."
   },
@@ -82,9 +82,9 @@
     "startType": "Couldn't change the startup type of service {name}: {error}"
   },
   "cause": {
-    "accessDenied": "Permission denied. Enable the privileged service in Settings or run Argus as administrator.",
+    "accessDenied": "Permission denied. Enable the privileged service in Settings or run {product} as administrator.",
     "notFound": "The service wasn't found.",
-    "refused": "Argus doesn't allow this operation on the service.",
+    "refused": "{product} doesn't allow this operation on the service.",
     "serviceOutdated": "Access denied. The privileged service version is incompatible; update the service and try again.",
     "accessDeniedPrivileged": "Windows denied the operation. Windows or security software may protect this service."
   }

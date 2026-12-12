@@ -19,9 +19,9 @@
   "pageTitle": "{page} (Ctrl+{key})",
   "elevation": {
     "admin": "Administrador",
-    "adminHint": "Argus se ejecuta como administrador y puede ver y finalizar casi todos los procesos",
+    "adminHint": "{product} se ejecuta como administrador y puede ver y finalizar casi todos los procesos",
     "service": "Servicio privilegiado",
-    "serviceHint": "Argus se ejecuta como usuario estándar; el servicio privilegiado realiza lo que necesita derechos de administrador",
+    "serviceHint": "{product} se ejecuta como usuario estándar; el servicio privilegiado realiza lo que necesita derechos de administrador",
     "standard": "Usuario estándar",
     "standardHint": "Se necesitan permisos de administrador para leer la información de algunos procesos del sistema o finalizarlos"
   },
@@ -33,11 +33,11 @@
     "confirm": {
       "minimized": {
         "title": "¿Actualizar más a menudo mientras está minimizado?",
-        "body": "Mientras su ventana esté minimizada, Argus muestreará cada proceso y sensor cada {seconds} s. Los intervalos inferiores a 5 segundos aumentan notablemente el uso y el consumo de energía del CPU, especialmente con la batería. El historial y las reglas funcionan bien en los 5 segundos predeterminados."
+        "body": "Mientras su ventana esté minimizada, {product} muestreará cada proceso y sensor cada {seconds} s. Los intervalos inferiores a 5 segundos aumentan notablemente el uso y el consumo de energía del CPU, especialmente con la batería. El historial y las reglas funcionan bien en los 5 segundos predeterminados."
       },
       "tray": {
         "title": "¿Actualizar más a menudo en la bandeja?",
-        "body": "Mientras está oculto en la bandeja, Argus toma muestras de todos los procesos y datos de hardware cada {seconds} s. Los intervalos inferiores a 5 segundos aumentan notablemente el uso de CPU y el consumo de energía, especialmente al usar la batería. El historial y las reglas funcionan con el intervalo predeterminado de 5 segundos."
+        "body": "Mientras está oculto en la bandeja, {product} toma muestras de todos los procesos y datos de hardware cada {seconds} s. Los intervalos inferiores a 5 segundos aumentan notablemente el uso de CPU y el consumo de energía, especialmente al usar la batería. El historial y las reglas funcionan con el intervalo predeterminado de 5 segundos."
       },
       "accept": "Usar {seconds} s de todos modos"
     },
@@ -106,7 +106,7 @@
     "holdHint": "Mantenga pulsada Ctrl en las páginas Procesos y Rendimiento para pausar brevemente",
     "interval": "Actualiza cada {seconds} s",
     "version": "v{version}",
-    "versionHint": "Argus {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión"
+    "versionHint": "{product} {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión"
   },
   "star": {
     "title": "Dar una estrella a Argus en GitHub",

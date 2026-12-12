@@ -160,7 +160,7 @@
   },
   "desktop": {
     "title": "桌面監控",
-    "desc": "在桌面上以小視窗顯示所選讀數。按兩下開啟 Argus，按滑鼠右鍵開啟功能表。",
+    "desc": "在桌面上以小視窗顯示所選讀數。按兩下開啟 {product}，按滑鼠右鍵開啟功能表。",
     "layout": {
       "title": "顯示方式",
       "desc": "面板依裝置分組直向排列；橫條橫向排列，寬度不足時在組之間換行。",
@@ -194,7 +194,7 @@
       "title": "不透明度"
     },
     "menu": {
-      "open": "開啟 Argus",
+      "open": "開啟 {product}",
       "topmost": "置頂顯示",
       "locked": "鎖定位置",
       "settings": "元件設定…",
@@ -372,14 +372,14 @@
     }
   },
   "panel": {
-    "label": "Argus 快速面板",
-    "open": "開啟 Argus",
+    "label": "{product} 快速面板",
+    "open": "開啟 {product}",
     "busiest": "使用率最高",
     "update": "新版本 {version} 已就緒",
     "updateHint": "檢視更新說明並安裝",
     "install": "更新",
     "settings": "系統匣設定",
-    "quit": "結束 Argus"
+    "quit": "結束 {product}"
   },
   "card": {
     "click": "按一下：顯示或隱藏視窗",
