@@ -17,6 +17,7 @@
 - 后续从 Task 1.15 可继续的准备工作及依赖开始；身份开关只在允许最终切换时修改。任务细节见 tasks/todo.md。
 - 2026-12-12 已将 `updater.rs` 的上游产物和路由元数据绑定到活动身份，实现提交 `ce4d2603`：上游身份保留原仓库、镜像、代理顺序和安装包名；Nexus 未配置发布产品时不生成候选来源、清单/产物地址或缓存文件名。清单字段 `argus` 和签名协议保留。更新相关定向测试 58 项通过，开发自动重建暂停已解除。独立 Nexus 源与完整产品/架构/渠道签名绑定仍待后续实现，渠道未启用；实际检查见 STATUS.md。
 - 2026-12-12 已补 G1 快捷键默认值准备：默认值随活动身份选择，upstreamManifest 仍开启、Nexus 默认关闭；组合键与显式选择保留，无迁移。快捷键定向测试 5 项通过，格式检查通过。测试没有切换活动身份；Nexus 实际启动和配置读取证据仍待补。G2—G6 继续待办，见 [ACTIVATION-GAPS.md](ACTIVATION-GAPS.md) 与 tasks/todo.md。
+- 2026-12-12 已完成 G2 普通品牌与提示准备（`c22db9d8`）：九语普通品牌使用隐式 `{product}`，共享翻译入口按编译时活动契约选择产品名，覆盖开发标题、托盘、服务显示名与说明及操作错误；普通安装页使用已有 NSIS 产品变量。上游来源、社区、许可和第三方名称保留；Nexus 两处更新来源说明显示渠道未配置提示，PawnIO 安全提示不再显示上游固定目录。共享翻译定向测试 8 项、安装文案生成测试 4 项及九语键检查通过。活动契约未变，未构建或启动完整产品，G3—G6 继续待办。
 - STATUS.md 保存实际检查与未覆盖风险；COMPATIBILITY.md 和 UPDATE-GATE.md 保存对应策略。
 
 ## 工作边界
@@ -28,7 +29,7 @@
 ```text
 继续 Argus Nexus。项目目录为 C:/D/A_code/Argus Nexus/Argus Nexus。先读项目根目录 AGENTS.md，再读 nexus/HANDOFF.md、nexus/STATUS.md、nexus/COMPATIBILITY.md、nexus/UPDATE-GATE.md、tasks/plan.md 和 tasks/todo.md，核对 git status、git diff 与最近提交。需要了解协作规则时读 nexus/WORKFLOW.md 和 nexus/PROMPTS.md。
 
-Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。Task 1.15 已隔离 Nexus 更新信任根（1f024784），开发启动包装器已补上 --test（1c5c92bb），visible/hidden 均通过。2026-12-12 已完成 updater.rs 上游产物与路由的身份绑定（ce4d2603），更新相关定向测试 58 项通过。快捷键默认值准备也已完成：Nexus 默认关闭、上游默认保持开启，显式选择保留；定向测试 5 项通过。其余品牌、PE 资源、任务栏类名、双身份测试与 Nexus 实际构建/启动证据仍待办。活动身份保持 upstreamManifest，渠道保持 Unconfigured；最终切换仍待办，独立源及完整签名/缓存归属留到 Task 1.22。
+Task 1.0—1.14 已完成，实现提交与边界见 nexus/STATUS.md。Task 1.15 已隔离 Nexus 更新信任根（1f024784），开发启动包装器已补上 --test（1c5c92bb），visible/hidden 均通过。2026-12-12 已完成 updater.rs 上游产物与路由的身份绑定（ce4d2603），更新相关定向测试 58 项通过。G1 快捷键默认值准备已在 f9790a29 完成，G2 九语品牌与提示准备也已完成：共享翻译定向测试 8 项、安装文案生成测试 4 项及九语键检查通过。下一步继续 G3 PE 资源；任务栏类名、双身份测试与 Nexus 实际构建/启动证据仍待办。活动身份保持 upstreamManifest，渠道保持 Unconfigured；最终切换仍待办，独立源及完整签名/缓存归属留到 Task 1.22。
 
 遵循 AGENTS.md，保留上游历史和文件来源，新增能力优先放独立模块。使用虚构或临时数据；不访问真实用户配置、活动安装目录、真实服务或 PawnIO。活动身份保持 `upstreamManifest`，更新闸门保持关闭。保留签名和版本校验。不推送、不发布、不运行安装器。相关改动连续推进，每个工作包只做一个必要主检查，通过后停止；完成后更新状态、本地提交和交接。
 ```
