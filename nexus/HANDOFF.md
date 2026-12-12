@@ -11,6 +11,8 @@
 
 ## 当前状态
 
+- 2026-12-12 完成 **Task 1.17（接通设置导入预览与撤销界面）**，实现提交 `fc5125a5`：新增 `src-gpui/src/commands/settings_import.rs` 与 `src-gpui/src/frontend/dialogs/settings_import.rs`，在设置页数据分组与首次向导首页接入显式导入入口，支持浏览/预览、历史默认不选说明、差异与冲突勾选、排除项分类展示、每单元独立提交结果与条件撤销，并补齐九语 39 组文案。`argus --lib settings_import` 定向测试、`scripts/i18n.mjs`（9 语各 3,091 键）、`rustfmt` 与 `git diff --check` 通过。下一步推进 **Task 1.18（复制并校验历史快照）**。
+
 - 2026-12-12 完成 **Task 1.16（设置导入的允许清单与事务）**，实现提交 `0a42b672`：新增 `crates/argus-app/src/settings_import/`，实现只读限长解析、设置/偏好允许清单与排除分类、0.5+ 内存偏好迁移、独立每文件事务/备份/并发哈希核对/中断恢复/条件撤销，并在 `SettingsStore` 与 `preferences` 添加最小写锁接缝。`argus-app --lib` 193 项单元测试（含 8 项新增用例、10 项忽略）及 `rustfmt` 通过。下一步推进 **Task 1.17（接通设置导入预览与撤销界面）**。
 
 - 2026-12-12 经用户明确授权完成 **Task 1.15（激活完整 Argus Nexus 产品身份）**，实现提交 `99cced5c`：`resources/nexus-identity.json` 的 `activeIdentitySource` 已切换为 `nexus`，同步活动身份测试断言并保留上游兼容测试与 `Distribution::Unconfigured` 更新门禁。Node 25 项、Rust `argus-app` 185 项（10 忽略）及 `argus` 58 项定向测试通过；主树开发版 `argus.exe` PE 属性为 `Argus Nexus` / `Argus Nexus contributors` / `© 2026 Argus contributors`，隔离测试根 `dev.worlt.argusnexus.test.task-1-15-about` 窗口检查通过、前台违规 0。下一步可进入 **Task 1.16（设置导入允许清单与事务）**。
@@ -67,7 +69,13 @@
 
 ## 新会话接续
 
-最新接续：**Task 1.16 已完成**（实现提交 `0a42b672`），设置与偏好导入允许清单、独立文件事务、备份、并发核对、恢复与条件撤销已就绪。详见 STATUS.md 最新节与 tasks/todo.md。
+最新接续：**Task 1.17 已完成**（实现提交 `fc5125a5`），设置导入预览、独立提交与条件撤销界面已接通九语、键盘与窄窗口布局。详见 STATUS.md 最新节与 tasks/todo.md。
+
+```text
+继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.17 已完成（fc5125a5）：新增 commands/settings_import.rs 与 frontend/dialogs/settings_import.rs，在设置页数据分组与首次启动向导接通显式导入入口、差异/冲突勾选、排除项分类、每单元独立结果与条件撤销，补齐九语 39 组文案；argus --lib settings_import 定向测试、scripts/i18n.mjs（9 语各 3,091 键）与 rustfmt 通过。更新渠道保持 Unconfigured，未访问真实配置/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.18（复制并校验历史快照），遵循 nexus/COMPATIBILITY.md 的只读快照与反链接约束。
+```
+
+以下为 Task 1.16 轮的历史接续记录。
 
 ```text
 继续 C:/D/A_code/Argus Nexus/Argus Nexus。先读 AGENTS.md、nexus/HANDOFF.md、nexus/STATUS.md、tasks/todo.md 并检查 Git。Task 1.16 已完成（0a42b672）：crates/argus-app/src/settings_import/ 实现只读限长解析、允许清单与排除项、0.5+ 内存偏好迁移、每文件独立事务/备份/并发核对/中断恢复与条件撤销；argus-app --lib 193 项测试通过（含 8 项新增用例、10 项忽略），rustfmt 通过。更新渠道保持 Unconfigured，未访问真实配置/服务/PawnIO、未运行安装器、未推送或发布。下一步推进 Task 1.17（接通设置导入预览与撤销界面），保持九语、键盘与窄窗口完整。

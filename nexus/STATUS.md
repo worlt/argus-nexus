@@ -2,6 +2,20 @@
 
 更新时间：2026-12-12。
 
+## Task 1.17：接通设置导入预览与撤销界面（2026-12-12）
+
+完成 **Task 1.17**，实现提交为 `fc5125a5`（`feat(ui): wire settings import preview, per-unit commit, and undo dialog`）：
+- 宿主命令接线：新增 `src-gpui/src/commands/settings_import.rs`，接入 `PreviewSettingsImport`、`CommitSettingsImport`、`UndoSettingsImport` 及对应强类型回复与本地化错误映射；设置与偏好各自返回独立提交/失败状态，不以总成功掩盖部分失败，提交与撤销后同步刷新内存设置、主题、语言与偏好。
+- 界面与入口：新增可叠放弹窗 `src-gpui/src/frontend/dialogs/settings_import.rs`（`ModalKind::SettingsImport`），在设置页“数据”分组与首次启动向导首页提供显式“导入设置”入口，跳过导入可正常使用；弹窗内显式说明历史记录默认不包含，支持浏览/输入来源目录、预览差异、默认导入未保存项、已保存冲突项逐项勾选覆盖、按类别展示排除项，以及按单元独立显示结果与条件撤销按钮；布局采用 `flex_wrap`、`min_w_0` 与焦点管理以适配键盘和窄窗口。
+- 九语本地化：在 `locales/*/settings.json` 补齐 39 组 `settings.import.*` 文案，覆盖九种语言。
+
+实际检查：
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib settings_import`：1 项新增宿主命令测试通过（覆盖只读预览、部分失败独立上报及条件撤销）。
+- `node scripts/i18n.mjs`：9 种语言各 3,091 键全部通过。
+- 新增文件 `rustfmt --edition 2024` 与 `git diff --check` 通过。
+
+限制与边界：未运行实机桌面窗口截图核对，未访问真实用户配置、服务、PawnIO 或安装目录；更新渠道保持 `Unconfigured`，历史快照复制与查看留待 **Task 1.18—Task 1.19**。
+
 ## Task 1.16：设置导入的允许清单与事务（2026-12-12）
 
 完成 **Task 1.16**，实现提交为 `0a42b672`（`feat: implement allowlisted settings and preferences import transactions`）。新增独立模块 `crates/argus-app/src/settings_import/`，仅在 `SettingsStore::with_write_lock` 与 `preferences::with_write_lock` 留出最小写锁协调接缝：
