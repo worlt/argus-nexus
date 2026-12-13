@@ -28,6 +28,7 @@ fn image_kind(kind: AtlasTextureKind) -> bool {
 }
 
 struct DirectXAtlasTextures {
+    window_id: usize,
     // Vertical ink extents of polychrome tiles used to size compositor surfaces.
     chart_rows: Option<std::collections::BTreeMap<(u32, u32), std::ops::Range<u32>>>,
     gpu_timing: Option<crate::gpu_timing::GpuTimings<2>>,
@@ -48,6 +49,7 @@ struct DirectXAtlasTextures {
 }
 
 struct DirectXAtlasTexture {
+    window_id: usize,
     id: AtlasTextureId,
     bytes_per_pixel: u32,
     allocator: BucketedAtlasAllocator,
@@ -58,11 +60,13 @@ struct DirectXAtlasTexture {
 
 impl DirectXAtlas {
     pub(crate) fn new(
+        window_id: usize,
         device: &ID3D11Device,
         device_context: &ID3D11DeviceContext,
         chart_layers: bool,
     ) -> Self {
         DirectXAtlas(Mutex::new(AtlasState::new(DirectXAtlasTextures {
+            window_id,
             chart_rows: chart_layers.then(Default::default),
             gpu_timing: crate::gpu_timing::GpuTimings::from_environment(
                 device,
@@ -452,6 +456,7 @@ impl DirectXAtlasTextures {
             [view]
         };
         let mut atlas_texture = DirectXAtlasTexture {
+            window_id: self.window_id,
             id: AtlasTextureId {
                 index: index.unwrap_or(texture_list.textures.len()) as u32,
                 kind,
@@ -511,7 +516,8 @@ impl DirectXAtlasTexture {
             };
             let _ = writeln!(
                 std::io::stdout().lock(),
-                "{{\"event\":\"{event}\",\"action\":\"{action}\",\"kind\":\"{:?}\",\"index\":{},\"width\":{},\"height\":{},\"bytes\":{}}}",
+                "{{\"event\":\"{event}\",\"hwnd\":{},\"action\":\"{action}\",\"kind\":\"{:?}\",\"index\":{},\"width\":{},\"height\":{},\"bytes\":{}}}",
+                self.window_id,
                 self.id.kind,
                 self.id.index,
                 size.width,
@@ -635,7 +641,7 @@ mod tests {
             )
         }
         .ok()?;
-        Some(DirectXAtlas::new(&device?, &device_context?, false))
+        Some(DirectXAtlas::new(0, &device?, &device_context?, false))
     }
 
     fn make_image_key(image_id: usize) -> AtlasKey {

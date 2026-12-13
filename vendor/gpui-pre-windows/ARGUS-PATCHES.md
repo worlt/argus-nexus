@@ -11,6 +11,12 @@ single page down from 4 MiB to 256 KiB. Larger first glyphs and overflow
 use the original page sizing. Existing glyphs keep their texture IDs and
 positions. Monochrome glyphs, images and chart masks are unchanged.
 
+With `ARGUS_GPUI_DIAGNOSTICS` set, atlas and flip-buffer events include
+`hwnd` so simultaneous windows can be distinguished. `argus_renderer.rs`
+reports the capacities of structured buffers and batch constant pages
+(`batch_constants.rs`) after successful render passes. These are logical
+byte counts and exclude driver overhead, spare textures and staging memory.
+
 The Nexus hidden-surface hook releases per-window atlas textures, the composition tree and the DXGI swap chain. Resize records dimensions while suspended. The first draw recreates the surface on the existing device. The main HWND remains available for shell messages.
 
 When stationary foreground ink lies apart from a moving chart band, the

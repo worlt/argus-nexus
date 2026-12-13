@@ -56,6 +56,9 @@ impl BatchConstants {
             active: 0,
         })
     }
+    pub(super) fn page_bytes(&self) -> usize {
+        self.buffers.iter().flatten().count() * BATCHES_PER_BUFFER * size_of::<BatchSlot>()
+    }
     pub(super) fn release_idle(&mut self) {
         self.buffers = Vec::new();
         self.indices = Vec::new();

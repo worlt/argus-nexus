@@ -177,6 +177,7 @@ try {
   const [code] = await done;
   cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
   const retained = events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event)
+    || ['gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers'].includes(e.event)
     || (e.event==='ui-work-slice' && e.what?.startsWith('desktop-')));
   writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,profile,results,events:retained},null,2));
   assert.equal(code,0);

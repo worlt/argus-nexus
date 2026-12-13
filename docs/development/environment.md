@@ -42,7 +42,7 @@
 
 诊断变量输出的事件：
 
-- `ARGUS_GPUI_DIAGNOSTICS`：`gpu-chart-policy`、`gpu-chart-layers`、`gpu-frame-clock`、`gpu-window-surface`。另有 `gpu-atlas-page`、`gpu-scroll-copy`、`gpu-composition-reject` 等。
+- `ARGUS_GPUI_DIAGNOSTICS`：`gpu-chart-policy`、`gpu-chart-layers`、`gpu-frame-clock`、`gpu-window-surface`。另有 `gpu-atlas-page`、`gpu-atlas-reuse`、`gpu-flip-buffers`、`gpu-draw-buffers`、`gpu-scroll-copy`、`gpu-composition-reject` 等。
 - `ARGUS_GPUI_FRAME_TRACE`：`gpu-frame-trace`、`frame-phases`、`frame-present`、`layout-work`。界面另输出 `ui-work-slice`、`chart-raster` 和 `chart-wait`。
 - `ARGUS_GPUI_VIEW_TRACE`：除 `ui-render-cost` 外，`inspectLayout` 时另输出最慢的绘制与视图（`ui-draw-phases`、`ui-view-phases`）。
 

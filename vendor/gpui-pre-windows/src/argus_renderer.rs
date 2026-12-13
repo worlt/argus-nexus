@@ -719,6 +719,9 @@ impl DirectXRenderer {
                 self.keep_scroll_copy(scene, &batches, background_appearance, &scroll, only)
             }),
         };
+        if chart_composition::diagnostics() && result.is_ok() {
+            self.trace_buffer_capacity();
+        }
         // A scissored pass may have stopped halfway.
         self.restore_rasterizer();
         match &result {
@@ -761,6 +764,30 @@ impl DirectXRenderer {
             timing.finish(|| format!("\"ok\":{},\"path\":\"{}\",\"reused\":{},\"repairedPixels\":{},\"suffix\":{},\"composed\":{composed},\"width\":{},\"height\":{},\"drawCalls\":{},\"instanceUploadBytes\":{},\"textureUploads\":{},\"textureUploadBytes\":{},\"copyCalls\":{},\"copyPixels\":{},\"clearCalls\":{},\"dirtyPixels\":{dirty_pixels},\"renderCpuUs\":{cpu_us}{local}", result.is_ok(), report.path, report.reused, report.repaired_pixels, report.suffix, self.width, self.height, stats_after.0.wrapping_sub(stats_before.0), stats_after.1.wrapping_sub(stats_before.1), atlas_delta.0, atlas_delta.1, work.copies, work.copy_pixels, work.clears));
         }
         result
+    }
+
+    // Capacities refer to D3D buffer descriptors, not upload traffic or
+    // driver residency. The render target aliases swap-chain buffer zero.
+    fn trace_buffer_capacity(&self) {
+        use std::io::Write;
+        let p = &self.pipelines;
+        let bytes = p.shadow_pipeline.instances.bytes()
+            + p.quad_pipeline.instances.bytes()
+            + p.path_tile_pipeline.instances.bytes()
+            + p.path_curves.bytes()
+            + p.path_paints.bytes()
+            + p.underline_pipeline.instances.bytes()
+            + p.mono_sprites.instances.bytes()
+            + p.subpixel_sprites.instances.bytes()
+            + p.poly_sprites.instances.bytes();
+        let _ = writeln!(
+            std::io::stdout().lock(),
+            "{{\"event\":\"gpu-draw-buffers\",\"hwnd\":{},\"width\":{},\"height\":{},\"structuredBytes\":{bytes},\"batchPageBytes\":{}}}",
+            self.hwnd.0 as usize,
+            self.width,
+            self.height,
+            self.globals.batch_params.page_bytes(),
+        );
     }
 
     /// Render `scene` to an offscreen CPU image **without presenting** so
@@ -1077,6 +1104,10 @@ impl DirectXRenderPipelines {
 }
 
 impl<T> StructuredBuffer<T> {
+    fn bytes(&self) -> usize {
+        self.capacity * size_of::<T>()
+    }
+
     fn shrink_idle(&mut self, device: &ID3D11Device, initial: usize) -> Result<()> {
         if self.capacity > initial.saturating_mul(4) {
             *self = Self::new(device, self.label, initial)?;

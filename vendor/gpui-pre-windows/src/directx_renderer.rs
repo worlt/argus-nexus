@@ -312,6 +312,7 @@ impl DirectXRenderer {
         .map_err(device_fallback::at(Stage::Composition))?;
 
         let atlas = Arc::new(DirectXAtlas::new(
+            hwnd.0 as usize,
             &devices.device,
             &devices.device_context,
             direct_composition
@@ -449,8 +450,8 @@ impl DirectXRenderer {
             && let Ok(desc) = unsafe { resources.swap_chain.GetDesc1() }
         {
             println!(
-                "{{\"event\":\"gpu-flip-buffers\",\"width\":{width},\"height\":{height},\"count\":{}}}",
-                desc.BufferCount
+                "{{\"event\":\"gpu-flip-buffers\",\"hwnd\":{},\"width\":{width},\"height\":{height},\"count\":{}}}",
+                self.hwnd.0 as usize, desc.BufferCount
             );
         }
 

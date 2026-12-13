@@ -110,11 +110,19 @@ cargo build --release -p argus-window-probe --features capture
 
 使用 `--phases processes:off,hidden:off,processes:off` 检查恢复。隐藏阶段的 `windowAbsent` 记录探针是否观察到主窗口消失。`restoreReply.ms` 从发出显示请求计到收到布局应答，包含探针操作和等待。首个捕获帧另按 `restoring` 与帧时间戳计算。隐藏前停止捕获，显示后重新监听。
 
+#### 主窗口重建
+
 开发构建可用 `node scripts/tray-rebuild.mjs 20 --interactions` 连续关闭并重建窗口。脚本轮流模拟托盘、快捷键、任务栏和通知唤醒，核对搜索框、进程选择和通知对话框。
 
 `node scripts/tray-rebuild.mjs 2 --components` 改用实时采样，检查监控读数、模拟托盘写入和隔离历史文件的增长。可用 `--components=tray,desktop` 等形式逐项比较启用组件。结果附带被测程序 SHA-256、句柄数、峰值私有提交、私有工作集和恢复时延。两种检查均使用测试实例，不注册系统快捷键。
 
 加 `--memory` 可在每轮关闭前、主窗口销毁约 900 毫秒后、实时采样再等 6.5 秒后和重建布局应答后分别采样。`usage` 中的内存值以字节为单位。探针先按进程记录私有提交、工作集和 GPU 本地与非本地用量，再向应用查询默认堆。缺失的读数为 `null`。这些指标可能重叠，不能相加。默认堆不包括所有分配器，`peakPrivateBytes` 是进程启动以来的最高值。
+
+#### 按窗口跟踪绘制资源
+
+设置 `ARGUS_GPUI_DIAGNOSTICS=1` 后运行 `tray-rebuild.mjs`，按 `shown`、`windowGone` 和窗口句柄 `hwnd` 区分各窗口的资源。`gpu-atlas-page` 记录图集页的创建与释放，`gpu-atlas-reuse` 记录复用。`gpu-flip-buffers` 记录调整尺寸后的交换链宽高和缓冲区数。
+
+`gpu-draw-buffers` 在成功绘制后记录结构化缓冲区容量 `structuredBytes` 和批次常量缓冲页容量 `batchPageBytes`，单位为字节。连续记录可能指向同一批缓冲区，不要跨帧累加。容量不含驱动开销，不能据此推算实际显存驻留量。比较恢复时延时关闭诊断。
 
 设置 `ARGUS_GPUI_FRAME_TRACE=1` 可保留 `desktop-platform`、`desktop-view` 和 `desktop-open` 分段耗时。前两项包含在开窗总耗时内。跟踪会影响时延，比较速度时分开运行。
 
