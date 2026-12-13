@@ -149,6 +149,7 @@ pub enum HostEvent {
         command: &'static str,
         error: String,
     },
+    PreferencesWritten(bool),
     TestControl(serde_json::Value),
 }
 
@@ -175,6 +176,7 @@ impl HostEvent {
             Self::TaskManagerReady => "argus-taskmgr-ready",
             Self::WindowPicked(_) => "argus-window-picked",
             Self::SettingsNotSaved { .. } => "argus-settings-not-saved",
+            Self::PreferencesWritten(_) => "argus-preferences-written",
             Self::TestControl(_) => "test-control",
         }
     }
@@ -353,6 +355,9 @@ impl HostServices {
     pub fn bind_window(&self, hwnd: HWND) {
         self.0.hwnd.store(hwnd.0 as isize, Ordering::Release);
     }
+    pub fn unbind_window(&self) {
+        self.0.hwnd.store(0, Ordering::Release);
+    }
     pub fn hwnd(&self) -> Option<HWND> {
         let value = self.0.hwnd.load(Ordering::Acquire);
         (value != 0).then_some(HWND(value as _))
@@ -374,11 +379,15 @@ impl HostServices {
     pub fn notifications(&self) -> smol::channel::Receiver<()> {
         self.0.receiver.clone()
     }
-    pub fn drain(&self) -> Vec<HostEvent> {
+    /// Run even without a Desktop. Tasks can enqueue more work or request a window.
+    pub fn run_main_tasks(&self) {
         let tasks: Vec<_> = self.0.main.lock().unwrap().drain(..).collect();
         for task in tasks {
             task();
         }
+    }
+    /// Leave notifications queued until a live view can receive them.
+    pub fn drain_events(&self) -> Vec<HostEvent> {
         self.0.events.lock().unwrap().drain(..).collect()
     }
     pub fn run_on_main_thread(&self, task: impl FnOnce() + Send + 'static) -> Result<()> {
@@ -405,6 +414,9 @@ impl HostServices {
     }
     pub fn settings_saves_settled(&self) -> bool {
         self.0.window_controller.lock().unwrap().saves_settled()
+    }
+    pub fn settled_settings_revision(&self) -> Option<u64> {
+        self.0.window_controller.lock().unwrap().settled_revision()
     }
     pub fn failed_settings_saves(&self) -> u64 {
         self.0.window_controller.lock().unwrap().failed_receipts()

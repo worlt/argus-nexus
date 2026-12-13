@@ -61,6 +61,10 @@ impl MainWindowController {
         self.pending_receipts.is_empty()
     }
 
+    pub fn settled_revision(&self) -> Option<u64> {
+        self.saves_settled().then_some(self.next_receipt)
+    }
+
     pub fn failed_receipts(&self) -> u64 {
         self.failed_receipts
     }

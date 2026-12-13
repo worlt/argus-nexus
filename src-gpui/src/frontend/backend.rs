@@ -11,7 +11,7 @@ pub(in crate::frontend) mod settings_edit;
 mod settings_reply;
 
 use admission::Admission;
-use settings_edit::{Quit, SettingsEdit};
+use settings_edit::SettingsEdit;
 
 fn navigation_row<'a>(
     rows: &'a [Row],
@@ -220,31 +220,6 @@ impl Desktop {
         }
     }
 
-    /// Quits, as the host asked, once the settings changes made before are
-    /// saved: the command in flight has answered, and so have those that
-    /// waited their turn, each sent as the one before answered. Asked again
-    /// until then (`notifications` and the tick), for `QUIT_WAIT` at most.
-    pub(in crate::frontend) fn quit_when_settled(&mut self, cx: &mut Context<Self>) {
-        let asked = *self.quit_asked.get_or_insert_with(Instant::now);
-        let in_flight = self.awaits(&Answer::Settings);
-        let waiting = self.settings_queue.waiting();
-        match settings_edit::quit(in_flight, waiting, asked.elapsed()) {
-            Quit::Wait => {}
-            Quit::Now => cx.quit(),
-            Quit::Leave => {
-                // Monitor changes wait on their own, merged.
-                let monitors = self.monitor_changes_waiting();
-                argus_core::diagnostics::warn(
-                    "quit before settings were saved",
-                    format!(
-                        "in_flight={in_flight}; waiting={waiting}; monitor_changes_waiting={monitors}"
-                    ),
-                );
-                cx.quit();
-            }
-        }
-    }
-
     fn complete_reply(
         &mut self,
         id: u64,
@@ -402,7 +377,7 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         let mut changed = false;
-        for event in self.host.drain() {
+        for event in self.host.drain_events() {
             let started = Instant::now();
             let trace_name = event.trace_name();
             // What ran, for the frame trace only.
@@ -436,11 +411,15 @@ impl Desktop {
                     self.set_control_paused(false, window, cx);
                     self.hotkey_blur(window, cx);
                 }
-                HostEvent::Restored(info) => self.restored(&info, window, cx),
+                HostEvent::Restored(info) => {
+                    self.tray_save = None;
+                    self.restored(&info, window, cx);
+                }
                 HostEvent::HotkeyChanged => self.hotkey_changed(window, cx),
                 HostEvent::ShowUpdate => self.open_dialog("update", json!({}), window, cx),
                 HostEvent::CloseToTray => {
                     self.save_interaction_snapshot();
+                    self.check_tray_save(cx);
                     if let Some(main) = self.host.get_window("main") {
                         crate::shell::hide_main(&main);
                     }
@@ -475,14 +454,18 @@ impl Desktop {
                     self.window_picked(&outcome, window, cx);
                 }
                 HostEvent::TestControl(value) => self.test_control(&value, window, cx),
+                HostEvent::PreferencesWritten(saved) => self.preferences_written(saved, window, cx),
                 HostEvent::SettingsNotSaved { command, error } => {
                     self.settings_not_saved(command, error, window, cx);
                 }
             }
             super::trace_work(trace_name, what.as_deref(), started);
         }
+        self.latest_snapshot(changed, window, cx);
+    }
+
+    fn latest_snapshot(&mut self, changed: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.host.exit_code().is_some() {
-            self.quit_when_settled(cx);
             return;
         }
         if self.options.fixture.is_none() {
@@ -581,7 +564,7 @@ impl Desktop {
                         this.refresh_tray(cx);
                         super::trace_work("snapshot", None, started);
                         // Pick up the newest source sequence without accumulating a UI queue.
-                        this.notifications(window, cx);
+                        this.latest_snapshot(false, window, cx);
                         if this.list_page_entering(cx) {
                             // Only the status bar shows the sample there.
                             this.after_entrance(cx);

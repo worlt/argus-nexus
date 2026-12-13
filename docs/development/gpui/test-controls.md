@@ -125,6 +125,7 @@
 | `hold` | 挂起一条命令，界面停在等待它的状态 |
 | `resolve` | 以成功或失败完成被挂起或就地构造的该命令 |
 | `restored` | 向窗口恢复事件的入口注入一次首次显示或恢复 |
+| `checkRestoredView` | `true` 时用当前交互快照创建第二个隐藏窗口，记录新界面的状态后关闭该测试窗口。仅用于模拟快照，主窗口保持原样。 |
 | `chartTime` | 把图表时钟停在该时刻并推进一帧 |
 | `fullPaint` | `true`：下一帧不用渲染缓存，完整重绘 |
 | `freezeChartGroups` | 冻结这些组的图表；空数组解除 |
@@ -288,6 +289,7 @@
 | `fixtureUpdateState` | 仅在更新观测启用时返回前端模拟更新状态，用于与实际宿主状态对照 |
 | `fixtureHistory` | 虚构模式下关闭写入器并读盘：`range`、`frame`、`owner`、`samples`；后续样本开始新段 |
 | `selectedRow` | 当前页选中行的标题，未选中时为 `null` |
+| `restoredView` | 新窗口的 `page`、`query`、`selectedRow`、`view` 和 `navExpanded`。`matches` 表示新旧快照是否一致。 |
 | `pickedRows` | 进程页同时选中的各行标题，按列表顺序；只选中一行或未选中时为空数组 |
 | `processTree` | 进程页的视图，以及列表的可见行与子行数、已展开的父行数、是否在搜索、各行标题、排序是否暂停与选中行是否整行可见（`selectedInView`） |
 | `visibility` | 当前页的**隐藏系统进程**是否开启，以及列表中进程的 PID |

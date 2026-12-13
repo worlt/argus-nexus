@@ -34,21 +34,19 @@ impl PrefsFileExt for Prefs {
     }
 }
 
-/// Bridges the blocking preference write-outcome channel onto an async receiver
-/// for the GPUI window task.
-pub(in crate::frontend) fn async_outcomes(
-    prefs: &mut Prefs,
-) -> Option<smol::channel::Receiver<bool>> {
-    let outcomes = prefs.outcomes()?;
-    let (tx, rx) = smol::channel::unbounded();
-    let _ = std::thread::Builder::new()
+/// A queued write keeps its report sender alive after the view goes away.
+pub(super) fn forward_outcomes(prefs: &mut Prefs, host: crate::native_runtime::Host) {
+    let Some(outcomes) = prefs.outcomes() else {
+        return;
+    };
+    if let Err(error) = std::thread::Builder::new()
         .name("prefs-outcomes".into())
         .spawn(move || {
             while let Ok(saved) = outcomes.recv() {
-                if tx.send_blocking(saved).is_err() {
-                    break;
-                }
+                host.emit(crate::native_runtime::HostEvent::PreferencesWritten(saved));
             }
-        });
-    Some(rx)
+        })
+    {
+        log::warn!("preference reporting unavailable: {:?}", error.kind());
+    }
 }

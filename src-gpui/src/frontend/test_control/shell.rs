@@ -242,6 +242,43 @@ impl Desktop {
         }
     }
 
+    /// Construct a fresh Desktop on a second hidden window. It never owns the
+    /// shell, binds the main HWND, or takes over the App pump.
+    fn inspect_restored_view(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let mut options = self.options.clone();
+        options.hidden = true;
+        options.page = "components".into();
+        let original = self.host.hwnd();
+        let previous = self.host.take_interaction_snapshot();
+        self.save_interaction_snapshot();
+        let (probe, root) = open_desktop(self.host.clone(), options, false, cx)
+            .expect("open hidden fixture window");
+        assert_ne!(probe, window.window_handle());
+        let fresh = root.read(cx).desktop.read(cx);
+        let state = fresh.interaction_snapshot();
+        let selected = fresh
+            .process
+            .rows
+            .iter()
+            .find(|row| Some(&row.key) == state.selected_process.as_ref());
+        self.trace.restored_view = Some(json!({
+            "matches": state == self.interaction_snapshot(),
+            "page": state.page,
+            "query": fresh.process.search.read(cx).value().to_string(),
+            "selectedRow": selected.map(|row| row.title.as_str()),
+            "view": state.process_view,
+            "navExpanded": state.navigation_expanded,
+        }));
+        assert!(self.host.take_interaction_snapshot().is_none());
+        if let Some(previous) = previous {
+            self.host.save_interaction_snapshot(previous);
+        }
+        probe
+            .update(cx, |_, probe, _| probe.remove_window())
+            .expect("close fixture window");
+        assert_eq!(original, self.host.hwnd());
+    }
+
     /// `restored`, `restoreWindow`, `nativeResize` and `contentZoom`.
     pub(super) fn control_window(
         &mut self,
@@ -249,6 +286,12 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.options.test
+            && self.options.fixture.is_some()
+            && control["checkRestoredView"] == true
+        {
+            self.inspect_restored_view(window, cx);
+        }
         if self.options.fixture.is_some()
             && let Some(restored) = control.get("restored")
             && let Ok(info) =

@@ -92,8 +92,7 @@ pub fn set_theme(app: &Host, theme: Theme) -> (SettingsView, Unsaved) {
 /// reaches the interface as the failure of `command`, the command that made
 /// the change (`HostEvent::SettingsNotSaved`); the change stays in effect,
 /// and the next save writes it.
-pub fn save_change(app: &Host, unsaved: &Unsaved, command: &'static str) {
-    let receipt = app.begin_settings_save();
+pub fn save_change(app: &Host, unsaved: &Unsaved, command: &'static str, receipt: u64) {
     let result = app.settings().save(unsaved);
     app.finish_settings_save(receipt, result.is_ok());
     if let Err(error) = result {

@@ -88,8 +88,9 @@ impl LiveCommandBackend {
                 command,
             } => {
                 let host = self.host.clone();
+                let receipt = host.begin_settings_save();
                 cx.background_executor()
-                    .spawn(async move { commands::save_change(&host, &unsaved, command) })
+                    .spawn(async move { commands::save_change(&host, &unsaved, command, receipt) })
                     .detach();
                 DispatchOutcome::Immediate(reply)
             }

@@ -60,6 +60,7 @@ pub struct Prefs {
     report_id: u64,
     report: Sender<bool>,
     outcomes: Option<Receiver<bool>>,
+    revision: u64,
     failing: bool,
 }
 
@@ -74,6 +75,7 @@ impl Prefs {
             report_id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             report,
             outcomes: Some(outcomes),
+            revision: 0,
             failing: false,
         }
     }
@@ -93,6 +95,7 @@ impl Prefs {
         if run_steps(&mut self.values).is_empty() {
             return;
         }
+        self.revision = self.revision.wrapping_add(1);
         let _ = self.writer.send(Job::Migrate(
             self.store.clone(),
             self.report_id,
@@ -112,7 +115,8 @@ impl Prefs {
         self.write(vec![(key.into(), Some(value))]);
     }
 
-    fn write(&self, changes: Vec<Change>) {
+    fn write(&mut self, changes: Vec<Change>) {
+        self.revision = self.revision.wrapping_add(1);
         let _ = self.writer.send(Job::Set(
             self.store.clone(),
             changes,
@@ -125,6 +129,19 @@ impl Prefs {
     /// write that reached the store, false for each that failed.
     pub fn outcomes(&mut self) -> Option<Receiver<bool>> {
         self.outcomes.take()
+    }
+
+    /// A checkpoint covers only writes issued through this revision.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// Checks this store after pending batches finish, without waiting on the UI
+    /// thread. An unsaved batch remains available to retry on the next write.
+    pub fn checkpoint(&self) -> Receiver<bool> {
+        let (done, wait) = mpsc::channel();
+        let _ = self.writer.send(Job::Checkpoint(self.store.clone(), done));
+        wait
     }
 
     /// Notes a write's outcome. True when saving has just started to fail: the
@@ -171,6 +188,7 @@ enum Job {
     /// nothing (the read failed), or out of date by then.
     Migrate(Arc<dyn PreferenceStore>, u64, Sender<bool>),
     Flush(mpsc::SyncSender<()>),
+    Checkpoint(Arc<dyn PreferenceStore>, Sender<bool>),
 }
 
 /// A store's pending changes and who to tell how writing them went.
@@ -226,6 +244,7 @@ fn writer() -> &'static Sender<Job> {
                 while let Ok(job) = receiver.recv() {
                     let mut batches: Vec<Batch> = Vec::new();
                     let mut flushed = Vec::new();
+                    let mut checkpoints = Vec::new();
                     for job in std::iter::once(job).chain(receiver.try_iter()) {
                         let (store, changes, migrate, report_id, report) = match job {
                             Job::Set(store, changes, report_id, report) => {
@@ -236,6 +255,10 @@ fn writer() -> &'static Sender<Job> {
                             }
                             Job::Flush(done) => {
                                 flushed.push(done);
+                                continue;
+                            }
+                            Job::Checkpoint(store, done) => {
+                                checkpoints.push((store, done));
                                 continue;
                             }
                         };
@@ -290,6 +313,12 @@ fn writer() -> &'static Sender<Job> {
                             let _ = report.send(result.is_ok());
                         }
                     }
+                    for (store, done) in checkpoints {
+                        let dirty = unsaved
+                            .iter()
+                            .any(|batch| Arc::ptr_eq(&batch.store, &store));
+                        let _ = done.send(!dirty);
+                    }
                     for done in flushed {
                         let _ = done.send(());
                     }
@@ -300,7 +329,7 @@ fn writer() -> &'static Sender<Job> {
     })
 }
 
-/// Waits (at most `timeout`) until every preference set so far is persisted.
+/// Waits up to `timeout` for queued writes to finish, including failed writes.
 pub fn flush(timeout: Duration) {
     let (done, wait) = mpsc::sync_channel(1);
     if writer().send(Job::Flush(done)).is_ok() {
@@ -555,6 +584,26 @@ mod tests {
         assert!(!prefs.record(true));
         assert!(!prefs.record(true));
         assert!(prefs.record(false));
+    }
+
+    #[test]
+    fn checkpoint_reports_only_its_store_and_preserves_failed_changes() {
+        let store = MemoryStore::with(BTreeMap::new());
+        let mut prefs = Prefs::with_store(store.clone());
+        let other = Prefs::with_store(MemoryStore::with(BTreeMap::new()));
+        store.fail_writes.store(true, Ordering::Release);
+        prefs.migrate();
+        prefs.set("page", "network");
+        let revision = prefs.revision();
+        assert_eq!(revision, 2);
+        assert_eq!(prefs.checkpoint().recv(), Ok(false));
+        assert_eq!(other.checkpoint().recv(), Ok(true));
+        store.fail_writes.store(false, Ordering::Release);
+        prefs.set("navExpanded", true);
+        assert_ne!(prefs.revision(), revision);
+        assert_eq!(prefs.checkpoint().recv(), Ok(true));
+        assert_eq!(store.snapshot()["page"], "network");
+        assert_eq!(store.snapshot()["navExpanded"], true);
     }
 
     #[test]

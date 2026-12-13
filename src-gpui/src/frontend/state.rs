@@ -142,6 +142,7 @@ pub(in crate::frontend) struct PerformanceState {
 /// itself only `disk_reads_held`.
 #[derive(Default)]
 pub(in crate::frontend) struct FixtureTrace {
+    pub restored_view: Option<Value>,
     /// The diagnostic summary a copy would have put on the clipboard.
     pub diagnostic_copy: Option<String>,
     /// What any other copy would have put there (`Desktop::copy_text`).

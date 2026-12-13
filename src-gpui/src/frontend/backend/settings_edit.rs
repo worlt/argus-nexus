@@ -99,7 +99,7 @@ impl SettingsQueue {
 /// How long a quit waits for the settings changes made before it.
 pub(in crate::frontend) const QUIT_WAIT: Duration = Duration::from_secs(2);
 
-/// What a quit the host asked for does now (`Desktop::quit_when_settled`).
+/// How the App pump should handle an explicit quit request.
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::frontend) enum Quit {
     /// Every settings change made before it has answered.

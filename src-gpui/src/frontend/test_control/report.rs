@@ -234,6 +234,7 @@ impl Desktop {
                 "aboutScroll":{"max":about_max,"offset":about_offset,"canScroll":about_max > 0.5,
                     "atEnd":about_max > 0.5 && (about_offset-about_max).abs() < 0.5},
                 "settingsScrollY":f32::from(self.nav.settings_rail.scroll.max_offset().y),"settingsTop":self.nav.settings_rail.scroll.top_item(),"sections":self.section_rail_state()});
+            layout["restoredView"] = json!(self.trace.restored_view);
             layout["trayObservation"] = crate::shell::test_tray_observation(&self.host);
             layout["updateGateObservation"] =
                 crate::updater::observation::snapshot(&self.host, &self.options);

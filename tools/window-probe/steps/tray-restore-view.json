@@ -1,0 +1,13 @@
+{
+  "about": "用 checkRestoredView 在另一个隐藏窗口创建新界面，核对 restoredView 中的页面、搜索框、进程视图、选中行和导航展开状态，再检查原窗口仍能切页。",
+  "window": [1200, 800],
+  "steps": [
+    {"control":{"page":"processes","view":"list","navPosition":"left","navExpanded":true}},
+    {"control":{"query":"chrome"},"wait":300},
+    {"control":{"selectRow":0},"inspect":"layout","label":"source","expect":{"selectedRow":"Google Chrome","processTree.searching":true}},
+    {"control":{"checkRestoredView":true},"inspect":"layout","label":"restored","expect":{"restoredView.matches":true,"restoredView.page":"processes","restoredView.query":"chrome","restoredView.selectedRow":"Google Chrome","restoredView.view":"list","restoredView.navExpanded":true}},
+    {"control":{"page":"network","navExpanded":false}},
+    {"control":{"checkRestoredView":true},"inspect":"layout","label":"network","expect":{"page":"network","restoredView.page":"network","restoredView.matches":true,"restoredView.navExpanded":false}},
+    {"control":{"page":"processes"},"inspect":"layout","label":"original","expect":{"page":"processes","processTree.searching":true}}
+  ]
+}
