@@ -155,8 +155,39 @@ struct Main {
     view: WeakEntity<Desktop>,
 }
 
+// The Windows platform applies both transitions synchronously (Task::ready).
+// Never block the message pump waiting for a task scheduled on this thread.
+#[cfg(windows)]
+fn switch_graphics(cx: &App, request: gpui_kit::gpui::WindowingRequest) -> anyhow::Result<()> {
+    use futures_util::FutureExt;
+    cx.request_windowing(request)
+        .now_or_never()
+        .ok_or_else(|| anyhow::anyhow!("pending Windows graphics transition"))?
+}
+
+#[cfg(windows)]
+fn can_suspend_graphics(host: &Host, cx: &App) -> bool {
+    // Even a hidden flyout still owns the device. GPUI also checks its
+    // window table atomically with the transition on the UI thread.
+    host.hwnd().is_none()
+        && host.exit_code().is_none()
+        && cx.try_global::<super::monitors::Background>().is_some()
+        && host.settings().get().ultra_lightweight
+        && cx.windows().is_empty()
+        && cx.graphical_environment().is_some()
+}
+
 impl Main {
     fn open(host: &Host, options: &Options, cx: &mut App) -> anyhow::Result<Self> {
+        #[cfg(windows)]
+        if cx.graphical_environment().is_none() {
+            use gpui_kit::gpui::{GraphicalEnvironment, WindowingRequest};
+            switch_graphics(
+                cx,
+                WindowingRequest::Windowed(GraphicalEnvironment::detect()),
+            )
+            .inspect_err(|_| argus_core::diagnostics::warn("tray graphics resume", "failed"))?;
+        }
         let (handle, root) = open_desktop(host.clone(), options.clone(), true, cx)?;
         Ok(Self {
             handle,
@@ -192,6 +223,7 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
     let main = Rc::new(RefCell::new(initial));
     let current = main.clone();
     let owner = host.clone();
+    let mut cleanup = None;
     cx.on_window_closed(move |cx, id| {
         if current
             .borrow()
@@ -204,15 +236,29 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
             // WindowsWindow drops the native handle asynchronously. Wait for
             // the final renderer work before trimming, never trim a restored UI.
             let host = owner.clone();
-            cx.spawn(async move |cx| {
+            // Replacing the task cancels the previous close's grace period.
+            cleanup.replace(cx.spawn(async move |cx| {
                 smol::Timer::after(Duration::from_millis(500)).await;
                 cx.update(|_| {
                     if host.hwnd().is_none() && host.exit_code().is_none() {
                         crate::memory_pressure::release_process_memory();
                     }
                 });
-            })
-            .detach();
+                // Keep the device warm for quick reopenings. A later wake
+                // recreates it with the user's existing adapter request.
+                #[cfg(windows)]
+                if cx.update(|cx| can_suspend_graphics(&host, cx)) {
+                    smol::Timer::after(Duration::from_millis(2500)).await;
+                    cx.update(|cx| {
+                        if can_suspend_graphics(&host, cx)
+                            && switch_graphics(cx, gpui_kit::gpui::WindowingRequest::Headless)
+                                .is_err()
+                        {
+                            argus_core::diagnostics::warn("tray graphics suspend", "failed");
+                        }
+                    });
+                }
+            }));
         }
     })
     .detach();
