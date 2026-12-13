@@ -17,6 +17,11 @@ reports the capacities of structured buffers and batch constant pages
 (`batch_constants.rs`) after successful render passes. These are logical
 byte counts and exclude driver overhead, spare textures and staging memory.
 
+`gpu_memory.rs` samples process commit, default heap commit and DXGI usage
+around platform device creation and swap-chain resizes under the same flag.
+`Cargo.toml` enables ProcessStatus in the existing Windows bindings. Samples
+are process totals at the boundaries and can miss transient allocations.
+
 The Nexus hidden-surface hook releases per-window atlas textures, the composition tree and the DXGI swap chain. Resize records dimensions while suspended. The first draw recreates the surface on the existing device. The main HWND remains available for shell messages.
 
 When stationary foreground ink lies apart from a moving chart band, the

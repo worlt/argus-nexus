@@ -65,6 +65,8 @@ mod composed_present;
 use composed_present::{FlatBitmap, composed_present_requested};
 #[path = "argus_renderer.rs"]
 mod argus_renderer;
+#[path = "gpu_memory.rs"]
+pub(crate) mod gpu_memory;
 
 const TAKEOVER_PASSES: usize = 4;
 
@@ -412,6 +414,7 @@ impl DirectXRenderer {
         if self.width == width && self.height == height {
             return Ok(());
         }
+        let trace = gpu_memory::Trace::begin(self.devices.as_ref().map(|d| &d.adapter));
         self.atlas.finish_page_updates(false);
         if let Some(comp) = &mut self.direct_composition {
             comp.charts.resize_surfaces(width, height);
@@ -446,9 +449,10 @@ impl DirectXRenderer {
         }
 
         resources.recreate_resources(devices, width, height)?;
-        if chart_composition::diagnostics()
+        if let Some(trace) = trace
             && let Ok(desc) = unsafe { resources.swap_chain.GetDesc1() }
         {
+            trace.finish("resize", self.hwnd.0 as usize, Some(&devices.adapter));
             println!(
                 "{{\"event\":\"gpu-flip-buffers\",\"hwnd\":{},\"width\":{width},\"height\":{height},\"count\":{}}}",
                 self.hwnd.0 as usize, desc.BufferCount

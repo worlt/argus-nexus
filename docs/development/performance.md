@@ -122,6 +122,8 @@ cargo build --release -p argus-window-probe --features capture
 
 设置 `ARGUS_GPUI_DIAGNOSTICS=1` 后运行 `tray-rebuild.mjs`，按 `shown`、`windowGone` 和窗口句柄 `hwnd` 区分各窗口的资源。`gpu-atlas-page` 记录图集页的创建与释放，`gpu-atlas-reuse` 记录复用。`gpu-flip-buffers` 记录调整尺寸后的交换链宽高和缓冲区数。
 
+`gpu-memory` 在首次创建共享设备（`device`，`hwnd` 为 0）和调整交换链（`resize`，紧跟一条同窗口的 `gpu-flip-buffers`）时记录耗时 `us`（微秒）。`before` 与 `after` 分别记录操作前后的进程私有提交 `private`、默认堆已提交量 `heap` 和当前适配器节点 0 的进程本地与非本地用量 `local`、`nonLocal`，单位为字节。无读数时为 `null`。两端采样可能漏掉调用内部的峰值，也会计入同时运行的其他线程。
+
 `gpu-draw-buffers` 在成功绘制后记录结构化缓冲区容量 `structuredBytes` 和批次常量缓冲页容量 `batchPageBytes`，单位为字节。连续记录可能指向同一批缓冲区，不要跨帧累加。容量不含驱动开销，不能据此推算实际显存驻留量。比较恢复时延时关闭诊断。
 
 设置 `ARGUS_GPUI_FRAME_TRACE=1` 可保留 `desktop-platform`、`desktop-view` 和 `desktop-open` 分段耗时。前两项包含在开窗总耗时内。跟踪会影响时延，比较速度时分开运行。

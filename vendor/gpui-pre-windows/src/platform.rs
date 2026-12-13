@@ -440,7 +440,11 @@ impl WindowsPlatform {
 
     /// Creates the DirectX devices that windows draw with, and starts vsync.
     fn attach_gpu(&self) -> Result<()> {
+        let trace = crate::directx_renderer::gpu_memory::Trace::begin(None);
         let devices = DirectXDevices::new().context("Creating DirectX devices")?;
+        if let Some(trace) = trace {
+            trace.finish("device", 0, Some(&devices.adapter));
+        }
         *self.inner.state.directx_devices.borrow_mut() = Some(devices);
         self.begin_vsync_thread();
         Ok(())
