@@ -39,7 +39,7 @@ use crate::tray_anchor;
 pub(crate) use argus_view_logic::taskbar_layout::Target as TaskbarTarget;
 pub use foreground::{
     dismiss_on_foreground, follow_visibility, open_url, resync_visibility, show_main,
-    started_hidden, toggle_main, window_state,
+    started_hidden, toggle_main,
 };
 pub(crate) use foreground::{ignored_pointer, ignores_pointer};
 pub(crate) use gdi_icon::{TaskbarGroup, TaskbarLook, clear_preview_painter};
@@ -58,6 +58,8 @@ pub(super) const TRAY_MESSAGE: u32 = WM_APP + 82;
 /// worker, taskbar monitor, and WinEvent foreground hooks.
 struct ShellRuntime {
     pub(super) host: OnceLock<Host>,
+    /// Process-lifetime window for tray, hotkey and taskbar messages.
+    pub(super) message_hwnd: AtomicIsize,
     pub(super) view: AtomicU8,
     pub(super) has_shown: AtomicBool,
     pub(super) away: Mutex<Option<(bool, Option<Instant>)>>,
@@ -91,6 +93,7 @@ impl ShellRuntime {
     const fn new() -> Self {
         Self {
             host: OnceLock::new(),
+            message_hwnd: AtomicIsize::new(0),
             view: AtomicU8::new(WindowState::Hidden as u8),
             has_shown: AtomicBool::new(false),
             away: Mutex::new(None),
@@ -121,6 +124,39 @@ impl ShellRuntime {
 }
 
 static RUNTIME: ShellRuntime = ShellRuntime::new();
+
+/// Installs shell callbacks on the hidden instance window rather than the
+/// rendered GPUI window. The latter is a fallback only if receiver creation
+/// failed.
+pub(crate) fn install_message_host(app: &Host, hwnd: HWND) -> bool {
+    if RUNTIME.message_hwnd.load(Ordering::Acquire) != 0 {
+        return true;
+    }
+    let is_main = app.hwnd().is_some_and(|main| main == hwnd);
+    // The main window already owns this procedure through follow_visibility.
+    // Avoid installing it twice when the independent receiver is unavailable.
+    if !is_main
+        && !unsafe { SetWindowSubclass(hwnd, Some(main_wndproc::procedure), 0x4152_4748, 0) }
+            .as_bool()
+    {
+        return false;
+    }
+    let _ = RUNTIME.host.set(app.clone());
+    RUNTIME
+        .message_hwnd
+        .store(hwnd.0 as isize, Ordering::Release);
+    if !app.test_mode() {
+        hotkey::init(app, hwnd);
+    }
+    true
+}
+
+pub(crate) fn message_hwnd(app: &Host) -> Option<HWND> {
+    let value = RUNTIME.message_hwnd.load(Ordering::Acquire);
+    (value != 0)
+        .then_some(HWND(value as _))
+        .or_else(|| app.instance_hwnd())
+}
 
 /// Opaque native window handle kept inside `shell` so frontend modules stay
 /// free of Win32 imports.
@@ -374,10 +410,10 @@ pub fn build_tray(app: &Host) -> anyhow::Result<()> {
     if app.exit_code().is_some() {
         return Ok(());
     }
-    let Some(window) = app.get_window("main") else {
+    let Some(hwnd) = message_hwnd(app) else {
         return Ok(());
     };
-    let hwnd = window.hwnd()?.0 as isize;
+    let hwnd = hwnd.0 as isize;
     let mut slot = RUNTIME.tray.lock().unwrap();
     if let Some(worker) = slot.as_ref() {
         worker.recreate();
@@ -446,7 +482,7 @@ pub fn apply_taskbar_monitor(app: &Host, monitor: &TaskbarMonitor) {
         );
         return;
     }
-    let Some(main) = app.get_window("main").and_then(|window| window.hwnd().ok()) else {
+    let Some(main) = message_hwnd(app) else {
         return;
     };
     let test = app.test_mode();
@@ -675,20 +711,78 @@ pub fn set_desktop_monitor_shown(shown: bool) {
     }
 }
 
-/// The window's state as the sampler paces itself by it.
-pub fn sampling_state(hwnd: HWND) -> WindowState {
-    if RUNTIME.flyout.load(Ordering::Relaxed) {
+/// Combines the last main-window visibility update with independent shell
+/// surfaces that still need foreground sampling.
+fn sampling_state_for(window: WindowState, flyout: bool, monitor: bool) -> WindowState {
+    if flyout {
         return WindowState::Shown;
     }
-    let state = window_state(hwnd);
-    if RUNTIME.desktop_monitor.load(Ordering::Relaxed) || taskbar::live() {
-        if state == WindowState::Hidden {
+    if monitor {
+        if window == WindowState::Hidden {
             WindowState::HiddenMonitor
         } else {
             WindowState::Shown
         }
     } else {
-        state
+        window
+    }
+}
+
+/// The sampler reads visibility published by the window lifecycle rather
+/// than querying a captured HWND. That lets its timer keep the right cadence
+/// after the main GPUI window is detached or destroyed.
+pub fn sampling_state() -> WindowState {
+    let value = RUNTIME.view.load(Ordering::Acquire);
+    let window = if value == WindowState::Shown as u8 {
+        WindowState::Shown
+    } else if value == WindowState::Minimized as u8 {
+        WindowState::Minimized
+    } else {
+        // Unknown values fail toward the least active state. HiddenMonitor is
+        // derived below from the independently-live shell surfaces.
+        WindowState::Hidden
+    };
+    sampling_state_for(
+        window,
+        RUNTIME.flyout.load(Ordering::Relaxed),
+        RUNTIME.desktop_monitor.load(Ordering::Relaxed) || taskbar::live(),
+    )
+}
+
+#[cfg(test)]
+mod sampling_state_tests {
+    use super::sampling_state_for;
+    use crate::sampler::WindowState;
+
+    #[test]
+    fn a_hidden_main_window_uses_hidden_cadence_without_a_native_handle() {
+        for (window, expected) in [
+            (WindowState::Shown, WindowState::Shown),
+            (WindowState::Minimized, WindowState::Minimized),
+            (WindowState::Hidden, WindowState::Hidden),
+        ] {
+            assert_eq!(sampling_state_for(window, false, false), expected);
+        }
+    }
+
+    #[test]
+    fn enabled_shell_surfaces_keep_their_foreground_sampling_demand() {
+        assert_eq!(
+            sampling_state_for(WindowState::Hidden, false, true),
+            WindowState::HiddenMonitor
+        );
+        assert_eq!(
+            sampling_state_for(WindowState::Minimized, false, true),
+            WindowState::Shown
+        );
+        assert_eq!(
+            sampling_state_for(WindowState::Hidden, true, false),
+            WindowState::Shown
+        );
+        assert_eq!(
+            sampling_state_for(WindowState::Hidden, true, true),
+            WindowState::Shown
+        );
     }
 }
 

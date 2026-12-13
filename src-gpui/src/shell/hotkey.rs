@@ -1,9 +1,9 @@
-//! The show/hide hotkey on the main window: its registration with Windows
-//! and the WM_HOTKEY that toggles the window. Which combinations are
+//! The show/hide hotkey on the background message window: its registration
+//! with Windows and the WM_HOTKEY that toggles the window. Which combinations are
 //! accepted, and what is registered when, are in `crate::hotkey`.
 //!
-//! Registration goes to the main window and runs on the main thread, which
-//! owns it; synchronous commands run there.
+//! Registration runs on the GPUI thread, which owns the message window;
+//! synchronous settings commands run there.
 
 use std::sync::OnceLock;
 use std::thread::ThreadId;
@@ -17,14 +17,14 @@ use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY;
 
 use crate::hotkey::{Accelerator, HotkeyError, RegisterError, Registrar, Staged, parse};
-use crate::native_runtime::{Host, HostEvent, NativeWindow};
+use crate::native_runtime::{Host, HostEvent};
 use crate::settings::{SettingsStore, Unsaved};
 
 /// A suspended hotkey comes back on its own after this, should the page that
 /// suspended it never resume it.
 const SUSPEND_LIMIT: Duration = Duration::from_secs(60);
 
-/// RegisterHotKey on the main window, from the thread that owns it.
+/// RegisterHotKey on the background message window, from its owner thread.
 struct System<'a>(&'a Host);
 
 static MAIN_THREAD: OnceLock<ThreadId> = OnceLock::new();
@@ -33,7 +33,7 @@ static APP: OnceLock<Host> = OnceLock::new();
 impl Registrar for System<'_> {
     fn register(&mut self, a: &Accelerator) -> Result<(), RegisterError> {
         debug_assert_eq!(MAIN_THREAD.get(), Some(&std::thread::current().id()));
-        let Some(hwnd) = self.0.hwnd() else {
+        let Some(hwnd) = super::message_hwnd(self.0) else {
             return Err(RegisterError::Os(0));
         };
         let mods = HOT_KEY_MODIFIERS(a.modifiers()) | MOD_NOREPEAT;
@@ -50,7 +50,7 @@ impl Registrar for System<'_> {
     }
 
     fn unregister(&mut self, a: &Accelerator) {
-        if let Some(hwnd) = self.0.hwnd() {
+        if let Some(hwnd) = super::message_hwnd(self.0) {
             let _ = unsafe { UnregisterHotKey(Some(hwnd), a.id()) };
         }
     }
@@ -58,11 +58,9 @@ impl Registrar for System<'_> {
 
 const HOTKEY_SUBCLASS: usize = 1;
 
-/// Takes WM_HOTKEY on the main window and registers the saved hotkey;
-/// called once from setup, on the main thread.
-pub fn init(app: &Host, window: &NativeWindow) {
-    let Ok(hwnd) = window.hwnd() else { return };
-    let hwnd = HWND(hwnd.0 as _);
+/// Takes WM_HOTKEY on the background message window and registers the saved
+/// hotkey; called once from setup, on the owning UI thread.
+pub fn init(app: &Host, hwnd: HWND) {
     let _ = MAIN_THREAD.set(std::thread::current().id());
     let _ = APP.set(app.clone());
     unsafe {

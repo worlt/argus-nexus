@@ -71,7 +71,7 @@ fn dismiss_card(app: &Host, hwnd: Option<HWND>) {
 /// shell reports it, at the sample tray position (the tests' `trayHover`):
 /// the hover card waits as it does for the shell.
 pub fn tray_hover(app: &Host, rest: bool) {
-    let Some(hwnd) = app.get_window("main").and_then(|window| window.hwnd().ok()) else {
+    let Some(hwnd) = super::message_hwnd(app) else {
         return;
     };
     if rest {
@@ -433,27 +433,40 @@ pub(super) unsafe extern "system" fn procedure(
     _data: usize,
 ) -> LRESULT {
     if let Some(app) = RUNTIME.host.get() {
-        if message != 0
-            && message == taskbar_created_message()
-            && let Some(worker) = RUNTIME.tray.lock().unwrap().clone()
-        {
-            worker.recreate();
-        }
-        if message == TRAY_MESSAGE {
-            tray_callback(app, hwnd, w, l);
-            return LRESULT(0);
-        }
-        if message == WM_TIMER && w.0 == CARD_TIMER {
-            card_due(app, hwnd);
-            return LRESULT(0);
-        }
-        if message == taskbar::MESSAGE {
-            if let Some(action) = taskbar::Action::from(w.0) {
-                taskbar_action(app, action);
+        let message_host = RUNTIME.message_hwnd.load(Ordering::Acquire) == hwnd.0 as isize;
+        let main_window = app.hwnd().is_some_and(|main| main == hwnd);
+        if message_host {
+            if message != 0
+                && message == taskbar_created_message()
+                && let Some(worker) = RUNTIME.tray.lock().unwrap().clone()
+            {
+                worker.recreate();
             }
-            return LRESULT(0);
+            if message == TRAY_MESSAGE {
+                tray_callback(app, hwnd, w, l);
+                return LRESULT(0);
+            }
+            if message == WM_TIMER && w.0 == CARD_TIMER {
+                card_due(app, hwnd);
+                return LRESULT(0);
+            }
+            if message == taskbar::MESSAGE {
+                if let Some(action) = taskbar::Action::from(w.0) {
+                    taskbar_action(app, action);
+                }
+                return LRESULT(0);
+            }
+            if message == WM_SETTINGCHANGE {
+                sync_system_theme(app);
+                // The taskbar's theme can change apart from the apps'.
+                if let Some(worker) = RUNTIME.tray.lock().unwrap().clone() {
+                    worker.taskbar(taskbar_light());
+                }
+            }
         }
-        if message == WM_CLOSE {
+        // Main-window messages stay on the rendered window: closing the
+        // message host must still destroy it during process exit.
+        if main_window && message == WM_CLOSE {
             if app.settings().get().close_to_tray {
                 if let Some(window) = app.get_window("main") {
                     hide_main(&window);
@@ -463,19 +476,12 @@ pub(super) unsafe extern "system" fn procedure(
             }
             return LRESULT(0);
         }
-        if message == WM_SETFOCUS {
+        if main_window && message == WM_SETFOCUS {
             app.app().sampler.send(Control::Refresh);
             super::hotkey::retry_failed(app);
         }
-        if message == WM_KILLFOCUS {
+        if main_window && message == WM_KILLFOCUS {
             app.emit(HostEvent::Blur);
-        }
-        if message == WM_SETTINGCHANGE {
-            sync_system_theme(app);
-            // The taskbar's theme can change apart from the apps'.
-            if let Some(worker) = RUNTIME.tray.lock().unwrap().clone() {
-                worker.taskbar(taskbar_light());
-            }
         }
     }
     let result = unsafe { DefSubclassProc(hwnd, message, w, l) };

@@ -398,6 +398,9 @@ pub(crate) fn install(
         Box::new(move |args| callback(&handle, args)),
     )?;
     app.set_instance_hwnd(window);
+    if !crate::shell::install_message_host(app, HWND(window as _)) {
+        log::warn!("shell message host subclass unavailable; will fall back to the main window");
+    }
     Ok(())
 }
 pub(crate) fn shutdown(app: &Host) {

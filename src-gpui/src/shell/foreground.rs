@@ -267,7 +267,7 @@ pub fn started_hidden(shown_when_ready: bool) {
 
 pub fn resync_visibility(hwnd: HWND) {
     let next = window_state(hwnd);
-    let before = RUNTIME.view.swap(next as u8, Ordering::Relaxed);
+    let before = RUNTIME.view.swap(next as u8, Ordering::AcqRel);
     if before == next as u8 {
         return;
     }
@@ -337,7 +337,7 @@ pub fn follow_visibility(window: &NativeWindow) {
         let _ = SetWindowSubclass(hwnd, Some(procedure), 0x415247, 0);
     }
     let state = window_state(hwnd);
-    RUNTIME.view.store(state as u8, Ordering::Relaxed);
+    RUNTIME.view.store(state as u8, Ordering::Release);
     RUNTIME
         .has_shown
         .store(state == WindowState::Shown, Ordering::Relaxed);

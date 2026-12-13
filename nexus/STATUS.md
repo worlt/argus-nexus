@@ -1,17 +1,53 @@
 # Argus Nexus 当前状态
 
+## 2026-12-13 极轻量后台第三阶段：采样与消息宿主接缝
+
+从 `004a9b42` 继续。依赖盘点与拆分顺序见 [第三阶段路线](ULTRA-LIGHTWEIGHT-PHASE-3.md)。采样 probe 已改读 shell 发布的原子可见状态，采样线程不再保存/查询 main HWND；托盘浮窗及桌面/任务栏监控仍按原组合覆盖采样需求，没有改变采样类别或频率。
+
+随后复用了原有进程级单实例隐藏 HWND 作为无 GPUI/渲染资源的 shell 消息宿主，并将单实例接收器提前到 `frontend::run` 的窗口创建之前安装，只安装一次。托盘图标回调 HWND、托盘卡片计时器、Explorer 重启和系统主题广播、任务栏监控 action、全局 `RegisterHotKey` 都改由该宿主窗口处理/注册。任务栏监控线程现将输入 action 投递到该隐藏 HWND。主窗口仍保留 WM_CLOSE、可见性、焦点/Blur 等自身处理。安装失败时回退到 main，并避免在 fallback 窗口重复安装同一 subclass。
+
+这是一条**窗口句柄/消息目标解耦**，不是后台独立线程：隐藏宿主仍与 GPUI 共用 UI 消息线程；GPUI 默认最后一个窗口关闭即退出，tray/hotkey 恢复时仍依赖 `get_window("main")`，通知/偏好回执和 250 ms UI tick 仍绑定 Desktop。因此尚不支持销毁 main HWND，也未实现缺失窗口唤醒排队、通知消费、保存 flush 或交互状态重建。不能据此宣称关闭到托盘销毁/重建已经完成。
+
+### 采样 HWND 解耦短测
+
+**检查：** `shell::sampling_state_tests` 2 项通过；`cargo check --locked -p argus --bin argus`、`cargo build --locked -p argus --bin argus` 通过；窗口探针步骤 `tray-page`、`tray-reopen` 均通过，测试实例前台违规为 0、退出成功并清理临时目录。短测使用开发构建、1240×800、预热 5 秒、每阶段 10 秒、无历史、带帧观测，按“进程页→隐藏→进程页→隐藏”测量。旧 EXE SHA-256 `15f006de…`（`004a9b42`），新 EXE `dd05731c…`（采样接缝构建）。
+
+| 隐藏阶段读数 | 改动前两次 | 改动后两次 |
+| --- | --- | --- |
+| 私有提交 MiB | 75.13 / 75.61 | 73.88 / 74.77 |
+| 私有工作集 MiB | 3.91 / 2.25 | 3.73 / 2.20 |
+| 总工作集 MiB | 14.33 / 11.02 | 14.18 / 11.00 |
+| 进程 CPU %（按 16 逻辑处理器归一化） | 0.0096 / 0 | 0 / 0.0097 |
+| 最忙 GPU 引擎 % | 0 / 0 | 0 / 0 |
+
+改动前系统忙碌度 5.9–9.1%，改动后 25.4–75.8%；两侧各只有两个短隐藏样本。约 1 MiB 私有提交差值不能归因于读取路径替换，不能宣称是内存优化；前台帧/恢复段负载不同，没有建立有效恢复速度 A/B。真实电耗、长时间历史写入和所有组件组合仍待后续。
+
+### 消息宿主短测（本地隔离实例）
+
+基线使用 `target/native-validation/p2-final/argus.exe`（`004a9b42`，SHA-256 `15f006de34a39240543015df0ff60b8e5751eb2860733b0ba82bc76011506fde`）；改动后使用本工作树开发构建 `target/debug/argus.exe`（SHA-256 `4b02f93115448aa341faaa7c47565c1eeabcad9d71239eeb8f310e366c718af8`）。同用 `perf-native.mjs`，`--hidden --test --identifier`、1240×800、100% UI 缩放、预热 5 秒、四段各 10 秒（进程页/隐藏重复两次）、无历史，带自有窗口 WGC 帧观测。每个 EXE 单次进程中各有两个隐藏样本，不是多轮独立 A/B。
+
+| 隐藏阶段 | 基线两次 | 消息宿主改动后两次 |
+| --- | --- | --- |
+| 私有提交 MiB | 73.63 / 74.57 | 73.48 / 74.61 |
+| 私有工作集 MiB | 3.89 / 2.16 | 3.85 / 2.23 |
+| 总工作集 MiB | 14.39 / 10.93 | 14.29 / 11.08 |
+| 进程 CPU % | 0.0096 / 0 | 0.0193 / 0 |
+| 最忙 GPU 引擎 % | 0 / 0 | 0 / 0 |
+
+系统忙碌度基线 4.9–6.8%，改动后 4.9–7.7%。隐藏数据相近；小幅波动不能归因给消息迁移，也没有证明内存下降。WGC 首帧时间戳到 `restoring` 请求分别为 14.19 ms 与 15.32 ms，各只有一个恢复样本，且两边都保留原窗口和 HWND；这里只说明没有观察到明显恢复回归，不能代表销毁/重建速度或统计结论。5 组隔离步骤 `tray-surface`、`tray-reopen`、`tray-page`、`tray-flyouts`、`taskbar-hover` 均通过；未操作真实系统托盘或真实窗口激活。
+
 ## 2026-12-13 极轻量后台第二阶段
 
 以 ec479b76 为基线。极轻量开关开启且主窗口实际隐藏时，释放备用帧、布局引擎、当前绘制场景、图集纹理、DirectComposition 合成树和 DXGI 交换链。隐藏时只记录尺寸，恢复后按新尺寸重建并整帧重绘。恢复绘制失败最多追加三次自动重试。保留当前输入分发树、控件状态、共享图形设备、GPUI 窗口和原生 HWND。未改采样策略。普通最小化和关闭极轻量开关沿用原策略。
 
 本机开发构建，perf-native 实时采样，1240×800 物理像素，预热 5 秒，每段 12 秒，后台间隔 5 秒，无监控条，不捕获画面。p2-before 与 p2-final 依次为进程页、隐藏、恢复、隐藏、恢复。下表单位 MiB。
 
-|指标|ec479b76|第二阶段最终构建|
-|---|---|---|
-|隐藏私有分配|84.01 / 84.18|73.83 / 74.09|
-|隐藏工作集|14.47 / 14.22|14.18 / 14.15|
-|恢复私有分配|94.05 / 92.38|89.40 / 88.10|
-|恢复工作集|58.96 / 57.71|64.52 / 62.80|
+| 指标 | ec479b76 | 第二阶段最终构建 |
+| --- | --- | --- |
+| 隐藏私有分配 | 84.01 / 84.18 | 73.83 / 74.09 |
+| 隐藏工作集 | 14.47 / 14.22 | 14.18 / 14.15 |
+| 恢复私有分配 | 94.05 / 92.38 | 89.40 / 88.10 |
+| 恢复工作集 | 58.96 / 57.71 | 64.52 / 62.80 |
 
 无历史时两次隐藏的私有分配平均减少 10.14 MiB（12.1%）。隐藏全机 CPU 两版均为一次 0%、一次约 0.008%。恢复后工作集两次均较高。开发版短测存在波动，未测真实电耗或发布版。补入有限重试前的 p2-after 隐藏为 74.88 / 75.36 MiB。开启历史的单轮 p2-history-before 与 p2-history-after 隐藏私有分配 81.73 → 73.42，工作集 22.88 → 22.39，全机 CPU 0.032% → 0.040%。后者及 p2-warp 软件绘制恢复测试、p2-live 和 p2-tray 使用补重试前的构建。
 
@@ -34,10 +70,12 @@ perf-native 开发版，预热 5 秒，无桌面或任务栏监控，托盘间�
 ## Task 1.20：完成普通权限并存与导入验收（2026-12-13）
 
 完成 **Task 1.20**，汇总并补齐已激活 `Argus Nexus` 主树上的普通权限并存与导入验收矩阵（详见 [验收矩阵](ACCEPTANCE-1.20.md)）：
+
 - 架构回归修复：验收中 `module-cycles.test.mjs` 检出 `src-gpui` 的 `app_command` 与 `commands` 之间由设置导入回复类型引入的模块依赖环；已将 5 个纯数据结构（`UnitPreviewOutcome`、`SettingsImportPreviewReply`、`UnitCommitOutcome`、`SettingsImportCommitReply`、`SettingsImportUndoReply`）移回 `src-gpui/src/app_command.rs` 并由 `src-gpui/src/commands/settings_import.rs` 重新导出，同时清理 `commands.rs` 的未使用导入警告。
 - 本地验收矩阵与证据汇总：新增 `nexus/ACCEPTANCE-1.20.md`，对照 `nexus/COMPATIBILITY.md` 逐项汇总身份与目录隔离、单实例锁竞争、托盘与任务栏附属窗口、快捷键/自动化/诊断隔离、自定义历史写入归属、设置/偏好导入事务、历史快照复制与只读查看、更新闸门与公开入口、以及九语与隔离窗口运行的实际证据，明确列出留待 **Task 1.21**（可丢弃环境安装/特权/IFEO/PawnIO）与 **Task 1.22**（独立发布渠道与签名）的未覆盖范围。
 
 实际检查：
+
 - `node --test` 定向隔离与依赖环测试（`nexus-identity`、`dev-data`、`owned-test`、`g6-evidence`、`module-cycles`）：36 项全部通过（0 失败）。
 - `node scripts/i18n.mjs`：9 种语言各 3,112 键全部通过。
 - `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib`：197 项通过、0 项失败、10 项忽略（覆盖身份、自动化、设置导入事务 8 项、历史快照 4 项及快捷键等）。
@@ -50,11 +88,13 @@ perf-native 开发版，预热 5 秒，无桌面或任务栏监控，托盘间�
 ## Task 1.19：在历史页查看导入快照（2026-12-12）
 
 完成 **Task 1.19**，实现提交为 `a0b7f47c`（`feat(ui): view and manage read-only imported Argus history snapshots`）：
+
 - 宿主只读快照命令：新增 `src-gpui/src/commands/history_snapshots.rs`，并在 `app_command.rs` 与 `commands/dispatch.rs` 接线 `ListHistorySnapshots`、`ImportHistorySnapshot`、`RemoveHistorySnapshot` 及 5 个只读查询命令（`SnapshotHistoryRange`、`SnapshotHistoryPoints`、`SnapshotHistoryChannels`、`SnapshotHistoryFrame`、`SnapshotHistoryTable`）；所有快照读取均校验 `valid_tx_id` 与 `.argus-nexus-owner.json` 的 `purpose == "imported-snapshot"` 后直接调用只读 `app_commands::history_*`，不触发目录认领、修复、保留清理或格式重建；移除仅删除 Nexus 副本，来源保持不变。
 - 历史页来源区分与只读查看：新增 `src-gpui/src/frontend/pages/history/snapshots.rs` 并在 `history/mod.rs`、`navigator.rs`、`picker.rs`、`tip.rs` 与 `settings/results.rs` 接通数据来源切换条（“当前记录”与各导入快照）、“导入 Argus 历史快照”目录选择、“移除快照副本”、只读说明条与内联错误提示；切换来源时清空缓存并附带 `PendingCommand` 快照标识丢弃跨源过期回复，确保快照与当前记录不合并日期、不混入实时进程或事件、不恢复实时观察或自动开始记录，且快照时钟定格于快照末时间戳。
 - 九语本地化：在 9 种语言的 `locales/*/history.json` 补齐 21 组 `history.snapshot.*` 文案（覆盖数据来源标签、操作按钮、只读提示、提示条及全部本地化错误）。
 
 实际检查：
+
 - `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib history_snapshots`：1 项新增宿主生命周期测试通过（覆盖导入、列表、只读 range/channels/frame 查询、移除 Nexus 副本且原来源文件完整保留、移除后查询拒绝）。
 - `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib history::state::tests`：12 项历史状态回归测试全部通过。
 - `node scripts/i18n.mjs`：9 种语言各 3,112 键全部通过。
@@ -65,12 +105,14 @@ perf-native 开发版，预热 5 秒，无桌面或任务栏监控，托盘间�
 ## Task 1.18：复制并校验历史快照（2026-12-12）
 
 完成 **Task 1.18**，实现提交为 `1e55846c`（`feat: implement read-only history snapshot copy, verification, and recovery`）：
+
 - 新增独立模块 `crates/argus-app/src/history_import/`（`mod.rs`、`snapshot.rs`、`tests.rs`），不修改 `argus-core` 写入或恢复路径，不对来源调用 `recover` 或 `move_records`。
 - 来源定位与安全校验：支持直接历史目录或子目录 `Argus History`（均要求已有 `.argus-history` 标记，不递归扫描），拒绝符号链接/重解析点与来源/目标重叠或父子包含；使用只读 `FILE_SHARE_READ` 锁定标记与日文件，拒绝活动迁移标记（`.argus-history-copy` / `.argus-history-publish` / `.merge-tmp`）、未实现只读的观察文件（`watch` / `*.watch`）以及 v1/v2 等不支持格式。
 - 暂存复制、校验与发布：仅复制白名单内 `YYYY-MM-DD.{hist,proc,roll,idx}` 到 `<imports_root>/staging-<tx_id>/history/`，逐文件校验 `ARGH\x03`/`ARGH\x04` 头部、字节数与 SHA-256，复制后写入 `.argus-nexus-owner.json`（`purpose = "imported-snapshot"`，与 `active-history` 彻底隔离）并经 `argus_core::history::range` 只读校验可读范围，通过后原子重命名发布并登记至 `snapshots.json`。
 - 中断恢复与管理：提供 `recover_interrupted_snapshots`（仅清理本产品 `imports_root` 下未完成的 `staging-*` 目录，保留已发布快照）、`list_snapshots` 与 `remove_snapshot`。
 
 实际检查：
+
 - `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib history_import`：4 项新增单元测试全部通过（覆盖 v3 快照复制/范围校验/归属写入/来源哈希不变、`Argus History` 子目录解析、v2/迁移/观察/父子重叠拒绝、以及中断 staging 恢复）。
 - `rustfmt --edition 2024` 与 `git diff --check` 通过。
 
@@ -79,11 +121,13 @@ perf-native 开发版，预热 5 秒，无桌面或任务栏监控，托盘间�
 ## Task 1.17：接通设置导入预览与撤销界面（2026-12-12）
 
 完成 **Task 1.17**，实现提交为 `fc5125a5`（`feat(ui): wire settings import preview, per-unit commit, and undo dialog`）：
+
 - 宿主命令接线：新增 `src-gpui/src/commands/settings_import.rs`，接入 `PreviewSettingsImport`、`CommitSettingsImport`、`UndoSettingsImport` 及对应强类型回复与本地化错误映射；设置与偏好各自返回独立提交/失败状态，不以总成功掩盖部分失败，提交与撤销后同步刷新内存设置、主题、语言与偏好。
 - 界面与入口：新增可叠放弹窗 `src-gpui/src/frontend/dialogs/settings_import.rs`（`ModalKind::SettingsImport`），在设置页“数据”分组与首次启动向导首页提供显式“导入设置”入口，跳过导入可正常使用；弹窗内显式说明历史记录默认不包含，支持浏览/输入来源目录、预览差异、默认导入未保存项、已保存冲突项逐项勾选覆盖、按类别展示排除项，以及按单元独立显示结果与条件撤销按钮；布局采用 `flex_wrap`、`min_w_0` 与焦点管理以适配键盘和窄窗口。
 - 九语本地化：在 `locales/*/settings.json` 补齐 39 组 `settings.import.*` 文案，覆盖九种语言。
 
 实际检查：
+
 - `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib settings_import`：1 项新增宿主命令测试通过（覆盖只读预览、部分失败独立上报及条件撤销）。
 - `node scripts/i18n.mjs`：9 种语言各 3,091 键全部通过。
 - 新增文件 `rustfmt --edition 2024` 与 `git diff --check` 通过。
@@ -93,11 +137,13 @@ perf-native 开发版，预热 5 秒，无桌面或任务栏监控，托盘间�
 ## Task 1.16：设置导入的允许清单与事务（2026-12-12）
 
 完成 **Task 1.16**，实现提交为 `0a42b672`（`feat: implement allowlisted settings and preferences import transactions`）。新增独立模块 `crates/argus-app/src/settings_import/`，仅在 `SettingsStore::with_write_lock` 与 `preferences::with_write_lock` 留出最小写锁协调接缝：
+
 - 只读限长解析（4 MiB 上限），不调用会改写或生成 `.bad` 的 `SettingsStore::load`，来源文件全程不变。
 - 精确执行 `nexus/COMPATIBILITY.md` 的设置 10 项允许清单（含类型/范围校验）与偏好已登记键允许清单，排除 `window`、`historyDir`、全部 `update*`、`seenVersion`、`onboarding`、`migrations`、写入/外部副作用、机器相关及未知键；并在内存副本上保留 0.5+ 偏好迁移语义（未修改来源，也不复制 `migrations` 计数）。
 - 设置与偏好作为两个独立单元提交与撤销：默认仅填充目标未显式保存的允许项，冲突项需显式勾选；提交前加写锁并复核来源与目标 SHA-256 哈希，在 `<imports_root>/<tx_id>/` 保存备份与事务记录后原子替换；重复导入相同内容为无操作；中断恢复仅处理本产品 `imports` 目录；撤销时若目标已发生变化则拒绝覆盖并保留备份；日志仅记录单元、数量与事务 ID，不输出原始内容。
 
 实际检查：
+
 - `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib`：193 项通过（含 8 项新增 `settings_import::tests` 用例）、0 项失败、10 项忽略。
 - `rustfmt --edition 2024 --check`（全部 7 个新增/修改 Rust 文件）与 `git diff --check` 通过。
 
@@ -108,6 +154,7 @@ perf-native 开发版，预热 5 秒，无桌面或任务栏监控，托盘间�
 经用户明确指令推进 Task 1.15，实现提交为 `99cced5c`（`feat: activate Argus Nexus product identity`）。将 `resources/nexus-identity.json` 的 `activeIdentitySource` 从 `upstreamManifest` 切换为 `nexus`，同步主树活动身份测试断言，同时保留双身份 fixture、上游发布路由/文件名兼容测试及 `Distribution::Unconfigured` 更新门禁。
 
 实际检查：
+
 - Node 定向测试 25 项全部通过（`nexus-identity.test.mjs`、`dev-data.test.mjs`、`owned-test.test.mjs`、`g6-evidence.test.mjs`）。
 - Rust 定向测试全部通过：`argus-app --lib` 185 项通过（10 项忽略）、`app_resource_metadata` 5 项、`updater` 41 项、`update_signature` 6 项、`shell::taskbar::identity::tests` 3 项、`classic_bar_` 3 项；修改的 Rust 文件 `rustfmt --edition 2024` 通过。
 - 主树开发构建（`cargo build --locked --offline -p argus --bin argus`，1 分 45 秒）与带捕获的 `window-probe`（1 分 19 秒）成功；`target/debug/argus.exe` 实际 PE 属性为 `ProductName=Argus Nexus`、`FileDescription=Argus Nexus`、`CompanyName=Argus Nexus contributors`、`LegalCopyright=© 2026 Argus contributors`。

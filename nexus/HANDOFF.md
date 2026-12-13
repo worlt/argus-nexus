@@ -1,6 +1,6 @@
 # Argus Nexus 会话交接
 
-2026-12-13 极轻量后台第二阶段已在隐藏时释放主窗口绘制场景、图集、合成树和交换链。保留 GPUI 窗口和 HWND。实测与限制见 STATUS.md 顶部。继续前关注 frontend.rs 中绑定窗口的偏好保存、通知与定时任务，以及 shell 的主句柄依赖。若研究完整销毁，先把保活与唤醒通道移出窗口，再验证进程树选择和多轮恢复。
+2026-12-13 极轻量后台第二阶段在隐藏时释放主窗口绘制场景、图集、合成树和交换链，但仍保留 GPUI 窗口/HWND。第三阶段从 `004a9b42` 继续，依赖盘点和路线见 `ULTRA-LIGHTWEIGHT-PHASE-3.md`。采样器已不再捕获 main HWND；Windows 现复用进程级单实例隐藏 HWND 作为 shell 消息宿主，并把托盘回调、全局热键、任务栏 action 和托盘悬停计时迁离 main；该 HWND 与 GPUI 同属 UI 消息线程，尚不是独立线程。构建、2 项采样测试及 5 组隔离界面检查通过。短测隐藏私有提交/工作集和 CPU/GPU 没显示可归因的优化；同 HWND 保留下首个 WGC 帧约 14–15 ms，仅各一次，不能代表销毁重建。关闭到托盘仍然只是隐藏。后续先完成 Host/App 级唤醒、回执/计时任务和 GPUI 显式生命周期，再做可版本化交互状态快照及无窗口恢复；在这些通过前不得销毁 main。
 
 新会话先读项目根目录 `AGENTS.md`，再读本文件、`STATUS.md`、`COMPATIBILITY.md`、`UPDATE-GATE.md`、`../tasks/plan.md` 和 `../tasks/todo.md`。需要了解协作规则时再读 `WORKFLOW.md` 与 `PROMPTS.md`。随后检查 `git status --short --branch`、`git diff` 和 `git log --oneline -8`，确认实际工作区没有与记录冲突。
 
@@ -8,7 +8,7 @@
 
 - 内层仓库 Argus Nexus/；来源为 Ray-lea/Argus 的 v0.8.0，保留 1,657 条上游提交及原作者信息。
 - 许可证 AGPL-3.0-or-later；Nexus 新提交使用 worlt <2516930419@qq.com>。
-- Git 只保留带保护的 upstream，未配置 origin；不得重写历史或推送。
+- Git 已配置 origin 与受保护的 upstream；main 有本地未推送提交。未经用户明确要求不推送或发布，不重写历史。
 - 固定 Rust/MSVC 环境和原版证据见本机环境说明与 BASELINE.md；需要 Cargo 时按根 AGENTS.md 点源加载脚本，不重复安装工具。
 
 ## 当前状态

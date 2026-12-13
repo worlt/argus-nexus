@@ -340,6 +340,10 @@ impl HostServices {
         let value = self.0.instance_hwnd.swap(0, Ordering::AcqRel);
         (value != 0).then_some(HWND(value as _))
     }
+    pub fn instance_hwnd(&self) -> Option<HWND> {
+        let value = self.0.instance_hwnd.load(Ordering::Acquire);
+        (value != 0).then_some(HWND(value as _))
+    }
     pub fn bind_window(&self, hwnd: HWND) {
         self.0.hwnd.store(hwnd.0 as isize, Ordering::Release);
     }

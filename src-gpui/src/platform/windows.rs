@@ -10,6 +10,29 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 #[path = "file_drop.rs"]
 mod file_drop;
 
+pub(crate) fn install_instance(host: &Host) {
+    if let Err(error) = crate::instance::install(host, |app, args| {
+        // An administrator start's verified handoff replaces this process.
+        if !app.test_mode()
+            && !argus_core::privilege::is_elevated()
+            && argus_service::admin::trusted_handoff(&app.config().identifier, &args)
+        {
+            app.exit(0);
+            return;
+        }
+        if !app.test_mode() {
+            argus_service::admin::acknowledge(&args);
+        }
+        if !app.test_mode() && argus_service::taskmgr::ready::queue(&args) {
+            app.emit(HostEvent::TaskManagerReady);
+        } else if !args.iter().any(|arg| arg == "--hidden") {
+            crate::shell::show_main(app);
+        }
+    }) {
+        log::error!("instance receiver failed: code={}", error.code().0);
+    }
+}
+
 pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window, cx: &mut App) {
     if let Ok(handle) = window.window_handle()
         && let RawWindowHandle::Win32(handle) = handle.as_raw()
@@ -50,15 +73,14 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         }
         crate::shell::apply_theme(host, host.settings().get().theme);
 
-        let hwnd = native.hwnd().expect("native window").0 as isize;
         crate::shell::sync_ultra_lightweight(host);
-        host.app()
-            .sampler
-            .send(Control::SetWindowProbe(Box::new(move || {
-                crate::shell::sampling_state(windows::Win32::Foundation::HWND(hwnd as _))
-            })));
-        if !options.test {
-            crate::shell::hotkey::init(host, &native);
+        // The sampler observes the shell's published visibility state; it
+        // must not retain the main HWND across the window's lifetime.
+        host.app().sampler.send(Control::SetWindowProbe(Box::new(
+            crate::shell::sampling_state,
+        )));
+        if let Ok(hwnd) = native.hwnd() {
+            let _ = crate::shell::install_message_host(host, hwnd);
         }
         if !options.test
             || crate::shell::test_tray_delay().is_some()
@@ -74,26 +96,6 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
                 crate::memory_pressure::release_process_memory();
             }
         }
-    }
-    if let Err(error) = crate::instance::install(host, |app, args| {
-        // An administrator start's verified handoff replaces this process.
-        if !app.test_mode()
-            && !argus_core::privilege::is_elevated()
-            && argus_service::admin::trusted_handoff(&app.config().identifier, &args)
-        {
-            app.exit(0);
-            return;
-        }
-        if !app.test_mode() {
-            argus_service::admin::acknowledge(&args);
-        }
-        if !app.test_mode() && argus_service::taskmgr::ready::queue(&args) {
-            app.emit(HostEvent::TaskManagerReady);
-        } else if !args.iter().any(|arg| arg == "--hidden") {
-            crate::shell::show_main(app);
-        }
-    }) {
-        log::error!("instance receiver failed: code={}", error.code().0);
     }
 }
 /// Keeps the main window above other windows (`on`), or returns it to the

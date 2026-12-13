@@ -1455,11 +1455,8 @@ impl Render for Flyout {
 
 impl Desktop {
     pub(in crate::frontend) fn tray_test_state(&self, cx: &App) -> Value {
-        let sampling_shown = self.host.get_window("main").is_some_and(|window| {
-            window.hwnd().is_ok_and(|hwnd| {
-                crate::shell::sampling_state(hwnd) == argus_app::sampler::WindowState::Shown
-            })
-        });
+        let sampling_shown =
+            crate::shell::sampling_state() == argus_app::sampler::WindowState::Shown;
         let Some(open) = &self.tray.open else {
             return json!({"visible":false,"panel":false,"samplingShown":sampling_shown,"cutScrolls":false,"cutEnd":false});
         };
