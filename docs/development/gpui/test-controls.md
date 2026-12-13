@@ -166,6 +166,7 @@
 | `trayPress` | `true`：记下右键在托盘图标上按下的时刻 |
 | `testTrayUpdate` | `true`：触发一次托盘更新 |
 | `reopenMain` | `true` 向测试宿主请求打开主窗口。用探针显示，保持不激活 |
+| `inspectHeap` | `true` 查询默认堆。`defaultHeap` 返回已分配和已提交字节数 `allocated`、`committed`，失败时为 `null` |
 | `wakeMain` | 主窗口不存在时模拟 `tray`、`hotkey`、`taskbar` 或 `notification` 唤醒，不发送系统输入 |
 
 各控制的取值与限制：

@@ -22,6 +22,7 @@ const [tray, desktop, taskbar, history] = available.map(name => components.inclu
 const executable = resolve('target/debug/argus.exe');
 const sha256 = createHash('sha256').update(readFileSync(executable)).digest('hex');
 const interactions = process.argv.includes('--interactions');
+const profile = process.argv.includes('--memory');
 assert(!interactions || (!live && rounds >= 4), 'use at least 4 fixture rounds for --interactions');
 const output = resolve('target/native-validation');
 mkdirSync(output, { recursive: true });
@@ -79,6 +80,28 @@ const historyBytes = () => {
   return readdirSync(dir,{recursive:true}).filter(p=>p!=='.argus-nexus-owner.json')
     .map(p=>statSync(resolve(dir,p))).reduce((n,s)=>n+(s.isFile()?s.size:0),0);
 };
+async function markProcess(tag, pid) {
+  const from = events.length;
+  send(`mark ${tag}`);
+  const mark = await wait('mark',from);
+  assert.equal(mark.tag,tag);
+  const memory = mark.processes.find(p=>p.pid===pid);
+  assert(memory);
+  return {mark,memory};
+}
+async function snapshot({mark,memory}) {
+  const from = events.length;
+  app({inspectHeap:true});
+  const heap = await wait('defaultHeap',from);
+  const gpuBytes = counter => {
+    const values = Object.entries(mark.gpu?.[counter] ?? {})
+      .filter(([key])=>key.startsWith(`pid_${memory.pid}_`)).map(([,value])=>value);
+    return values.length ? values.reduce((a,b)=>a+b,0) : null;
+  };
+  return {atMs:mark.atMs,privateBytes:memory.privateBytes,peakPrivateBytes:memory.peakPrivateBytes,
+    privateWorkingSet:memory.privateWorkingSet,heapAllocated:heap.allocated,heapCommitted:heap.committed,
+    gpuLocal:gpuBytes('gpuDedicated'),gpuNonLocal:gpuBytes('gpuShared')};
+}
 const results = [];
 console.log(root);
 try {
@@ -94,16 +117,15 @@ try {
   }
   await inspect('source');
   for (let n=1;n<=rounds;n++) {
+    const usage = profile ? {visible:await snapshot(await markProcess(`visible-${n}`,shown.pid))} : undefined;
     const before = events.length;
     send('close');
     const gone = await wait('windowGone',before);
     assert.equal(gone.hwnd,shown.hwnd);
     await sleep(900);
-    const checkpoint = events.length;
-    send(`mark hidden-${n}`);
-    const mark = await wait('mark',checkpoint);
-    const memory = mark.processes.find(p=>p.pid===shown.pid);
-    assert(memory);
+    const early = await markProcess(`hidden-${n}`,shown.pid);
+    const {memory} = early;
+    if (profile) usage.hidden = await snapshot(early);
     let observation;
     if (live) {
       const hidden = events.length;
@@ -117,6 +139,7 @@ try {
       if (tray) assert(samples.at(-1).trayWrites > samples[0].trayWrites);
       if (history) assert(observation.historyDelta>0);
       else assert.equal(historyBytes(),0);
+      if (profile) usage.settled = await snapshot(await markProcess(`settled-${n}`,shown.pid));
     }
     const index = events.length;
     const start = performance.now();
@@ -124,11 +147,17 @@ try {
     app(interactions ? {wakeMain:wake} : {reopenMain:true});
     const next = await wait('shown',index);
     assert.equal(next.pid,shown.pid);
+    if (next.dpi === shown.dpi) {
+      assert(Math.abs(next.width-shown.width)<=1 && Math.abs(next.height-shown.height)<=1,
+        'client size changed across rebuild');
+    }
     assert.equal(events.slice(before).filter(e=>e.event==='shown').length,1);
     shown = next;
     const showMs = Math.round(performance.now()-start);
     const restored = await inspect(`restore-${n}`);
-    results.push({round:n,wake,showMs,replyMs:Math.round(performance.now()-start),observation,
+    const replyMs = Math.round(performance.now()-start);
+    if (profile) usage.restored = await snapshot(await markProcess(`restored-${n}`,shown.pid));
+    results.push({round:n,wake,showMs,replyMs,observation,usage,
       handles:memory.handles,gdiObjects:memory.gdiObjects,userObjects:memory.userObjects,
       peakPrivateMiB:memory.peakPrivateBytes/1048576,
       privateWorkingSetMiB:Number.isFinite(memory.privateWorkingSet) ? memory.privateWorkingSet/1048576 : null,
@@ -147,7 +176,9 @@ try {
   if (probe.exitCode===null) app({exit:true});
   const [code] = await done;
   cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
-  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,results,events:events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event))},null,2));
+  const retained = events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event)
+    || (e.event==='ui-work-slice' && e.what?.startsWith('desktop-')));
+  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,profile,results,events:retained},null,2));
   assert.equal(code,0);
   assert(events.some(e=>e.event==='exited' && e.focusViolations===0));
   assert(!existsSync(config) && !existsSync(local));

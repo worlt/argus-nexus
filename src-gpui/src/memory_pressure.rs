@@ -140,6 +140,20 @@ fn job_usage(self_private: usize) -> Option<usize> {
     Some(total)
 }
 
+/// Test probe only. Other heaps can disappear while a snapshot is being taken.
+pub(crate) fn default_heap_usage() -> Option<(usize, usize)> {
+    use windows::Win32::System::Memory::{GetProcessHeap, HEAP_SUMMARY, HeapSummary};
+    let mut summary = HEAP_SUMMARY {
+        cb: size_of::<HEAP_SUMMARY>() as u32,
+        ..Default::default()
+    };
+    unsafe {
+        HeapSummary(GetProcessHeap().ok()?, 0, &mut summary)
+            .as_bool()
+            .then_some((summary.cbAllocated, summary.cbCommitted))
+    }
+}
+
 /// Coalesces free blocks in the default process heap and decommits unused heap
 /// and LFH pages across the process without touching private heap handles owned
 /// by other components.

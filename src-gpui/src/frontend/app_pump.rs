@@ -321,6 +321,17 @@ fn listen(host: Host, test: bool) {
             if let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) {
                 if value["exit"].as_bool() == Some(true) {
                     host.exit(0);
+                } else if test && value["inspectHeap"].as_bool() == Some(true) {
+                    // Sample on the control thread even when no main window exists.
+                    let heap = crate::memory_pressure::default_heap_usage();
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "event": "defaultHeap",
+                            "allocated": heap.map(|h| h.0),
+                            "committed": heap.map(|h| h.1),
+                        })
+                    );
                 } else if test && value["reopenMain"].as_bool() == Some(true) {
                     host.request_main_window(crate::window_controller::MainWindowRequest::Show);
                 } else if test && let Some(source) = value["wakeMain"].as_str() {
