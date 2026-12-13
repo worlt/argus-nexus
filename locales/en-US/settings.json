@@ -224,9 +224,9 @@
     },
     "uninstall": {
       "title": "Uninstall the privileged service?",
-      "body": "Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
-      "bodyNative": "The background service is stopped and removed. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
-      "bodyOther": "The background service is stopped and removed. The configuration another program made for Task Manager entry points stays unchanged. Actions on system processes and services are then limited by Argus's current permissions. Uninstalling requires administrator permission.",
+      "body": "Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by {product}'s current permissions. Uninstalling requires administrator permission.",
+      "bodyNative": "The background service is stopped and removed. Actions on system processes and services are then limited by {product}'s current permissions. Uninstalling requires administrator permission.",
+      "bodyOther": "The background service is stopped and removed. The configuration another program made for Task Manager entry points stays unchanged. Actions on system processes and services are then limited by {product}'s current permissions. Uninstalling requires administrator permission.",
       "bodyUnknown": "If {product} has replaced Task Manager, Windows Task Manager is restored first, then the background service is stopped and removed. Actions on system processes and services are then limited by {product}'s current permissions. Uninstalling requires administrator permission.",
       "confirm": "Uninstall service",
       "action": "Uninstall"
@@ -324,7 +324,7 @@
     },
     "releaseHidden": {
       "title": "Free memory when hidden",
-      "desc": "After the window has been minimized or in the tray for this long, Argus frees the memory its charts use. Reopening the window can then take a moment.",
+      "desc": "After the window has been minimized or in the tray for this long, {product} frees the memory its charts use. Reopening the window can then take a moment.",
       "option": "After {minutes} min",
       "never": "Never"
     },
@@ -500,7 +500,7 @@
       "disabled": "Not checking for updates",
       "idle": "Haven't checked for updates yet",
       "checking": "Checking for updates…",
-      "upToDate": "Argus is up to date",
+      "upToDate": "{product} is up to date",
       "available": "New version available: {version}",
       "downloading": "Downloading {version}",
       "downloadingPercent": "Downloading {version} · {percent}%",
@@ -527,12 +527,12 @@
     },
     "whatsNew": {
       "title": "Show what's new after updating",
-      "desc": "When off, only a notice in the bottom-right corner says that Argus was updated.",
+      "desc": "When off, only a notice in the bottom-right corner says that {product} was updated.",
       "view": "See this version's changes"
     },
     "channel": {
       "label": "Update channel",
-      "desc": "Beta gets new features earlier but may be less stable than Stable. After switching from Beta to Stable, Argus updates only once a stable version is newer than the current one.",
+      "desc": "Beta gets new features earlier but may be less stable than Stable. After switching from Beta to Stable, {product} updates only once a stable version is newer than the current one.",
       "stable": "Stable",
       "beta": "Beta"
     },
@@ -545,7 +545,7 @@
     },
     "proxy": {
       "label": "GitHub proxy",
-      "fallback": "If GitHub and the official mirror are unavailable, Argus tries this proxy, then the other built-in proxies.",
+      "fallback": "If GitHub and the official mirror are unavailable, {product} tries this proxy, then the other built-in proxies.",
       "only": "All update requests go through this proxy.",
       "custom": "Custom…"
     },
@@ -569,31 +569,32 @@
     "admin": "Running as administrator.",
     "service": "Running as a standard user. The privileged service is connected and carries out actions that need administrator rights.",
     "standard": "Running as a standard user. Information and actions for some system processes are limited.",
+    "credits": "{product} maintainer · {maintainer}\nUpstream copyright · {copyright}",
     "whatsNew": "What's new",
     "quit": "Exit {product}",
     "support": "Project and support",
     "links": {
       "website": {
-        "title": "Nexus website",
+        "title": "{product} website",
         "download": "Download",
         "guide": "User guide",
         "changelog": "Changelog"
       },
       "repository": {
-        "title": "Nexus repository",
+        "title": "{product} repository",
         "issues": "Issues",
         "discussions": "Discussions",
         "releases": "Releases"
       },
-      "unconfigured": "Nexus website, download and feedback links are not configured.",
+      "unconfigured": "{product} website, download and feedback links are not configured.",
       "upstream": {
         "title": "Argus upstream source"
       },
       "nexusCommunity": {
-        "title": "Nexus community"
+        "title": "{product} community"
       },
       "nexusChannel": {
-        "title": "Nexus channel"
+        "title": "{product} channel"
       }
     },
     "onboarding": {
@@ -617,7 +618,7 @@
     },
     "license": {
       "title": "License",
-      "desc": "Argus is free software, released under the GNU Affero General Public License, version 3 or any later version (AGPL-3.0-or-later). It can be redistributed and modified under the terms of that license. Argus comes with no warranty.",
+      "desc": "{product} is free software, released under the GNU Affero General Public License, version 3 or any later version (AGPL-3.0-or-later). It can be redistributed and modified under the terms of that license. {product} comes with no warranty.",
       "view": "View license"
     },
     "notices": {
@@ -670,7 +671,7 @@
     "development": "Persistent administrator authorization is unavailable with development hot reload. Use a release build.",
     "title": "Run as administrator",
     "allow": "Allow running as administrator",
-    "desc": "Authorize once to run Argus as administrator from sign-in, shortcuts, and Task Manager entry points.",
+    "desc": "Authorize once to run {product} as administrator from sign-in, shortcuts, and Task Manager entry points.",
     "authorized": "Authorized",
     "off": "Off",
     "busy": "Working",
@@ -678,7 +679,7 @@
     "currentAdmin": "Current process: administrator",
     "currentStandard": "Current process: standard permissions",
     "restart": "{product} restarts after switching, keeping settings and history.",
-    "afterOnboarding": "Continue setup after authorizing. Argus restarts with the selected permissions when setup finishes.",
+    "afterOnboarding": "Continue setup after authorizing. {product} restarts with the selected permissions when setup finishes.",
     "standardAccount": "This account has no administrator identity, so automatic administrator startup is unavailable. The privileged service can perform supported administrative actions."
   },
   "appearance": {

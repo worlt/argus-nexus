@@ -10,8 +10,12 @@ export function markupError(text) {
   }
   return stack.length ? `unclosed tag <${stack.at(-1)}>` : null;
 }
+// Only references to the original product may name Argus directly. The legacy
+// setup path has a separate Nexus message selected by i18n/branding.rs.
+const upstreamCopy = /^(?:history\.snapshot\.|settings\.import\.|settings\.about\.(?:links\.upstream\.title|(?:community|channel)\.(?:title|join))$|native\.sensorSetup\.unsafeSetupPath$)/u;
 export function textErrors(source, text, context = {}) {
   const errors = terminologyErrors(source, text, context);
+  if (context.key && !upstreamCopy.test(context.key) && /\bArgus\b(?! Nexus\b)/u.test(text)) errors.push("use {product} for the application name");
   if (source.trim() && !text.trim()) errors.push("empty translation");
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/u.test(text)) errors.push("invisible control character");
   if (/^[QXZ]{1,3}$/m.test(text) && !/^[QXZ]{1,3}$/m.test(source)) errors.push("translation marker on its own line");

@@ -15,9 +15,9 @@
     "shortcuts": "시작 메뉴 바로 가기와 제거 항목이 없습니다",
     "service": "특권 서비스와 작업 관리자 대체 설정은 새 버전에 맞춰 자동으로 업데이트되지 않습니다",
     "advice": "평소에는 설치 버전 사용을 권장합니다.",
-    "website": "Nexus 다운로드 페이지 열기",
-    "github": "Nexus 릴리스 페이지 열기",
-    "linksUnavailable": "Nexus 다운로드 및 릴리스 링크가 설정되지 않았습니다."
+    "website": "{product} 다운로드 페이지 열기",
+    "github": "{product} 릴리스 페이지 열기",
+    "linksUnavailable": "{product} 다운로드 및 릴리스 링크가 설정되지 않았습니다."
   },
   "display": {
     "title": "표시 및 새로 고침",

@@ -126,7 +126,7 @@ impl Session {
             )),
             "initialize" => Ok(self.initialize(params, backend)),
             "ping" => Ok(json!({})),
-            "tools/list" => Ok(tools::list()),
+            "tools/list" => Ok(tools::list(backend.product_name())),
             "tools/call" => call(params, backend),
             _ => Err((METHOD_NOT_FOUND, format!("Method not found: {method}"))),
         };

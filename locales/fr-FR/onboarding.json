@@ -15,9 +15,9 @@
     "shortcuts": "Ni raccourci dans le menu Démarrer ni entrée de désinstallation",
     "service": "Le service privilégié et le remplacement du Gestionnaire des tâches ne se mettent pas à jour automatiquement",
     "advice": "La version installée est recommandée pour un usage quotidien.",
-    "website": "Ouvrir la page de téléchargement de Nexus",
-    "github": "Ouvrir la page des versions de Nexus",
-    "linksUnavailable": "Les liens de téléchargement et de versions de Nexus ne sont pas configurés."
+    "website": "Ouvrir la page de téléchargement de {product}",
+    "github": "Ouvrir la page des versions de {product}",
+    "linksUnavailable": "Les liens de téléchargement et de versions de {product} ne sont pas configurés."
   },
   "display": {
     "title": "Affichage et actualisation",
@@ -56,7 +56,7 @@
     "body": "{product} récupère les nouvelles versions sur GitHub Releases. Leur signature est vérifiée et rien n’est installé sans confirmation.",
     "check": "Rechercher automatiquement les mises à jour",
     "checkHint": "Environ une minute après le démarrage, puis une fois par jour.",
-    "notifyHint": "Par notification Windows quand Argus est en arrière-plan.",
+    "notifyHint": "Par notification Windows quand {product} est en arrière-plan.",
     "channel": "Canal de mise à jour",
     "stable": "Stable",
     "beta": "Bêta",

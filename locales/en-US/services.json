@@ -64,7 +64,7 @@
   "manageHint": "Managing most services requires the privileged service or administrator rights.",
   "packaged": {
     "title": "Change startup type in the registry?",
-    "body": "Windows denied the startup type change for the packaged service “{name}”. Argus can save “{type}” in the service’s registry key.\n\nThe services list shows when a Windows restart is needed. An app update may restore the previous startup type.",
+    "body": "Windows denied the startup type change for the packaged service “{name}”. {product} can save “{type}” in the service’s registry key.\n\nThe services list shows when a Windows restart is needed. An app update may restore the previous startup type.",
     "confirm": "Write to registry",
     "done": "Startup type written to the registry."
   },

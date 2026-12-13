@@ -72,7 +72,7 @@
     },
     "closeToTray": {
       "title": "Conserver dans la zone de notification à la fermeture",
-      "desc": "Lorsqu’il est masqué, Argus continue d’enregistrer l’historique et d’appliquer les règles.",
+      "desc": "Lorsqu’il est masqué, {product} continue d’enregistrer l’historique et d’appliquer les règles.",
       "error": "Impossible d’enregistrer le paramètre : {error}"
     },
     "ultraLightweight": {
@@ -324,7 +324,7 @@
     },
     "releaseHidden": {
       "title": "Libérer la mémoire lorsque la fenêtre est masquée",
-      "desc": "Lorsque la fenêtre reste réduite ou masquée dans la zone de notification pendant cette durée, Argus libère la mémoire des graphiques. La réouverture peut alors prendre un instant.",
+      "desc": "Lorsque la fenêtre reste réduite ou masquée dans la zone de notification pendant cette durée, {product} libère la mémoire des graphiques. La réouverture peut alors prendre un instant.",
       "option": "Après {minutes} min",
       "never": "Jamais"
     },
@@ -506,7 +506,7 @@
       "disabled": "Vérification des mises à jour désactivée",
       "idle": "Aucune vérification effectuée",
       "checking": "Vérification des mises à jour…",
-      "upToDate": "Argus est à jour",
+      "upToDate": "{product} est à jour",
       "available": "Nouvelle version disponible : {version}",
       "downloading": "Téléchargement de {version}",
       "downloadingPercent": "Téléchargement de {version} · {percent} %",
@@ -538,7 +538,7 @@
     },
     "channel": {
       "label": "Canal de mise à jour",
-      "desc": "La version bêta bénéficie de nouvelles fonctionnalités plus tôt mais peut être moins stable que Stable. Après être passé de la version bêta à stable, Argus n’est mis à jour qu’une fois qu’une version stable est plus récente que la version actuelle.",
+      "desc": "La version bêta bénéficie de nouvelles fonctionnalités plus tôt mais peut être moins stable que Stable. Après être passé de la version bêta à stable, {product} n’est mis à jour qu’une fois qu’une version stable est plus récente que la version actuelle.",
       "stable": "Stable",
       "beta": "Bêta"
     },
@@ -551,7 +551,7 @@
     },
     "proxy": {
       "label": "Proxy GitHub",
-      "fallback": "Si GitHub et le miroir officiel ne sont pas disponibles, Argus essaie ce proxy, puis les autres proxys intégrés.",
+      "fallback": "Si GitHub et le miroir officiel ne sont pas disponibles, {product} essaie ce proxy, puis les autres proxys intégrés.",
       "only": "Toutes les demandes de mise à jour passent par ce proxy.",
       "custom": "Personnalisé…"
     },
@@ -575,31 +575,32 @@
     "admin": "Exécuté en tant qu’administrateur.",
     "service": "Exécution en tant qu’utilisateur standard. Le service privilégié est connecté et effectue des actions nécessitant des droits d’administrateur.",
     "standard": "Exécution en tant qu’utilisateur standard. Les informations et les actions pour certains processus système sont limitées.",
+    "credits": "Maintenance de {product} · {maintainer}\nDroits du projet d’origine · {copyright}",
     "whatsNew": "Nouveautés",
     "quit": "Quitter {product}",
     "support": "Projet et support",
     "links": {
       "website": {
-        "title": "Site Web Nexus",
+        "title": "Site Web {product}",
         "download": "Télécharger",
         "guide": "Guide",
         "changelog": "Modifications"
       },
       "repository": {
-        "title": "Dépôt Nexus",
+        "title": "Dépôt {product}",
         "issues": "Signalements",
         "discussions": "Discussions",
         "releases": "Versions"
       },
-      "unconfigured": "Les liens du site Web, des téléchargements et des retours Nexus ne sont pas configurés.",
+      "unconfigured": "Les liens du site Web, des téléchargements et des retours {product} ne sont pas configurés.",
       "upstream": {
         "title": "Code source du projet Argus en amont"
       },
       "nexusCommunity": {
-        "title": "Communauté Nexus"
+        "title": "Communauté {product}"
       },
       "nexusChannel": {
-        "title": "Canal Nexus"
+        "title": "Canal {product}"
       }
     },
     "onboarding": {
@@ -623,7 +624,7 @@
     },
     "license": {
       "title": "Licence",
-      "desc": "Argus est un logiciel libre distribué sous la GNU Affero General Public License, version 3 ou toute version ultérieure (AGPL-3.0-or-later). Il peut être redistribué et modifié selon les termes de cette licence. Argus est fourni sans garantie.",
+      "desc": "{product} est un logiciel libre distribué sous la GNU Affero General Public License, version 3 ou toute version ultérieure (AGPL-3.0-or-later). Il peut être redistribué et modifié selon les termes de cette licence. {product} est fourni sans garantie.",
       "view": "Afficher la licence"
     },
     "notices": {
@@ -676,7 +677,7 @@
     "development": "L’autorisation d’administrateur persistante n’est pas disponible avec le rechargement à chaud de développement. Utilisez une version release.",
     "title": "Exécuter en tant qu’administrateur",
     "allow": "Autoriser l’exécution en tant qu’administrateur",
-    "desc": "Autorisez une fois à exécuter Argus en tant qu’administrateur à partir de la connexion, des raccourcis et des points d’entrée Gestionnaire des tâches.",
+    "desc": "Autorisez une fois à exécuter {product} en tant qu’administrateur à partir de la connexion, des raccourcis et des points d’entrée Gestionnaire des tâches.",
     "authorized": "Autorisé",
     "off": "Désactivé",
     "busy": "En cours",
@@ -684,7 +685,7 @@
     "currentAdmin": "Processus actuel : administrateur",
     "currentStandard": "Processus actuel : autorisations standard",
     "restart": "{product} redémarre après la commutation, en conservant les paramètres et l’historique.",
-    "afterOnboarding": "Après l’autorisation, vous pouvez poursuivre le guide. Argus redémarre avec les droits choisis à la fin du guide.",
+    "afterOnboarding": "Après l’autorisation, vous pouvez poursuivre le guide. {product} redémarre avec les droits choisis à la fin du guide.",
     "standardAccount": "Ce compte n’a pas d’identité d’administrateur, le démarrage automatique de l’administrateur n’est donc pas disponible. Le service privilégié peut effectuer des actions administratives prises en charge."
   },
   "appearance": {

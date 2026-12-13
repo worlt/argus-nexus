@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { markupError, maySpellOne, sharedKeys, textErrors } from "../lib/locale-validation.mjs";
 
+test("the active product is distinct from upstream attribution and import sources", () => {
+  const check = (text, key = "settings.about.license.desc") => textErrors(text, text, { key });
+  for (const text of ["Argus", "Argus가", "Argus's", "Argus Nexus / Argus"]) assert.ok(check(text).length);
+  for (const text of ["{product}", "Argus Nexus", "argus.exe"]) assert.deepEqual(check(text), []);
+  for (const key of ["history.snapshot.import", "settings.import.title", "settings.about.links.upstream.title"]) {
+    assert.deepEqual(check("Argus", key), []);
+  }
+});
 test("rich text requires properly nested and closed tags", () => {
   assert.equal(markupError("<link>a <u>{count}</u></link>"), null);
   for (const text of ["<link>a", "</link>", "<link><u>a</link></u>", "<u>a</link>"]) assert.ok(markupError(text));

@@ -24,7 +24,7 @@
     "error": {
       "accessDenied": "Zugriff verweigert: Autostart-App {name} konnte nicht gelöscht werden. Elemente für alle Benutzer erfordern, dass {product} als Administrator ausgeführt wird; andere Elemente sind möglicherweise durch Datei- oder Registry-Berechtigungen geschützt.",
       "taskAccessDenied": "Zugriff verweigert: Geplante Aufgabe {name} konnte nicht gelöscht werden. Führen Sie {product} als Administrator aus und versuchen Sie es erneut.",
-      "taskAccessDeniedElevated": "Zugriff verweigert: Geplante Aufgabe {name} konnte auch mit Argus als Administrator nicht gelöscht werden.",
+      "taskAccessDeniedElevated": "Zugriff verweigert: Geplante Aufgabe {name} konnte auch mit {product} als Administrator nicht gelöscht werden.",
       "notFound": "Autostarteintrag {name} wurde nicht gefunden.",
       "refused": "Autostart-App {name} kann nicht gelöscht werden. Starttasks von App-Paketen können nur deaktiviert werden.",
       "generic": "Autostart-App {name} konnte nicht gelöscht werden: {error}"
@@ -49,7 +49,7 @@
     "error": {
       "accessDenied": "Zugriff verweigert: Autostarteintrag {name} konnte nicht geändert werden. Einträge und geplante Aufgaben für alle Benutzer, andere Konten oder SYSTEM erfordern das Ausführen von {product} als Administrator.",
       "taskAccessDenied": "Zugriff verweigert: Geplante Aufgabe {name} konnte nicht geändert werden. Führen Sie {product} als Administrator aus und versuchen Sie es erneut.",
-      "taskAccessDeniedElevated": "Zugriff verweigert: Geplante Aufgabe {name} konnte auch mit Argus als Administrator nicht geändert werden.",
+      "taskAccessDeniedElevated": "Zugriff verweigert: Geplante Aufgabe {name} konnte auch mit {product} als Administrator nicht geändert werden.",
       "notFound": "Autostarteintrag {name} wurde nicht gefunden.",
       "refused": "Autostarteintrag {name} kann nicht geändert werden."
     }

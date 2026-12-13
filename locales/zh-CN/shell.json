@@ -105,8 +105,8 @@
     "versionHint": "{product} {version} · {build}\n单击查看本版本的更新内容，右键复制版本号"
   },
   "star": {
-    "title": "为 Argus 点亮 Star",
-    "body": "Argus 免费且开源。GitHub 上的 Star 能让更多人发现它，也是持续开发的动力。",
+    "title": "为 {product} 点亮 Star",
+    "body": "{product} 免费且开源。GitHub 上的 Star 能让更多人发现它，也是持续开发的动力。",
     "open": "前往 GitHub",
     "quiet": "不再提醒",
     "off": "已关闭 Star 提醒，可在设置中重新开启。",
@@ -115,8 +115,8 @@
   "portable": {
     "title": "当前运行的是免安装版",
     "body": "免安装版不支持应用内更新，没有开始菜单快捷方式与卸载入口，特权服务与任务管理器替换也不随版本自动更新。日常使用建议改用安装版，现有设置与历史数据将保留。",
-    "website": "前往 Nexus 下载页",
-    "github": "前往 Nexus Release 页面"
+    "website": "前往 {product} 下载页",
+    "github": "前往 {product} Release 页面"
   },
   "pickWindow": {
     "label": "拾取窗口定位进程",

@@ -86,7 +86,8 @@ fn suggested_name(page: Page, view: &str, rows: usize, now: OffsetDateTime) -> S
     }
     let count = argus_core::tr!("shell.more.csvRows", count = rows);
     format!(
-        "Argus-{name}-{}_{:02}-{:02}-{:02}-{count}.csv",
+        "{}-{name}-{}_{:02}-{:02}-{:02}-{count}.csv",
+        argus_app::config::product_name(),
         now.date(),
         now.hour(),
         now.minute(),

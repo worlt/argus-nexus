@@ -368,10 +368,10 @@ impl mcp::Backend for Bridge {
         match serde_json::from_slice(&reply) {
             Ok(Reply::Answer(answer)) => Ok(answer),
             Ok(Reply::Refused { message, .. }) => Err(message),
-            Err(_) => Err(
-                "Argus answered in a form this program cannot read: the two are different versions. Restart Argus."
-                    .to_owned(),
-            ),
+            Err(_) => Err(format!(
+                "The reply from {product} cannot be read because the versions differ. Restart {product}.",
+                product = argus_app::config::product_name()
+            )),
         }
     }
 
@@ -386,14 +386,19 @@ impl mcp::Backend for Bridge {
 
 /// Why the instance could not be asked, for the model to tell the user.
 fn unreachable_reason(identifier: &str, code: u32) -> String {
+    let product = argus_app::config::product_name();
     match code {
         2 if crate::instance::running(identifier) => {
-            "AI access is turned off in Argus. Turn it on in Argus under Settings > AI access, then try again.".to_owned()
+            format!(
+                "AI access is turned off in {product}. Turn it on under Settings > AI access, then try again."
+            )
         }
-        2 => "Argus is not running. Start Argus, then try again.".to_owned(),
-        121 | 231 | 1460 => "Argus is busy answering another request. Try again.".to_owned(),
-        5 | 109 | 232 | 233 => "Argus did not answer: it answers only programs of the same Windows user that are not sandboxed. Start the AI client as that user, outside any sandbox.".to_owned(),
-        code => format!("Argus could not be reached (system error {code})."),
+        2 => format!("{product} is not running. Start {product}, then try again."),
+        121 | 231 | 1460 => format!("{product} is busy answering another request. Try again."),
+        5 | 109 | 232 | 233 => format!(
+            "{product} did not answer: it answers only programs of the same Windows user that are not sandboxed. Start the AI client as that user, outside any sandbox."
+        ),
+        code => format!("{product} could not be reached (system error {code})."),
     }
 }
 

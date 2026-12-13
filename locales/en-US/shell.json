@@ -42,8 +42,8 @@
       "accept": "Use {seconds} s anyway"
     },
     "notice": {
-      "minimized": "While the window was minimized, Argus refreshed every {to} s instead of every {from} s to save resources.",
-      "tray": "While Argus was in the tray, it refreshed every {to} s instead of every {from} s to save resources.",
+      "minimized": "While the window was minimized, {product} refreshed every {to} s instead of every {from} s to save resources.",
+      "tray": "While {product} was in the tray, it refreshed every {to} s instead of every {from} s to save resources.",
       "adjust": "Adjust",
       "quiet": "Don't remind me"
     }
@@ -108,8 +108,8 @@
     "versionHint": "{product} {version} · {build}\nClick to see what’s new in this version; right-click to copy the version number"
   },
   "star": {
-    "title": "Star Argus on GitHub",
-    "body": "Argus is free and open source. A star on GitHub helps more people find it and keeps development going.",
+    "title": "Star {product} on GitHub",
+    "body": "{product} is free and open source. A star on GitHub helps more people find it and keeps development going.",
     "open": "Star on GitHub",
     "quiet": "Don't remind me",
     "off": "Star reminder turned off. It can be turned on again in Settings.",
@@ -117,9 +117,9 @@
   },
   "portable": {
     "title": "This is the portable version",
-    "body": "It has no in-app updates, no Start menu shortcut or uninstall entry, and doesn't update the privileged service or Task Manager replacement along with Argus. The installed version is recommended for everyday use; current settings and history are kept.",
-    "website": "Open the Nexus download page",
-    "github": "Open the Nexus release page"
+    "body": "It has no in-app updates, no Start menu shortcut or uninstall entry, and doesn't update the privileged service or Task Manager replacement along with {product}. The installed version is recommended for everyday use; current settings and history are kept.",
+    "website": "Open the {product} download page",
+    "github": "Open the {product} release page"
   },
   "pickWindow": {
     "label": "Find window’s process",

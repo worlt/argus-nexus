@@ -517,7 +517,7 @@
     },
     "star": {
       "title": "Star 提醒",
-      "desc": "每天在視窗右下角提醒一次，邀請在 GitHub 上為 Argus 點亮 Star。"
+      "desc": "每天在視窗右下角提醒一次，邀請在 GitHub 上為 {product} 點亮 Star。"
     },
     "notify": {
       "title": "有新版本時傳送通知",
@@ -529,31 +529,32 @@
     "admin": "正在以系統管理員身分執行。",
     "service": "正在以標準權限執行；特殊權限服務已連線，可代為執行需要系統管理員權限的操作。",
     "standard": "正在以標準權限執行，部分系統處理程序的資訊與操作受限。",
+    "credits": "{product} 維護者 · {maintainer}\n上游著作權 · {copyright}",
     "whatsNew": "更新內容",
     "quit": "結束 {product}",
     "support": "專案與支援",
     "links": {
       "website": {
-        "title": "Nexus 官方網站",
+        "title": "{product} 官方網站",
         "download": "下載",
         "guide": "使用指南",
         "changelog": "更新記錄"
       },
       "repository": {
-        "title": "Nexus 存放庫",
+        "title": "{product} 存放庫",
         "issues": "問題回報",
         "discussions": "討論區",
         "releases": "發行版本"
       },
-      "unconfigured": "Nexus 官方網站、下載與意見反應入口尚未設定。",
+      "unconfigured": "{product} 官方網站、下載與意見反應入口尚未設定。",
       "upstream": {
         "title": "Argus 上游原始碼"
       },
       "nexusCommunity": {
-        "title": "Nexus 社群"
+        "title": "{product} 社群"
       },
       "nexusChannel": {
-        "title": "Nexus 頻道"
+        "title": "{product} 頻道"
       }
     },
     "onboarding": {
@@ -577,7 +578,7 @@
     },
     "license": {
       "title": "授權條款",
-      "desc": "Argus 為自由軟體，依據 GNU Affero General Public License 第 3 版或任何更新版本（AGPL-3.0-or-later）發布，可依該授權條款再散布與修改。Argus 不提供任何擔保。",
+      "desc": "{product} 為自由軟體，依據 GNU Affero General Public License 第 3 版或任何更新版本（AGPL-3.0-or-later）發布，可依該授權條款再散布與修改。{product} 不提供任何擔保。",
       "view": "檢視授權條款"
     },
     "notices": {

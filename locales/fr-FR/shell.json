@@ -109,8 +109,8 @@
     "versionHint": "{product} {version} · {build}\nCliquez pour voir les nouveautés de cette version ; faites un clic droit pour copier le numéro de version"
   },
   "star": {
-    "title": "Attribuer une étoile à Argus sur GitHub",
-    "body": "Argus est gratuit et open source. Une étoile sur GitHub aide d’autres personnes à le découvrir et encourage son développement.",
+    "title": "Attribuer une étoile à {product} sur GitHub",
+    "body": "{product} est gratuit et open source. Une étoile sur GitHub aide d’autres personnes à le découvrir et encourage son développement.",
     "open": "Ajouter une étoile sur GitHub",
     "quiet": "Ne plus rappeler",
     "off": "Le rappel d’étoile est désactivé. Il peut être réactivé dans les paramètres.",
@@ -118,9 +118,9 @@
   },
   "portable": {
     "title": "Vous utilisez la version portable",
-    "body": "Elle ne propose ni mises à jour intégrées, ni raccourci dans le menu Démarrer, ni entrée de désinstallation, et ne met pas à jour le service privilégié ni le remplacement du Gestionnaire des tâches avec Argus. La version installée est recommandée pour un usage quotidien ; les paramètres et l’historique actuels sont conservés.",
-    "website": "Ouvrir la page de téléchargement de Nexus",
-    "github": "Ouvrir la page des versions de Nexus"
+    "body": "Elle ne propose ni mises à jour intégrées, ni raccourci dans le menu Démarrer, ni entrée de désinstallation, et ne met pas à jour le service privilégié ni le remplacement du Gestionnaire des tâches avec {product}. La version installée est recommandée pour un usage quotidien ; les paramètres et l’historique actuels sont conservés.",
+    "website": "Ouvrir la page de téléchargement de {product}",
+    "github": "Ouvrir la page des versions de {product}"
   },
   "pickWindow": {
     "label": "Trouver le processus d’une fenêtre",

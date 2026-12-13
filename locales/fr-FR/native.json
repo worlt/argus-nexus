@@ -44,8 +44,8 @@
     "locationParent": "D’autres comptes peuvent renommer le dossier parent « {path} » ou modifier ses autorisations.",
     "locationShared": "Le dossier contient déjà d’autres fichiers, dont le programme d’installation ne modifie pas les autorisations.",
     "locationEffect": "L’installation, la mise à jour et la désinstallation d’{product}, ainsi que l’installation du service privilégié, exécutent des programmes de cet emplacement en tant qu’administrateur. D’autres comptes pourraient les y remplacer pour obtenir des droits d’administrateur.",
-    "locationAdvice": "Il est recommandé d’installer Argus à l’emplacement par défaut, {default}, ou dans un nouveau dossier à la racine d’un lecteur, par exemple {example}.",
-    "locationAdviceDefault": "Il est recommandé d’installer Argus à l’emplacement par défaut, {default}.",
+    "locationAdvice": "Il est recommandé d’installer {product} à l’emplacement par défaut, {default}, ou dans un nouveau dossier à la racine d’un lecteur, par exemple {example}.",
+    "locationAdviceDefault": "Il est recommandé d’installer {product} à l’emplacement par défaut, {default}.",
     "locationContinue": "Installer quand même à cet emplacement ?"
   },
   "tray": {
@@ -153,7 +153,7 @@
       "ownerAndImage": "Le service privilégié est toujours inscrit dans Windows, mais son fichier programme et son enregistrement d’autorisation n’existent plus ; il ne peut pas démarrer"
     },
     "handles": {
-      "accessDenied": "Vous n’avez pas l’autorisation de consulter les handles système ; activez le service privilégié ou exécutez Argus en tant qu’administrateur",
+      "accessDenied": "Vous n’avez pas l’autorisation de consulter les handles système ; activez le service privilégié ou exécutez {product} en tant qu’administrateur",
       "targetGone": "La cible n’existe plus ou a été déplacée lors de la recherche",
       "failed": "Impossible de terminer la recherche de handles",
       "busy": "Une autre recherche de handles est en cours. Réessayez plus tard.",
@@ -210,7 +210,7 @@
     "selfTestFailed": "L’autotest de démarrage a échoué : {error}",
     "uiStartFailed": "Impossible de lancer l’autotest de l’interface sous le compte ayant demandé l’opération : {error}",
     "programBusy": "{error}. Le fichier du programme est resté en cours d’utilisation, peut-être parce que le logiciel de sécurité analyse encore le programme qui vient d’être écrit. Réessayez plus tard ou consultez les rapports de blocage du logiciel de sécurité",
-    "uiNotReady": "La fenêtre Argus de l’utilisateur standard a échoué lors de sa vérification de préparation ; le remplacement n’a pas été activé. La raison est dans taskmgr.log dans le dossier journal",
+    "uiNotReady": "La fenêtre {product} de l’utilisateur standard a échoué lors de sa vérification de préparation ; le remplacement n’a pas été activé. La raison est dans taskmgr.log dans le dossier journal",
     "uiExited": "Le processus enfant de l’interface s’est terminé avant la confirmation de disponibilité, avec le code de sortie {code}",
     "probeNameTaken": "Le nom de l’autotest de démarrage est déjà utilisé",
     "probeUnexpectedExit": "L’autotest du lanceur ne s’est pas terminé avec succès",
@@ -221,7 +221,7 @@
     "probeFilesFailed": "L’autotest de démarrage n’a pas pu préparer ses fichiers temporaires : {error}",
     "probeStartFailed": "L’autotest de démarrage n’a pas pu exécuter son programme de test : {error}",
     "probeCleanupFailed": "Les fichiers temporaires ou les entrées de registre de l’autotest de démarrage n’ont pas pu être supprimés : {error}",
-    "probeKept": "{error}. {cleanup}. Argus essaie de le supprimer à nouveau la prochaine fois que le remplacement sera activé ou restauré, ou au démarrage du service privilégié",
+    "probeKept": "{error}. {cleanup}. {product} essaie de le supprimer à nouveau la prochaine fois que le remplacement sera activé ou restauré, ou au démarrage du service privilégié",
     "entryChangeFailed": "Impossible de modifier la configuration IFEO de taskmgr.exe : {error}",
     "registryCallFailed": "Échec de {api} : {error}",
     "refused": {
@@ -245,7 +245,7 @@
     "noStandardToken": "Impossible d’obtenir un jeton utilisateur standard pour le compte actuel",
     "noShell": "Impossible de trouver le shell du bureau (Explorateur) pour démarrer {product} avec les droits d’utilisateur standard",
     "detachFailed": "Impossible de détacher le débogueur du lancement natif : {error}",
-    "wrongAccount": "Le compte ou les autorisations actuels ne peuvent pas démarrer la fenêtre Argus de l’utilisateur standard",
+    "wrongAccount": "Le compte ou les autorisations actuels ne peuvent pas démarrer la fenêtre {product} de l’utilisateur standard",
     "uiTimeout": "La fenêtre {product} n’était pas prête dans les 10 secondes",
     "uiNoResponse": "La fenêtre {product} n’a pas répondu à la demande d’affichage.",
     "valueTooLong": "La valeur de registre est trop longue ; l’opération a été arrêtée",
@@ -284,7 +284,7 @@
     "development": "L’autorisation d’administrateur persistante n’est pas disponible avec le rechargement à chaud de développement. Utilisez une version release.",
     "outdated": "La copie de démarrage de l’administrateur nécessite une mise à jour. Quittez {product}, ouvrez le nouvel exécutable, puis sélectionnez Réparer l’autorisation.",
     "standardAccount": "Ce compte n’a pas d’identité d’administrateur, le démarrage automatique de l’administrateur n’est donc pas disponible. Le service privilégié peut effectuer des actions administratives prises en charge.",
-    "fallback": "Le démarrage automatique en tant qu’administrateur n’a pas abouti. Argus fonctionne avec des droits standard. Utilisez « Réparer l’autorisation » dans Paramètres.",
+    "fallback": "Le démarrage automatique en tant qu’administrateur n’a pas abouti. {product} fonctionne avec des droits standard. Utilisez « Réparer l’autorisation » dans Paramètres.",
     "notReady": "L’autorisation de démarrage de l’administrateur n’est pas prête.",
     "taskRejected": "Le Planificateur de tâches Windows n’a pas pu créer la tâche de démarrage en tant qu’administrateur ; ce démarrage n’est donc pas activé. La protection des tâches planifiées dans un logiciel de sécurité tel que 360 peut en être responsable. Vérifiez le journal de blocage correspondant ; s’il identifie une opération d’{product}, autorisez cette modification et réessayez. Si aucun enregistrement correspondant n’existe, fournissez le journal de diagnostic {product}.",
     "revokedRestartFailed": "L’autorisation de démarrage en tant qu’administrateur a été révoquée. Ce processus conserve ses droits d’administrateur ; quittez puis rouvrez {product} pour l’exécuter avec des droits standard."

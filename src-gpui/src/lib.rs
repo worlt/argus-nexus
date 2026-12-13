@@ -294,7 +294,8 @@ pub fn run() -> anyhow::Result<()> {
         log::warn!("settings: not read at start; this run uses the defaults and saves nothing");
     }
     log::info!(
-        "Argus {} started; renderer=GPUI; hardware_acceleration={}; graphics_adapter={}; hidden={}; isolated_test={}",
+        "{} {} started; renderer=GPUI; hardware_acceleration={}; graphics_adapter={}; hidden={}; isolated_test={}",
+        argus_app::config::product_name(),
         env!("ARGUS_VERSION"),
         initial_settings.hardware_acceleration,
         settings::graphics_adapter_log(&initial_settings.graphics_adapter),

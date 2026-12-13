@@ -12,7 +12,7 @@
       "critical": "Il s’agit d’un processus système critique. Son arrêt ferait planter Windows ; l’opération a été bloquée.",
       "refused": "{product} n’autorise pas l’arrêt de ce processus.",
       "serviceOutdated": "Accès refusé. La version du service privilégié est incompatible ; mettez le service à jour et réessayez.",
-      "criticalityUnknown": "Argus n’a pas pu vérifier s’il s’agit d’un processus système critique ; l’opération a été bloquée."
+      "criticalityUnknown": "{product} n’a pas pu vérifier s’il s’agit d’un processus système critique ; l’opération a été bloquée."
     }
   },
   "endGroup": {

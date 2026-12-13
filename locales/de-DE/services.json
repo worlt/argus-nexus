@@ -64,7 +64,7 @@
   "manageHint": "Zum Verwalten der meisten Dienste sind der privilegierte Dienst oder Administratorrechte erforderlich.",
   "packaged": {
     "title": "Starttyp in der Registrierung ändern?",
-    "body": "Windows hat die Änderung des Starttyps für den Paketdienst „{name}“ abgelehnt. Argus kann „{type}“ im Registrierungsschlüssel des Dienstes speichern.\n\nDie Dienstliste zeigt an, wenn ein Windows-Neustart erforderlich ist. Ein App-Update kann den vorherigen Starttyp wiederherstellen.",
+    "body": "Windows hat die Änderung des Starttyps für den Paketdienst „{name}“ abgelehnt. {product} kann „{type}“ im Registrierungsschlüssel des Dienstes speichern.\n\nDie Dienstliste zeigt an, wenn ein Windows-Neustart erforderlich ist. Ein App-Update kann den vorherigen Starttyp wiederherstellen.",
     "confirm": "In Registrierung schreiben",
     "done": "Starttyp in die Registrierung geschrieben."
   },

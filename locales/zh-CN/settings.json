@@ -539,7 +539,7 @@
     },
     "star": {
       "title": "Star 提醒",
-      "desc": "每天在窗口右下角提醒一次，邀请在 GitHub 上为 Argus 点亮 Star。"
+      "desc": "每天在窗口右下角提醒一次，邀请在 GitHub 上为 {product} 点亮 Star。"
     },
     "notify": {
       "title": "有新版本时发送通知",
@@ -551,31 +551,32 @@
     "admin": "正在以管理员身份运行。",
     "service": "正在以标准权限运行；特权服务已连接，可代为执行需要管理员权限的操作。",
     "standard": "正在以标准权限运行，部分系统进程的信息与操作受限。",
+    "credits": "{product} 维护者 · {maintainer}\n上游版权 · {copyright}",
     "whatsNew": "更新内容",
     "quit": "退出 {product}",
     "support": "项目与支持",
     "links": {
       "website": {
-        "title": "Nexus 官网",
+        "title": "{product} 官网",
         "download": "下载",
         "guide": "使用指南",
         "changelog": "更新日志"
       },
       "repository": {
-        "title": "Nexus 仓库",
+        "title": "{product} 仓库",
         "issues": "问题反馈",
         "discussions": "讨论区",
         "releases": "发行版"
       },
-      "unconfigured": "Nexus 官网、下载与反馈入口尚未配置。",
+      "unconfigured": "{product} 官网、下载与反馈入口尚未配置。",
       "upstream": {
         "title": "Argus 上游源码"
       },
       "nexusCommunity": {
-        "title": "Nexus 社区"
+        "title": "{product} 社区"
       },
       "nexusChannel": {
-        "title": "Nexus 频道"
+        "title": "{product} 频道"
       }
     },
     "onboarding": {
@@ -599,7 +600,7 @@
     },
     "license": {
       "title": "许可证",
-      "desc": "Argus 是自由软件，依据 GNU Affero General Public License 第 3 版或任何更高版本（AGPL-3.0-or-later）发布，可按该许可证的条款再分发和修改。Argus 不提供任何担保。",
+      "desc": "{product} 是自由软件，依据 GNU Affero General Public License 第 3 版或任何更高版本（AGPL-3.0-or-later）发布，可按该许可证的条款再分发和修改。{product} 不提供任何担保。",
       "view": "查看许可证"
     },
     "notices": {

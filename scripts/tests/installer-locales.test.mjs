@@ -26,7 +26,7 @@ test("every installer language includes pages, hooks and file replacement errors
 test("ordinary setup copy expands the selected product in every language", () => {
   const text = installerStrings(resolve(import.meta.dirname, "../.."));
   for (const language of Object.values(installerLanguages)) {
-    for (const key of ["ArgusChooseFolder", "ArgusInstalling", "ArgusUpdating", "ArgusInstalledText", "ArgusLaunch", "ArgusServiceUpdating"]) {
+    for (const key of ["ArgusChooseFolder", "ArgusInstalling", "ArgusUpdating", "ArgusInstalled", "ArgusInstalledText", "ArgusUninstalled", "ArgusLaunch", "ArgusServiceUpdating"]) {
       const line = text.split("\n").find(line => line.startsWith(`LangString ${key} \${LANG_${language}} `));
       assert.ok(line?.includes("${PRODUCTNAME}"), `${language}: ${key}`);
     }

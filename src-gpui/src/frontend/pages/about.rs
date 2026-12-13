@@ -134,6 +134,12 @@ impl Desktop {
     fn about_overview(&mut self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
         let manifest = argus_app::config::manifest();
+        let copyright = text(manifest, "copyright");
+        let maintainer = env!("CARGO_PKG_AUTHORS")
+            .split(':')
+            .filter(|author| *author != text(manifest, "publisher"))
+            .collect::<Vec<_>>()
+            .join(", ");
         let connected = self.held.privilege.get().is_some_and(service_connected);
         let group = text(&manifest["community"], "group").to_owned();
         let channel = text(&manifest["community"], "channel").to_owned();
@@ -199,7 +205,15 @@ impl Desktop {
             } else {
                 "settings.about.standard"
             })))
-            .child(line(format!("© 2026 {}", env!("CARGO_PKG_AUTHORS"))));
+            .child(line(if maintainer.is_empty() {
+                copyright.to_owned()
+            } else {
+                tr!(
+                    "settings.about.credits",
+                    maintainer = maintainer,
+                    copyright = copyright
+                )
+            }));
         let hero = if narrow {
             hero.child(details).child(mark)
         } else {

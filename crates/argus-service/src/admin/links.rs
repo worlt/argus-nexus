@@ -111,7 +111,10 @@ fn properties(store: &IPropertyStore, id: &str, launcher: &Path, icon: &Path) ->
         (&APP_ID, id.to_owned()),
         (&RELAUNCH, command(id, launcher)),
         (&RELAUNCH_ICON, format!("{},0", icon.display())),
-        (&RELAUNCH_NAME, "Argus".into()),
+        (
+            &RELAUNCH_NAME,
+            crate::identity::current().product_name().into(),
+        ),
     ] {
         unsafe { store.SetValue(key, &PROPVARIANT::from(value.as_str())) }.map_err(win)?;
     }

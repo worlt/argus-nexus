@@ -12,7 +12,7 @@
       "critical": "Es un proceso crítico del sistema. Finalizarlo provocaría un fallo de Windows, por lo que se ha bloqueado la operación.",
       "refused": "{product} no permite finalizar este proceso.",
       "serviceOutdated": "Acceso denegado. La versión del servicio privilegiado no es compatible; actualice el servicio y vuelva a intentarlo.",
-      "criticalityUnknown": "Argus no pudo comprobar si es un proceso crítico del sistema, por lo que se ha bloqueado la operación."
+      "criticalityUnknown": "{product} no pudo comprobar si es un proceso crítico del sistema, por lo que se ha bloqueado la operación."
     }
   },
   "endGroup": {

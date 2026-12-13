@@ -131,7 +131,8 @@ pub fn read_request(bytes: &[u8]) -> Result<Request, Reply> {
             return Err(Reply::refused(
                 Refusal::Protocol,
                 format!(
-                    "This Argus speaks protocol {PROTOCOL}; the program the AI client started is another version. Restart Argus, or point the client at the Argus that is running."
+                    "The running copy of {product} uses protocol {PROTOCOL}. The AI client started a different version. Restart {product} or point the client at the running copy.",
+                    product = crate::config::product_name()
                 ),
             ));
         }

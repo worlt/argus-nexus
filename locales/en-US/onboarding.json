@@ -15,9 +15,9 @@
     "shortcuts": "No Start menu shortcut or uninstall entry",
     "service": "The privileged service and Task Manager replacement don't update automatically",
     "advice": "The installed version is recommended for everyday use.",
-    "website": "Open the Nexus download page",
-    "github": "Open the Nexus release page",
-    "linksUnavailable": "Nexus download and release links are not configured."
+    "website": "Open the {product} download page",
+    "github": "Open the {product} release page",
+    "linksUnavailable": "{product} download and release links are not configured."
   },
   "display": {
     "title": "Display and refresh",
@@ -56,7 +56,7 @@
     "body": "{product} gets new versions from GitHub Releases. Installers must pass a signature check, and nothing is installed without confirmation.",
     "check": "Check for updates automatically",
     "checkHint": "About a minute after start, then once a day.",
-    "notifyHint": "Uses Windows notifications while Argus is hidden or inactive.",
+    "notifyHint": "Uses Windows notifications while {product} is hidden or inactive.",
     "channel": "Update channel",
     "stable": "Stable",
     "beta": "Beta",

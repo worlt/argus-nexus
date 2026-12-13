@@ -2,12 +2,12 @@
   "updated": "{product} a été mis à jour vers {version}.",
   "whatsNew": "Nouveautés",
   "readyToast": "{product} {version} est prêt à être installé",
-  "availableToast": "Argus {version} est disponible",
+  "availableToast": "{product} {version} est disponible",
   "view": "Voir",
   "openDialog": "Voir les nouveautés",
   "button": {
     "title": "{product} {version} est prêt. Cliquez pour voir les nouveautés et installez-le",
-    "availableTitle": "Argus {version} est disponible. Cliquez pour voir les nouveautés",
+    "availableTitle": "{product} {version} est disponible. Cliquez pour voir les nouveautés",
     "downloadingTitle": "Téléchargement d’{product} {version} ; installation possible une fois terminé. Cliquez pour voir les nouveautés"
   },
   "badge": {
@@ -20,7 +20,7 @@
   },
   "dialog": {
     "ready": "{product} {version} est prêt",
-    "available": "Argus {version} est disponible",
+    "available": "{product} {version} est disponible",
     "downloading": "Téléchargement d’{product} {version}",
     "installing": "Démarrage du programme d’installation",
     "installed": "Nouveautés d’{product} {version}",

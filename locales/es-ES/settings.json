@@ -324,7 +324,7 @@
     },
     "releaseHidden": {
       "title": "Liberar memoria al ocultar la ventana",
-      "desc": "Cuando la ventana permanece minimizada u oculta en la bandeja durante este tiempo, Argus libera la memoria de los gráficos. Al volver a abrirla, puede tardar un momento.",
+      "desc": "Cuando la ventana permanece minimizada u oculta en la bandeja durante este tiempo, {product} libera la memoria de los gráficos. Al volver a abrirla, puede tardar un momento.",
       "option": "Tras {minutes} min",
       "never": "Nunca"
     },
@@ -506,7 +506,7 @@
       "disabled": "No se buscan actualizaciones",
       "idle": "Aún no se han buscado actualizaciones",
       "checking": "Buscando actualizaciones…",
-      "upToDate": "Argus está actualizado",
+      "upToDate": "{product} está actualizado",
       "available": "Nueva versión disponible: {version}",
       "downloading": "Descargando {version}",
       "downloadingPercent": "Descargando {version} · {percent} %",
@@ -538,7 +538,7 @@
     },
     "channel": {
       "label": "Canal de actualizaciones",
-      "desc": "Beta obtiene nuevas funciones antes, pero puede ser menos estable que Estable. Después de cambiar de Beta a Estable, Argus se actualiza solo una vez que una versión estable es más nueva que la actual.",
+      "desc": "Beta obtiene nuevas funciones antes, pero puede ser menos estable que Estable. Después de cambiar de Beta a Estable, {product} se actualiza solo una vez que una versión estable es más nueva que la actual.",
       "stable": "Estable",
       "beta": "Beta"
     },
@@ -551,7 +551,7 @@
     },
     "proxy": {
       "label": "Proxy de GitHub",
-      "fallback": "Si fallan GitHub y el servidor espejo oficial, Argus prueba este proxy y después los demás proxies integrados.",
+      "fallback": "Si fallan GitHub y el servidor espejo oficial, {product} prueba este proxy y después los demás proxies integrados.",
       "only": "Todas las solicitudes de actualización pasan por este proxy.",
       "custom": "Personalizado…"
     },
@@ -575,31 +575,32 @@
     "admin": "Ejecutándose como administrador.",
     "service": "Ejecutándose como usuario estándar. El servicio privilegiado está conectado y realiza acciones que necesitan derechos de administrador.",
     "standard": "Ejecutándose como usuario estándar. La información y las acciones para algunos procesos del sistema son limitadas.",
+    "credits": "Mantenimiento de {product} · {maintainer}\nDerechos del proyecto original · {copyright}",
     "whatsNew": "Novedades",
     "quit": "Salir de {product}",
     "support": "Proyecto y soporte",
     "links": {
       "website": {
-        "title": "Sitio web de Nexus",
+        "title": "Sitio web de {product}",
         "download": "Descargar",
         "guide": "Guía de uso",
         "changelog": "Cambios"
       },
       "repository": {
-        "title": "Repositorio de Nexus",
+        "title": "Repositorio de {product}",
         "issues": "Incidencias",
         "discussions": "Discusiones",
         "releases": "Versiones"
       },
-      "unconfigured": "No se han configurado los enlaces del sitio web, las descargas ni los comentarios de Nexus.",
+      "unconfigured": "No se han configurado los enlaces del sitio web, las descargas ni los comentarios de {product}.",
       "upstream": {
         "title": "Código fuente del proyecto Argus original"
       },
       "nexusCommunity": {
-        "title": "Comunidad de Nexus"
+        "title": "Comunidad de {product}"
       },
       "nexusChannel": {
-        "title": "Canal de Nexus"
+        "title": "Canal de {product}"
       }
     },
     "onboarding": {
@@ -623,7 +624,7 @@
     },
     "license": {
       "title": "Licencia",
-      "desc": "Argus es software libre distribuido bajo la GNU Affero General Public License, versión 3 o cualquier versión posterior (AGPL-3.0-or-later). Puede redistribuirse y modificarse según los términos de esta licencia. Argus se ofrece sin garantía.",
+      "desc": "{product} es software libre distribuido bajo la GNU Affero General Public License, versión 3 o cualquier versión posterior (AGPL-3.0-or-later). Puede redistribuirse y modificarse según los términos de esta licencia. {product} se ofrece sin garantía.",
       "view": "Ver licencia"
     },
     "notices": {
@@ -676,7 +677,7 @@
     "development": "La autorización de administrador persistente no está disponible con la recarga en caliente de desarrollo. Utilice una versión de lanzamiento.",
     "title": "Ejecutar como administrador",
     "allow": "Permitir ejecutar como administrador",
-    "desc": "Autorice una vez para ejecutar Argus como administrador desde el inicio de sesión, los accesos directos y los puntos de entrada de Administrador de tareas.",
+    "desc": "Autorice una vez para ejecutar {product} como administrador desde el inicio de sesión, los accesos directos y los puntos de entrada de Administrador de tareas.",
     "authorized": "Autorizado",
     "off": "Desactivado",
     "busy": "Procesando",
@@ -684,7 +685,7 @@
     "currentAdmin": "Proceso actual: administrador",
     "currentStandard": "Proceso actual: permisos estándar",
     "restart": "{product} se reinicia después de cambiar, manteniendo la configuración y el historial.",
-    "afterOnboarding": "Tras autorizar, puede continuar con la guía. Al finalizarla, Argus se reinicia para aplicar los permisos seleccionados.",
+    "afterOnboarding": "Tras autorizar, puede continuar con la guía. Al finalizarla, {product} se reinicia para aplicar los permisos seleccionados.",
     "standardAccount": "Esta cuenta no es de administrador, por lo que no puede activar el inicio automático como administrador. El servicio privilegiado puede realizar las operaciones administrativas compatibles."
   },
   "appearance": {

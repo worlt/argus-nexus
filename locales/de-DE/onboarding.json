@@ -15,9 +15,9 @@
     "shortcuts": "Keine Startmenüverknüpfung und kein Deinstallationseintrag",
     "service": "Privilegierter Dienst und Task-Manager-Ersetzung werden nicht automatisch aktualisiert",
     "advice": "Für den täglichen Gebrauch wird die installierte Version empfohlen.",
-    "website": "Nexus-Downloadseite öffnen",
-    "github": "Nexus-Releaseseite öffnen",
-    "linksUnavailable": "Nexus-Download- und Release-Links sind nicht konfiguriert."
+    "website": "{product}-Downloadseite öffnen",
+    "github": "{product}-Releaseseite öffnen",
+    "linksUnavailable": "{product}-Download- und Release-Links sind nicht konfiguriert."
   },
   "display": {
     "title": "Anzeige und Aktualisierung",
@@ -56,7 +56,7 @@
     "body": "{product} bezieht neue Versionen aus GitHub Releases. Installationspakete müssen die Signaturprüfung bestehen und werden erst nach Bestätigung installiert.",
     "check": "Automatisch nach Updates suchen",
     "checkHint": "Etwa eine Minute nach dem Start, danach einmal täglich.",
-    "notifyHint": "Per Windows-Benachrichtigung, wenn Argus im Hintergrund ist.",
+    "notifyHint": "Per Windows-Benachrichtigung, wenn {product} im Hintergrund ist.",
     "channel": "Updatekanal",
     "stable": "Stabil",
     "beta": "Beta",

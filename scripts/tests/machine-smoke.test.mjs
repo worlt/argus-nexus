@@ -39,13 +39,14 @@ test("the log of the last start is checked for panics, errors and unreadable dat
       [
         "t INFO Argus 0.6.0 started; renderer=GPUI",
         "t ERROR old trouble",
-        "t INFO Argus 0.7.0+3.gabc started; renderer=GPUI",
+        "t INFO Argus Nexus 0.7.0+3.gabc started; renderer=GPUI",
         "t INFO settings: loaded (onboarding 1)",
         "t WARN history read: kind=InvalidData; path=...",
         "t WARN gpu: no adapter",
       ].join("\n"),
     );
     const lines = logSince(log, "0.7.0+3.gabc");
+    assert.equal(logSince(log, "0.6.0").length, 6);
     assert.equal(lines.length, 4);
     assert.deepEqual(troubles(lines), ["t WARN history read: kind=InvalidData; path=..."]);
     assert.deepEqual(logSince(log, "0.8.0"), []);

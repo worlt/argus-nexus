@@ -1014,15 +1014,21 @@ mod native {
         }
         text.push_str("\n\n");
         text.push_str(&tr!("installer.locationEffect"));
+        let folder = match nexus_identity::active_source() {
+            nexus_identity::ActiveIdentitySource::Nexus => nexus_identity::formal_profile()
+                .installation_directory()
+                .expect("formal Nexus installation directory"),
+            nexus_identity::ActiveIdentitySource::UpstreamManifest => config::product_name(),
+        };
         let default = argus_service::folder::program_files()
             .unwrap_or_else(|| PathBuf::from(r"C:\Program Files"))
-            .join("Argus");
+            .join(folder);
         // The same name directly below this drive's root, unless that is it.
         let example = dir
             .to_str()
             .and_then(|path| path.get(..2))
             .filter(|drive| drive.ends_with(':') && found.root_protected())
-            .map(|drive| PathBuf::from(format!(r"{drive}\Argus")))
+            .map(|drive| PathBuf::from(format!(r"{drive}\{folder}")))
             .filter(|example| !example.as_os_str().eq_ignore_ascii_case(dir.as_os_str()));
         text.push_str("\n\n");
         text.push_str(&match example {

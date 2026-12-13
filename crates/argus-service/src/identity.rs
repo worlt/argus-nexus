@@ -18,6 +18,7 @@ const SERVICE_ID_ARGUMENT: &str = "--argus-service-id";
 #[serde(rename_all = "camelCase")]
 struct NexusContract {
     schema_version: u32,
+    product_name: String,
     formal_identifier: String,
     development_marker: String,
     workspace_hash: WorkspaceHash,
@@ -248,6 +249,14 @@ impl ServiceIdentity {
         }
     }
 
+    pub(crate) fn product_name(&self) -> &'static str {
+        if self.is_nexus() {
+            &nexus_contract().product_name
+        } else {
+            "Argus"
+        }
+    }
+
     pub(crate) fn automation_pipe_prefix(&self) -> &'static str {
         if self.is_nexus() {
             &nexus_contract().automation.pipe_prefix
@@ -437,6 +446,12 @@ mod tests {
         let formal = nexus_formal();
         let first = development("0123456789ab");
         let second = development("abcdef012345");
+        assert_eq!(formal.product_name(), super::nexus_contract().product_name);
+        assert_eq!(first.product_name(), formal.product_name());
+        assert_ne!(
+            ServiceIdentity::argus(false).product_name(),
+            formal.product_name()
+        );
         assert_eq!(formal.service_name(), "ArgusNexusPrivileged");
         assert_eq!(formal.pipe_name(), r"\\.\pipe\ArgusNexus.Privileged.v1");
         assert_eq!(formal.automation_pipe_prefix(), "ArgusNexus");

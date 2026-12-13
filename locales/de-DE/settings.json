@@ -324,7 +324,7 @@
     },
     "releaseHidden": {
       "title": "Speicher bei ausgeblendetem Fenster freigeben",
-      "desc": "Ist das Fenster für diese Dauer minimiert oder im Infobereich verborgen, gibt Argus den Speicher der Diagramme frei. Das erneute Öffnen kann dann einen Moment dauern.",
+      "desc": "Ist das Fenster für diese Dauer minimiert oder im Infobereich verborgen, gibt {product} den Speicher der Diagramme frei. Das erneute Öffnen kann dann einen Moment dauern.",
       "option": "Nach {minutes} Min.",
       "never": "Nie"
     },
@@ -500,7 +500,7 @@
       "disabled": "Keine Updateprüfung",
       "idle": "Noch nicht nach Updates gesucht",
       "checking": "Suche nach Updates…",
-      "upToDate": "Argus ist auf dem neuesten Stand",
+      "upToDate": "{product} ist auf dem neuesten Stand",
       "available": "Neue Version verfügbar: {version}",
       "downloading": "{version} wird heruntergeladen",
       "downloadingPercent": "Herunterladen von {version} · {percent} %",
@@ -545,7 +545,7 @@
     },
     "proxy": {
       "label": "GitHub-Proxy",
-      "fallback": "Wenn GitHub und der offizielle Spiegel nicht verfügbar sind, versucht Argus diesen Proxy und dann die anderen integrierten Proxys.",
+      "fallback": "Wenn GitHub und der offizielle Spiegel nicht verfügbar sind, versucht {product} diesen Proxy und dann die anderen integrierten Proxys.",
       "only": "Alle Update-Anfragen laufen über diesen Proxy.",
       "custom": "Benutzerdefiniert…"
     },
@@ -569,31 +569,32 @@
     "admin": "Wird als Administrator ausgeführt.",
     "service": "Wird als Standardbenutzer ausgeführt. Der privilegierte Dienst ist verbunden und führt Aktionen aus, die Administratorrechte erfordern.",
     "standard": "Wird als Standardbenutzer ausgeführt. Informationen und Aktionen für einige Systemprozesse sind begrenzt.",
+    "credits": "{product} wird gepflegt von {maintainer}\nUrheberrecht des Originalprojekts · {copyright}",
     "whatsNew": "Neuerungen",
     "quit": "{product} beenden",
     "support": "Projekt und Support",
     "links": {
       "website": {
-        "title": "Nexus-Website",
+        "title": "{product}-Website",
         "download": "Download",
         "guide": "Handbuch",
         "changelog": "Änderungen"
       },
       "repository": {
-        "title": "Nexus-Repository",
+        "title": "{product}-Repository",
         "issues": "Probleme melden",
         "discussions": "Diskussionen",
         "releases": "Versionen"
       },
-      "unconfigured": "Nexus-Website, Downloads und Feedback-Links sind nicht konfiguriert.",
+      "unconfigured": "{product}-Website, Downloads und Feedback-Links sind nicht konfiguriert.",
       "upstream": {
         "title": "Argus-Upstream-Quellcode"
       },
       "nexusCommunity": {
-        "title": "Nexus-Community"
+        "title": "{product}-Community"
       },
       "nexusChannel": {
-        "title": "Nexus-Kanal"
+        "title": "{product}-Kanal"
       }
     },
     "onboarding": {
@@ -617,7 +618,7 @@
     },
     "license": {
       "title": "Lizenz",
-      "desc": "Argus ist freie Software unter der GNU Affero General Public License, Version 3 oder einer späteren Version (AGPL-3.0-or-later). Die Software darf gemäß dieser Lizenz weitergegeben und geändert werden. Argus wird ohne Garantie bereitgestellt.",
+      "desc": "{product} ist freie Software unter der GNU Affero General Public License, Version 3 oder einer späteren Version (AGPL-3.0-or-later). Die Software darf gemäß dieser Lizenz weitergegeben und geändert werden. {product} wird ohne Garantie bereitgestellt.",
       "view": "Lizenz anzeigen"
     },
     "notices": {
@@ -670,7 +671,7 @@
     "development": "Die dauerhafte Administratorautorisierung ist beim Hot-Reload der Entwicklung nicht verfügbar. Verwenden Sie einen Release-Build.",
     "title": "Als Administrator ausführen",
     "allow": "Ausführung als Administrator zulassen",
-    "desc": "Einmal autorisieren, um Argus als Administrator über die Anmeldung, Verknüpfungen und Task-Manager-Einstiegspunkte auszuführen.",
+    "desc": "Einmal autorisieren, um {product} als Administrator über die Anmeldung, Verknüpfungen und Task-Manager-Einstiegspunkte auszuführen.",
     "authorized": "Autorisiert",
     "off": "Aus",
     "busy": "Wird ausgeführt",
@@ -678,7 +679,7 @@
     "currentAdmin": "Aktueller Prozess: Administrator",
     "currentStandard": "Aktueller Prozess: Standardberechtigungen",
     "restart": "{product} startet nach dem Wechsel neu und behält Einstellungen und Verlauf bei.",
-    "afterOnboarding": "Setzen Sie die Einrichtung nach der Autorisierung fort. Argus startet mit den ausgewählten Berechtigungen neu, wenn das Setup abgeschlossen ist.",
+    "afterOnboarding": "Setzen Sie die Einrichtung nach der Autorisierung fort. {product} startet mit den ausgewählten Berechtigungen neu, wenn das Setup abgeschlossen ist.",
     "standardAccount": "Dieses Konto hat keine Administratoridentität, daher ist der automatische Administratorstart nicht verfügbar. Der privilegierte Dienst kann unterstützte Verwaltungsaktionen ausführen."
   },
   "appearance": {

@@ -15,9 +15,9 @@
     "shortcuts": "Sin acceso directo en el menú Inicio ni entrada de desinstalación",
     "service": "El servicio privilegiado y la sustitución del Administrador de tareas no se actualizan automáticamente",
     "advice": "Para el uso diario se recomienda la versión instalada.",
-    "website": "Abrir la página de descargas de Nexus",
-    "github": "Abrir la página de versiones de Nexus",
-    "linksUnavailable": "No se han configurado los enlaces de descarga y versiones de Nexus."
+    "website": "Abrir la página de descargas de {product}",
+    "github": "Abrir la página de versiones de {product}",
+    "linksUnavailable": "No se han configurado los enlaces de descarga y versiones de {product}."
   },
   "display": {
     "title": "Visualización y actualización",
@@ -56,7 +56,7 @@
     "body": "{product} obtiene las nuevas versiones de GitHub Releases. Los instaladores deben superar la verificación de firma y requieren confirmación antes de instalarse.",
     "check": "Buscar actualizaciones automáticamente",
     "checkHint": "Un minuto después de iniciar y, luego, una vez al día.",
-    "notifyHint": "Notificación de Windows con Argus en segundo plano.",
+    "notifyHint": "Notificación de Windows con {product} en segundo plano.",
     "channel": "Canal de actualizaciones",
     "stable": "Estable",
     "beta": "Beta",

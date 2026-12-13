@@ -135,7 +135,7 @@ export function dataFolders(environment = process.env) {
 export function logSince(path, version) {
   if (!existsSync(path)) return [];
   const lines = readFileSync(path, "utf8").split(/\r?\n/);
-  const start = lines.findLastIndex((line) => line.includes(`Argus ${version} started`));
+  const start = lines.findLastIndex((line) => line.includes(`Argus Nexus ${version} started`) || line.includes(`Argus ${version} started`));
   return start < 0 ? [] : lines.slice(start);
 }
 

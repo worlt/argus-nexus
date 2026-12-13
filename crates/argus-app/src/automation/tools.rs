@@ -48,13 +48,13 @@ fn range_arguments() -> Vec<(&'static str, Value)> {
 const TOOLS: &[Tool] = &[
     Tool {
         name: "get_overview",
-        description: "Current state of this Windows computer as Argus measures it: CPU, memory, disks, network adapters, GPUs, batteries, process counts, suspected handle or process leaks, and the time range of recorded history. Call it first: it also gives the computer's current local time, which the history tools take times in.",
+        description: "Current state of this Windows computer as measured by {product}: CPU, memory, disks, network adapters, GPUs, batteries, process counts, suspected handle or process leaks, and the time range of recorded history. Call it first: it also gives the computer's current local time, which the history tools take times in.",
         arguments: Vec::new,
         required: &[],
     },
     Tool {
         name: "list_processes",
-        description: "Running processes from Argus's latest sample, sorted by the use of one resource, highest first. CPU is percent of the whole machine; memory is the private working set. byName adds up the processes of each program (for example every chrome.exe).",
+        description: "Running processes from the latest sample taken by {product}, sorted by the use of one resource, highest first. CPU is percent of the whole machine; memory is the private working set. byName adds up the processes of each program (for example every chrome.exe).",
         arguments: || {
             vec![
                 (
@@ -87,7 +87,7 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "list_history_metrics",
-        description: "The metrics Argus recorded in its history over a time range, with the keys get_history_series takes and their units.",
+        description: "The metrics {product} recorded in its history over a time range, with the keys get_history_series takes and their units.",
         arguments: range_arguments,
         required: &[],
     },
@@ -136,7 +136,7 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "get_history_moment",
-        description: "What Argus recorded at one moment: the system's readings and the processes using the most CPU then.",
+        description: "What {product} recorded at one moment: the system's readings and the processes using the most CPU then.",
         arguments: || {
             vec![
                 ("at", time_argument("The moment")),
@@ -172,7 +172,7 @@ const TOOLS: &[Tool] = &[
 ];
 
 /// The `tools/list` result.
-pub fn list() -> Value {
+pub fn list(product: &str) -> Value {
     let tools: Vec<Value> = TOOLS
         .iter()
         .map(|tool| {
@@ -182,7 +182,7 @@ pub fn list() -> Value {
                 .collect();
             json!({
                 "name": tool.name,
-                "description": tool.description,
+                "description": tool.description.replace("{product}", product),
                 "inputSchema": {
                     "type": "object",
                     "properties": properties,
@@ -454,7 +454,9 @@ mod tests {
 
     #[test]
     fn every_tool_is_read_only_and_its_schema_names_its_arguments() {
-        let listed = list();
+        let listed = list("fixture-product");
+        assert!(listed.to_string().contains("fixture-product"));
+        assert!(!listed.to_string().contains("{product}"));
         let tools = listed["tools"].as_array().unwrap();
         assert_eq!(tools.len(), TOOLS.len());
         for tool in tools {

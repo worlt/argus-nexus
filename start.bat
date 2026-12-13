@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-rem Argus development launcher. Run "start.bat help" for the list of commands.
+rem Argus Nexus development launcher. Run "start.bat help" for the list of commands.
 rem Messages are Simplified Chinese when Windows displays Chinese and English
 rem otherwise; ARGUS_LOCALE overrides it (scripts\lib\console-language.cmd).
 rem Lines before chcp and after :quit stay ASCII: cmd reads them in the console's code page.
@@ -8,7 +8,7 @@ for /f "tokens=2 delims=:." %%C in ('chcp') do for /f %%D in ("%%C") do set "COD
 chcp 65001 >nul
 cd /d "%~dp0"
 call scripts\lib\console-language.cmd
-if defined ZH (title Argus 开发) else (title Argus development)
+if defined ZH (title Argus Nexus 开发) else (title Argus Nexus development)
 rem The exit code. Not RC: child processes inherit it, and Cargo build scripts
 rem (embed-resource) take RC as the path of the resource compiler.
 set "EXITCODE=0"
@@ -76,7 +76,7 @@ echo   build installer  发布构建并打包 NSIS 安装程序
 echo   clean            清理应用编译产物，保留依赖缓存
 echo   clean all        清空全部 Rust 构建缓存，下次构建需要重新编译依赖
 echo.
-echo 开发版使用独立的标识与设置，可以和已安装的 Argus 同时运行。
+echo 开发版使用独立的标识与设置，可以和已安装的 Argus Nexus 同时运行。
 echo 提示语言随 Windows 显示语言；设置 ARGUS_LOCALE=zh-CN 或 en-US 可指定。
 goto :quit
 
@@ -90,7 +90,7 @@ echo   build installer  Release build and the NSIS installer
 echo   clean            Removes the application's build output, keeps the dependency cache
 echo   clean all        Clears the whole Rust build cache; dependencies are rebuilt next time
 echo.
-echo The development build has its own identifier and settings and runs beside an installed Argus.
+echo The development build has its own identifier and settings and runs beside an installed Argus Nexus.
 echo Messages follow the Windows display language; set ARGUS_LOCALE=zh-CN or en-US to choose.
 goto :quit
 

@@ -176,9 +176,12 @@ fn with_history<R>(sources: &dyn Sources, read: impl FnOnce(&Path) -> R) -> Resu
 }
 
 fn latest(sources: &dyn Sources) -> Result<Arc<Snapshot>, Refused> {
-    sources
-        .snapshot()
-        .ok_or_else(|| unavailable("Argus has not taken its first sample yet. Try again shortly."))
+    sources.snapshot().ok_or_else(|| {
+        unavailable(format!(
+            "{} has not taken its first sample yet. Try again shortly.",
+            crate::config::product_name()
+        ))
+    })
 }
 
 struct Times<'a>(&'a dyn Sources);
@@ -461,9 +464,10 @@ fn processes(
         out["processes"] = json!(shown);
     }
     if !network {
-        out["note"] = json!(
-            "Per-process network traffic is not measured: it needs administrator rights or the Argus privileged service."
-        );
+        out["note"] = json!(format!(
+            "Per-process network traffic is not measured: it needs administrator rights or the {} privileged service.",
+            crate::config::product_name()
+        ));
     }
     Ok(out)
 }

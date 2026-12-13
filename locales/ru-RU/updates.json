@@ -2,12 +2,12 @@
   "updated": "{product} обновлён до версии {version}.",
   "whatsNew": "Что нового",
   "readyToast": "{product} {version} готов к установке",
-  "availableToast": "Argus {version} доступен",
+  "availableToast": "{product} {version} доступен",
   "view": "Посмотреть",
   "openDialog": "Посмотреть изменения",
   "button": {
     "title": "{product} {version} готов к установке. Нажмите, чтобы посмотреть изменения и установить обновление.",
-    "availableTitle": "Доступен Argus {version}. Нажмите, чтобы узнать, что нового",
+    "availableTitle": "Доступен {product} {version}. Нажмите, чтобы узнать, что нового",
     "downloadingTitle": "Загружается {product} {version}; после загрузки его можно установить. Нажмите, чтобы узнать, что нового"
   },
   "badge": {
@@ -20,7 +20,7 @@
   },
   "dialog": {
     "ready": "{product} {version} готов",
-    "available": "Argus {version} доступен",
+    "available": "{product} {version} доступен",
     "downloading": "Загрузка {product} {version}",
     "installing": "Запуск установщика",
     "installed": "Что нового в {product} {version}",

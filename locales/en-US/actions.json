@@ -12,7 +12,7 @@
       "critical": "This is a critical system process. Ending it would crash Windows, so the action was blocked.",
       "refused": "{product} doesn't allow ending this process.",
       "serviceOutdated": "Access denied. The privileged service version is incompatible; update the service and try again.",
-      "criticalityUnknown": "Argus couldn't check whether this is a critical system process, so the action was blocked."
+      "criticalityUnknown": "{product} couldn't check whether this is a critical system process, so the action was blocked."
     }
   },
   "endGroup": {
