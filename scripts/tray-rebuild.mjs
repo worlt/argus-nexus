@@ -19,12 +19,18 @@ const live = !!selection || process.argv.includes('--components');
 const components = selection ? selection.slice('--components='.length).split(',') : live ? available : [];
 assert(components.every(name => available.includes(name)), 'unknown component');
 const [tray, desktop, taskbar, history] = available.map(name => components.includes(name));
-const executable = resolve('target/debug/argus.exe');
+const option = name => process.argv.slice(3).find(arg=>arg.startsWith(`--${name}=`))?.slice(name.length+3);
+const executable = resolve(option('exe') ?? 'target/debug/argus.exe');
 const sha256 = createHash('sha256').update(readFileSync(executable)).digest('hex');
 const interactions = process.argv.includes('--interactions');
 const profile = process.argv.includes('--memory');
 const checkDevice = process.argv.includes('--check-device');
 const software = process.argv.includes('--software-rendering');
+const recovery = Number(option('recovery-seconds') ?? 0);
+const hiddenSeconds = Number(option('hidden-seconds') ?? 0);
+assert(Number.isInteger(recovery) && recovery >= 0 && recovery <= 3600);
+assert(hiddenSeconds === 0 || (Number.isInteger(hiddenSeconds) && hiddenSeconds >= 10 && hiddenSeconds <= 3600));
+assert(!(recovery || hiddenSeconds) || (profile && live), 'extended sampling requires --components and --memory');
 assert(!checkDevice || live || interactions, 'device check needs --components or --interactions');
 assert(!interactions || (!live && rounds >= 4), 'use at least 4 fixture rounds for --interactions');
 const output = resolve('target/native-validation');
@@ -44,7 +50,7 @@ writeFileSync(resolve(config, 'settings.json'), JSON.stringify({
   taskbarMonitor: {enabled: taskbar, metrics: ['memory']},
 }));
 const probe = spawn(windowProbe().path, ['run',executable,'--hidden','--test','--identifier',id,
-  '--stop-after',String(100+rounds*15), ...(live ? [] : ['--fixture',resolve('tools/window-probe/fixtures/desktop.json')])],
+  '--stop-after',String(100+rounds*(15+hiddenSeconds+recovery)), ...(live ? [] : ['--fixture',resolve('tools/window-probe/fixtures/desktop.json')])],
   {windowsHide:true, env, stdio:['pipe','pipe','pipe']});
 const done = once(probe, 'close');
 const events = [];
@@ -107,6 +113,15 @@ async function snapshot({mark,memory}) {
     privateWorkingSet:memory.privateWorkingSet,heapAllocated:heap.allocated,heapCommitted:heap.committed,
     gpuLocal:gpuBytes('gpuDedicated'),gpuNonLocal:gpuBytes('gpuShared')};
 }
+async function timeline(phase, round, pid, start, seconds) {
+  const series = [];
+  for (const offset of new Set([1,3,5,10,15,30,60,120,300,600,seconds])) {
+    if (offset > seconds || (phase === 'hidden' && offset < 10)) continue;
+    await sleep(Math.max(0,start+offset*1000-performance.now()));
+    series.push({seconds:offset,...await snapshot(await markProcess(`${phase}-${round}-${offset}`,pid))});
+  }
+  return series;
+}
 const results = [];
 const isDevice = e => e.event === 'gpu-memory' && e.stage === 'device';
 console.log(root);
@@ -128,6 +143,7 @@ try {
     const before = events.length;
     send('close');
     const gone = await wait('windowGone',before);
+    const goneAt = performance.now();
     assert.equal(gone.hwnd,shown.hwnd);
     await sleep(900);
     const early = await markProcess(`hidden-${n}`,shown.pid);
@@ -138,6 +154,8 @@ try {
       const hidden = events.length;
       const bytes = historyBytes();
       await sleep(6500);
+      if (profile) usage.settled = await snapshot(await markProcess(`settled-${n}`,shown.pid));
+      if (hiddenSeconds) usage.extended = await timeline('hidden',n,shown.pid,goneAt,hiddenSeconds);
       const samples = events.slice(hidden).filter(e=>e.event==='backgroundSample');
       observation = {samples:samples.length, historyDelta:historyBytes()-bytes};
       console.log({samples,observation});
@@ -146,7 +164,8 @@ try {
       if (tray) assert(samples.at(-1).trayWrites > samples[0].trayWrites);
       if (history) assert(observation.historyDelta>0);
       else assert.equal(historyBytes(),0);
-      if (profile) usage.settled = await snapshot(await markProcess(`settled-${n}`,shown.pid));
+      if (hiddenSeconds) assert(samples.length >= hiddenSeconds-3 && samples.every((e,i)=>e.seq===samples[0].seq+i),
+        'interrupted background sampling');
     }
     // Exercise all four wake sources both within and beyond the grace period.
     const cold = checkDevice && interactions && (n-1)%8 >= 4;
@@ -171,7 +190,9 @@ try {
       assert.equal(events.slice(before,index).filter(isDevice).length,0,'device recreated while hidden');
       assert.equal(events.slice(index).filter(isDevice).length,expected,`unexpected device count at wake ${n}`);
     }
+    const repliedAt = performance.now();
     if (profile) usage.restored = await snapshot(await markProcess(`restored-${n}`,shown.pid));
+    if (recovery) usage.recovery = await timeline('recovery',n,shown.pid,repliedAt,recovery);
     results.push({round:n,wake,showMs,replyMs,observation,usage,
       handles:memory.handles,gdiObjects:memory.gdiObjects,userObjects:memory.userObjects,
       peakPrivateMiB:memory.peakPrivateBytes/1048576,

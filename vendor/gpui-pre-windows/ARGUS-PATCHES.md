@@ -22,7 +22,7 @@ reports the capacities of structured buffers and batch constant pages
 (`batch_constants.rs`) after successful render passes. These are logical
 byte counts and exclude driver overhead, spare textures and staging memory.
 
-`gpu_memory.rs` samples process commit, default heap commit and DXGI usage
+`gpu_memory.rs` samples process commit, private working set, default heap commit and DXGI usage
 around platform device creation and swap-chain resizes under the same flag.
 `Cargo.toml` enables ProcessStatus in the existing Windows bindings. Samples
 are process totals at the boundaries and can miss transient allocations.

@@ -3,7 +3,9 @@ use super::*;
 use std::time::Instant;
 use windows::Win32::System::{
     Memory::{GetProcessHeap, HEAP_SUMMARY, HeapSummary},
-    ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX},
+    ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX, PROCESS_MEMORY_COUNTERS_EX2,
+    },
     Threading::GetCurrentProcess,
 };
 
@@ -32,6 +34,7 @@ impl Trace {
 
 struct Usage {
     private: Option<usize>,
+    private_working_set: Option<usize>,
     heap: Option<usize>,
     local: Option<u64>,
     non_local: Option<u64>,
@@ -45,16 +48,18 @@ impl Usage {
             unsafe { adapter.as_ref()?.QueryVideoMemoryInfo(0, group, &mut info) }.ok()?;
             Some(info.CurrentUsage)
         };
-        let mut memory = PROCESS_MEMORY_COUNTERS_EX::default();
-        let private = unsafe {
+        let mut memory = PROCESS_MEMORY_COUNTERS_EX2::default();
+        let read = |memory: &mut PROCESS_MEMORY_COUNTERS_EX2, size: usize| unsafe {
             GetProcessMemoryInfo(
                 GetCurrentProcess(),
-                (&mut memory as *mut PROCESS_MEMORY_COUNTERS_EX).cast(),
-                size_of_val(&memory) as u32,
+                (memory as *mut PROCESS_MEMORY_COUNTERS_EX2).cast(),
+                size as u32,
             )
-        }
-        .ok()
-        .map(|()| memory.PrivateUsage);
+            .is_ok()
+        };
+        let extended = read(&mut memory, size_of::<PROCESS_MEMORY_COUNTERS_EX2>());
+        let private = (extended || read(&mut memory, size_of::<PROCESS_MEMORY_COUNTERS_EX>()))
+            .then_some(memory.PrivateUsage);
         let mut summary = HEAP_SUMMARY {
             cb: size_of::<HEAP_SUMMARY>() as u32,
             ..Default::default()
@@ -66,6 +71,7 @@ impl Usage {
         });
         Self {
             private,
+            private_working_set: extended.then_some(memory.PrivateWorkingSetSize),
             heap,
             local: video(DXGI_MEMORY_SEGMENT_GROUP_LOCAL),
             non_local: video(DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL),
@@ -80,8 +86,9 @@ impl std::fmt::Display for Usage {
         }
         write!(
             f,
-            "{{\"private\":{},\"heap\":{},\"local\":{},\"nonLocal\":{}}}",
+            "{{\"private\":{},\"privateWorkingSet\":{},\"heap\":{},\"local\":{},\"nonLocal\":{}}}",
             value(self.private),
+            value(self.private_working_set),
             value(self.heap),
             value(self.local),
             value(self.non_local)
