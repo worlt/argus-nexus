@@ -241,10 +241,14 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
                     if main.borrow().is_none() {
                         let mut hidden = options.clone();
                         hidden.hidden = true;
-                        if request.is_some()
-                            && cx.try_global::<super::monitors::Background>().is_some()
-                        {
-                            crate::memory_pressure::set_eco_qos(false);
+                        if let Some(background) = cx.try_global::<super::monitors::Background>() {
+                            if let Some((width, height)) = background.client_size {
+                                hidden.width = width;
+                                hidden.height = height;
+                            }
+                            if request.is_some() {
+                                crate::memory_pressure::set_eco_qos(false);
+                            }
                         }
                         match Main::open(&host, &hidden, cx) {
                             Ok(view) => main.replace(Some(view)),

@@ -463,6 +463,26 @@ pub struct NativeWindow {
     host: Host,
 }
 impl NativeWindow {
+    /// Match prepare_hidden_size in display units, independent of content zoom.
+    /// Normal placement still comes from Windows for maximized windows.
+    pub(crate) fn normal_client_size(&self) -> Option<(f32, f32)> {
+        use windows::Win32::{Foundation::RECT, UI::HiDpi::GetDpiForWindow};
+        unsafe {
+            let hwnd = self.hwnd().ok()?;
+            if IsIconic(hwnd).as_bool() || IsZoomed(hwnd).as_bool() {
+                return None;
+            }
+            let mut client = RECT::default();
+            GetClientRect(hwnd, &mut client).ok()?;
+            let dpi = GetDpiForWindow(hwnd);
+            if dpi == 0 || client.right <= 0 || client.bottom <= 0 {
+                return None;
+            }
+            let scale = dpi as f32 / 96.;
+            Some((client.right as f32 / scale, client.bottom as f32 / scale))
+        }
+    }
+
     /// GPUI defers hidden-window placement until activation. Size it without showing or activating it.
     pub fn prepare_hidden_size(&self, width: f32, height: f32) -> Result<()> {
         use windows::Win32::{Foundation::RECT, UI::HiDpi::GetDpiForWindow};

@@ -880,6 +880,7 @@ impl Desktop {
 // Only monitor state and the curve history cross the window boundary. The
 // desktop monitor owns its own surface, and the taskbar worker stays alive.
 pub(super) struct Background {
+    pub(super) client_size: Option<(f32, f32)>,
     monitors: Monitors,
     timeline: model::Timeline,
     settings: crate::settings::SettingsView,
@@ -900,6 +901,10 @@ impl Desktop {
     pub(super) fn park_monitors(&mut self, cx: &mut App) {
         self.monitors.main_window = None;
         cx.set_global(Background {
+            client_size: self
+                .host
+                .get_window("main")
+                .and_then(|w| w.normal_client_size()),
             paused: self.paused,
             bits: self.bits(),
             interval: self.interval as f64,
@@ -1901,6 +1906,7 @@ mod tests {
         settings.settings.taskbar_monitor.metrics = vec![Reading::parse("cpu").unwrap()];
         cx.update(|cx| {
             cx.set_global(Background {
+                client_size: None,
                 monitors: Monitors::default(),
                 timeline: model::Timeline::new(),
                 settings,

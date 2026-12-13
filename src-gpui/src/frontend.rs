@@ -885,7 +885,10 @@ fn open_desktop(
         },
         ..TitleBar::window_options()
     };
-    gpui_kit::open_window(opts, cx, move |window, cx| {
+    let opening = Instant::now();
+    let result = gpui_kit::open_window(opts, cx, move |window, cx| {
+        trace_work("desktop-platform", None, opening);
+        let building = Instant::now();
         window.set_window_title(&argus_app::config::app_title());
         let mut prefs = prefs::Prefs::load(
             host.path()
@@ -944,14 +947,17 @@ fn open_desktop(
         view.update(cx, |desktop, _| {
             desktop.overlay.scrim_view = Some(scrim.clone())
         });
-        cx.new(|_| DesktopRoot {
+        let root = cx.new(|_| DesktopRoot {
             desktop: view,
             charts,
             hundred,
             scrim,
-        })
-    })
-    .inspect_err(|error| {
+        });
+        trace_work("desktop-view", None, building);
+        root
+    });
+    trace_work("desktop-open", None, opening);
+    result.inspect_err(|error| {
         argus_core::diagnostics::warn(
             "native window creation",
             argus_core::diagnostics::error_chain(error.as_ref()),
