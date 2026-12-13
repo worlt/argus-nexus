@@ -23,16 +23,21 @@ const executable = resolve('target/debug/argus.exe');
 const sha256 = createHash('sha256').update(readFileSync(executable)).digest('hex');
 const interactions = process.argv.includes('--interactions');
 const profile = process.argv.includes('--memory');
+const checkDevice = process.argv.includes('--check-device');
+const software = process.argv.includes('--software-rendering');
+assert(!checkDevice || live || interactions, 'device check needs --components or --interactions');
 assert(!interactions || (!live && rounds >= 4), 'use at least 4 fixture rounds for --interactions');
 const output = resolve('target/native-validation');
 mkdirSync(output, { recursive: true });
 const root = mkdtempSync(resolve(output, 'tray-rebuild-'));
 const env = { ...process.env, ARGUS_TEST_DATA_ROOT: root, ARGUS_TEST_TRAY_DELAY_MS: '1', ARGUS_TEST_HISTORY: history ? '1' : '0', ARGUS_TEST_KEEP_MAIN: '0' };
+if (checkDevice) env.ARGUS_GPUI_DIAGNOSTICS = '1';
 const id = testIdentifier(`tray-rebuild-${process.pid}`);
 const [config, local] = testDirectories(id, env);
 mkdirSync(config, { recursive: true });
 writeFileSync(resolve(config, 'settings.json'), JSON.stringify({
   language: 'zh-CN', onboarding: 1, closeToTray: true, ultraLightweight: true,
+  ...(software ? {hardwareAcceleration:false} : {}),
   updateCheck: false, hotkeyEnabled: false, history, trayInterval: 1000,
   trayIcon: tray ? 'load' : 'logo',
   desktopMonitor: {enabled: desktop, metrics: ['cpu']},
@@ -103,6 +108,7 @@ async function snapshot({mark,memory}) {
     gpuLocal:gpuBytes('gpuDedicated'),gpuNonLocal:gpuBytes('gpuShared')};
 }
 const results = [];
+const isDevice = e => e.event === 'gpu-memory' && e.stage === 'device';
 console.log(root);
 try {
   let shown = await wait('shown',0,60000);
@@ -116,6 +122,7 @@ try {
     await sleep(250);
   }
   await inspect('source');
+  if (checkDevice) assert.equal(events.filter(isDevice).length,1,'missing initial device trace');
   for (let n=1;n<=rounds;n++) {
     const usage = profile ? {visible:await snapshot(await markProcess(`visible-${n}`,shown.pid))} : undefined;
     const before = events.length;
@@ -141,6 +148,9 @@ try {
       else assert.equal(historyBytes(),0);
       if (profile) usage.settled = await snapshot(await markProcess(`settled-${n}`,shown.pid));
     }
+    // Exercise all four wake sources both within and beyond the grace period.
+    const cold = checkDevice && interactions && (n-1)%8 >= 4;
+    if (cold) await sleep(3200);
     const index = events.length;
     const start = performance.now();
     const wake = interactions ? ['tray','hotkey','taskbar','notification'][(n-1)%4] : 'show';
@@ -156,6 +166,11 @@ try {
     const showMs = Math.round(performance.now()-start);
     const restored = await inspect(`restore-${n}`);
     const replyMs = Math.round(performance.now()-start);
+    if (checkDevice) {
+      const expected = cold || (live && !desktop) ? 1 : 0;
+      assert.equal(events.slice(before,index).filter(isDevice).length,0,'device recreated while hidden');
+      assert.equal(events.slice(index).filter(isDevice).length,expected,`unexpected device count at wake ${n}`);
+    }
     if (profile) usage.restored = await snapshot(await markProcess(`restored-${n}`,shown.pid));
     results.push({round:n,wake,showMs,replyMs,observation,usage,
       handles:memory.handles,gdiObjects:memory.gdiObjects,userObjects:memory.userObjects,
@@ -179,7 +194,7 @@ try {
   const retained = events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event)
     || ['gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
     || (e.event==='ui-work-slice' && e.what?.startsWith('desktop-')));
-  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,profile,results,events:retained},null,2));
+  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,profile,checkDevice,software,results,events:retained},null,2));
   assert.equal(code,0);
   assert(events.some(e=>e.event==='exited' && e.focusViolations===0));
   assert(!existsSync(config) && !existsSync(local));
