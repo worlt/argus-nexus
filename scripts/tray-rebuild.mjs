@@ -1,0 +1,135 @@
+// Exercise the real WM_CLOSE path. Only the owned probe displays the rebuilt window.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { cleanupTestProfile, testDirectories, testIdentifier } from './lib/owned-test.mjs';
+import { windowProbe } from './lib/window-probe.mjs';
+
+process.chdir(resolve(import.meta.dirname, '..'));
+const rounds = Number(process.argv[2] ?? 20);
+assert(Number.isSafeInteger(rounds) && rounds > 0 && rounds <= 100);
+const live = process.argv.includes('--components');
+const interactions = process.argv.includes('--interactions');
+assert(!interactions || (!live && rounds >= 4), 'use at least 4 fixture rounds for --interactions');
+const output = resolve('target/native-validation');
+mkdirSync(output, { recursive: true });
+const root = mkdtempSync(resolve(output, 'tray-rebuild-'));
+const env = { ...process.env, ARGUS_TEST_DATA_ROOT: root, ARGUS_TEST_TRAY_DELAY_MS: '1', ARGUS_TEST_HISTORY: live ? '1' : '0' };
+const id = testIdentifier('tray-rebuild');
+const [config, local] = testDirectories(id, env);
+mkdirSync(config, { recursive: true });
+writeFileSync(resolve(config, 'settings.json'), JSON.stringify({
+  language: 'zh-CN', onboarding: 1, closeToTray: true, ultraLightweight: true,
+  updateCheck: false, hotkeyEnabled: false, history: live, trayInterval: 1000,
+  ...(live ? {trayIcon:'load',desktopMonitor:{enabled:true, metrics:['cpu']},taskbarMonitor:{enabled:true, metrics:['memory']}} : {}),
+}));
+const probe = spawn(windowProbe().path, ['run',resolve('target/debug/argus.exe'),'--hidden','--test','--identifier',id,
+  '--stop-after',String(100+rounds*15), ...(live ? [] : ['--fixture',resolve('tools/window-probe/fixtures/desktop.json')])],
+  {windowsHide:true, env, stdio:['pipe','pipe','pipe']});
+const done = once(probe, 'close');
+const events = [];
+probe.stderr.on('data', b => process.stderr.write(b));
+createInterface({input:probe.stdout}).on('line', line=>{
+  if (line.startsWith('{')) events.push(JSON.parse(line));
+});
+const send = text => probe.stdin.write(`${text}\n`);
+const app = data => send(`app ${JSON.stringify(data)}`);
+async function wait(event, from, timeout=10000) {
+  const end = performance.now()+timeout;
+  while (performance.now()<end && probe.exitCode === null) {
+    const match = events.slice(from).find(e=>e.event===event);
+    if (match) return match;
+    await sleep(10);
+  }
+  throw Error(`Missing ${event}, recent events: ${events.slice(-8).map(e=>e.event)}`);
+}
+async function inspect(label) {
+  const start = events.length;
+  app({inspectLayout:label});
+  const row = await wait('ui-layout',start);
+  assert.equal(row.label,label);
+  if (!live) {
+    assert.equal(row.page,'processes');
+    assert.equal(row.processTree.searching,true);
+    assert.equal(row.processTree.view,'list');
+    assert.equal(row.navExpanded,true);
+    assert.equal(row.selectedRow,'Google Chrome');
+    assert.equal(row.restoredQuery,'chrome');
+  }
+  return row;
+}
+const historyBytes = () => {
+  const dir = resolve(local,'history');
+  if (!existsSync(dir)) return 0;
+  return readdirSync(dir,{recursive:true}).map(p=>statSync(resolve(dir,p))).reduce((n,s)=>n+(s.isFile()?s.size:0),0);
+};
+const results = [];
+console.log(root);
+try {
+  let shown = await wait('shown',0,60000);
+  await sleep(live?4000:1100);
+  if (!live) {
+    app({page:'processes',view:'list',navPosition:'left',navExpanded:true});
+    await sleep(300);
+    app({query:'chrome'});
+    await sleep(400);
+    app({selectRow:0});
+    await sleep(250);
+  }
+  await inspect('source');
+  for (let n=1;n<=rounds;n++) {
+    const before = events.length;
+    send('close');
+    const gone = await wait('windowGone',before);
+    assert.equal(gone.hwnd,shown.hwnd);
+    await sleep(900);
+    const checkpoint = events.length;
+    send(`mark hidden-${n}`);
+    const mark = await wait('mark',checkpoint);
+    const memory = mark.processes.find(p=>p.pid===shown.pid);
+    assert(memory);
+    if (live) {
+      const hidden = events.length;
+      const bytes = historyBytes();
+      await sleep(6500);
+      const samples = events.slice(hidden).filter(e=>e.event==='backgroundSample');
+      console.log({samples,bytes,after:historyBytes()});
+      assert(samples.length>=2 && samples.every(e=>e.desktop && e.taskbar));
+      assert(samples.at(-1).trayWrites > samples[0].trayWrites);
+      assert(historyBytes()>bytes);
+    }
+    const index = events.length;
+    const start = performance.now();
+    const wake = interactions ? ['tray','hotkey','taskbar','notification'][(n-1)%4] : 'show';
+    app(interactions ? {wakeMain:wake} : {reopenMain:true});
+    const next = await wait('shown',index);
+    assert.equal(next.pid,shown.pid);
+    assert.equal(events.slice(before).filter(e=>e.event==='shown').length,1);
+    shown = next;
+    const showMs = Math.round(performance.now()-start);
+    const restored = await inspect(`restore-${n}`);
+    results.push({round:n,wake,showMs,replyMs:Math.round(performance.now()-start),
+      privateMiB:memory.privateBytes/1048576,workingSetMiB:memory.workingSet/1048576});
+    console.log(results.at(-1));
+    if (wake === 'notification') {
+      assert.equal(restored.dialog?.kind,'update');
+      await sleep(300);
+      app({keys:['escape']});
+      await sleep(350);
+      assert.equal((await inspect(`dismissed-${n}`)).dialog,null);
+    }
+    await sleep(300);
+  }
+} finally {
+  if (probe.exitCode===null) app({exit:true});
+  const [code] = await done;
+  cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
+  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,results,events:events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event))},null,2));
+  assert.equal(code,0);
+  assert(events.some(e=>e.event==='exited' && e.focusViolations===0));
+  assert(!existsSync(config) && !existsSync(local));
+}

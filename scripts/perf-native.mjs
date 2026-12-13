@@ -31,6 +31,8 @@ const identifier = flag("--identifier", testIdentifier(label));
 const backgroundInterval = Number(flag("--background-interval", 5000));
 assert([500, 1000, 2000, 5000, 10000, 30000].includes(backgroundInterval), "invalid background interval");
 const recordHistory = process.argv.includes("--history");
+const keepMain = process.argv.includes("--keep-main");
+const components = process.argv.includes("--components");
 // Hardware acceleration off: the software rasterizer draws the window.
 const softwareRendering = process.argv.includes("--software-rendering");
 const [config] = testDirectories(identifier);
@@ -43,6 +45,12 @@ writeFileSync(
     onboarding: 1,
     // A hidden phase presses the close button, as leaving for the tray does.
     closeToTray: true,
+    ultraLightweight: true,
+    ...(components ? {
+      trayIcon: "load",
+      desktopMonitor: { enabled: true, metrics: ["cpu"] },
+      taskbarMonitor: { enabled: true, metrics: ["memory"] },
+    } : {}),
     history: recordHistory,
     minimizedInterval: backgroundInterval,
     trayInterval: backgroundInterval,
@@ -102,6 +110,7 @@ const result = {
   sha256: createHash("sha256").update(readFileSync(executable)).digest("hex"),
   logicalProcessors: availableParallelism(),
   seconds,
+  keepMain, components,
   captureCycles,
   captureEnabled,
   requestedClient: { width, height, uiScale },
@@ -143,9 +152,15 @@ const child = spawn(
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
     // A test instance records history only when told to; the setting alone is not enough.
-    env: recordHistory ? { ...process.env, ARGUS_TEST_HISTORY: "1" } : process.env,
+    env: {
+      ...process.env,
+      ARGUS_TEST_HISTORY: recordHistory ? "1" : "0",
+      ARGUS_TEST_KEEP_MAIN: keepMain ? "1" : "0",
+      ...(components ? { ARGUS_TEST_TRAY_DELAY_MS: "1" } : {}),
+    },
   },
 );
+let absent = false;
 let shown,
   exited = false,
   stderr = "";
@@ -164,7 +179,11 @@ createInterface({ input: child.stdout }).on("line", (line) => {
   try {
     const event = JSON.parse(line);
     result.events.push(event);
-    if (event.event === "shown") shown = event;
+    if (event.event === "windowGone") absent = true;
+    if (event.event === "shown") {
+      shown = event;
+      absent = false;
+    }
   } catch {
     if (line.trimStart().startsWith("{")) result.invalidStructuredLines++;
     stderr += line;
@@ -202,11 +221,11 @@ async function dispatchControl(control) {
   }
 }
 const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
-function summarize(tag, before, after) {
+function summarize(tag, before, after, observed) {
   const ms = (after.qpc100ns - before.qpc100ns) / 10000;
   const uiBefore = before.threads?.find((t) => t.pid === shown.pid && t.tid === shown.uiThread);
   const uiAfter = after.threads?.find((t) => t.pid === shown.pid && t.tid === shown.uiThread && t.created === uiBefore?.created);
-  const frames = summarizeFrames(result.events, before.qpc100ns, after.qpc100ns, captureEnabled);
+  const frames = summarizeFrames(result.events, before.qpc100ns, after.qpc100ns, observed);
   const systemTotal = after.system.kernel + after.system.user - before.system.kernel - before.system.user;
   const affinity = result.events.find((event) => event.event === "started")?.performanceCoreAffinity;
   const mask = affinity ? BigInt(affinity) : null;
@@ -284,16 +303,30 @@ try {
     // measure before and after the hidden window gives its memory back.
     const placement = (phase) => (phase?.hidden ? "close" : phase?.minimized ? "minimize" : "show");
     const [previous, next] = [placement(phases[index - 1]), placement(phase)];
+    const tag = `${index}-${phase.name}`;
     if (previous !== next) {
-      if (previous !== "show") send("show");
+      if (previous === "close") {
+        const start = performance.now();
+        const rebuild = absent;
+        send("show");
+        if (rebuild) {
+          const pid = shown.pid;
+          while (absent && !exited && performance.now() - start < 15000) await sleep(10);
+          assert(!absent && shown.pid === pid, "main window did not return in the same process");
+          send(`size ${width} ${height} px`);
+        }
+        if (captureEnabled) send("watch");
+        await dispatchControl({ app: { inspectLayout: `${tag}-restored` } });
+        result.events.push({ event: "restoreReply", rebuild, ms: performance.now() - start });
+      } else if (previous !== "show") send("show");
+      if (next === "close" && captureEnabled) assert(await stopWatching(), "capture teardown before close failed");
       if (next !== "show") send(next);
     }
     if (next === "show") app(phase.state);
-    const tag = `${index}-${phase.name}`;
-    await dispatchControl({ app: { pointerOutside: true, inspectLayout: `${tag}-begin` } });
+    if (!phase.hidden) await dispatchControl({ app: { pointerOutside: true, inspectLayout: `${tag}-begin` } });
     // Inspection invalidates the test UI. Let it settle before the timing mark.
     await sleep(2500);
-    {
+    if (!phase.hidden) {
       const layout = result.events.findLast((event) => event.event === "ui-layout" && event.label === `${tag}-begin`);
       const conditions = result.events.findLast((event) => event.event === "ui-conditions" && event.label === `${tag}-begin`);
       assert(layout && conditions, "native viewport inspection missing");
@@ -321,8 +354,9 @@ try {
       await repeatUntil(phase.repeat, until, dispatchControl, sleep);
     } else await sleep(durationOf(phase) * 1000);
     const after = await mark(`${tag}-end`);
-    await dispatchControl({ app: { inspectLayout: `${tag}-end` } });
-    const summary = summarize(tag, before, after);
+    if (!phase.hidden) await dispatchControl({ app: { inspectLayout: `${tag}-end` } });
+    const summary = summarize(tag, before, after, captureEnabled && !phase.hidden);
+    if (phase.hidden) summary.windowAbsent = absent;
     result.summaries.push(summary);
     writeFileSync(resolve(output, "result.json"), JSON.stringify(result, null, 2));
     console.log(JSON.stringify(summary));
@@ -338,7 +372,7 @@ try {
 } finally {
   writeFileSync(resolve(output, "result.json"), JSON.stringify(result, null, 2));
   if (!exited) {
-    result.captureClosedBeforeExit = !captureEnabled || await stopWatching();
+    result.captureClosedBeforeExit = !captureEnabled || absent || phases.at(-1).hidden || await stopWatching();
     app({ exit: true });
     send("stop");
   }

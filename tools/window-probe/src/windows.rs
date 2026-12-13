@@ -1145,6 +1145,22 @@ pub fn run(args: &[String]) -> Result<()> {
             break;
         }
         unsafe {
+            // A tray close may destroy the owned HWND. Never send a later
+            // command to a stale handle, even if Windows has reused its value.
+            if !search.hwnd.0.is_null() {
+                let mut pid = 0;
+                GetWindowThreadProcessId(search.hwnd, Some(&mut pid));
+                if pid != search.pid {
+                    #[cfg(feature = "capture")]
+                    drop(observer.take());
+                    println!(
+                        "{}",
+                        serde_json::json!({"event":"windowGone","hwnd":search.hwnd.0 as usize,"atMs":start.elapsed().as_millis()})
+                    );
+                    io::stdout().flush()?;
+                    search.hwnd = HWND::default();
+                }
+            }
             if search.hwnd.0.is_null() {
                 let _ = EnumWindows(Some(find), LPARAM((&mut search as *mut Search) as isize));
                 if search.hwnd.0.is_null() {
@@ -1258,6 +1274,19 @@ pub fn run(args: &[String]) -> Result<()> {
                         input.flush()?;
                     }
                     continue;
+                }
+                if command == "show" {
+                    println!(
+                        "{}",
+                        serde_json::json!({"event":"restoring","qpc100ns":qpc_time_100ns()?})
+                    );
+                    io::stdout().flush()?;
+                    if search.hwnd.0.is_null() {
+                        if let Some(input) = child.stdin.as_mut() {
+                            writeln!(input, "{{\"reopenMain\":true}}")?;
+                            input.flush()?;
+                        }
+                    }
                 }
                 if search.hwnd.0.is_null() {
                     continue;
@@ -1438,12 +1467,6 @@ pub fn run(args: &[String]) -> Result<()> {
                     let _ = ShowWindow(search.hwnd, SW_SHOWMINNOACTIVE);
                 }
                 if command == "show" {
-                    // The request, on the capture clock, to time the first frame back.
-                    println!(
-                        "{}",
-                        serde_json::json!({"event":"restoring","qpc100ns":qpc_time_100ns()?})
-                    );
-                    io::stdout().flush()?;
                     if IsIconic(search.hwnd).as_bool() {
                         let _ = ShowWindow(search.hwnd, SW_SHOWNOACTIVATE);
                     }
