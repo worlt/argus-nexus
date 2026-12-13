@@ -1,5 +1,10 @@
 # Argus patches
 
+`window.rs`, `events.rs` and `paint_messages.rs` retain the most recent
+client size in device pixels until the first draw or image readback. This
+keeps the initial 1×1 swap chain through Windows default placement. Layout
+callbacks still receive every size. Later resizes remain synchronous.
+
 `debug_shaders.rs` caches successful debug HLSL compilations per UI thread
 and shader entry point. Changes to the timestamp or size of the shader or
 either include invalidate the cache. Only bytecode survives a window close.

@@ -41,6 +41,30 @@ pub(crate) fn acknowledge_hidden_paint(handle: HWND) -> bool {
 }
 
 impl WindowsWindowInner {
+    // CreateWindowExW can send WM_SIZE for CW_USEDEFAULT before placement.
+    // Layout sees every change, but only the last size needs a first frame.
+    pub(super) fn resize_surface(&self, size: Size<DevicePixels>) -> anyhow::Result<()> {
+        if self.state.first_frame_size.get().is_some() {
+            self.state.first_frame_size.set(Some(size));
+            return Ok(());
+        }
+        self.state
+            .renderer
+            .borrow_mut()
+            .resize(size)
+            .inspect_err(|e| {
+                log::error!("Failed to resize renderer, invalidating devices: {}", e);
+                self.state.invalidate_devices.store(true, Ordering::Release);
+            })
+    }
+
+    pub(crate) fn apply_first_frame_size(&self) -> anyhow::Result<()> {
+        if let Some(size) = self.state.first_frame_size.take() {
+            self.resize_surface(size)?;
+        }
+        Ok(())
+    }
+
     /// Paints and presents the client size the system is about to apply.
     ///
     /// The window takes its new rectangle when this message returns, and DWM

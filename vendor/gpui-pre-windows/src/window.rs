@@ -66,6 +66,7 @@ pub struct WindowsWindowState {
     /// A client size already applied and painted on `WM_NCCALCSIZE`, before
     /// the system resized the window; its `WM_SIZE` has nothing left to do.
     pub(crate) presized: Cell<Option<Size<DevicePixels>>>,
+    pub(crate) first_frame_size: Cell<Option<Size<DevicePixels>>>,
 
     pub callbacks: Callbacks,
     pub frame_signal: Arc<PlatformFrameSignal>,
@@ -195,6 +196,7 @@ impl WindowsWindowState {
             zoom: Cell::new(1.),
             restore_from_minimized: Cell::new(restore_from_minimized),
             presized: Cell::new(None),
+            first_frame_size: Cell::new(Some(size(DevicePixels(1), DevicePixels(1)))),
             min_size,
             callbacks,
             frame_signal: Arc::new(PlatformFrameSignal::new()),
@@ -1177,6 +1179,9 @@ impl PlatformWindow for WindowsWindow {
     }
 
     fn draw(&self, scene: &Scene) {
+        if self.apply_first_frame_size().is_err() {
+            return;
+        }
         let mut renderer = self.state.renderer.borrow_mut();
         // Display-change broadcasts can arrive inside a renderer COM call.
         if self.state.chart_display_dirty.replace(false) {
@@ -1197,6 +1202,7 @@ impl PlatformWindow for WindowsWindow {
 
     #[cfg(feature = "test-support")]
     fn render_to_image(&self, scene: &Scene) -> anyhow::Result<image::RgbaImage> {
+        self.apply_first_frame_size()?;
         self.state
             .renderer
             .borrow_mut()

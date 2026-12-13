@@ -317,14 +317,7 @@ impl WindowsWindowInner {
         let new_logical_size = device_size.to_pixels(scale_factor);
 
         self.state.logical_size.set(new_logical_size);
-        // A restored window may be maximized or moved to a different DPI. The
-        // renderer reuses unchanged dimensions and resizes before layout/drawing.
-        if let Err(e) = self.state.renderer.borrow_mut().resize(device_size) {
-            log::error!("Failed to resize renderer, invalidating devices: {}", e);
-            self.state
-                .invalidate_devices
-                .store(true, std::sync::atomic::Ordering::Release);
-        }
+        let _ = self.resize_surface(device_size);
         if let Some(mut callback) = self.state.callbacks.resize.take() {
             callback(new_logical_size, scale_factor);
             self.state.callbacks.resize.set(Some(callback));
