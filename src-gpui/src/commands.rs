@@ -57,9 +57,8 @@ pub use settings::{
     set_tray, set_update_notify, set_whats_new, suspend_hotkey,
 };
 pub use settings_import::{
-    SettingsImportCommitReply, SettingsImportPreviewReply, SettingsImportUndoReply,
-    UnitCommitOutcome, UnitPreviewOutcome, commit_settings_import, preview_settings_import,
-    undo_settings_import,
+    SettingsImportCommitReply, SettingsImportPreviewReply, UnitCommitOutcome, UnitPreviewOutcome,
+    commit_settings_import, preview_settings_import, undo_settings_import,
 };
 pub use updates::{
     check_update, install_update, open_channel, open_community, open_download_page, open_homepage,

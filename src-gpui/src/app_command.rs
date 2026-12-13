@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::explorer::RestartError;
@@ -885,6 +885,65 @@ impl PendingCommand {
     }
 }
 
+/// Result of previewing a single import unit (`settings.json` or `preferences.json`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum UnitPreviewOutcome {
+    Ready {
+        preview: argus_app::settings_import::UnitPreview,
+    },
+    NotFound,
+    Error {
+        code: String,
+        message: String,
+    },
+}
+
+/// Combined read-only preview for both independent units in a source folder.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsImportPreviewReply {
+    pub source_dir: String,
+    pub settings: UnitPreviewOutcome,
+    pub preferences: UnitPreviewOutcome,
+}
+
+/// Result of committing a single import unit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum UnitCommitOutcome {
+    Committed {
+        tx_id: String,
+        applied_keys: Vec<String>,
+    },
+    NoOp,
+    Failed {
+        code: String,
+        message: String,
+    },
+}
+
+/// Per-unit commit outcomes so partial failure is never masked as a single success.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsImportCommitReply {
+    pub settings: Option<UnitCommitOutcome>,
+    pub preferences: Option<UnitCommitOutcome>,
+    pub settings_view: Option<SettingsView>,
+    pub preferences_reloaded: bool,
+}
+
+/// Result of undoing a single committed import unit.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsImportUndoReply {
+    pub unit: argus_app::settings_import::ImportUnit,
+    pub tx_id: String,
+    pub restored_existed: bool,
+    pub settings_view: Option<SettingsView>,
+    pub preferences_reloaded: bool,
+}
+
 /// Strongly typed reply variants produced by [`AppCommand`] execution or `--test` `resolve`.
 #[allow(clippy::large_enum_variant)]
 pub enum AppReply {
@@ -914,9 +973,9 @@ pub enum AppReply {
     Startup(Vec<StartupItem>),
     Connections(Vec<Connection>),
     LockReport(LockReport),
-    SettingsImportPreview(crate::commands::SettingsImportPreviewReply),
-    SettingsImportCommit(crate::commands::SettingsImportCommitReply),
-    SettingsImportUndo(crate::commands::SettingsImportUndoReply),
+    SettingsImportPreview(SettingsImportPreviewReply),
+    SettingsImportCommit(SettingsImportCommitReply),
+    SettingsImportUndo(SettingsImportUndoReply),
     HistorySnapshots(Vec<argus_app::history_import::HistorySnapshotManifest>),
     HistorySnapshotImported(argus_app::history_import::HistorySnapshotManifest),
     Batch(BatchReply),

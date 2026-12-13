@@ -9,64 +9,12 @@ use argus_app::settings_import::{
     recover_interrupted_transactions, undo_preferences, undo_settings_with_store,
 };
 use argus_core::tr;
-use serde::{Deserialize, Serialize};
 
+pub use crate::app_command::{
+    SettingsImportCommitReply, SettingsImportPreviewReply, SettingsImportUndoReply,
+    UnitCommitOutcome, UnitPreviewOutcome,
+};
 use crate::native_runtime::Host;
-use crate::settings::SettingsView;
-
-/// Result of previewing a single import unit (`settings.json` or `preferences.json`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum UnitPreviewOutcome {
-    Ready { preview: UnitPreview },
-    NotFound,
-    Error { code: String, message: String },
-}
-
-/// Combined read-only preview for both independent units in a source folder.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SettingsImportPreviewReply {
-    pub source_dir: String,
-    pub settings: UnitPreviewOutcome,
-    pub preferences: UnitPreviewOutcome,
-}
-
-/// Result of committing a single import unit.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "status", rename_all = "camelCase")]
-pub enum UnitCommitOutcome {
-    Committed {
-        tx_id: String,
-        applied_keys: Vec<String>,
-    },
-    NoOp,
-    Failed {
-        code: String,
-        message: String,
-    },
-}
-
-/// Per-unit commit outcomes so partial failure is never masked as a single success.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SettingsImportCommitReply {
-    pub settings: Option<UnitCommitOutcome>,
-    pub preferences: Option<UnitCommitOutcome>,
-    pub settings_view: Option<SettingsView>,
-    pub preferences_reloaded: bool,
-}
-
-/// Result of undoing a single committed import unit.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SettingsImportUndoReply {
-    pub unit: ImportUnit,
-    pub tx_id: String,
-    pub restored_existed: bool,
-    pub settings_view: Option<SettingsView>,
-    pub preferences_reloaded: bool,
-}
 
 fn error_code(err: &ImportError) -> &'static str {
     match err {
