@@ -419,7 +419,7 @@ impl Desktop {
                 HostEvent::ShowUpdate => self.open_dialog("update", json!({}), window, cx),
                 HostEvent::CloseToTray => {
                     self.save_interaction_snapshot();
-                    self.check_tray_save(cx);
+                    self.check_tray_save(window, cx);
                     if let Some(main) = self.host.get_window("main") {
                         crate::shell::hide_main(&main);
                     }

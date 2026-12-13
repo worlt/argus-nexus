@@ -49,22 +49,28 @@ impl Desktop {
         ))
     }
 
-    /// Keep the current window on every path. A successful checkpoint refreshes
-    /// the snapshot only if no new writes have superseded it. Restoring or
-    /// closing again drops the previous task and cancels its continuation.
-    pub(super) fn check_tray_save(&mut self, cx: &mut Context<Self>) {
+    /// The fade and all writes must finish for this exact window. Showing it
+    /// again drops this task, including a checkpoint already in progress.
+    pub(super) fn check_tray_save(&mut self, window: &gpui_kit::Window, cx: &mut Context<Self>) {
         self.tray_save = None;
-        if !self.held.settings.ultra_lightweight {
+        if !self.held.settings.ultra_lightweight || !crate::shell::independent_host(&self.host) {
             return;
         }
         let host = self.host.clone();
         let started = Instant::now();
-        self.tray_save = Some(cx.spawn(async move |view, cx| {
+        self.tray_save = Some(cx.spawn_in(window, async move |view, cx| {
+            smol::Timer::after(Duration::from_millis(100)).await;
             while started.elapsed() < settings_edit::QUIT_WAIT {
                 if host.exit_code().is_some() {
                     return;
                 }
-                let Ok(check) = view.update(cx, |this, _| {
+                let Ok(check) = view.update_in(cx, |this, _, _| {
+                    if !matches!(this.host.get_window("main")?.is_visible(), Ok(false))
+                        || crate::shell::flyout_open()
+                        || !this.pending.is_empty()
+                    {
+                        return None;
+                    }
                     Some((this.save_revision()?, this.prefs.checkpoint()))
                 }) else {
                     return;
@@ -86,11 +92,33 @@ impl Desktop {
                     );
                     return;
                 }
-                let checked = view.update(cx, |this, _| {
-                    if this.save_revision() != Some(revision) {
+                let checked = view.update_in(cx, |this, window, cx| {
+                    if this.save_revision() != Some(revision) || !this.pending.is_empty() {
                         return false;
                     }
+                    if host.exit_code().is_some()
+                        || !host.settings().get().ultra_lightweight
+                        || !host
+                            .get_window("main")
+                            .is_some_and(|w| matches!(w.is_visible(), Ok(false)))
+                        || crate::shell::flyout_open()
+                        || this.interaction_snapshot().validate().is_none()
+                        || this.overlay.modal.is_some()
+                        || this.control_paused
+                        || (host.test_mode()
+                            && std::env::var("ARGUS_TEST_KEEP_MAIN").as_deref() == Ok("1"))
+                        || !this.monitors_ready()
+                    {
+                        return true;
+                    }
                     this.save_interaction_snapshot();
+                    // Detach the main swap chain before dropping the window.
+                    // The shared device can otherwise retain its last targets.
+                    super::charts::release_textures(window, cx);
+                    this.release_tray(Some(window), cx);
+                    window.suspend_hidden_surface(cx);
+                    this.park_monitors(cx);
+                    window.remove_window();
                     true
                 });
                 if !matches!(checked, Ok(false)) {
@@ -164,7 +192,7 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
     let main = Rc::new(RefCell::new(initial));
     let current = main.clone();
     let owner = host.clone();
-    cx.on_window_closed(move |_, id| {
+    cx.on_window_closed(move |cx, id| {
         if current
             .borrow()
             .as_ref()
@@ -172,6 +200,19 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
         {
             current.take();
             owner.unbind_window();
+            owner.wake();
+            // WindowsWindow drops the native handle asynchronously. Wait for
+            // the final renderer work before trimming, never trim a restored UI.
+            let host = owner.clone();
+            cx.spawn(async move |cx| {
+                smol::Timer::after(Duration::from_millis(500)).await;
+                cx.update(|_| {
+                    if host.hwnd().is_none() && host.exit_code().is_none() {
+                        crate::memory_pressure::release_process_memory();
+                    }
+                });
+            })
+            .detach();
         }
     })
     .detach();
@@ -189,16 +230,28 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
             }
             let done = cx.update(|cx| {
                 host.run_main_tasks();
+                if main.borrow().is_none() {
+                    super::monitors::Background::sample(&host, cx);
+                }
                 let request = host.take_main_window_request();
-                if request.is_some() && host.exit_code().is_none() {
+                let surface = main.borrow().is_none() && host.needs_surface();
+                if (request.is_some() || surface) && host.exit_code().is_none() {
                     // Both requests were made while absent. A delayed toggle must
                     // never hide a window just created for an earlier request.
                     if main.borrow().is_none() {
                         let mut hidden = options.clone();
                         hidden.hidden = true;
+                        if request.is_some()
+                            && cx.try_global::<super::monitors::Background>().is_some()
+                        {
+                            crate::memory_pressure::set_eco_qos(false);
+                        }
                         match Main::open(&host, &hidden, cx) {
                             Ok(view) => main.replace(Some(view)),
                             Err(_) => {
+                                if host.settings().get().ultra_lightweight {
+                                    crate::memory_pressure::set_eco_qos(true);
+                                }
                                 // Keep the queue intact for the next explicit request.
                                 if options.test {
                                     host.exit(1);
@@ -207,7 +260,7 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
                             }
                         };
                     }
-                    if !options.test {
+                    if request.is_some() && !options.test {
                         let host = host.clone();
                         cx.defer(move |_| {
                             if host.exit_code().is_none() && host.hwnd().is_some() {
@@ -217,6 +270,16 @@ pub(super) fn start(host: Host, options: Options, cx: &mut App) {
                     }
                 }
                 let target = main.borrow().clone();
+                if surface
+                    && request.is_none()
+                    && let Some(view) = &target
+                {
+                    let _ = view.handle.update(cx, |_, window, cx| {
+                        let _ = view
+                            .view
+                            .update(cx, |this, cx| this.check_tray_save(window, cx));
+                    });
+                }
                 let saves = target.map(|view| view.deliver(cx)).unwrap_or_default();
                 if host.exit_code().is_none() {
                     return false;
@@ -254,6 +317,14 @@ fn listen(host: Host, test: bool) {
             if let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) {
                 if value["exit"].as_bool() == Some(true) {
                     host.exit(0);
+                } else if test && value["reopenMain"].as_bool() == Some(true) {
+                    host.request_main_window(crate::window_controller::MainWindowRequest::Show);
+                } else if test && let Some(source) = value["wakeMain"].as_str() {
+                    let owner = host.clone();
+                    let source = source.to_owned();
+                    let _ = host.run_on_main_thread(move || {
+                        crate::shell::test_window_wake(&owner, &source)
+                    });
                 } else if test {
                     host.emit(HostEvent::TestControl(value));
                 }

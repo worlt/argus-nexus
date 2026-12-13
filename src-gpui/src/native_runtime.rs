@@ -367,11 +367,28 @@ impl HostServices {
             .then(|| NativeWindow { host: self.clone() })
     }
     pub fn emit(&self, event: HostEvent) {
+        if self.hwnd().is_none() && matches!(event, HostEvent::TrayWarm { .. }) {
+            return;
+        }
         let mut queue = self.0.events.lock().unwrap();
         queue.retain(|queued| !event.dedup_matches(queued));
         queue.push_back(event);
         drop(queue);
         self.wake();
+    }
+    pub(crate) fn needs_surface(&self) -> bool {
+        self.0.events.lock().unwrap().iter().any(|event| {
+            matches!(
+                event,
+                HostEvent::TrayPanel(_)
+                    | HostEvent::TrayCard { open: true, .. }
+                    | HostEvent::DesktopMonitor(_)
+                    | HostEvent::TaskbarMonitor(_)
+                    | HostEvent::TaskbarCard(true)
+                    | HostEvent::TaskManagerReady
+                    | HostEvent::ShowUpdate
+            )
+        })
     }
     pub fn wake(&self) {
         let _ = self.0.wake.try_send(());

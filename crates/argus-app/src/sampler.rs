@@ -74,6 +74,11 @@ pub struct BackgroundPolicy {
 
 impl BackgroundPolicy {
     #[cfg(any(windows, test))]
+    fn idle(self, state: WindowState, watching: bool, history: bool) -> bool {
+        self.lightweight(state, watching) && self.monitor.is_none() && !history
+    }
+
+    #[cfg(any(windows, test))]
     fn lightweight(self, state: WindowState, watching: bool) -> bool {
         self.enabled
             && !watching
@@ -498,9 +503,7 @@ impl Sampler {
                         .watch
                         .as_ref()
                         .is_some_and(WatchRecorder::is_recording);
-                    let idle_lightweight = policy.lightweight(pre_state, watching)
-                        && policy.monitor.is_none()
-                        && history.is_none();
+                    let idle_lightweight = policy.idle(pre_state, watching, history.is_some());
                     let received = if idle_lightweight {
                         rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
                     } else {
@@ -623,11 +626,7 @@ impl Sampler {
                     if !forced {
                         schedule.tick(now, period);
                     }
-                    if subscriber.is_none()
-                        || (policy.lightweight(state, watching)
-                            && policy.monitor.is_none()
-                            && history.is_none())
-                    {
+                    if subscriber.is_none() || policy.idle(state, watching, history.is_some()) {
                         continue;
                     }
                     if forced {
@@ -889,6 +888,48 @@ mod tests {
         assert_eq!(pending, Some(second));
         assert!(publish_refresh(&mut pending, Some(second)));
         assert_eq!(pending, None);
+    }
+
+    #[test]
+    fn hidden_component_matrix_never_sleeps_through_active_work() {
+        use crate::settings::{Settings, TrayIcon};
+        use argus_core::monitors::Metric;
+        for mask in 0u8..128 {
+            let on = |bit: u8| mask & (1 << bit) != 0;
+            let mut s: Settings = serde_json::from_str("{}").unwrap();
+            s.ultra_lightweight = !on(6);
+            s.tray_icon = if on(0) {
+                TrayIcon::Load
+            } else {
+                TrayIcon::Logo
+            };
+            s.desktop_monitor.enabled = on(1);
+            s.desktop_monitor.metrics = vec![Metric::Gpu.into()];
+            s.taskbar_monitor.enabled = on(2);
+            s.taskbar_monitor.metrics = vec![Metric::Network.into()];
+            s.rules = vec![argus_core::rules::ProcessRule {
+                id: "fixture".into(),
+                name: "Contoso.exe".into(),
+                enabled: on(3),
+                efficiency: Some(false),
+                priority: None,
+            }];
+            let (watching, history) = (on(4), on(5));
+            let policy = s.background_policy();
+            let state = if on(1) || on(2) {
+                WindowState::HiddenMonitor
+            } else {
+                WindowState::Hidden
+            };
+            assert_eq!(policy.idle(state, watching, history), mask == 0, "{mask}");
+            assert_eq!(
+                policy.lightweight(state, watching),
+                !(on(3) || watching || on(6))
+            );
+            assert_eq!(policy.monitor.is_some(), mask & 7 != 0);
+            let devices = policy.monitor.unwrap_or_default();
+            assert_eq!((devices.gpu, devices.network), (on(1), on(2)));
+        }
     }
 
     #[test]

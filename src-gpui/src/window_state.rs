@@ -124,6 +124,9 @@ unsafe extern "system" fn window_proc(
         flush();
     }
     let result = unsafe { DefSubclassProc(hwnd, msg, wp, lp) };
+    if msg == WM_NCDESTROY {
+        let _ = WINDOW.compare_exchange(hwnd.0 as isize, 0, Ordering::Relaxed, Ordering::Relaxed);
+    }
     if msg == WM_WINDOWPOSCHANGED && !crate::window_motion::changing_visibility() {
         if unsafe { IsWindowVisible(hwnd).as_bool() } {
             prepare_show(hwnd);

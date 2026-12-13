@@ -693,6 +693,7 @@ impl Desktop {
             let query = this.process.query.clone();
             search.update(cx, |state, cx| state.set_value(query, window, cx));
         }
+        this.resume_monitors(cx);
         this.subscriptions.push(
             cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {
                 InputEvent::Change => {
@@ -912,13 +913,14 @@ fn open_desktop(
         scrollbar::style_library(crate::platform::is_dark(saved.theme), cx);
         // Test instances stay at the bottom of the desktop (`keep_on_top`).
         let on_top = prefs.get(caption::KEEP_ON_TOP, false) && !options.test;
+        let resuming = cx.try_global::<monitors::Background>().is_some();
         let view = cx.new(|cx| Desktop::new(host.clone(), options.clone(), prefs, window, cx));
         // The rows carry the counters of the saved columns from the start.
         view.read(cx).sync_extra_counters(true);
         // Apply platform integration after the component root is constructed.
         if attach {
             window.defer(cx, move |window, cx| {
-                crate::platform::attach_window(&host, &options, window, cx);
+                crate::platform::attach_window(&host, &options, resuming, window, cx);
                 if on_top {
                     crate::platform::keep_on_top(&host, true);
                 }

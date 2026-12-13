@@ -25,6 +25,7 @@ pub(super) fn begin(identifier: &str, executable: &Path) {
         "executable": executable,
         "pid": std::process::id(),
         "registered": false,
+        "simulatedWrites": 0,
         "calls": [],
     }));
     ENABLED.store(true, Ordering::Release);
@@ -52,6 +53,10 @@ pub(super) fn record(
         } else if message == NIM_DELETE {
             observation["registered"] = json!(false);
         }
+    }
+    if simulated && success && message == NIM_MODIFY {
+        observation["simulatedWrites"] =
+            json!(observation["simulatedWrites"].as_u64().unwrap_or(0) + 1);
     }
     let calls = observation["calls"].as_array_mut().unwrap();
     // Bound storage even for animated icons and long-running tests.

@@ -257,14 +257,14 @@ fn corners(rect: RECT) -> [i32; 4] {
 /// monitor's panel over it (`argus-taskbar-monitor`). A test instance's
 /// monitor sits on a stand-in taskbar and never shows the window or the
 /// panel this way.
-fn taskbar_action(app: &Host, action: taskbar::Action) {
-    let test = std::env::args().any(|arg| arg == "--test");
-    let hwnd = app.get_window("main").and_then(|window| window.hwnd().ok());
+fn taskbar_action(app: &Host, action: taskbar::Action, simulated_click: bool) {
+    let test = app.test_mode();
+    let hwnd = super::message_hwnd(app);
     match action {
         taskbar::Action::Toggle => {
             dismiss_card(app, hwnd);
             close_taskbar_card(app);
-            if !test {
+            if !test || (simulated_click && app.hwnd().is_none()) {
                 toggle_main_by_click(app);
             }
         }
@@ -365,6 +365,37 @@ pub fn sample_anchor() -> Anchor {
     }
 }
 
+/// Only on the UI thread of a windowless test process. Never register a
+/// shortcut, activate a visible window or send input to the system shell.
+pub(crate) fn test_window_wake(app: &Host, source: &str) {
+    if !app.test_mode() || app.hwnd().is_some() || !super::independent_host(app) {
+        return;
+    }
+    let Some(hwnd) = app.instance_hwnd() else {
+        return;
+    };
+    match source {
+        "tray" | "notification" => {
+            let event = if source == "tray" {
+                WM_LBUTTONUP
+            } else {
+                NIN_BALLOONUSERCLICK
+            };
+            unsafe {
+                SendMessageW(
+                    hwnd,
+                    TRAY_MESSAGE,
+                    Some(WPARAM(0)),
+                    Some(LPARAM(event as isize)),
+                )
+            };
+        }
+        "hotkey" => super::toggle_main(app),
+        "taskbar" => taskbar_action(app, taskbar::Action::Toggle, true),
+        _ => return,
+    }
+}
+
 fn tray_callback(app: &Host, hwnd: HWND, w: WPARAM, l: LPARAM) {
     let version_4 = RUNTIME.version_4.load(Ordering::Relaxed);
     let Some(action) = tray_action((l.0 as u32) & 0xffff, version_4) else {
@@ -450,7 +481,7 @@ pub(super) unsafe extern "system" fn procedure(
             }
             if message == taskbar::MESSAGE {
                 if let Some(action) = taskbar::Action::from(w.0) {
-                    taskbar_action(app, action);
+                    taskbar_action(app, action, false);
                 }
                 return LRESULT(0);
             }
@@ -482,7 +513,13 @@ pub(super) unsafe extern "system" fn procedure(
     }
     let result = unsafe { DefSubclassProc(hwnd, message, w, l) };
     // A fade reports the completed change itself (window_motion).
-    if message == WM_WINDOWPOSCHANGED && !crate::window_motion::changing_visibility() {
+    if message == WM_WINDOWPOSCHANGED
+        && !crate::window_motion::changing_visibility()
+        && RUNTIME
+            .host
+            .get()
+            .is_some_and(|app| app.hwnd() == Some(hwnd))
+    {
         resync_visibility(hwnd);
     }
     result

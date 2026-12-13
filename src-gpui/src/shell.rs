@@ -44,6 +44,7 @@ pub use foreground::{
 pub(crate) use foreground::{ignored_pointer, ignores_pointer};
 pub(crate) use gdi_icon::{TaskbarGroup, TaskbarLook, clear_preview_painter};
 pub use gdi_icon::{taskbar_color, taskbar_preview};
+pub(crate) use main_wndproc::test_window_wake;
 pub use main_wndproc::{mark_right_press, right_press, sample_anchor, tray_hover};
 pub(crate) use taskbar_draw::default_family as taskbar_default_family;
 pub(crate) use tray_anchor::Anchor;
@@ -149,6 +150,12 @@ pub(crate) fn install_message_host(app: &Host, hwnd: HWND) -> bool {
         hotkey::init(app, hwnd);
     }
     true
+}
+
+pub(crate) fn independent_host(app: &Host) -> bool {
+    app.instance_hwnd().is_some_and(|hwnd| {
+        RUNTIME.message_hwnd.load(Ordering::Acquire) == hwnd.0 as isize && Some(hwnd) != app.hwnd()
+    })
 }
 
 pub(crate) fn message_hwnd(app: &Host) -> Option<HWND> {

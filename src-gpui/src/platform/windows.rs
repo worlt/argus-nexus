@@ -33,7 +33,13 @@ pub(crate) fn install_instance(host: &Host) {
     }
 }
 
-pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window, cx: &mut App) {
+pub(crate) fn attach_window(
+    host: &Host,
+    options: &Options,
+    resuming: bool,
+    window: &mut Window,
+    cx: &mut App,
+) {
     if let Ok(handle) = window.window_handle()
         && let RawWindowHandle::Win32(handle) = handle.as_raw()
     {
@@ -73,6 +79,11 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         }
         crate::shell::apply_theme(host, host.settings().get().theme);
 
+        // The receiver, sampler probe, tray and taskbar worker belong to the
+        // process. Keep their current state and the original time away.
+        if resuming {
+            return;
+        }
         crate::shell::sync_ultra_lightweight(host);
         // The sampler observes the shell's published visibility state; it
         // must not retain the main HWND across the window's lifetime.

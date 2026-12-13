@@ -656,11 +656,24 @@ impl Flyout {
             window.bounds_changed(cx);
         });
         let desktop = self.desktop.clone();
+        let handle = self.desktop_window;
         cx.defer(move |cx| {
             if reshown_closed(cx) {
                 return;
             }
-            let _ = desktop.update(cx, |desktop, _| desktop.tray_closed());
+            let _ = handle.update(cx, |_, window, cx| {
+                let _ = desktop.update(cx, |desktop, cx| {
+                    desktop.tray_closed();
+                    if desktop.tray_save.is_some()
+                        && desktop
+                            .host
+                            .get_window("main")
+                            .is_some_and(|w| matches!(w.is_visible(), Ok(false)))
+                    {
+                        desktop.check_tray_save(window, cx);
+                    }
+                });
+            });
         });
     }
 

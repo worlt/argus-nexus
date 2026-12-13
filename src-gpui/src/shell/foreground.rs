@@ -137,7 +137,7 @@ fn toggle(app: &Host, click: bool) {
                 .is_ok_and(|hwnd| !crate::activation::covered(hwnd))
     };
     if shown && !crate::window_motion::is_leaving() && (was_active(&window) || seen()) {
-        hide_main(&window);
+        app.emit(HostEvent::CloseToTray);
     } else {
         show_main(app);
     }
@@ -341,9 +341,9 @@ pub fn follow_visibility(window: &NativeWindow) {
     }
     let state = window_state(hwnd);
     RUNTIME.view.store(state as u8, Ordering::Release);
-    RUNTIME
-        .has_shown
-        .store(state == WindowState::Shown, Ordering::Relaxed);
+    if state == WindowState::Shown {
+        RUNTIME.has_shown.store(true, Ordering::Relaxed);
+    }
 }
 
 /// While `watch` holds a flyout and the window it opened from, another

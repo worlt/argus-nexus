@@ -867,10 +867,134 @@ impl Desktop {
     }
 
     fn refresh_taskbar_monitor(&mut self) {
-        let taskbar = &self.held.settings.taskbar_monitor;
+        self.monitors.publish_taskbar(
+            &self.held.settings,
+            self.bits(),
+            self.snapshot.as_deref(),
+            &self.charts.timeline,
+            self.options.test,
+        );
+    }
+}
+
+// Only monitor state and the curve history cross the window boundary. The
+// desktop monitor owns its own surface, and the taskbar worker stays alive.
+pub(super) struct Background {
+    monitors: Monitors,
+    timeline: model::Timeline,
+    settings: crate::settings::SettingsView,
+    interval: f64,
+    bits: bool,
+    sequence: u64,
+    paused: bool,
+}
+
+impl Global for Background {}
+
+impl Desktop {
+    pub(super) fn monitors_ready(&self) -> bool {
+        let desk = &self.held.settings.desktop_monitor;
+        !desk.enabled || desk.metrics.is_empty() || self.monitors.desk.is_some()
+    }
+
+    pub(super) fn park_monitors(&mut self, cx: &mut App) {
+        self.monitors.main_window = None;
+        cx.set_global(Background {
+            paused: self.paused,
+            bits: self.bits(),
+            interval: self.interval as f64,
+            sequence: self.sequence,
+            settings: self.held.settings.clone(),
+            monitors: std::mem::take(&mut self.monitors),
+            timeline: std::mem::replace(&mut self.charts.timeline, model::Timeline::new()),
+        });
+    }
+
+    pub(super) fn resume_monitors(&mut self, cx: &mut App) {
+        if cx.try_global::<Background>().is_some() {
+            let background = cx.remove_global::<Background>();
+            self.monitors = background.monitors;
+            self.paused = background.paused;
+            self.charts.clock.borrow_mut().set_paused(self.paused);
+            self.charts.timeline = background.timeline;
+        }
+    }
+}
+
+impl Background {
+    pub(super) fn sample(host: &Host, cx: &mut App) {
+        let Some(background) = cx.try_global::<Self>() else {
+            return;
+        };
+        let Some(snapshot) = host.latest().0.read().unwrap().clone() else {
+            return;
+        };
+        if snapshot.seq == background.sequence {
+            return;
+        }
+        let this = cx.global_mut::<Self>();
+        this.sequence = snapshot.seq;
+        this.timeline.push(&snapshot, this.interval);
+        let desk = this.monitors.desk.clone().map(|open| {
+            let settings = &this.settings.desktop_monitor;
+            let mut values = gauges(
+                Some(&snapshot),
+                &settings.metrics,
+                this.bits,
+                &this.settings.thresholds,
+            );
+            settle(&mut this.monitors.heat, &mut values, Instant::now());
+            let curves =
+                if settings.layout == DeskLayout::Panel && settings.style == DeskStyle::Curves {
+                    values
+                        .iter()
+                        .map(|gauge| desk_curve(&this.timeline, gauge))
+                        .collect()
+                } else {
+                    Vec::new()
+                };
+            (open.view, values, curves)
+        });
+        this.monitors.publish_taskbar(
+            &this.settings,
+            this.bits,
+            Some(&snapshot),
+            &this.timeline,
+            host.test_mode(),
+        );
+        this.monitors.heat.sweep(Instant::now());
+        if let Some((view, values, curves)) = desk {
+            view.update(cx, |view, cx| view.set_gauges(values, curves, cx));
+        }
+        if host.test_mode() {
+            let state = cx.global::<Self>();
+            let tray = crate::shell::test_tray_observation(host);
+            println!(
+                "{}",
+                json!({
+                    "event": "backgroundSample", "seq": snapshot.seq,
+                    "desktop": state.monitors.desk.is_some(),
+                    "taskbar": state.settings.taskbar_monitor.enabled && !state.monitors.taskbar_rows.is_empty(),
+                    "trayWrites": tray["simulatedWrites"],
+                })
+            );
+        }
+    }
+}
+
+impl Monitors {
+    fn publish_taskbar(
+        &mut self,
+        settings: &crate::settings::SettingsView,
+        bits: bool,
+        snapshot: Option<&argus_core::Snapshot>,
+        timeline: &model::Timeline,
+        test: bool,
+    ) {
+        let taskbar = &settings.taskbar_monitor;
         if !taskbar.enabled {
             // Averages start again once it shows again.
-            self.monitors.recent = Recent::default();
+            self.recent = Recent::default();
             return;
         }
         let (metrics, curves, format, names, swapped) = (
@@ -880,30 +1004,31 @@ impl Desktop {
             taskbar.names.clone(),
             taskbar.swapped.clone(),
         );
-        let mut shown = self.monitor_gauges(&metrics);
+        let mut shown = gauges(snapshot, &metrics, bits, &settings.thresholds);
+        settle(&mut self.heat, &mut shown, Instant::now());
         write_values(
             &mut shown,
             &format,
-            &mut self.monitors.recent,
-            self.snapshot.as_ref().map(|snapshot| snapshot.seq),
+            &mut self.recent,
+            snapshot.map(|snapshot| snapshot.seq),
         );
         // Only curves need the readings' recent values.
-        let timeline = curves.then_some(&self.charts.timeline);
+        let timeline = curves.then_some(timeline);
         let groups = with_swapped(
             with_names(taskbar_groups(&shown, timeline), &shown, &names),
             &shown,
             &swapped,
         );
-        self.monitors.taskbar_rows = shown
+        self.taskbar_rows = shown
             .iter()
             .map(|gauge| TaskbarRow::of(gauge, &swapped))
             .collect();
-        if self.options.test {
-            self.monitors.taskbar_values = shown
+        if test {
+            self.taskbar_values = shown
                 .iter()
                 .map(|gauge| gauge.parts.iter().map(|part| part.text.clone()).collect())
                 .collect();
-            self.monitors.taskbar_labels = groups
+            self.taskbar_labels = groups
                 .iter()
                 .map(|group| {
                     group
@@ -916,7 +1041,9 @@ impl Desktop {
         }
         crate::shell::set_taskbar_readings(groups, format);
     }
+}
 
+impl Desktop {
     /// The readings the taskbar monitor has no room for, in its order, as
     /// it was last given them.
     pub(in crate::frontend) fn taskbar_cut_rows(&self) -> Vec<TaskbarRow> {
@@ -1758,6 +1885,48 @@ mod tests {
             trend: None,
             pair: None,
         }
+    }
+
+    #[test]
+    fn app_updates_taskbar_without_a_main_window() {
+        use super::{Background, Host, Monitors, model};
+        let cx = TestAppContext::single();
+        let dir = tempfile::tempdir().unwrap();
+        let host = Host::for_test(
+            format!("{}.test.no-main", argus_app::config::identifier()),
+            dir.path(),
+        );
+        let mut settings = crate::settings::SettingsView::default();
+        settings.settings.taskbar_monitor.enabled = true;
+        settings.settings.taskbar_monitor.metrics = vec![Reading::parse("cpu").unwrap()];
+        cx.update(|cx| {
+            cx.set_global(Background {
+                monitors: Monitors::default(),
+                timeline: model::Timeline::new(),
+                settings,
+                bits: false,
+                interval: 1000.,
+                sequence: 0,
+                paused: false,
+            });
+            let mut values = vec![];
+            for seq in 1..=2 {
+                let mut sample = argus_core::Snapshot {
+                    seq,
+                    timestamp: seq as i64 * 1000,
+                    ..Default::default()
+                };
+                sample.system.cpu = seq as f32 * 25.;
+                *host.latest().0.write().unwrap() = Some(Arc::new(sample));
+                Background::sample(&host, cx);
+                let state = cx.global::<Background>();
+                assert_eq!(state.sequence, seq);
+                assert_eq!(state.monitors.taskbar_rows.len(), 1);
+                values.push(state.monitors.taskbar_values.clone());
+            }
+            assert_ne!(values[0], values[1]);
+            assert!(host.hwnd().is_none());
+        });
     }
 
     #[test]
