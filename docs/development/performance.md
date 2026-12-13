@@ -84,6 +84,9 @@ cargo build --release -p argus-window-probe --features capture
 | `--capture` | 每个可见阶段结束后保存窗口截图 | 无 |
 | `--background-interval <毫秒>` | 最小化和托盘时的采样间隔，见[托盘与内存](#托盘与内存) | 5000；只接受 500、1000、2000、5000、10000 与 30000 |
 | `--history` | 保留历史记录的写入 | 默认不写入 |
+| `--components` | 启用负载托盘图标、桌面 CPU 监控和任务栏内存监控 | 历史记录仍由 `--history` 决定 |
+| `--components=<列表>` | 只启用逗号分隔的 `tray`、`desktop`、`taskbar`、`history` 组件，用于隔离对照 | 不传参数时使用全部组件 |
+| `--keep-main` | 在测试实例中保留隐藏的主窗口，便于用同一程序对照重建开销 | 默认允许销毁 |
 
 `--phases` 的每一项写作 `页面:曲线模式`，如 `processes:fluid`。页面另有三个特殊值：`logical` 测量 CPU 的多核视图，`minimized` 测量最小化状态，`hidden` 测量托盘。曲线模式为 `fluid`、`balanced`、`pixel` 或 `off`，对应曲线动画的**流畅**、**均衡**、**省电**与**关闭**。
 
@@ -104,6 +107,12 @@ cargo build --release -p argus-window-probe --features capture
 托盘对照可用 `--background-interval 5000` 指定最小化和托盘时的采样间隔（毫秒），用 `--history` 保留历史记录的写入。结果记录这两项条件；默认间隔为 5 秒，测试实例默认关闭历史记录。
 
 比较内存时，分别报告私有提交量和私有工作集，并留出隐藏后的回收等待时间与恢复显示阶段。
+
+使用 `--phases processes:off,hidden:off,processes:off` 检查恢复。隐藏阶段的 `windowAbsent` 记录探针是否观察到主窗口消失。`restoreReply.ms` 从发出显示请求计到收到布局应答，包含探针操作和等待。首个捕获帧另按 `restoring` 与帧时间戳计算。隐藏前停止捕获，显示后重新监听。
+
+开发构建可用 `node scripts/tray-rebuild.mjs 20 --interactions` 连续关闭并重建窗口。脚本轮流模拟托盘、快捷键、任务栏和通知唤醒，核对搜索框、进程选择和通知对话框。
+
+`node scripts/tray-rebuild.mjs 2 --components` 改用实时采样，检查监控读数、模拟托盘写入和隔离历史文件的增长。可用 `--components=tray,desktop` 等形式逐项比较启用组件。结果附带被测程序 SHA-256、句柄数、峰值私有提交、私有工作集和恢复时延。两种检查均使用测试实例，不注册系统快捷键。
 
 探针在启动隔离进程前，为整个作业设置 2 GiB 的提交上限；结果分别记录专用工作集、进程私有提交和作业提交峰值。
 
