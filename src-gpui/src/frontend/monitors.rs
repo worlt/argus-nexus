@@ -238,24 +238,26 @@ impl TaskbarRow {
     /// where `swapped` names it.
     fn of(gauge: &Gauge, swapped: &BTreeSet<String>) -> Self {
         let key = gauge.reading.text();
-        let mut parts = gauge.parts.iter().collect::<Vec<_>>();
-        if swapped.contains(&key) {
-            parts.reverse();
-        }
         // A pair's rates each after its mark ("↓ 1.2 MB/s  ↑ 349 KB/s").
-        let value = parts
-            .into_iter()
-            .map(|part| {
-                if part.mark.is_empty() {
-                    part.text.clone()
-                } else {
-                    format!("{} {}", part.mark, part.text)
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("  ");
+        let reversed = swapped.contains(&key);
+        let mut value = String::new();
+        for i in 0..gauge.parts.len() {
+            let part = &gauge.parts[if reversed {
+                gauge.parts.len() - 1 - i
+            } else {
+                i
+            }];
+            if i > 0 {
+                value.push_str("  ");
+            }
+            if !part.mark.is_empty() {
+                value.push_str(&part.mark);
+                value.push(' ');
+            }
+            value.push_str(&part.text);
+        }
         Self {
-            key: gauge.reading.text(),
+            key,
             name: gauge.name.clone(),
             value,
             metric: gauge.reading.metric,
@@ -940,7 +942,7 @@ impl Background {
         let this = cx.global_mut::<Self>();
         this.sequence = snapshot.seq;
         this.timeline.push(&snapshot, this.interval);
-        let desk = this.monitors.desk.clone().map(|open| {
+        let desk = this.monitors.desk.as_ref().map(|open| {
             let settings = &this.settings.desktop_monitor;
             let mut values = gauges(
                 Some(&snapshot),
@@ -958,7 +960,7 @@ impl Background {
                 } else {
                     Vec::new()
                 };
-            (open.view, values, curves)
+            (open.view.clone(), values, curves)
         });
         this.monitors.publish_taskbar(
             &this.settings,
@@ -1002,32 +1004,27 @@ impl Monitors {
             self.recent = Recent::default();
             return;
         }
-        let (metrics, curves, format, names, swapped) = (
-            taskbar.metrics.clone(),
-            taskbar.style == TaskbarStyle::Curves,
-            taskbar.format,
-            taskbar.names.clone(),
-            taskbar.swapped.clone(),
-        );
-        let mut shown = gauges(snapshot, &metrics, bits, &settings.thresholds);
+        let mut shown = gauges(snapshot, &taskbar.metrics, bits, &settings.thresholds);
         settle(&mut self.heat, &mut shown, Instant::now());
         write_values(
             &mut shown,
-            &format,
+            &taskbar.format,
             &mut self.recent,
             snapshot.map(|snapshot| snapshot.seq),
         );
         // Only curves need the readings' recent values.
-        let timeline = curves.then_some(timeline);
+        let timeline = (taskbar.style == TaskbarStyle::Curves).then_some(timeline);
         let groups = with_swapped(
-            with_names(taskbar_groups(&shown, timeline), &shown, &names),
+            with_names(taskbar_groups(&shown, timeline), &shown, &taskbar.names),
             &shown,
-            &swapped,
+            &taskbar.swapped,
         );
-        self.taskbar_rows = shown
-            .iter()
-            .map(|gauge| TaskbarRow::of(gauge, &swapped))
-            .collect();
+        self.taskbar_rows.clear();
+        self.taskbar_rows.extend(
+            shown
+                .iter()
+                .map(|gauge| TaskbarRow::of(gauge, &taskbar.swapped)),
+        );
         if test {
             self.taskbar_values = shown
                 .iter()
@@ -1044,7 +1041,7 @@ impl Monitors {
                 })
                 .collect();
         }
-        crate::shell::set_taskbar_readings(groups, format);
+        crate::shell::set_taskbar_readings(groups, taskbar.format);
     }
 }
 
@@ -1890,6 +1887,23 @@ mod tests {
             trend: None,
             pair: None,
         }
+    }
+
+    #[test]
+    fn taskbar_rows_keep_marks_and_swap_the_whole_pair() {
+        use super::{BTreeSet, TaskbarRow};
+        let mut gauge = sample_gauge("cpu", "12", None);
+        let mut swapped = BTreeSet::new();
+        let single = TaskbarRow::of(&gauge, &swapped);
+        assert_eq!(single.value, "12");
+        gauge.parts[0].mark = "a".into();
+        let mut second = gauge.parts[0].clone();
+        second.mark = "b".into();
+        second.text = "34".into();
+        gauge.parts.push(second);
+        assert_eq!(TaskbarRow::of(&gauge, &swapped).value, "a 12  b 34");
+        swapped.insert(single.key);
+        assert_eq!(TaskbarRow::of(&gauge, &swapped).value, "b 34  a 12");
     }
 
     #[test]
