@@ -74,6 +74,10 @@
       "title": "Conserver dans la zone de notification à la fermeture",
       "desc": "Lorsqu’il est masqué, Argus continue d’enregistrer l’historique et d’appliquer les règles.",
       "error": "Impossible d’enregistrer le paramètre : {error}"
+    },
+    "ultraLightweight": {
+      "title": "Mode arrière-plan ultra-léger",
+      "desc": "Lors de la fermeture dans la zone de notification, ne maintenir que les composants activés, ignorer les détails par processus, activer le mode efficacité et libérer la mémoire"
     }
   },
   "shortcuts": {

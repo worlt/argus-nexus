@@ -270,11 +270,12 @@ impl Desktop {
     /// Argus stays in the tray.
     fn tray_cards(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let settings = &self.held.settings;
-        let (look, menu, card, close) = (
+        let (look, menu, card, close, ultra_lightweight) = (
             settings.tray_icon,
             settings.tray_menu,
             settings.tray_card,
             settings.close_to_tray,
+            settings.ultra_lightweight,
         );
         let looks = [
             ("logo", TrayIcon::Logo),
@@ -346,6 +347,14 @@ impl Desktop {
             window,
             cx,
         );
+        let ultra = self.setting_toggle(
+            "ultraLightweight",
+            "settings.startup.ultraLightweight.title",
+            ultra_lightweight,
+            |enabled| crate::app_command::AppCommand::SetUltraLightweight { enabled },
+            window,
+            cx,
+        );
         let interval = self.background_card("components", "trayInterval", "TimerIcon", "tray", cx);
         vec![
             self.setting_text(
@@ -375,6 +384,13 @@ impl Desktop {
                 "settings.startup.closeToTray.title",
                 "settings.startup.closeToTray.desc",
                 vec![close],
+            ),
+            self.setting_text(
+                "ultraLightweight",
+                "LeafIcon",
+                "settings.startup.ultraLightweight.title",
+                "settings.startup.ultraLightweight.desc",
+                vec![ultra],
             ),
             self.tray_page_setting(cx),
             interval,

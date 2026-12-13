@@ -803,7 +803,15 @@ impl Desktop {
     ) {
         let (since, released) = *self.hidden_since.get_or_insert((Instant::now(), false));
         let minutes = self.release_hidden_minutes();
-        if released || minutes == 0 || since.elapsed() < Duration::from_secs(minutes * 60) {
+        if released {
+            return;
+        }
+        let immediate = self.held.settings.ultra_lightweight
+            && self
+                .host
+                .get_window("main")
+                .is_some_and(|w| matches!(w.is_visible(), Ok(false)));
+        if !immediate && (minutes == 0 || since.elapsed() < Duration::from_secs(minutes * 60)) {
             return;
         }
         self.hidden_since = Some((since, true));

@@ -74,6 +74,10 @@
       "title": "Beim Schließen im Infobereich behalten",
       "desc": "Im ausgeblendeten Zustand bleiben Verlauf und Regeln aktiv.",
       "error": "Die Einstellung konnte nicht gespeichert werden: {error}"
+    },
+    "ultraLightweight": {
+      "title": "Ultraleichter Hintergrundmodus",
+      "desc": "Beim Schließen in den Infobereich nur aktivierte Komponenten aktiv halten, Prozessdetails überspringen, Effizienzmodus aktivieren und Speicher freigeben"
     }
   },
   "shortcuts": {

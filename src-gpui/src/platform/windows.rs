@@ -51,6 +51,7 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         crate::shell::apply_theme(host, host.settings().get().theme);
 
         let hwnd = native.hwnd().expect("native window").0 as isize;
+        crate::shell::sync_ultra_lightweight(host);
         host.app()
             .sampler
             .send(Control::SetWindowProbe(Box::new(move || {
@@ -68,6 +69,10 @@ pub(crate) fn attach_window(host: &Host, options: &Options, window: &mut Window,
         crate::shell::apply_taskbar_monitor(host, &host.settings().get().taskbar_monitor);
         if options.hidden {
             crate::shell::started_hidden(host.app().task_manager_start);
+            if host.settings().get().ultra_lightweight {
+                crate::memory_pressure::set_eco_qos(true);
+                crate::memory_pressure::release_process_memory();
+            }
         }
     }
     if let Err(error) = crate::instance::install(host, |app, args| {

@@ -36,7 +36,7 @@ pub(super) struct ProgramWatch {
     selected: Option<Key>,
     before: Option<u64>,
     run_offset: usize,
-    active: bool,
+    pub(super) active: bool,
     state: WatchState,
     last: Option<Instant>,
     last_ts: Option<i64>,

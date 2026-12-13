@@ -81,6 +81,29 @@ pub struct Hardware {
     pub batteries: Vec<BatteryStats>,
 }
 
+/// Device families requested by a background monitor. System CPU and memory
+/// totals are independent of these optional queries.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HardwareDemand {
+    pub cpu: bool,
+    pub disks: bool,
+    pub network: bool,
+    pub gpu: bool,
+    pub battery: bool,
+    pub npu: bool,
+}
+
+impl HardwareDemand {
+    pub const ALL: Self = Self {
+        cpu: true,
+        disks: true,
+        network: true,
+        gpu: true,
+        battery: true,
+        npu: true,
+    };
+}
+
 /// Comet Lake S/H: the Gen9 GT register layout, not the newer Xe layout.
 pub fn intel_mchbar_supported(cpu: &CpuInfo) -> bool {
     cpu.vendor == "GenuineIntel" && cpu.family == 6 && cpu.model == 0xa5 && cpu.sockets == 1
@@ -224,18 +247,24 @@ impl HardwareTracker {
             npus,
             batteries: startup_phase("hardware.batteries", battery::BatteryTracker::new),
         };
-        startup_phase("hardware.prime", || t.sample(BusyGpuSet(&[]))); // establish baselines for rates
+        startup_phase("hardware.prime", || {
+            t.sample(BusyGpuSet(&[]), HardwareDemand::ALL)
+        }); // establish baselines for rates
         t
     }
 
-    pub(crate) fn sample(&mut self, busy_gpus: BusyGpuSet<'_>) -> Hardware {
+    pub(crate) fn sample(&mut self, busy_gpus: BusyGpuSet<'_>, demand: HardwareDemand) -> Hardware {
         use crate::diagnostics::startup_phase;
         use windows::Win32::System::Threading::{ALL_PROCESSOR_GROUPS, GetActiveProcessorCount};
         if unsafe { GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) } != self.cpu.logical {
             self.cpu = Arc::new(cpu::cpu_info());
             self.sensors = sensors::Sensors::new(self.cpu.clone());
         }
-        let sensed = crate::diagnostics::sample_phase("cpu-counters", || self.sensors.sample());
+        let sensed = if demand.cpu {
+            crate::diagnostics::sample_phase("cpu-counters", || self.sensors.sample())
+        } else {
+            Default::default()
+        };
         Hardware {
             cpu: self.cpu.clone(),
             cpu_mhz: sensed.cpu_mhz,
@@ -245,21 +274,41 @@ impl HardwareTracker {
             meter_power_origin: sensed.meter_power_origin,
             cpu_sensors: None,
             memory: self.memory.clone(),
-            disks: crate::diagnostics::sample_phase("disks", || {
-                startup_phase("hardware.disk-sample", || self.disks.sample())
-            }),
-            nics: crate::diagnostics::sample_phase("network", || {
-                startup_phase("hardware.network-sample", || self.nics.sample())
-            }),
-            gpus: crate::diagnostics::sample_phase("gpu", || {
-                startup_phase("hardware.gpu-sample", || self.gpus.sample(busy_gpus))
-            }),
-            npus: crate::diagnostics::sample_phase("npu", || {
-                startup_phase("hardware.npu-sample", || self.npus.sample())
-            }),
-            batteries: crate::diagnostics::sample_phase("battery", || {
-                startup_phase("hardware.battery-sample", || self.batteries.sample())
-            }),
+            disks: if demand.disks {
+                crate::diagnostics::sample_phase("disks", || {
+                    startup_phase("hardware.disk-sample", || self.disks.sample())
+                })
+            } else {
+                Vec::new()
+            },
+            nics: if demand.network {
+                crate::diagnostics::sample_phase("network", || {
+                    startup_phase("hardware.network-sample", || self.nics.sample())
+                })
+            } else {
+                Vec::new()
+            },
+            gpus: if demand.gpu {
+                crate::diagnostics::sample_phase("gpu", || {
+                    startup_phase("hardware.gpu-sample", || self.gpus.sample(busy_gpus))
+                })
+            } else {
+                Vec::new()
+            },
+            npus: if demand.npu {
+                crate::diagnostics::sample_phase("npu", || {
+                    startup_phase("hardware.npu-sample", || self.npus.sample())
+                })
+            } else {
+                Vec::new()
+            },
+            batteries: if demand.battery {
+                crate::diagnostics::sample_phase("battery", || {
+                    startup_phase("hardware.battery-sample", || self.batteries.sample())
+                })
+            } else {
+                Vec::new()
+            },
         }
     }
 }

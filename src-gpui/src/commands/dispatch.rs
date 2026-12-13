@@ -223,6 +223,9 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         AppCommand::SetCloseToTray { enabled } => Ok(AppReply::Settings(
             commands::set_close_to_tray(host, enabled)?,
         )),
+        AppCommand::SetUltraLightweight { enabled } => Ok(AppReply::Settings(
+            commands::set_ultra_lightweight(host, enabled)?,
+        )),
         AppCommand::SetAiAccess { enabled } => {
             Ok(AppReply::Settings(commands::set_ai_access(host, enabled)?))
         }

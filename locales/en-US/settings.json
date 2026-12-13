@@ -74,6 +74,10 @@
       "title": "Keep in the system tray when closed",
       "desc": "While hidden, history and rules keep working.",
       "error": "Couldn't save the setting: {error}"
+    },
+    "ultraLightweight": {
+      "title": "Ultra-lightweight background mode",
+      "desc": "When closed to the tray, keep only opted-in components alive, skip per-process sampling, enable efficiency mode, and trim memory"
     }
   },
   "shortcuts": {

@@ -645,6 +645,13 @@ pub fn set_tray_tooltip(_app: &Host, text: &str) {
     }
 }
 
+pub(crate) fn sync_ultra_lightweight(app: &Host) {
+    let policy = app.settings().get().background_policy();
+    app.app()
+        .sampler
+        .send(crate::sampler::Control::SetUltraLightweight(policy));
+}
+
 pub fn set_flyout_open(open: bool) {
     RUNTIME.flyout.store(open, Ordering::Relaxed);
 }
@@ -670,13 +677,18 @@ pub fn set_desktop_monitor_shown(shown: bool) {
 
 /// The window's state as the sampler paces itself by it.
 pub fn sampling_state(hwnd: HWND) -> WindowState {
-    if RUNTIME.flyout.load(Ordering::Relaxed)
-        || RUNTIME.desktop_monitor.load(Ordering::Relaxed)
-        || taskbar::live()
-    {
-        WindowState::Shown
+    if RUNTIME.flyout.load(Ordering::Relaxed) {
+        return WindowState::Shown;
+    }
+    let state = window_state(hwnd);
+    if RUNTIME.desktop_monitor.load(Ordering::Relaxed) || taskbar::live() {
+        if state == WindowState::Hidden {
+            WindowState::HiddenMonitor
+        } else {
+            WindowState::Shown
+        }
     } else {
-        window_state(hwnd)
+        state
     }
 }
 

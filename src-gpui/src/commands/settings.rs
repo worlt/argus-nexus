@@ -166,6 +166,12 @@ pub fn set_close_to_tray(app: &Host, value: bool) -> Result<SettingsView, String
     Ok(settings_view(app))
 }
 
+pub fn set_ultra_lightweight(app: &Host, value: bool) -> Result<SettingsView, String> {
+    app_commands::set_ultra_lightweight(app.settings(), value)?;
+    crate::shell::sync_ultra_lightweight(app);
+    Ok(settings_view(app))
+}
+
 /// Turns AI access on or off: the pipe opens or closes at once.
 pub fn set_ai_access(app: &Host, value: bool) -> Result<SettingsView, String> {
     app_commands::set_ai_access(app.settings(), value, |on| {
@@ -187,6 +193,7 @@ pub fn set_tray(
     menu: Option<TrayMenu>,
 ) -> Result<SettingsView, String> {
     app_commands::set_tray(app.settings(), &HostShellPort(Some(app)), icon, card, menu)?;
+    crate::shell::sync_ultra_lightweight(app);
     Ok(settings_view(app))
 }
 
@@ -195,6 +202,7 @@ pub fn set_tray(
 /// returned.
 pub fn set_desktop_monitor(app: &Host, patch: DesktopMonitorPatch) -> Result<SettingsView, String> {
     app_commands::set_desktop_monitor(app.settings(), patch)?;
+    crate::shell::sync_ultra_lightweight(app);
     Ok(settings_view(app))
 }
 
@@ -202,6 +210,7 @@ pub fn set_desktop_monitor(app: &Host, patch: DesktopMonitorPatch) -> Result<Set
 /// follows at once.
 pub fn set_taskbar_monitor(app: &Host, patch: TaskbarMonitorPatch) -> Result<SettingsView, String> {
     app_commands::set_taskbar_monitor(app.settings(), &HostShellPort(Some(app)), patch)?;
+    crate::shell::sync_ultra_lightweight(app);
     Ok(settings_view(app))
 }
 
@@ -282,6 +291,7 @@ pub fn set_rules(app: &Host, rules: Vec<ProcessRule>) -> Result<SettingsView, St
     app_commands::set_rules(app.settings(), &app.app().sampler, rules, |rules| {
         app.app().rules.set_rules(rules);
     })?;
+    crate::shell::sync_ultra_lightweight(app);
     Ok(settings_view(app))
 }
 

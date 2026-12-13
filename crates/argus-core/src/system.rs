@@ -381,6 +381,7 @@ mod native {
                     ..Default::default()
                 };
                 if GetPerformanceInfo(&mut pi, pi.cb).is_ok() {
+                    s.process_count = pi.ProcessCount;
                     s.thread_count = pi.ThreadCount;
                     s.handle_count = pi.HandleCount;
                     let page = pi.PageSize as u64;

@@ -272,6 +272,7 @@ pub fn resync_visibility(hwnd: HWND) {
         return;
     }
     if next == WindowState::Shown {
+        crate::memory_pressure::set_eco_qos(false);
         let first_show = !RUNTIME.has_shown.swap(true, Ordering::Relaxed);
         if let Some(app) = RUNTIME.host.get() {
             let away = RUNTIME.away.lock().unwrap().take();
@@ -291,10 +292,21 @@ pub fn resync_visibility(hwnd: HWND) {
     } else {
         *RUNTIME.away.lock().unwrap() = Some((next == WindowState::Hidden, Some(Instant::now())));
         // Coalesce and decommit freed heap segments immediately on hide/minimize;
-        // the flyout window is warmed only once the pointer approaches the tray
-        // icon or taskbar monitor (`warm_flyouts(true)`), avoiding a second
-        // SwapChain/DirectXRenderer/Atlas sitting in background tray sessions.
-        crate::memory_pressure::decommit_unused_heaps();
+        // in ultra-lightweight tray mode also enable EcoQoS and trim working set.
+        let ultra = next == WindowState::Hidden
+            && RUNTIME
+                .host
+                .get()
+                .is_some_and(|app| app.settings().get().ultra_lightweight);
+        crate::memory_pressure::set_eco_qos(ultra);
+        if let Some(app) = RUNTIME.host.get() {
+            crate::shell::sync_ultra_lightweight(app);
+        }
+        if ultra {
+            crate::memory_pressure::release_process_memory();
+        } else {
+            crate::memory_pressure::decommit_unused_heaps();
+        }
     }
 }
 

@@ -294,6 +294,10 @@ impl Drop for WatchRecorder {
 }
 
 impl WatchRecorder {
+    pub fn is_recording(&self) -> bool {
+        self.watch.as_ref().is_some_and(|watch| watch.active)
+    }
+
     fn publish(&mut self) {
         let (next, generation) = match &self.watch {
             Some(watch) => (Some(watch.snapshot()), Some(watch.snapshot_generation())),

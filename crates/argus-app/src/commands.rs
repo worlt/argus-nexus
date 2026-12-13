@@ -775,6 +775,13 @@ pub fn set_close_to_tray(store: &SettingsStore, value: bool) -> Result<(), Strin
     Ok(())
 }
 
+pub fn set_ultra_lightweight(store: &SettingsStore, value: bool) -> Result<(), String> {
+    store
+        .update(|s| s.ultra_lightweight = value)
+        .map_err(|e| os_message::io_error(&e))?;
+    Ok(())
+}
+
 /// Saves whether AI clients are answered; `apply` opens or closes the pipe.
 pub fn set_ai_access(
     store: &SettingsStore,

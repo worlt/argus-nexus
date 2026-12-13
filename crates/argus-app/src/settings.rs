@@ -216,6 +216,10 @@ pub struct Settings {
     pub seen_version: String,
     /// Closing the window keeps Argus running in the tray.
     pub close_to_tray: bool,
+    /// When hidden in the tray, enter ultra-lightweight mode: skip heavy
+    /// per-process/GPU/network/disk enumeration, keep only opted-in background
+    /// components alive, enable EcoQoS power throttling, and trim memory.
+    pub ultra_lightweight: bool,
     /// What the tray icon shows.
     pub tray_icon: TrayIcon,
     /// Hovering the tray icon shows a card of live readings; off, the
@@ -287,6 +291,7 @@ impl Default for Settings {
             onboarding: 0,
             seen_version: String::new(),
             close_to_tray: true,
+            ultra_lightweight: true,
             tray_icon: TrayIcon::default(),
             tray_card: true,
             tray_menu: TrayMenu::default(),
@@ -473,6 +478,42 @@ impl Settings {
         // A hand edit to a limit: values that cannot be used, holds on offer
         // nowhere.
         self.thresholds = std::mem::take(&mut self.thresholds).sanitized();
+    }
+
+    pub fn background_policy(&self) -> crate::sampler::BackgroundPolicy {
+        let s = self;
+        use argus_core::monitors::Metric::*;
+        let mut monitor = (!matches!(s.tray_icon, TrayIcon::Logo)).then(Default::default);
+        for reading in s
+            .taskbar_monitor
+            .metrics
+            .iter()
+            .filter(|_| s.taskbar_monitor.enabled)
+            .chain(
+                s.desktop_monitor
+                    .metrics
+                    .iter()
+                    .filter(|_| s.desktop_monitor.enabled),
+            )
+        {
+            let d: &mut argus_core::hardware::HardwareDemand = monitor.get_or_insert_default();
+            match reading.metric {
+                Cpu | Memory | MemoryUsed | Uptime => (),
+                CpuTemperature | CpuClock | CpuPower => d.cpu = true,
+                Disk | DiskActive | DiskTemperature => d.disks = true,
+                Network => d.network = true,
+                Gpu | GpuTemperature | GpuMemory | GpuClock | GpuPower | GpuFan => d.gpu = true,
+                Battery => d.battery = true,
+            }
+        }
+        crate::sampler::BackgroundPolicy {
+            enabled: s.ultra_lightweight
+                && !s
+                    .rules
+                    .iter()
+                    .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some())),
+            monitor,
+        }
     }
 
     /// The sampler's cadences while minimized and while in the tray.

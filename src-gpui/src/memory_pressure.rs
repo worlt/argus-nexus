@@ -186,6 +186,39 @@ pub(crate) fn release_process_memory() {
     }
 }
 
+/// Toggles Windows Efficiency Mode (EcoQoS) for the current process so
+/// ultra-lightweight tray sessions run on efficiency cores with reduced power.
+pub(crate) fn set_eco_qos(enabled: bool) {
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
+        ProcessPowerThrottling, SetProcessInformation,
+    };
+    let state = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: if enabled {
+            PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+        } else {
+            0
+        },
+        StateMask: if enabled {
+            PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+        } else {
+            0
+        },
+    };
+    unsafe {
+        if let Err(error) = SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessPowerThrottling,
+            (&raw const state).cast(),
+            size_of_val(&state) as u32,
+        ) {
+            argus_core::diagnostics::windows_failure("background EcoQoS", &error);
+        }
+    }
+}
+
 pub(crate) fn reduced(headroom: usize, was_reduced: bool) -> bool {
     headroom < if was_reduced { 64 << 20 } else { 32 << 20 }
 }

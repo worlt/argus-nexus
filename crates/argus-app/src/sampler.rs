@@ -45,6 +45,8 @@ pub enum WindowState {
     Minimized,
     /// Hidden in the tray, or not shown yet (started with --hidden).
     Hidden,
+    /// The main window is hidden but a monitor needs foreground cadence.
+    HiddenMonitor,
 }
 
 type Probe = Box<dyn Fn() -> WindowState + Send>;
@@ -64,6 +66,21 @@ fn publish_refresh(pending: &mut Option<Instant>, observed: Option<Instant>) -> 
     ready
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BackgroundPolicy {
+    pub(crate) enabled: bool,
+    pub(crate) monitor: Option<argus_core::hardware::HardwareDemand>,
+}
+
+impl BackgroundPolicy {
+    #[cfg(any(windows, test))]
+    fn lightweight(self, state: WindowState, watching: bool) -> bool {
+        self.enabled
+            && !watching
+            && matches!(state, WindowState::Hidden | WindowState::HiddenMonitor)
+    }
+}
+
 pub enum Control {
     /// Only the explicitly enabled fixture worker accepts these samples.
     FixtureSample(Box<Snapshot>),
@@ -76,6 +93,8 @@ pub enum Control {
         minimized: Duration,
         tray: Duration,
     },
+    /// Configure ultra-lightweight background mode while hidden in the tray.
+    SetUltraLightweight(BackgroundPolicy),
     SetKernelSensors(bool),
     /// Which process rows carry the counters only optional columns and the
     /// details pane show. With `fill`, rows that join are sampled at once
@@ -408,8 +427,8 @@ fn cadence(
     match state {
         WindowState::Hidden => tray,
         WindowState::Minimized => minimized,
-        WindowState::Shown if paused => interval.max(PAUSED_INTERVAL),
-        WindowState::Shown => interval,
+        WindowState::Shown | WindowState::HiddenMonitor if paused => interval.max(PAUSED_INTERVAL),
+        WindowState::Shown | WindowState::HiddenMonitor => interval,
     }
 }
 
@@ -466,6 +485,7 @@ impl Sampler {
                 let mut minimized = BACKGROUND_INTERVAL;
                 let mut tray = BACKGROUND_INTERVAL;
                 let mut paused = false;
+                let mut policy = BackgroundPolicy::default();
                 let mut schedule = Schedule::new(Instant::now(), interval);
                 let mut last_cache_sweep = Instant::now();
                 // Both immediately sampled and deferred actions need an
@@ -473,7 +493,19 @@ impl Sampler {
                 let mut owed = None;
 
                 loop {
-                    let received = rx.recv_timeout(schedule.wait(Instant::now()));
+                    let pre_state = window.as_ref().map_or(WindowState::Shown, |probe| probe());
+                    let watching = watch
+                        .watch
+                        .as_ref()
+                        .is_some_and(WatchRecorder::is_recording);
+                    let idle_lightweight = policy.lightweight(pre_state, watching)
+                        && policy.monitor.is_none()
+                        && history.is_none();
+                    let received = if idle_lightweight {
+                        rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
+                    } else {
+                        rx.recv_timeout(schedule.wait(Instant::now()))
+                    };
                     let state = window.as_ref().map_or(WindowState::Shown, |probe| probe());
                     let forced = match received {
                         Ok(Control::FixtureSample(_) | Control::InspectFixtureHistory(_)) => {
@@ -509,6 +541,11 @@ impl Sampler {
                             tray: t,
                         }) => {
                             (minimized, tray) = (m, t);
+                            schedule.restart(cadence(state, paused, interval, minimized, tray));
+                            continue;
+                        }
+                        Ok(Control::SetUltraLightweight(next)) => {
+                            policy = next;
                             schedule.restart(cadence(state, paused, interval, minimized, tray));
                             continue;
                         }
@@ -586,7 +623,11 @@ impl Sampler {
                     if !forced {
                         schedule.tick(now, period);
                     }
-                    if subscriber.is_none() {
+                    if subscriber.is_none()
+                        || (policy.lightweight(state, watching)
+                            && policy.monitor.is_none()
+                            && history.is_none())
+                    {
                         continue;
                     }
                     if forced {
@@ -598,19 +639,39 @@ impl Sampler {
                     }
 
                     let stale_after = schedule.taken(now, forced, period);
+                    let lightweight_tick = policy.lightweight(state, watching);
                     collector.set_background(state != WindowState::Shown);
-                    let mut builder = collector.sample_unsealed();
-                    let snapshot = builder.snapshot_mut();
-                    sensors.enrich(snapshot, kernel_sensors, period, stale_after);
-                    network.enrich(snapshot, stale_after);
-                    disk.enrich(snapshot, stale_after);
-                    if let Some(failure) = disk.new_failure() {
-                        log::warn!("per-process disk I/O unavailable: {failure}");
-                    }
-                    let logical_cpus = snapshot.system.logical_cpus;
-                    power.apply(&mut snapshot.processes, logical_cpus, Instant::now());
-                    let snapshot = builder.seal();
-                    rules.observe(&snapshot.processes);
+                    let snapshot = if lightweight_tick {
+                        let demand = if history.is_some() {
+                            argus_core::hardware::HardwareDemand::ALL
+                        } else {
+                            policy.monitor.unwrap_or_default()
+                        };
+                        let mut builder = collector.sample_lightweight_unsealed(demand);
+                        if demand.cpu || demand.gpu {
+                            sensors.enrich(
+                                builder.snapshot_mut(),
+                                kernel_sensors,
+                                period,
+                                stale_after,
+                            );
+                        }
+                        builder.seal()
+                    } else {
+                        let mut builder = collector.sample_unsealed();
+                        let snapshot = builder.snapshot_mut();
+                        sensors.enrich(snapshot, kernel_sensors, period, stale_after);
+                        network.enrich(snapshot, stale_after);
+                        disk.enrich(snapshot, stale_after);
+                        if let Some(failure) = disk.new_failure() {
+                            log::warn!("per-process disk I/O unavailable: {failure}");
+                        }
+                        let logical_cpus = snapshot.system.logical_cpus;
+                        power.apply(&mut snapshot.processes, logical_cpus, Instant::now());
+                        let snapshot = builder.seal();
+                        rules.observe(&snapshot.processes);
+                        snapshot
+                    };
                     if let Some(recorder) = &mut history {
                         recorder.record(&snapshot);
                     }
@@ -831,11 +892,46 @@ mod tests {
     }
 
     #[test]
+    fn hidden_monitors_keep_only_selected_device_groups() {
+        use crate::settings::{Settings, TrayIcon};
+        use argus_core::monitors::Metric;
+        let mut settings: Settings = serde_json::from_str("{}").unwrap();
+        let policy = settings.background_policy();
+        assert!(policy.lightweight(WindowState::Hidden, false));
+        assert!(policy.monitor.is_none());
+        assert!(!policy.lightweight(WindowState::Shown, false));
+        assert!(!policy.lightweight(WindowState::Minimized, false));
+        assert!(!policy.lightweight(WindowState::Hidden, true));
+        settings.tray_icon = TrayIcon::Load;
+        assert_eq!(
+            settings.background_policy().monitor,
+            Some(Default::default())
+        );
+        settings.taskbar_monitor.enabled = true;
+        settings.taskbar_monitor.metrics = vec![Metric::Cpu.into(), Metric::Network.into()];
+        settings.desktop_monitor.metrics = vec![Metric::GpuPower.into()];
+        let policy = settings.background_policy();
+        assert!(policy.lightweight(WindowState::HiddenMonitor, false));
+        let d = policy.monitor.unwrap();
+        assert!(d.network && !d.gpu && !d.cpu && !d.disks);
+        settings.desktop_monitor.enabled = true;
+        let d = settings.background_policy().monitor.unwrap();
+        assert!(d.network && d.gpu);
+        settings.ultra_lightweight = false;
+        assert!(
+            !settings
+                .background_policy()
+                .lightweight(WindowState::HiddenMonitor, false)
+        );
+    }
+
+    #[test]
     fn each_window_state_samples_at_its_own_cadence() {
         let s = Duration::from_secs;
         let ms = Duration::from_millis;
         let pick = |state, paused| cadence(state, paused, ms(500), s(10), s(30));
         assert_eq!(pick(WindowState::Shown, false), ms(500));
+        assert_eq!(pick(WindowState::HiddenMonitor, false), ms(500));
         assert_eq!(pick(WindowState::Minimized, false), s(10));
         assert_eq!(pick(WindowState::Hidden, false), s(30));
         // Paused: history and rules every 5 s, or the interval if longer.

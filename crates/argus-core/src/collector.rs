@@ -63,6 +63,9 @@ pub trait GpuSource {
 /// Source of device-level hardware telemetry and GPU adapter enumeration.
 pub trait HardwareSource {
     fn sample(&mut self, busy_gpus: &[u64]) -> Hardware;
+    fn sample_selected(&mut self, _demand: crate::hardware::HardwareDemand) -> Hardware {
+        self.sample(&[])
+    }
     fn gpu_node_engine(&self, luid: u64, node: u32) -> Option<usize>;
     fn refresh_gpus(&mut self, unknown: &HashSet<u64>);
     fn gpu_adapters(&self) -> GpuAdapters;
@@ -167,7 +170,15 @@ impl GpuSource for GpuProcessTracker {
 #[cfg(windows)]
 impl HardwareSource for HardwareTracker {
     fn sample(&mut self, busy_gpus: &[u64]) -> Hardware {
-        HardwareTracker::sample(self, BusyGpuSet(busy_gpus))
+        HardwareTracker::sample(
+            self,
+            BusyGpuSet(busy_gpus),
+            crate::hardware::HardwareDemand::ALL,
+        )
+    }
+
+    fn sample_selected(&mut self, demand: crate::hardware::HardwareDemand) -> Hardware {
+        HardwareTracker::sample(self, BusyGpuSet(&[]), demand)
     }
 
     fn gpu_node_engine(&self, luid: u64, node: u32) -> Option<usize> {
@@ -315,6 +326,32 @@ where
 
     pub fn sample(&mut self) -> Snapshot {
         self.sample_unsealed().seal()
+    }
+
+    /// Lightweight system-and-hardware-only sample for ultra-lightweight background mode.
+    /// Skips process enumeration, per-process GPU/network/window queries, logon sessions,
+    /// and leak tracking so background power and memory stay minimal.
+    pub fn sample_lightweight_unsealed(
+        &mut self,
+        demand: crate::hardware::HardwareDemand,
+    ) -> SnapshotBuilder {
+        let system = self.system.sample();
+        let hardware = self.hardware.sample_selected(demand);
+        self.seq += 1;
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as i64)
+            .unwrap_or_default();
+        SnapshotBuilder(Snapshot {
+            seq: self.seq,
+            timestamp,
+            system,
+            hardware,
+            processes: Vec::new(),
+            leaks: Vec::new(),
+            sessions: Vec::new(),
+            process_network: false,
+        })
     }
 
     pub fn sample_unsealed(&mut self) -> SnapshotBuilder {
@@ -868,6 +905,16 @@ mod tests {
         assert_eq!(bg.gpu_shared, None);
         assert_eq!(snap.hardware.gpus[0].util, 37.5);
         assert_eq!(snap.hardware.gpus[0].engines, vec![37.5]);
+
+        let light = collector
+            .sample_lightweight_unsealed(Default::default())
+            .seal();
+        assert_eq!(light.seq, 2);
+        assert!(light.processes.is_empty() && light.sessions.is_empty() && light.leaks.is_empty());
+        assert!(!light.process_network);
+        let restored = collector.sample();
+        assert_eq!(restored.seq, 3);
+        assert_eq!(restored.processes.len(), 2);
     }
 }
 
