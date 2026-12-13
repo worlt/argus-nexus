@@ -1620,6 +1620,10 @@ fn report_live_objects(device: &ID3D11Device) -> Result<()> {
     Ok(())
 }
 
+#[cfg(debug_assertions)]
+#[path = "debug_shaders.rs"]
+mod debug_shaders;
+
 pub(crate) mod shader_resources {
     use anyhow::Result;
 
@@ -1667,7 +1671,7 @@ pub(crate) mod shader_resources {
             }
             #[cfg(debug_assertions)]
             {
-                let blob = build_shader_blob(module, target)?;
+                let blob = super::debug_shaders::compiled(module, target)?;
                 let inner = unsafe {
                     std::slice::from_raw_parts(
                         blob.GetBufferPointer() as *const u8,

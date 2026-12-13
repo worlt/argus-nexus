@@ -1,5 +1,10 @@
 # Argus patches
 
+`debug_shaders.rs` caches successful debug HLSL compilations per UI thread
+and shader entry point. Changes to the timestamp or size of the shader or
+either include invalidate the cache. Only bytecode survives a window close.
+Release builds continue to use the embedded shaders from `build.rs`.
+
 The Nexus hidden-surface hook releases per-window atlas textures, the composition tree and the DXGI swap chain. Resize records dimensions while suspended. The first draw recreates the surface on the existing device. The main HWND remains available for shell messages.
 
 When stationary foreground ink lies apart from a moving chart band, the
