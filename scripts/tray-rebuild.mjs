@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, readdirSync, statSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -12,22 +13,31 @@ import { windowProbe } from './lib/window-probe.mjs';
 process.chdir(resolve(import.meta.dirname, '..'));
 const rounds = Number(process.argv[2] ?? 20);
 assert(Number.isSafeInteger(rounds) && rounds > 0 && rounds <= 100);
-const live = process.argv.includes('--components');
+const available = ['tray', 'desktop', 'taskbar', 'history'];
+const selection = process.argv.find(arg => arg.startsWith('--components='));
+const live = !!selection || process.argv.includes('--components');
+const components = selection ? selection.slice('--components='.length).split(',') : live ? available : [];
+assert(components.every(name => available.includes(name)), 'unknown component');
+const [tray, desktop, taskbar, history] = available.map(name => components.includes(name));
+const executable = resolve('target/debug/argus.exe');
+const sha256 = createHash('sha256').update(readFileSync(executable)).digest('hex');
 const interactions = process.argv.includes('--interactions');
 assert(!interactions || (!live && rounds >= 4), 'use at least 4 fixture rounds for --interactions');
 const output = resolve('target/native-validation');
 mkdirSync(output, { recursive: true });
 const root = mkdtempSync(resolve(output, 'tray-rebuild-'));
-const env = { ...process.env, ARGUS_TEST_DATA_ROOT: root, ARGUS_TEST_TRAY_DELAY_MS: '1', ARGUS_TEST_HISTORY: live ? '1' : '0' };
-const id = testIdentifier('tray-rebuild');
+const env = { ...process.env, ARGUS_TEST_DATA_ROOT: root, ARGUS_TEST_TRAY_DELAY_MS: '1', ARGUS_TEST_HISTORY: history ? '1' : '0', ARGUS_TEST_KEEP_MAIN: '0' };
+const id = testIdentifier(`tray-rebuild-${process.pid}`);
 const [config, local] = testDirectories(id, env);
 mkdirSync(config, { recursive: true });
 writeFileSync(resolve(config, 'settings.json'), JSON.stringify({
   language: 'zh-CN', onboarding: 1, closeToTray: true, ultraLightweight: true,
-  updateCheck: false, hotkeyEnabled: false, history: live, trayInterval: 1000,
-  ...(live ? {trayIcon:'load',desktopMonitor:{enabled:true, metrics:['cpu']},taskbarMonitor:{enabled:true, metrics:['memory']}} : {}),
+  updateCheck: false, hotkeyEnabled: false, history, trayInterval: 1000,
+  trayIcon: tray ? 'load' : 'logo',
+  desktopMonitor: {enabled: desktop, metrics: ['cpu']},
+  taskbarMonitor: {enabled: taskbar, metrics: ['memory']},
 }));
-const probe = spawn(windowProbe().path, ['run',resolve('target/debug/argus.exe'),'--hidden','--test','--identifier',id,
+const probe = spawn(windowProbe().path, ['run',executable,'--hidden','--test','--identifier',id,
   '--stop-after',String(100+rounds*15), ...(live ? [] : ['--fixture',resolve('tools/window-probe/fixtures/desktop.json')])],
   {windowsHide:true, env, stdio:['pipe','pipe','pipe']});
 const done = once(probe, 'close');
@@ -65,7 +75,9 @@ async function inspect(label) {
 const historyBytes = () => {
   const dir = resolve(local,'history');
   if (!existsSync(dir)) return 0;
-  return readdirSync(dir,{recursive:true}).map(p=>statSync(resolve(dir,p))).reduce((n,s)=>n+(s.isFile()?s.size:0),0);
+  // The ownership marker exists even when recording is disabled.
+  return readdirSync(dir,{recursive:true}).filter(p=>p!=='.argus-nexus-owner.json')
+    .map(p=>statSync(resolve(dir,p))).reduce((n,s)=>n+(s.isFile()?s.size:0),0);
 };
 const results = [];
 console.log(root);
@@ -92,15 +104,19 @@ try {
     const mark = await wait('mark',checkpoint);
     const memory = mark.processes.find(p=>p.pid===shown.pid);
     assert(memory);
+    let observation;
     if (live) {
       const hidden = events.length;
       const bytes = historyBytes();
       await sleep(6500);
       const samples = events.slice(hidden).filter(e=>e.event==='backgroundSample');
-      console.log({samples,bytes,after:historyBytes()});
-      assert(samples.length>=2 && samples.every(e=>e.desktop && e.taskbar));
-      assert(samples.at(-1).trayWrites > samples[0].trayWrites);
-      assert(historyBytes()>bytes);
+      observation = {samples:samples.length, historyDelta:historyBytes()-bytes};
+      console.log({samples,observation});
+      assert(samples.length>=2 && samples.every((e,i)=>e.desktop===desktop && e.taskbar===taskbar
+        && (!i || e.seq>samples[i-1].seq)), 'missing or stale component readings');
+      if (tray) assert(samples.at(-1).trayWrites > samples[0].trayWrites);
+      if (history) assert(observation.historyDelta>0);
+      else assert.equal(historyBytes(),0);
     }
     const index = events.length;
     const start = performance.now();
@@ -112,7 +128,10 @@ try {
     shown = next;
     const showMs = Math.round(performance.now()-start);
     const restored = await inspect(`restore-${n}`);
-    results.push({round:n,wake,showMs,replyMs:Math.round(performance.now()-start),
+    results.push({round:n,wake,showMs,replyMs:Math.round(performance.now()-start),observation,
+      handles:memory.handles,gdiObjects:memory.gdiObjects,userObjects:memory.userObjects,
+      peakPrivateMiB:memory.peakPrivateBytes/1048576,
+      privateWorkingSetMiB:Number.isFinite(memory.privateWorkingSet) ? memory.privateWorkingSet/1048576 : null,
       privateMiB:memory.privateBytes/1048576,workingSetMiB:memory.workingSet/1048576});
     console.log(results.at(-1));
     if (wake === 'notification') {
@@ -128,7 +147,7 @@ try {
   if (probe.exitCode===null) app({exit:true});
   const [code] = await done;
   cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
-  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,results,events:events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event))},null,2));
+  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,results,events:events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event))},null,2));
   assert.equal(code,0);
   assert(events.some(e=>e.event==='exited' && e.focusViolations===0));
   assert(!existsSync(config) && !existsSync(local));
