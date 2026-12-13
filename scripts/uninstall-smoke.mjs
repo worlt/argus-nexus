@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { installerMetadata } from "./lib/nexus-identity.mjs";
 
 const script = String.raw`
 $ErrorActionPreference = "Stop"
@@ -47,7 +48,7 @@ throw "Uninstall incomplete after $timeout ms."
 
 export function uninstallSmoke(directory, {
   runnerTemp = process.env.RUNNER_TEMP,
-  uninstallKey = "HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Argus",
+  uninstallKey = `HKLM:\\${installerMetadata().uninstallKey}`,
   timeoutMs = 60_000,
 } = {}) {
   if (process.platform !== "win32") throw new Error("Uninstall smoke checks require Windows.");

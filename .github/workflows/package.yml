@@ -78,12 +78,13 @@ jobs:
       - name: Install and uninstall silently
         run: |
           $ErrorActionPreference = "Stop"
+          $meta = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $setupItem = Get-ChildItem "target/release/bundle/nsis/Argus_*_${{ matrix.arch }}-setup.exe" | Select-Object -First 1
+          $setupItem = Get-ChildItem "target/release/bundle/nsis/$($meta.artifactPrefix)_*_${{ matrix.arch }}-setup.exe" | Select-Object -First 1
           if (-not $setupItem) { throw "未找到生成的安装包" }
           $setup = $setupItem.FullName
           $dir = Join-Path $env:RUNNER_TEMP "argus-smoke"
-          $key = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus"
+          $key = "HKLM:\$($meta.uninstallKey)"
           $p = Start-Process $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "安装程序退出码 $($p.ExitCode)" }
           foreach ($file in "argus.exe", "uninstall.exe") {
@@ -91,7 +92,7 @@ jobs:
           }
           $entry = Get-ItemProperty $key
           if ($entry.DisplayVersion -ne $version) { throw "卸载项的版本是 $($entry.DisplayVersion)" }
-          if ($entry.Publisher -ne "Argus contributors") { throw "卸载项的发布者是 $($entry.Publisher)" }
+          if ($entry.Publisher -ne $meta.publisher) { throw "卸载项的发布者是 $($entry.Publisher)" }
           function Assert-UpdateKind($exe, $expected) {
             $probe = Start-Process $exe -ArgumentList "--argus-updater-check" -WindowStyle Hidden -PassThru
             if (-not $probe.WaitForExit(30000)) { $probe.Kill(); throw "更新安装类型检查超时：$exe" }
@@ -113,8 +114,9 @@ jobs:
       - name: Stage unsigned packages and SHA-256 checksums
         run: |
           $ErrorActionPreference = "Stop"
+          $meta = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           New-Item -ItemType Directory -Path staged -Force | Out-Null
-          $setupItem = Get-ChildItem "target/release/bundle/nsis/Argus_*_${{ matrix.arch }}-setup.exe" | Select-Object -First 1
+          $setupItem = Get-ChildItem "target/release/bundle/nsis/$($meta.artifactPrefix)_*_${{ matrix.arch }}-setup.exe" | Select-Object -First 1
           $portableName = $setupItem.Name -replace '-setup\.exe$', '.exe'
           Copy-Item -LiteralPath $setupItem.FullName -Destination (Join-Path "staged" $setupItem.Name)
           Copy-Item -LiteralPath "target/release/argus.exe" -Destination (Join-Path "staged" $portableName)
