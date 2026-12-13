@@ -1,6 +1,6 @@
 # Argus Nexus 会话交接
 
-2026-12-13 用户插入任务已实现极轻量托盘采样，默认开启，按组件保活。继续前先看 STATUS.md 顶部的测量条件与限制。主窗口仍由 GPUI 持有，若继续降低私有分配，先核对隐藏时的进程列表状态、窗口句柄依赖与恢复流程。
+2026-12-13 极轻量后台第二阶段已在隐藏时释放主窗口绘制场景、图集、合成树和交换链。保留 GPUI 窗口和 HWND。实测与限制见 STATUS.md 顶部。继续前关注 frontend.rs 中绑定窗口的偏好保存、通知与定时任务，以及 shell 的主句柄依赖。若研究完整销毁，先把保活与唤醒通道移出窗口，再验证进程树选择和多轮恢复。
 
 新会话先读项目根目录 `AGENTS.md`，再读本文件、`STATUS.md`、`COMPATIBILITY.md`、`UPDATE-GATE.md`、`../tasks/plan.md` 和 `../tasks/todo.md`。需要了解协作规则时再读 `WORKFLOW.md` 与 `PROMPTS.md`。随后检查 `git status --short --branch`、`git diff` 和 `git log --oneline -8`，确认实际工作区没有与记录冲突。
 

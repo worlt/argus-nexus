@@ -93,6 +93,7 @@ pub struct WindowsWindowState {
     /// and when a forced render was requested while another draw was in
     /// progress and had to be deferred.
     pub force_render_pending: Cell<bool>,
+    surface_retries: Cell<u8>,
 
     pub click_state: ClickState,
     pub current_cursor: Cell<Option<HCURSOR>>,
@@ -208,6 +209,7 @@ impl WindowsWindowState {
             renderer: RefCell::new(renderer),
             chart_display_dirty: Cell::new(false),
             force_render_pending: Cell::new(false),
+            surface_retries: Cell::new(0),
             click_state,
             current_cursor: Cell::new(current_cursor),
             cursor_visible,
@@ -1180,9 +1182,17 @@ impl PlatformWindow for WindowsWindow {
         if self.state.chart_display_dirty.replace(false) {
             renderer.chart_display_changed();
         }
-        renderer
+        let drawn = renderer
             .draw(scene, self.state.background_appearance.get())
             .log_err();
+        let retries = self.state.surface_retries.get();
+        if drawn.is_some() {
+            self.state.surface_retries.set(0);
+        } else if retries > 0 {
+            self.state.surface_retries.set(retries - 1);
+            self.state.force_render_pending.set(true);
+            self.schedule_frame_after_vblanks(2);
+        }
     }
 
     #[cfg(feature = "test-support")]
@@ -1195,6 +1205,14 @@ impl PlatformWindow for WindowsWindow {
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
         self.state.renderer.borrow().sprite_atlas()
+    }
+
+    fn suspend_hidden_surface(&self) {
+        if self.0.visibility() == WindowVisibility::Hidden {
+            self.state.force_render_pending.set(true);
+            self.state.renderer.borrow_mut().suspend_surface();
+            self.state.surface_retries.set(3);
+        }
     }
 
     fn trim_idle_resources(&self) {

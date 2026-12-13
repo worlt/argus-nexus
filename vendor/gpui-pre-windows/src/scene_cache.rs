@@ -3214,6 +3214,23 @@ mod tests {
             tested.renderer.pipelines.quad_pipeline.instances.capacity,
             64
         );
+
+        // Tray suspension goes further than the standard hidden trim.
+        for width in [210, 200] {
+            tested.renderer.suspend_surface();
+            tested
+                .renderer
+                .resize(size(DevicePixels(width), DevicePixels(100)))?;
+            assert!(tested.renderer.resources.is_none());
+            assert!(tested.renderer.direct_composition.is_none());
+            tested.renderer.draw(
+                &static_scroll(5, 0.),
+                WindowBackgroundAppearance::Transparent,
+            )?;
+            let restored = tested.renderer.resources.as_ref().unwrap();
+            assert_eq!(restored.viewport.Width, width as f32);
+            assert!(restored.render_target_view.is_some());
+        }
         Ok(())
     }
 

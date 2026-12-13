@@ -263,6 +263,23 @@ impl Window {
         })
     }
 
+    /// Release disposable frame data while keeping focus, input routing and
+    /// keyed element state intact. Never replay ranges into the discarded scene.
+    pub fn suspend_hidden_surface(&mut self, cx: &App) {
+        if self.platform_window.visibility() != WindowVisibility::Hidden {
+            return;
+        }
+        self.next_frame = Frame::new(DispatchTree::new(cx.keymap.clone(), cx.actions.clone()));
+        self.layout_engine = Some(TaffyLayoutEngine::new());
+        self.rendered_frame.scene = Scene::default();
+        self.rendered_frame.cached_views = Default::default();
+        self.paint_generation = self.paint_generation.wrapping_add(1);
+        self.scene_animation_interval.set(None);
+        self.force_full_render = true;
+        self.refresh();
+        self.platform_window.suspend_hidden_surface();
+    }
+
     /// Request a complete paint and rebuild the platform's cached drawing.
     pub fn invalidate_render_cache(&mut self) {
         self.force_full_render = true;

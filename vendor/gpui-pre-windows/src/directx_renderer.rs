@@ -402,6 +402,12 @@ impl DirectXRenderer {
     pub(crate) fn resize(&mut self, new_size: Size<DevicePixels>) -> Result<()> {
         let width = new_size.width.0.max(1) as u32;
         let height = new_size.height.0.max(1) as u32;
+        if self.resources.is_none() {
+            // A hidden window can move to a different DPI before its first draw.
+            self.width = width;
+            self.height = height;
+            return Ok(());
+        }
         if self.width == width && self.height == height {
             return Ok(());
         }

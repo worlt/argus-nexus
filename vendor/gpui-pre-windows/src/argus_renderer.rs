@@ -338,11 +338,49 @@ impl DirectXRenderer {
         Ok(())
     }
 
+    /// Detach this window only. Other windows may use the same D3D device.
+    pub(crate) fn suspend_surface(&mut self) {
+        let Some(devices) = &self.devices else {
+            return;
+        };
+        unsafe { devices.device_context.OMSetRenderTargets(None, None) };
+        self.retired = None;
+        self.swapchain_bind_pending = false;
+        let charts = self
+            .direct_composition
+            .take()
+            .is_some_and(|c| c.charts.enabled());
+        self.resources = None;
+        self.pipelines.uploaded_revision = None;
+        self.atlas
+            .handle_device_lost(&devices.device, &devices.device_context, charts);
+        self.last_atlas_stats = (0, 0);
+        // Complete deferred destruction before creating another HWND flip chain.
+        unsafe { devices.device_context.Flush() };
+    }
+
+    fn resume_surface(&mut self) -> Result<()> {
+        let devices = self.devices.as_ref().context("devices missing")?;
+        let opaque = self.disable_direct_composition || windows_opaque_window_requested();
+        let resources = DirectXResources::new(devices, self.width, self.height, self.hwnd, opaque)?;
+        let composition = DirectComposition::for_window(
+            devices,
+            self.hwnd,
+            (!opaque).then_some(&resources.swap_chain),
+        )?;
+        self.direct_composition = composition;
+        self.resources = Some(resources);
+        Ok(())
+    }
+
     pub(crate) fn draw(
         &mut self,
         scene: &Scene,
         background_appearance: WindowBackgroundAppearance,
     ) -> Result<()> {
+        if self.resources.is_none() {
+            self.resume_surface()?;
+        }
         crate::frame_trace::record(6, u64::from(scene.animated_order.is_some()));
         let software_device = self.request == gpui::WindowsGraphicsRequest::Software
             || self
@@ -743,6 +781,9 @@ impl DirectXRenderer {
             !self.skip_draws,
             "render_to_image unavailable while recovering from a lost device"
         );
+        if self.resources.is_none() {
+            self.resume_surface()?;
+        }
         self.render(scene, background_appearance, false, None)?;
         self.read_render_target()
     }

@@ -1,5 +1,7 @@
 # Argus patches
 
+The Nexus hidden-surface hook releases per-window atlas textures, the composition tree and the DXGI swap chain. Resize records dimensions while suspended. The first draw recreates the surface on the existing device. The main HWND remains available for shell messages.
+
 When stationary foreground ink lies apart from a moving chart band, the
 compositor copies that disjoint rectangle from the completed frame into the
 background during its existing surface update. Only foreground near the band

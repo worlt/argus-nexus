@@ -816,6 +816,9 @@ impl Desktop {
         }
         self.hidden_since = Some((since, true));
         charts::release_textures(window, cx);
+        if immediate {
+            window.suspend_hidden_surface(cx);
+        }
         // The pointer reaching the tray icon makes it again before a click.
         self.release_tray(Some(window), cx);
         // The taskbar preview's DirectWrite state, cached on this thread.

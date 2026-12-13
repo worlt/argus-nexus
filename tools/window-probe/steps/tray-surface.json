@@ -1,0 +1,13 @@
+{
+  "about": "开启关闭到托盘，等待后台回收定时器。连续恢复后检查进程筛选和组件页，并捕获首个稳定画面供版本间对照。",
+  "window": [1000, 680],
+  "run": {"settings":{"closeToTray":true,"ultraLightweight":true}},
+  "steps": [
+    {"control":{"page":"processes","query":"Argus","sort":"name"},"wait":400},
+    {"probe":"close","wait":2500},
+    {"probe":"show","wait":700,"inspect":"layout","label":"filter","expect":{"page":"processes","processTree.searching":true},"capture":"filter"},
+    {"control":{"page":"components"}},
+    {"probe":"close","wait":2500},
+    {"probe":"show","wait":700,"inspect":"layout","label":"components","expect":{"page":"components"},"capture":"components"}
+  ]
+}

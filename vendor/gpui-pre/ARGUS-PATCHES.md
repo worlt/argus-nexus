@@ -1,5 +1,7 @@
 # Argus patches
 
+Nexus adds Window::suspend_hidden_surface to discard the spare frame, layout engine and painted scene for a hidden window. It preserves the dispatch tree and keyed state, invalidates retained handles and requests a full paint.
+
 `Window::paint_image_subpixel_static` area-filters a straight-alpha sprite at fractional coordinates and reserves its painted bounds. Readout dots and settings arrows use this path. Only images with retained bounds contribute to the scene's animated draw order.
 
 `Image::cached_render_image` (`src/elements/img/argus_cached_image.rs`) reads an existing completed decode from GPUI's asset cache. Sampling the test instance's icon memory can inspect decoded frame bytes without starting a load or subscribing a view.
