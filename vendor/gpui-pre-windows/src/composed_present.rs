@@ -69,6 +69,7 @@ impl DirectXRenderer {
         }
         flat.drawn = true;
         unsafe { comp.comp_device.Commit()? };
+        self.first_present.committed(self.hwnd);
         self.note_presented();
         Ok(())
     }

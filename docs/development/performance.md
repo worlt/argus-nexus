@@ -126,9 +126,13 @@ cargo build --release -p argus-window-probe --features capture
 
 设置 `ARGUS_GPUI_DIAGNOSTICS=1` 后运行 `tray-rebuild.mjs`，按 `shown`、`windowGone` 和窗口句柄 `hwnd` 区分各窗口的资源。`gpu-atlas-page` 记录图集页的创建与释放，`gpu-atlas-reuse` 记录复用。`gpu-flip-buffers` 记录调整尺寸后的交换链宽高和缓冲区数。
 
+`gpu-first-present` 的 `us` 从创建窗口渲染器起算，到该窗口首次成功提交画面为止，单位为微秒。`path` 为 `swap-chain` 时要求 `Present1` 返回 `S_OK`，为 `direct-composition` 时要求画面 `Commit` 成功。设备创建可能发生在计时开始前。这个时间不包含等待屏幕实际显示的时间。`--check-device` 按主窗口生命周期核对每次恰有一条记录。
+
 `gpu-memory` 在启动或退出无窗口模式时创建共享设备（`device`，`hwnd` 为 0）和调整交换链（`resize`，紧跟一条同窗口的 `gpu-flip-buffers`）时记录耗时 `us`（微秒）。
 
 `before` 与 `after` 分别记录操作前后的进程私有提交 `private`、私有工作集 `privateWorkingSet`、默认堆已提交量 `heap` 和当前适配器节点 0 的进程本地与非本地用量 `local`、`nonLocal`，单位为字节。无读数时为 `null`。两端采样可能漏掉调用内部的峰值，也会计入同时运行的其他线程。
+
+#### 检查设备释放与复用
 
 `tray-rebuild.mjs` 加 `--check-device` 可自动开启诊断并检查每轮设备创建次数。`8 --interactions --check-device` 的前四轮快速重开，后四轮额外等待 3.2 秒，分别验证托盘、快捷键、任务栏和通知唤醒。
 

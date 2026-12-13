@@ -83,8 +83,7 @@ pub(crate) struct FontInfo {
 
 pub(crate) struct DirectXRenderer {
     hwnd: HWND,
-    first_present_started: std::time::Instant,
-    first_present_recorded: bool,
+    first_present: argus_renderer::FirstPresent,
     atlas: Arc<DirectXAtlas>,
     gpu_timing: Option<crate::gpu_timing::GpuTimings<5>>,
     work: FrameWork,
@@ -292,7 +291,7 @@ impl DirectXRenderer {
         directx_devices: &DirectXDevices,
         disable_direct_composition: bool,
     ) -> Result<Self> {
-        let first_present_started = std::time::Instant::now();
+        let first_present = argus_renderer::FirstPresent::new();
         if disable_direct_composition {
             log::info!("Direct Composition is disabled.");
         }
@@ -326,8 +325,7 @@ impl DirectXRenderer {
         ));
         Ok(DirectXRenderer {
             hwnd,
-            first_present_started,
-            first_present_recorded: false,
+            first_present,
             atlas,
             gpu_timing: crate::gpu_timing::GpuTimings::from_environment(
                 &devices.device,

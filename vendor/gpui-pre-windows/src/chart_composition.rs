@@ -1748,6 +1748,7 @@ impl DirectXRenderer {
                 }
             }
             comp.comp_device.Commit()?;
+            self.first_present.committed(self.hwnd);
         }
         r.backdrop_damage = suffix;
         if let Some(tree) = comp.charts.tree.take() {
@@ -2024,6 +2025,7 @@ impl DirectXRenderer {
         if changed || commit_background {
             unsafe {
                 comp.comp_device.Commit()?;
+                self.first_present.committed(self.hwnd);
             }
         }
         Ok(true)
@@ -3083,6 +3085,7 @@ impl DirectXRenderer {
                 comp.comp_target.SetRoot(skeleton.root())?;
             }
             dev.Commit()?;
+            self.first_present.committed(self.hwnd);
         }
         resources.backdrop_damage = baked;
         if previous.is_none() {

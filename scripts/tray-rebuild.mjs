@@ -109,7 +109,7 @@ async function snapshot({mark,memory}) {
       .filter(([key])=>key.startsWith(`pid_${memory.pid}_`)).map(([,value])=>value);
     return values.length ? values.reduce((a,b)=>a+b,0) : null;
   };
-  return {atMs:mark.atMs,privateBytes:memory.privateBytes,peakPrivateBytes:memory.peakPrivateBytes,
+  return {atMs:mark.atMs,workingSet:memory.workingSet,privateBytes:memory.privateBytes,peakPrivateBytes:memory.peakPrivateBytes,
     privateWorkingSet:memory.privateWorkingSet,heapAllocated:heap.allocated,heapCommitted:heap.committed,
     gpuLocal:gpuBytes('gpuDedicated'),gpuNonLocal:gpuBytes('gpuShared')};
 }
@@ -213,10 +213,32 @@ try {
   const [code] = await done;
   cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
   const retained = events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event)
-    || ['gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
+    || ['gpu-first-present','gpu-composed-present','gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
     || (e.event==='ui-work-slice' && e.what?.startsWith('desktop-')));
-  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,profile,checkDevice,software,results,events:retained},null,2));
+  const diagnostics = env.ARGUS_GPUI_DIAGNOSTICS !== undefined;
+  const composed = env.ARGUS_GPUI_COMPOSED_PRESENT !== undefined;
+  writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,
+    profile,checkDevice,software,diagnostics,composed,hiddenSeconds,recovery,results,events:retained},null,2));
   assert.equal(code,0);
   assert(events.some(e=>e.event==='exited' && e.focusViolations===0));
   assert(!existsSync(config) && !existsSync(local));
+  if (checkDevice) {
+    // A first commit can precede the probe's shown event. Scope HWND reuse to one lifetime.
+    const pending = new Map();
+    let main;
+    for (const event of retained) {
+      if (event.event === 'shown') {
+        main = event.hwnd;
+      } else if (event.event === 'gpu-first-present') {
+        assert(event.us >= 0 && ['swap-chain','direct-composition'].includes(event.path));
+        pending.set(event.hwnd, (pending.get(event.hwnd) ?? 0) + 1);
+      } else if (event.event === 'windowGone') {
+        assert.equal(pending.get(event.hwnd), 1, 'expected one first present before close');
+        pending.delete(event.hwnd);
+        main = undefined;
+      }
+    }
+    // The probe may report the final windowGone before process exit.
+    if (main !== undefined) assert.equal(pending.get(main), 1, 'expected one first present after recovery');
+  }
 }

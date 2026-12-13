@@ -313,6 +313,7 @@ impl DirectXRenderer {
                 comp.comp_target.SetRoot(&layers.root)?;
             }
             comp.comp_device.Commit()?;
+            self.first_present.committed(self.hwnd);
         }
         self.overlay_clock = clocks;
         if attaching && chart_composition::diagnostics() {
