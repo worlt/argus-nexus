@@ -119,6 +119,7 @@ pub enum HostEvent {
     Restored(RestoredInfo),
     HotkeyChanged,
     ShowUpdate,
+    CloseToTray,
     TrayPanel(crate::tray_anchor::Anchor),
     TrayCard {
         open: bool,
@@ -161,6 +162,7 @@ impl HostEvent {
             Self::Restored(_) => "argus-restored",
             Self::HotkeyChanged => "argus-hotkey-changed",
             Self::ShowUpdate => "argus-show-update",
+            Self::CloseToTray => "argus-close-to-tray",
             Self::TrayPanel(_) => "argus-tray-panel",
             Self::TrayCard { .. } => "argus-tray-card",
             Self::TrayDismiss => "argus-tray-dismiss",
@@ -205,6 +207,8 @@ struct Shared {
     wake: smol::channel::Sender<()>,
     receiver: smol::channel::Receiver<()>,
     exit: AtomicI32,
+    window_controller: Mutex<crate::window_controller::MainWindowController>,
+    interaction_snapshot: Mutex<Option<crate::window_controller::InteractionSnapshot>>,
 }
 
 pub type Host = HostServices;
@@ -248,6 +252,8 @@ impl HostServices {
             wake,
             receiver,
             exit: AtomicI32::new(i32::MIN),
+            window_controller: Mutex::default(),
+            interaction_snapshot: Mutex::default(),
         }))
     }
 
@@ -379,6 +385,40 @@ impl HostServices {
         self.0.main.lock().unwrap().push_back(Box::new(task));
         self.wake();
         Ok(())
+    }
+    pub fn request_main_window(&self, request: crate::window_controller::MainWindowRequest) {
+        self.0.window_controller.lock().unwrap().request(request);
+        self.wake();
+    }
+    pub fn take_main_window_request(&self) -> Option<crate::window_controller::MainWindowRequest> {
+        self.0.window_controller.lock().unwrap().take_request()
+    }
+    pub fn begin_settings_save(&self) -> u64 {
+        self.0.window_controller.lock().unwrap().begin_save()
+    }
+    pub fn finish_settings_save(&self, receipt: u64, saved: bool) -> bool {
+        self.0
+            .window_controller
+            .lock()
+            .unwrap()
+            .finish_save(receipt, saved)
+    }
+    pub fn settings_saves_settled(&self) -> bool {
+        self.0.window_controller.lock().unwrap().saves_settled()
+    }
+    pub fn failed_settings_saves(&self) -> u64 {
+        self.0.window_controller.lock().unwrap().failed_receipts()
+    }
+    pub fn save_interaction_snapshot(
+        &self,
+        snapshot: crate::window_controller::InteractionSnapshot,
+    ) {
+        *self.0.interaction_snapshot.lock().unwrap() = snapshot.validate();
+    }
+    pub fn take_interaction_snapshot(
+        &self,
+    ) -> Option<crate::window_controller::InteractionSnapshot> {
+        self.0.interaction_snapshot.lock().unwrap().take()
     }
     pub fn exit(&self, code: i32) {
         self.0.exit.store(code, Ordering::Release);

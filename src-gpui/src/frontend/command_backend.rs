@@ -97,18 +97,25 @@ impl LiveCommandBackend {
                 let host = self.host.clone();
                 let background = cx.background_executor().clone();
                 let unsaved = change.unsaved;
+                let receipt = host.begin_settings_save();
                 let saved = background.spawn({
                     let host = host.clone();
-                    async move { host.settings().save(&unsaved) }
+                    async move {
+                        let result = host.settings().save(&unsaved);
+                        host.finish_settings_save(receipt, result.is_ok());
+                        result
+                    }
                 });
                 let task = cx.foreground_executor().spawn(async move {
                     let (result, undo) = commands::finish_hotkey(&host, change.finish, saved.await);
                     if let Some(undo) = undo {
                         let host = host.clone();
+                        let receipt = host.begin_settings_save();
                         background
                             .spawn(async move {
                                 // A failure is logged where the file is written.
-                                let _ = host.settings().save(&undo);
+                                let result = host.settings().save(&undo);
+                                host.finish_settings_save(receipt, result.is_ok());
                             })
                             .detach();
                     }

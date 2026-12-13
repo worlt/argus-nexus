@@ -1,4 +1,11 @@
 # Argus Nexus 当前状态
+## 2026-12-13 极轻量后台第三阶段：控制器与交互快照（进行中）
+
+在 `ae93a591` 的消息宿主提交之后新增 Host 级 `MainWindowController`：Show 优先于待处理 Toggle，重复 Toggle 合并；设置保存路径为普通写盘和热键事务登记唯一回执，成功/失败都完成回执，Host 可查询是否已 settle 与本次失败数。v1 `InteractionSnapshot` 限制文本长度并拒绝未知版本。关闭到托盘事件在 UI 线程捕获当前页、搜索、选中进程、进程视图和导航展开状态；下一次创建 `Desktop` 时恢复这些字段。没有调用 `remove_window()`，关闭仍按现有方式隐藏。
+
+**检查：** `window_controller::tests` 3 项通过（请求合并、回执一次性完成/失败计数、快照版本/长度和 JSON 往返）；主程序 `cargo check --locked --offline -p argus --bin argus` 通过；隔离窗口步骤 `tray-page`、`tray-reopen` 通过，前台违规为 0；活动身份默认值兼容的 `shell::hotkey::tests::settings_unread_register_no_hotkey` 通过。控制器定向测试 3 项、主程序 `cargo check --locked --offline -p argus --bin argus` 与 `cargo build --locked --offline -p argus --bin argus` 通过；本次改动 Rust 文件格式检查和 `git diff --check` 通过。
+
+**未完成门槛：** Show/Toggle 可排队但 GPUI 无窗口时还没有独立 App 消息泵消费它们；偏好后台保存及纯 UI 定时器尚未迁移；保存失败只记录 Host 计数并沿既有事件通知界面，没有关闭门禁；快照隔离测试没有重建真实 Desktop；后台组件持续运行组合未重新验收。因而没有销毁主窗口，也不允许在本轮后续步骤尝试销毁。长测和真实耗电仍待观察。
 
 ## 2026-12-13 极轻量后台第三阶段：采样与消息宿主接缝
 
@@ -6,7 +13,7 @@
 
 随后复用了原有进程级单实例隐藏 HWND 作为无 GPUI/渲染资源的 shell 消息宿主，并将单实例接收器提前到 `frontend::run` 的窗口创建之前安装，只安装一次。托盘图标回调 HWND、托盘卡片计时器、Explorer 重启和系统主题广播、任务栏监控 action、全局 `RegisterHotKey` 都改由该宿主窗口处理/注册。任务栏监控线程现将输入 action 投递到该隐藏 HWND。主窗口仍保留 WM_CLOSE、可见性、焦点/Blur 等自身处理。安装失败时回退到 main，并避免在 fallback 窗口重复安装同一 subclass。
 
-这是一条**窗口句柄/消息目标解耦**，不是后台独立线程：隐藏宿主仍与 GPUI 共用 UI 消息线程；GPUI 默认最后一个窗口关闭即退出，tray/hotkey 恢复时仍依赖 `get_window("main")`，通知/偏好回执和 250 ms UI tick 仍绑定 Desktop。因此尚不支持销毁 main HWND，也未实现缺失窗口唤醒排队、通知消费、保存 flush 或交互状态重建。不能据此宣称关闭到托盘销毁/重建已经完成。
+这是一条**窗口句柄/消息目标解耦**，不是后台独立线程：隐藏宿主仍与 GPUI 共用 UI 消息线程；GPUI 默认最后一个窗口关闭即退出，tray/hotkey 恢复时仍依赖 `get_window("main")`，通知/偏好回执和 250 ms UI tick 仍绑定 Desktop。因此尚不支持销毁 main HWND。Host 现有合并唤醒队列但无窗口时尚无消费者；通知消费、保存 flush 和真实交互状态重建仍未完成。不能据此宣称关闭到托盘销毁/重建已经完成。
 
 ### 采样 HWND 解耦短测
 

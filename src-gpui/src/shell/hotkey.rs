@@ -296,11 +296,11 @@ pub fn retry_failed(app: &Host) {
 #[cfg(test)]
 mod tests {
     use super::saved_hotkey;
-    use crate::settings::SettingsStore;
+    use crate::settings::{Settings, SettingsStore};
     use std::os::windows::fs::OpenOptionsExt;
 
-    /// Settings that could not be read at start register no hotkey, though
-    /// the defaults standing in for them turn it on; read, they do.
+    /// Unread settings never register a hotkey; readable settings follow
+    /// the default enabled state for the active product identity.
     #[test]
     fn settings_unread_register_no_hotkey() {
         let directory = std::env::temp_dir().join(format!(
@@ -320,11 +320,17 @@ mod tests {
             .open(&file)
             .unwrap();
         let unread = SettingsStore::load_waiting(file.clone(), std::time::Duration::ZERO);
-        assert!(unread.get().hotkey_enabled);
+        assert_eq!(
+            unread.get().hotkey_enabled,
+            Settings::default().hotkey_enabled
+        );
         assert_eq!(saved_hotkey(&unread), None);
         drop(held);
         let read = SettingsStore::load(file);
-        assert_eq!(saved_hotkey(&read), Some(read.get().hotkey));
+        assert_eq!(
+            saved_hotkey(&read),
+            read.get().hotkey_enabled.then_some(read.get().hotkey)
+        );
         std::fs::remove_dir_all(directory).unwrap();
     }
 }

@@ -1,6 +1,5 @@
 # Argus Nexus 会话交接
-
-2026-12-13 极轻量后台第二阶段在隐藏时释放主窗口绘制场景、图集、合成树和交换链，但仍保留 GPUI 窗口/HWND。第三阶段从 `004a9b42` 继续，依赖盘点和路线见 `ULTRA-LIGHTWEIGHT-PHASE-3.md`。采样器已不再捕获 main HWND；Windows 现复用进程级单实例隐藏 HWND 作为 shell 消息宿主，并把托盘回调、全局热键、任务栏 action 和托盘悬停计时迁离 main；该 HWND 与 GPUI 同属 UI 消息线程，尚不是独立线程。构建、2 项采样测试及 5 组隔离界面检查通过。短测隐藏私有提交/工作集和 CPU/GPU 没显示可归因的优化；同 HWND 保留下首个 WGC 帧约 14–15 ms，仅各一次，不能代表销毁重建。关闭到托盘仍然只是隐藏。后续先完成 Host/App 级唤醒、回执/计时任务和 GPUI 显式生命周期，再做可版本化交互状态快照及无窗口恢复；在这些通过前不得销毁 main。
+2026-12-13 极轻量后台第三阶段仍在进行。`ae93a591` 已本地提交采样状态 HWND 解耦及隐藏消息 HWND 的 tray/hotkey/taskbar 消息迁移。工作树接续改动新增 Host 级合并唤醒请求、设置写盘回执跟踪、v1 交互快照并把关闭到托盘改为 UI 线程捕获快照；控制器定向测试 3 项、`cargo check`、隔离步骤 `tray-page` / `tray-reopen` 通过。工作树改动尚未提交；`cargo build` 已通过。重要限制：窗口不存在时尚无 GPUI App 消息泵消费唤醒；保存失败没有关闭门禁；UI 快照没有经过真实 Desktop 重建；用户勾选后台组件组合尚未重新验收。关闭仍只隐藏，不得调用 `remove_window()`；必须先补齐上述工作并通过隔离验收。状态与检查细节见 `STATUS.md` 顶部极轻量后台小节和 `../tasks/todo.md`。
 
 新会话先读项目根目录 `AGENTS.md`，再读本文件、`STATUS.md`、`COMPATIBILITY.md`、`UPDATE-GATE.md`、`../tasks/plan.md` 和 `../tasks/todo.md`。需要了解协作规则时再读 `WORKFLOW.md` 与 `PROMPTS.md`。随后检查 `git status --short --branch`、`git diff` 和 `git log --oneline -8`，确认实际工作区没有与记录冲突。
 

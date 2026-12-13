@@ -11,9 +11,7 @@ use windows::{
     core::{PCWSTR, w},
 };
 
-use super::foreground::{
-    hide_main, resync_visibility, show_main, toggle_main_by_click, warm_flyouts,
-};
+use super::foreground::{resync_visibility, show_main, toggle_main_by_click, warm_flyouts};
 use super::{
     Anchor, RUNTIME, TRAY_MESSAGE, sync_system_theme, taskbar, taskbar_light,
     taskbar_monitor_anchor, tray_anchor, wide,
@@ -468,9 +466,7 @@ pub(super) unsafe extern "system" fn procedure(
         // message host must still destroy it during process exit.
         if main_window && message == WM_CLOSE {
             if app.settings().get().close_to_tray {
-                if let Some(window) = app.get_window("main") {
-                    hide_main(&window);
-                }
+                app.emit(HostEvent::CloseToTray);
             } else {
                 app.exit(0);
             }

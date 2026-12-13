@@ -93,7 +93,10 @@ pub fn set_theme(app: &Host, theme: Theme) -> (SettingsView, Unsaved) {
 /// the change (`HostEvent::SettingsNotSaved`); the change stays in effect,
 /// and the next save writes it.
 pub fn save_change(app: &Host, unsaved: &Unsaved, command: &'static str) {
-    if let Err(error) = app.settings().save(unsaved) {
+    let receipt = app.begin_settings_save();
+    let result = app.settings().save(unsaved);
+    app.finish_settings_save(receipt, result.is_ok());
+    if let Err(error) = result {
         app.emit(HostEvent::SettingsNotSaved {
             command,
             error: argus_core::os_message::io_error(&error),

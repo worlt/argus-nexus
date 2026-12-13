@@ -398,6 +398,18 @@ impl Desktop {
         self.host.app().meta.icon_png(id)
     }
 
+    fn save_interaction_snapshot(&self) {
+        self.host
+            .save_interaction_snapshot(crate::window_controller::InteractionSnapshot {
+                version: crate::window_controller::InteractionSnapshot::CURRENT_VERSION,
+                page: self.nav.page.as_str().to_owned(),
+                search_query: self.process.query.clone(),
+                selected_process: self.process.selected.get(&self.nav.page).cloned(),
+                process_view: self.process.view.as_str().to_owned(),
+                navigation_expanded: self.nav.nav_expanded,
+            });
+    }
+
     fn new(
         host: Host,
         options: Options,
@@ -424,7 +436,11 @@ impl Desktop {
         let tip_layer = cx.new(|cx| tips::TipLayer::new(tips.clone(), cx));
         // A name that is no page's, on the command line or saved by another
         // version, opens the process page.
-        let page = if !options.page.is_empty() {
+        let restored = host.take_interaction_snapshot();
+        let page = if let Some(page) = restored.as_ref().and_then(|state| Page::named(&state.page))
+        {
+            page
+        } else if !options.page.is_empty() {
             Page::named(&options.page).unwrap_or_default()
         } else if held.info.updated {
             Page::named(&prefs.get::<String>("page", String::new())).unwrap_or_default()
@@ -440,7 +456,10 @@ impl Desktop {
             .get("detailsWidth", f32::from(theme::dimension("detailsWidth")))
             .clamp(Self::DETAILS_MIN_WIDTH, Self::DETAILS_MAX_WIDTH);
         let nav_top = prefs.get::<String>("navPosition", "top".into()) == "top";
-        let nav_expanded = prefs.get("navExpanded", false);
+        let nav_expanded = restored.as_ref().map_or_else(
+            || prefs.get("navExpanded", false),
+            |state| state.navigation_expanded,
+        );
         let nav_width = Desktop::clamp_nav_width(prefs.get("navWidth", layout::NAV_WIDTH));
         let sections: HashSet<String> = prefs
             .get::<Vec<String>>("collapsedSections", vec![])
@@ -453,7 +472,10 @@ impl Desktop {
         // A name that is no choice, saved by another version, reads as the
         // default of each.
         let saved = |key: &str| prefs.get::<String>(key, String::new());
-        let view = ProcessView::saved(&saved("view"));
+        let view = restored
+            .as_ref()
+            .and_then(|state| ProcessView::named(&state.process_view))
+            .unwrap_or_else(|| ProcessView::saved(&saved("view")));
         let connection_view = ConnectionView::saved(&saved("connectionView"));
         let connection_folds: HashSet<String> = prefs
             .get::<Vec<String>>("openedConnectionApps", vec![])
@@ -506,7 +528,9 @@ impl Desktop {
             process: state::ProcessPageState {
                 view,
                 sorts,
-                query: String::new(),
+                query: restored
+                    .as_ref()
+                    .map_or_else(String::new, |state| state.search_query.clone()),
                 queries: HashMap::new(),
                 search: search.clone(),
                 composing: None,
@@ -520,7 +544,16 @@ impl Desktop {
                 width_pending: false,
                 page_height: Rc::new(Cell::new(None)),
                 regular_chrome: Rc::new(Cell::new(None)),
-                selected: HashMap::new(),
+                selected: restored
+                    .as_ref()
+                    .and_then(|state| {
+                        state
+                            .selected_process
+                            .as_ref()
+                            .map(|selected| (page, selected.clone()))
+                    })
+                    .into_iter()
+                    .collect(),
                 picks: Default::default(),
                 last_select: None,
                 deselect_due: None,
@@ -653,6 +686,10 @@ impl Desktop {
             },
             overlay: state::OverlayModalState::default(),
         };
+        if !this.process.query.is_empty() {
+            let query = this.process.query.clone();
+            search.update(cx, |state, cx| state.set_value(query, window, cx));
+        }
         this.subscriptions.push(
             cx.subscribe_in(&search, window, |this, _, event, window, cx| match event {
                 InputEvent::Change => {
