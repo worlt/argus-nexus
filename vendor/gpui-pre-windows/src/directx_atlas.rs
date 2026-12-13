@@ -355,7 +355,19 @@ impl DirectXAtlasTextures {
             width: DevicePixels(SHARED_PAGE_SIDE),
             height: DevicePixels(SHARED_PAGE_SIDE),
         };
-        let size = if image_kind(kind)
+        // Small text-only windows (notably the desktop monitor) often need
+        // just a few digits. Never resize a live page or move its glyphs.
+        const STARTER_SIDE: DevicePixels = DevicePixels(256);
+        let size = if kind == AtlasTextureKind::Subpixel
+            && self.subpixel_textures.textures.is_empty()
+            && min_size.width <= STARTER_SIDE
+            && min_size.height <= STARTER_SIDE
+        {
+            Size {
+                width: STARTER_SIDE,
+                height: STARTER_SIDE,
+            }
+        } else if image_kind(kind)
             && (min_size.width > DEFAULT_ATLAS_SIZE.width
                 || min_size.height > DEFAULT_ATLAS_SIZE.height)
         {

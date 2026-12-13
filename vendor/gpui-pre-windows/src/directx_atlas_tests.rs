@@ -3,6 +3,57 @@
 use super::*;
 
 #[test]
+fn subpixel_starter_spills_without_relocating_live_glyphs() {
+    let atlas = create_atlas().expect("WARP atlas");
+    let mut lock = atlas.0.lock();
+    let backend = &mut lock.backend;
+    let size = Size {
+        width: DevicePixels(128),
+        height: DevicePixels(128),
+    };
+    let glyph = vec![255; 128 * 128 * 4];
+    let first = backend
+        .insert(AtlasTextureKind::Subpixel, size, &glyph)
+        .unwrap();
+    let page = backend.texture(first.texture_id).unwrap();
+    assert_eq!(page.bytes(), 256 * 256 * 4);
+    let view = page.view.clone();
+    for _ in 0..3 {
+        let tile = backend.allocate(size, AtlasTextureKind::Subpixel).unwrap();
+        assert_eq!(tile.texture_id, first.texture_id);
+    }
+    let next = backend
+        .insert(AtlasTextureKind::Subpixel, size, &glyph)
+        .unwrap();
+    assert_ne!(next.texture_id, first.texture_id);
+    assert_eq!(
+        backend.texture(next.texture_id).unwrap().bytes(),
+        1024 * 1024 * 4
+    );
+    assert_eq!(backend.texture(first.texture_id).unwrap().view, view);
+    backend.remove(next);
+    assert!(backend.texture(next.texture_id).is_none());
+    assert_eq!(backend.texture(first.texture_id).unwrap().view, view);
+}
+
+#[test]
+fn large_first_subpixel_glyph_bypasses_starter() {
+    let atlas = create_atlas().expect("WARP atlas");
+    let mut lock = atlas.0.lock();
+    let backend = &mut lock.backend;
+    let size = Size {
+        width: DevicePixels(257),
+        height: DevicePixels(24),
+    };
+    let tile = backend.allocate(size, AtlasTextureKind::Subpixel).unwrap();
+    assert_eq!(tile.bounds.size, size);
+    assert_eq!(
+        backend.texture(tile.texture_id).unwrap().bytes(),
+        1024 * 1024 * 4
+    );
+}
+
+#[test]
 fn chart_ink_extent_preserves_even_a_single_faint_texel() {
     let mut pixels = [0; 3 * 6 * 4];
     pixels[0] = 255; // Transparent RGB makes no contribution.

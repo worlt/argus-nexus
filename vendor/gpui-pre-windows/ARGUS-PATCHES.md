@@ -5,6 +5,12 @@ and shader entry point. Changes to the timestamp or size of the shader or
 either include invalidate the cache. Only bytecode survives a window close.
 Release builds continue to use the embedded shaders from `build.rs`.
 
+`directx_atlas.rs` starts each window's subpixel glyph atlas with a 256×256
+RGBA page when the first glyph fits. This brings the desktop monitor's
+single page down from 4 MiB to 256 KiB. Larger first glyphs and overflow
+use the original page sizing. Existing glyphs keep their texture IDs and
+positions. Monochrome glyphs, images and chart masks are unchanged.
+
 The Nexus hidden-surface hook releases per-window atlas textures, the composition tree and the DXGI swap chain. Resize records dimensions while suspended. The first draw recreates the surface on the existing device. The main HWND remains available for shell messages.
 
 When stationary foreground ink lies apart from a moving chart band, the
