@@ -101,9 +101,23 @@ impl DirectXRenderer {
 
     /// The last drawn frame reached the screen other than through a flip.
     pub(super) fn note_presented(&mut self) {
+        self.record_first_successful_present("direct-composition");
         if let Some(r) = &mut self.resources {
             r.frames.presented();
         }
+    }
+
+    fn record_first_successful_present(&mut self, path: &str) {
+        if self.first_present_recorded || !chart_composition::diagnostics() {
+            return;
+        }
+        self.first_present_recorded = true;
+        println!(
+            "{{\"event\":\"gpu-first-present\",\"hwnd\":{},\"path\":\"{}\",\"us\":{}}}",
+            self.hwnd.0 as usize,
+            path,
+            self.first_present_started.elapsed().as_micros()
+        );
     }
 
     #[inline]
@@ -135,6 +149,9 @@ impl DirectXRenderer {
                 .Present1(1, DXGI_PRESENT(0), &parameters)
         };
         crate::frame_trace::record(4, u64::from(result.is_ok()));
+        if result == S_OK {
+            self.record_first_successful_present("swap-chain");
+        }
         if let Some(r) = self.resources.as_mut() {
             // Any other status (an occluded window, say) leaves it open
             // whether the buffers turned.

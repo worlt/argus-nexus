@@ -1,5 +1,15 @@
 # Argus Nexus 当前状态
 
+## 2026-12-13 极轻量模式 · 首次成功呈现与桌面监控交替对照
+
+在 `vendor/gpui-pre-windows/src/directx_renderer.rs` 的 renderer 创建入口保存单调时钟起点；`argus_renderer.rs` 只在 `Present1 == S_OK` 后首次记录 `gpu-first-present`，DirectComposition 路径则在 `Commit` 成功并返回后记录同一事件。事件包含 HWND、`swap-chain` / `direct-composition` 路径和微秒耗时，仅在 `ARGUS_GPUI_DIAGNOSTICS=1` 时输出。遮挡及其他失败状态不算呈现成功。既有 `first_frame`、布局回执和帧工作回调均未用作替代。
+
+用最终 release 构建和隔离测试身份完成关闭/开启交替，主窗口 1240×800，桌面监控 CPU 单项，任务栏监控关闭，进程页曲线关闭，每阶段 6 秒，预热 3 秒。顺序分别为开/关/开/关/开与关/开/关/开/关，各运行两次；速度测量关闭诊断。无诊断阶段的主进程 CPU 为 61–92 ms/s（开启）与 64–77 ms/s（关闭），工作集/私有提交在相邻阶段有重叠，未呈现出稳定 CPU 差值或可重复的内存净回收量。样本短且系统背景负载波动，不能据此宣称开关性能相同或有优化收益。
+
+诊断运行按 HWND 确认每次开启创建独立桌面监控窗口；交换链为 462×101、三缓冲（559,944 字节图面），各窗口绘制结构缓冲 148,224 字节、批次页 65,536 字节。每次启用新建的 256×256 Subpixel 图集页为 262,144 字节，关闭时在对应 HWND 上出现释放事件。最终构建中交换链首次成功呈现样本约 68–88 ms；设置 `ARGUS_GPUI_COMPOSED_PRESENT=1` 的独立轮次也实际记录 `direct-composition` 成功事件，约 66–76 ms。诊断会逐帧记录绘制资源，因此不使用诊断轮次判读 CPU。结果位于 `target/native-validation/desktop-toggle-{e,f,g,compose2}/result.json`，交替步骤位于同目录 `desktop-toggle-*.json`。
+
+没有新证据支持进一步优化。保留现有功能、共享设备保护、适配器选择、故障回退和刷新行为；未操作用户桌面或真机。
+
 ## 2026-12-13 第三阶段 · 冷恢复驻留量与监控刷新
 
 原始证据已归档至 [`archives.local/2026-12-13/p3-recovery/`](../archives.local/2026-12-13/p3-recovery/)，含汇总脚本、设备探针源码、CSV、关键日志及 18 组对应隔离运行 `result.json`/应用日志。速度对照关闭诊断。`--exe=本地构建路径`、`--hidden-seconds=180`、`--recovery-seconds=120` 可与 `--components`、`--memory` 配合。
