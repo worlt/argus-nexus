@@ -1,6 +1,22 @@
 # Argus Nexus 当前状态
 
-更新时间：2026-12-12。
+更新时间：2026-12-13。
+
+## Task 1.20：完成普通权限并存与导入验收（2026-12-13）
+
+完成 **Task 1.20**，汇总并补齐已激活 `Argus Nexus` 主树上的普通权限并存与导入验收矩阵（详见 [验收矩阵](ACCEPTANCE-1.20.md)）：
+- 架构回归修复：验收中 `module-cycles.test.mjs` 检出 `src-gpui` 的 `app_command` 与 `commands` 之间由设置导入回复类型引入的模块依赖环；已将 5 个纯数据结构（`UnitPreviewOutcome`、`SettingsImportPreviewReply`、`UnitCommitOutcome`、`SettingsImportCommitReply`、`SettingsImportUndoReply`）移回 `src-gpui/src/app_command.rs` 并由 `src-gpui/src/commands/settings_import.rs` 重新导出，同时清理 `commands.rs` 的未使用导入警告。
+- 本地验收矩阵与证据汇总：新增 `nexus/ACCEPTANCE-1.20.md`，对照 `nexus/COMPATIBILITY.md` 逐项汇总身份与目录隔离、单实例锁竞争、托盘与任务栏附属窗口、快捷键/自动化/诊断隔离、自定义历史写入归属、设置/偏好导入事务、历史快照复制与只读查看、更新闸门与公开入口、以及九语与隔离窗口运行的实际证据，明确列出留待 **Task 1.21**（可丢弃环境安装/特权/IFEO/PawnIO）与 **Task 1.22**（独立发布渠道与签名）的未覆盖范围。
+
+实际检查：
+- `node --test` 定向隔离与依赖环测试（`nexus-identity`、`dev-data`、`owned-test`、`g6-evidence`、`module-cycles`）：36 项全部通过（0 失败）。
+- `node scripts/i18n.mjs`：9 种语言各 3,112 键全部通过。
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib`：197 项通过、0 项失败、10 项忽略（覆盖身份、自动化、设置导入事务 8 项、历史快照 4 项及快捷键等）。
+- `ARGUS_LOCALE=en-US cargo test --locked --offline -p argus --lib` 关键定向回归：67 项全部通过（`settings_import` 1、`history_snapshots` 1、`history::state::tests` 12、`updater` 41、`update_signature` 6、`shell::taskbar::identity::tests` 3、`classic_bar_` 3）。
+- 主树开发构建 `cargo build --locked --offline -p argus --bin argus` 通过（0 警告）；`target/debug/argus.exe` 实际 PE 属性为 `ProductName=Argus Nexus`、`FileDescription=Argus Nexus`、`CompanyName=Argus Nexus contributors`、`LegalCopyright=© 2026 Argus contributors`、`ProductVersion=0.8.0+1738.g6487dbe`。
+- 隔离临时根运行 `ui-shots.mjs task-1-20-acceptance tools/window-probe/steps/about-links.json` 通过：使用 `dev.worlt.argusnexus.test.task-1-20-acceptance`，6 张捕获与 1 项上游卡片点击断言通过，前台违规 0，临时根与测试目录已清理。
+
+限制与边界：未在开发机运行安装器、未自行提权或访问真实用户配置/历史目录/服务/管理员任务/系统 IFEO/PawnIO；更新渠道保持 `Unconfigured`，未推送或发布。下一步进入 **Task 1.21（在可丢弃环境验收安装与系统集成）**（需先确认可用的可丢弃 Windows 环境），或按用户指示安排其他功能方向。
 
 ## Task 1.19：在历史页查看导入快照（2026-12-12）
 
