@@ -19,7 +19,7 @@
 | `size <宽> <高> px` | 把客户区调整为该物理尺寸，输出 `resized`。用于须固定画面像素数的测量，如 `perf-native.mjs` 及其场景 |
 | `move <dx> <dy>` | 移动窗口，每个方向不超过 32 像素 |
 | `hide` | 隐藏窗口 |
-| `show` | 不激活地显示在最底层，并输出 `restoring` |
+| `show` | 输出 `restoring` 并在最底层显示，不激活窗口。探针发现原窗口失效时输出 `windowGone`，此后 `show` 会请求原进程重建，找到新窗口后输出 `shown` |
 | `close` | 发送关闭按钮的 `WM_CLOSE` |
 | `minimize` | 不激活其他窗口地最小化 |
 | `begin-move`、`end-move` | 发送 `WM_ENTERSIZEMOVE`、`WM_EXITSIZEMOVE`，模拟拖动窗口的开始与结束 |

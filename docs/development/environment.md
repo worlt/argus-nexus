@@ -83,6 +83,7 @@
 | 变量 | 取值 | 作用 |
 | --- | --- | --- |
 | `ARGUS_TEST_HISTORY` | `1` | 允许测试实例记录历史 |
+| `ARGUS_TEST_KEEP_MAIN` | `1` | 测试实例关闭到托盘后保留隐藏主窗口，供 `perf-native.mjs --keep-main` 对照 |
 | `ARGUS_TEST_FIXTURE_HISTORY` | `1` | 模拟快照的虚构采样写盘；同时要求 `ARGUS_TEST_HISTORY=1`、完整测试标识和绝对临时根，拒绝自定义历史目录 |
 | `ARGUS_TEST_UPDATE_OBSERVE` | `1` | 在模拟快照、完整测试标识和绝对临时根下启用实际宿主更新门禁的只读观测；不执行更新命令 |
 | `ARGUS_TEST_SETTINGS_READ_PATIENCE_MS` | 0–30000 的整数 | 在模拟快照、完整测试标识和绝对临时根下覆盖启动时读取 `settings.json` 的等待毫秒数；未满足条件时沿用默认值 |

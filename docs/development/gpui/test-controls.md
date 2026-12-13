@@ -157,12 +157,16 @@
 
 ## 托盘
 
+无主窗口时，测试进程收到新快照后输出 `backgroundSample`，包含采样序号 `seq`、桌面窗口和任务栏读数状态 `desktop`、`taskbar` 及模拟写入次数 `trayWrites`。
+
 | 控制 | 作用 |
 | --- | --- |
 | `trayFlyout` | 在假定的托盘位置打开悬停卡片或快捷面板，或关闭两者 |
 | `trayHover` | 如同 Shell 报告指针停留在托盘图标上或离开 |
 | `trayPress` | `true`：记下右键在托盘图标上按下的时刻 |
 | `testTrayUpdate` | `true`：触发一次托盘更新 |
+| `reopenMain` | `true` 向测试宿主请求打开主窗口。用探针显示，保持不激活 |
+| `wakeMain` | 主窗口不存在时模拟 `tray`、`hotkey`、`taskbar` 或 `notification` 唤醒，不发送系统输入 |
 
 各控制的取值与限制：
 
@@ -290,6 +294,8 @@
 | `fixtureHistory` | 虚构模式下关闭写入器并读盘：`range`、`frame`、`owner`、`samples`；后续样本开始新段 |
 | `selectedRow` | 当前页选中行的标题，未选中时为 `null` |
 | `restoredView` | 新窗口的 `page`、`query`、`selectedRow`、`view` 和 `navExpanded`。`matches` 表示新旧快照是否一致。 |
+| `navExpanded`、`restoredQuery` | 导航是否展开及搜索框当前文字。仅模拟快照返回搜索文字 |
+| `trayObservation.simulatedWrites` | 成功模拟的托盘图标修改次数 |
 | `pickedRows` | 进程页同时选中的各行标题，按列表顺序；只选中一行或未选中时为空数组 |
 | `processTree` | 进程页的视图，以及列表的可见行与子行数、已展开的父行数、是否在搜索、各行标题、排序是否暂停与选中行是否整行可见（`selectedInView`） |
 | `visibility` | 当前页的**隐藏系统进程**是否开启，以及列表中进程的 PID |
