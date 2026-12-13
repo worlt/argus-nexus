@@ -1,0 +1,1440 @@
+{
+  "code": 0,
+  "rounds": 1,
+  "sha256": "0ddefe9ed5ead6795ce14c71cfec9e32f15276d202bd3d311b1a92798cee99d8",
+  "components": [
+    "tray",
+    "taskbar",
+    "history"
+  ],
+  "interactions": false,
+  "profile": true,
+  "checkDevice": false,
+  "software": false,
+  "results": [
+    {
+      "round": 1,
+      "wake": "show",
+      "showMs": 374,
+      "replyMs": 473,
+      "observation": {
+        "samples": 179,
+        "historyDelta": 11366
+      },
+      "usage": {
+        "visible": {
+          "atMs": 4645.843400000001,
+          "privateBytes": 120954880,
+          "peakPrivateBytes": 120954880,
+          "privateWorkingSet": 56516608,
+          "heapAllocated": 46736877,
+          "heapCommitted": 51773440,
+          "gpuLocal": 72175616,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 5955.8802000000005,
+          "privateBytes": 88084480,
+          "peakPrivateBytes": 121147392,
+          "privateWorkingSet": 4890624,
+          "heapAllocated": 38296934,
+          "heapCommitted": 41897984,
+          "gpuLocal": 15093760,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 12606.786100000001,
+          "privateBytes": 54616064,
+          "peakPrivateBytes": 121147392,
+          "privateWorkingSet": 9433088,
+          "heapAllocated": 25852749,
+          "heapCommitted": 29716480,
+          "gpuLocal": 0,
+          "gpuNonLocal": 0
+        },
+        "extended": [
+          {
+            "seconds": 10,
+            "atMs": 15008.2968,
+            "privateBytes": 40620032,
+            "peakPrivateBytes": 121147392,
+            "privateWorkingSet": 9342976,
+            "heapAllocated": 25853987,
+            "heapCommitted": 29716480,
+            "gpuLocal": 0,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 15,
+            "atMs": 20045.3844,
+            "privateBytes": 40488960,
+            "peakPrivateBytes": 121147392,
+            "privateWorkingSet": 9273344,
+            "heapAllocated": 25883660,
+            "heapCommitted": 29794304,
+            "gpuLocal": 0,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 30,
+            "atMs": 35020.4966,
+            "privateBytes": 40411136,
+            "peakPrivateBytes": 121147392,
+            "privateWorkingSet": 9437184,
+            "heapAllocated": 25810340,
+            "heapCommitted": 29761536,
+            "gpuLocal": 0,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 60,
+            "atMs": 65065.537500000006,
+            "privateBytes": 40558592,
+            "peakPrivateBytes": 121147392,
+            "privateWorkingSet": 9785344,
+            "heapAllocated": 25896361,
+            "heapCommitted": 30027776,
+            "gpuLocal": 0,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 120,
+            "atMs": 125042.2808,
+            "privateBytes": 40239104,
+            "peakPrivateBytes": 121147392,
+            "privateWorkingSet": 9502720,
+            "heapAllocated": 25909739,
+            "heapCommitted": 29708288,
+            "gpuLocal": 0,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 180,
+            "atMs": 185007.5181,
+            "privateBytes": 39755776,
+            "peakPrivateBytes": 121147392,
+            "privateWorkingSet": 9523200,
+            "heapAllocated": 25810161,
+            "heapCommitted": 29626368,
+            "gpuLocal": 0,
+            "gpuNonLocal": 0
+          }
+        ],
+        "restored": {
+          "atMs": 185641.5842,
+          "privateBytes": 107986944,
+          "peakPrivateBytes": 121147392,
+          "privateWorkingSet": 66928640,
+          "heapAllocated": 45691889,
+          "heapCommitted": 55554048,
+          "gpuLocal": 49958912,
+          "gpuNonLocal": 0
+        }
+      },
+      "handles": 1668,
+      "gdiObjects": 59,
+      "userObjects": 39,
+      "peakPrivateMiB": 115.53515625,
+      "privateWorkingSetMiB": 4.6640625,
+      "privateMiB": 84.00390625,
+      "workingSetMiB": 10.2265625
+    }
+  ],
+  "events": [
+    {
+      "atMs": 566,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 71107316,
+      "pid": 30856,
+      "uiThread": 24780,
+      "width": 1750
+    },
+    {
+      "atMs": 4988,
+      "event": "windowGone",
+      "hwnd": 71107316
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 6,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 5
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 7,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 6
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 8,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 7
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 9,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 8
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 10,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 9
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 11,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 10
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 12,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 11
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 13,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 12
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 14,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 13
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 15,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 14
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 16,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 15
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 17,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 16
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 18,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 17
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 19,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 18
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 20,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 19
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 21,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 20
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 22,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 21
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 23,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 22
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 24,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 23
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 25,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 24
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 26,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 25
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 27,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 26
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 28,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 27
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 29,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 28
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 30,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 29
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 31,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 30
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 32,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 31
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 33,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 32
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 34,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 33
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 35,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 34
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 36,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 35
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 37,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 36
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 38,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 37
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 39,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 38
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 40,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 39
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 41,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 40
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 42,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 41
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 43,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 42
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 44,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 43
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 45,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 44
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 46,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 45
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 47,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 46
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 48,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 47
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 49,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 48
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 50,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 49
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 51,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 50
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 52,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 51
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 53,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 52
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 54,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 53
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 55,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 54
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 56,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 55
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 57,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 56
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 58,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 57
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 59,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 58
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 60,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 59
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 61,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 60
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 62,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 61
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 63,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 62
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 64,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 63
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 65,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 65
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 66,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 65
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 67,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 66
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 68,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 67
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 69,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 68
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 70,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 69
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 71,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 70
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 72,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 71
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 73,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 72
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 74,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 73
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 75,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 74
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 76,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 75
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 77,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 76
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 78,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 77
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 79,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 78
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 80,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 79
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 81,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 80
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 82,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 81
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 83,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 82
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 84,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 83
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 85,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 84
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 86,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 85
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 87,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 86
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 88,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 87
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 89,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 88
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 90,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 89
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 91,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 90
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 92,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 91
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 93,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 92
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 94,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 93
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 95,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 94
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 96,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 95
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 97,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 96
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 98,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 97
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 99,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 98
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 100,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 99
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 101,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 100
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 102,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 101
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 103,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 102
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 104,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 103
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 105,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 104
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 106,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 105
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 107,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 106
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 108,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 107
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 109,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 108
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 110,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 109
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 111,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 110
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 112,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 111
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 113,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 112
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 114,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 113
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 115,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 114
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 116,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 115
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 117,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 116
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 118,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 117
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 119,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 118
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 120,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 119
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 121,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 120
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 122,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 121
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 123,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 122
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 124,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 123
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 125,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 124
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 126,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 125
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 127,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 126
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 128,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 127
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 129,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 128
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 130,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 129
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 131,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 130
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 132,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 131
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 133,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 132
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 134,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 133
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 135,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 134
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 136,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 135
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 137,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 136
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 138,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 137
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 139,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 138
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 140,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 139
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 141,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 140
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 142,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 141
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 143,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 142
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 144,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 143
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 145,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 144
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 146,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 145
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 147,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 146
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 148,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 147
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 149,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 148
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 150,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 149
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 151,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 150
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 152,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 151
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 153,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 152
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 154,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 153
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 155,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 154
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 156,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 155
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 157,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 156
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 158,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 157
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 159,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 158
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 160,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 159
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 161,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 160
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 162,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 161
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 163,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 162
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 164,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 163
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 165,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 164
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 166,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 165
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 167,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 166
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 168,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 167
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 169,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 168
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 170,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 169
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 171,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 170
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 172,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 171
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 173,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 172
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 174,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 173
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 175,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 174
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 176,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 175
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 177,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 176
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 178,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 177
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 179,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 178
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 180,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 179
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 181,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 180
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 182,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 181
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 183,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 182
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 184,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 183
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 185,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 184
+    },
+    {
+      "atMs": 185489,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 120063694,
+      "pid": 30856,
+      "uiThread": 24780,
+      "width": 1750
+    },
+    {
+      "atMs": 186197,
+      "event": "windowGone",
+      "hwnd": 120063694
+    },
+    {
+      "code": 0,
+      "event": "exited",
+      "focusViolations": 0
+    }
+  ]
+}

@@ -1,0 +1,5530 @@
+{
+  "code": 0,
+  "rounds": 2,
+  "sha256": "fe7908b1b5ba1ed765f34631921536c11ea5aeb1b22934eb37c84e2c8f46c6f8",
+  "components": [
+    "tray",
+    "taskbar",
+    "history"
+  ],
+  "interactions": false,
+  "profile": true,
+  "checkDevice": true,
+  "software": false,
+  "results": [
+    {
+      "round": 1,
+      "wake": "show",
+      "showMs": 202,
+      "replyMs": 255,
+      "observation": {
+        "samples": 6,
+        "historyDelta": 674
+      },
+      "usage": {
+        "visible": {
+          "atMs": 4601.7209,
+          "privateBytes": 126418944,
+          "peakPrivateBytes": 126418944,
+          "privateWorkingSet": 59105280,
+          "heapAllocated": 46830771,
+          "heapCommitted": 51986432,
+          "gpuLocal": 71716864,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 5862.1041,
+          "privateBytes": 93188096,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 4247552,
+          "heapAllocated": 38434126,
+          "heapCommitted": 42135552,
+          "gpuLocal": 15093760,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 12479.5344,
+          "privateBytes": 54521856,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 9216000,
+          "heapAllocated": 25989628,
+          "heapCommitted": 29888512,
+          "gpuLocal": 0,
+          "gpuNonLocal": 0
+        },
+        "restored": {
+          "atMs": 12882.1689,
+          "privateBytes": 113917952,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 67432448,
+          "heapAllocated": 44833705,
+          "heapCommitted": 52830208,
+          "gpuLocal": 61231104,
+          "gpuNonLocal": 0
+        }
+      },
+      "handles": 1800,
+      "gdiObjects": 59,
+      "userObjects": 38,
+      "peakPrivateMiB": 120.6015625,
+      "privateWorkingSetMiB": 4.05078125,
+      "privateMiB": 88.87109375,
+      "workingSetMiB": 9.109375
+    },
+    {
+      "round": 2,
+      "wake": "show",
+      "showMs": 155,
+      "replyMs": 214,
+      "observation": {
+        "samples": 7,
+        "historyDelta": 641
+      },
+      "usage": {
+        "visible": {
+          "atMs": 13327.0318,
+          "privateBytes": 117436416,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 73924608,
+          "heapAllocated": 45816658,
+          "heapCommitted": 55369728,
+          "gpuLocal": 61689856,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 14643.748300000001,
+          "privateBytes": 93659136,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 397312,
+          "heapAllocated": 38274857,
+          "heapCommitted": 42323968,
+          "gpuLocal": 15093760,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 21301.06,
+          "privateBytes": 56950784,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 9613312,
+          "heapAllocated": 26020906,
+          "heapCommitted": 30208000,
+          "gpuLocal": 0,
+          "gpuNonLocal": 0
+        },
+        "restored": {
+          "atMs": 21651.1125,
+          "privateBytes": 114225152,
+          "peakPrivateBytes": 126459904,
+          "privateWorkingSet": 71868416,
+          "heapAllocated": 45879256,
+          "heapCommitted": 53190656,
+          "gpuLocal": 60706816,
+          "gpuNonLocal": 0
+        }
+      },
+      "handles": 1792,
+      "gdiObjects": 59,
+      "userObjects": 37,
+      "peakPrivateMiB": 120.6015625,
+      "privateWorkingSetMiB": 0.37890625,
+      "privateMiB": 89.3203125,
+      "workingSetMiB": 1.1796875
+    }
+  ],
+  "events": [
+    {
+      "event": "gpu-memory",
+      "stage": "device",
+      "hwnd": 0,
+      "us": 49776,
+      "before": {
+        "private": 18010112,
+        "privateWorkingSet": 11952128,
+        "heap": 11538432,
+        "local": null,
+        "nonLocal": null
+      },
+      "after": {
+        "private": 57360384,
+        "privateWorkingSet": 39391232,
+        "heap": 20316160,
+        "local": 6430720,
+        "nonLocal": 0
+      }
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 49414398,
+      "action": "create",
+      "kind": "Polychrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 4194304
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 49414398,
+      "action": "create",
+      "kind": "Monochrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "atMs": 524,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 49414398,
+      "pid": 10132,
+      "uiThread": 25840,
+      "width": 1750
+    },
+    {
+      "event": "gpu-memory",
+      "stage": "resize",
+      "hwnd": 49414398,
+      "us": 1413,
+      "before": {
+        "private": 85098496,
+        "privateWorkingSet": 7172096,
+        "heap": 37236736,
+        "local": 9183232,
+        "nonLocal": 0
+      },
+      "after": {
+        "private": 85123072,
+        "privateWorkingSet": 11927552,
+        "heap": 37253120,
+        "local": 9183232,
+        "nonLocal": 0
+      }
+    },
+    {
+      "event": "gpu-flip-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "count": 3
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 158464,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 49414398,
+      "action": "create",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 277248,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-reuse",
+      "hwnd": 49414398,
+      "action": "reuse",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-reuse",
+      "hwnd": 49414398,
+      "action": "reuse",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-reuse",
+      "hwnd": 49414398,
+      "action": "reuse",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 49414398,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 49414398,
+      "action": "release",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 49414398,
+      "action": "release",
+      "kind": "Monochrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 49414398,
+      "action": "release",
+      "kind": "Polychrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 4194304
+    },
+    {
+      "atMs": 4945,
+      "event": "windowGone",
+      "hwnd": 49414398
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 6,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 6
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 7,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 6
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 8,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 7
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 9,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 8
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 10,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 9
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 11,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 10
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 12,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 11
+    },
+    {
+      "event": "gpu-memory",
+      "stage": "device",
+      "hwnd": 0,
+      "us": 71079,
+      "before": {
+        "private": 54521856,
+        "privateWorkingSet": 9220096,
+        "heap": 29888512,
+        "local": null,
+        "nonLocal": null
+      },
+      "after": {
+        "private": 83079168,
+        "privateWorkingSet": 32686080,
+        "heap": 36839424,
+        "local": 6430720,
+        "nonLocal": 0
+      }
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 92867168,
+      "action": "create",
+      "kind": "Polychrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 4194304
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 92867168,
+      "action": "create",
+      "kind": "Monochrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "atMs": 12781,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 92867168,
+      "pid": 10132,
+      "uiThread": 25840,
+      "width": 1750
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 92867168,
+      "action": "create",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-memory",
+      "stage": "resize",
+      "hwnd": 92867168,
+      "us": 1104,
+      "before": {
+        "private": 99414016,
+        "privateWorkingSet": 48848896,
+        "heap": 49995776,
+        "local": 11280384,
+        "nonLocal": 0
+      },
+      "after": {
+        "private": 99446784,
+        "privateWorkingSet": 48885760,
+        "heap": 50028544,
+        "local": 11280384,
+        "nonLocal": 0
+      }
+    },
+    {
+      "event": "gpu-flip-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "count": 3
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 277248,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-reuse",
+      "hwnd": 92867168,
+      "action": "reuse",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 92867168,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 393536,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 92867168,
+      "action": "release",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 92867168,
+      "action": "release",
+      "kind": "Monochrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 92867168,
+      "action": "release",
+      "kind": "Polychrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 4194304
+    },
+    {
+      "atMs": 13677,
+      "event": "windowGone",
+      "hwnd": 92867168
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 15,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 14
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 16,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 15
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 17,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 16
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 18,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 17
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 19,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 18
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 20,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 19
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 21,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 20
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 22,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 21
+    },
+    {
+      "event": "gpu-memory",
+      "stage": "device",
+      "hwnd": 0,
+      "us": 53635,
+      "before": {
+        "private": 56950784,
+        "privateWorkingSet": 9617408,
+        "heap": 30208000,
+        "local": null,
+        "nonLocal": null
+      },
+      "after": {
+        "private": 85618688,
+        "privateWorkingSet": 33116160,
+        "heap": 37249024,
+        "local": 6430720,
+        "nonLocal": 0
+      }
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 93129312,
+      "action": "create",
+      "kind": "Polychrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 4194304
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 93129312,
+      "action": "create",
+      "kind": "Monochrome",
+      "index": 0,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "atMs": 21550,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 93129312,
+      "pid": 10132,
+      "uiThread": 25840,
+      "width": 1750
+    },
+    {
+      "event": "gpu-atlas-page",
+      "hwnd": 93129312,
+      "action": "create",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-memory",
+      "stage": "resize",
+      "hwnd": 93129312,
+      "us": 986,
+      "before": {
+        "private": 97579008,
+        "privateWorkingSet": 49754112,
+        "heap": 48168960,
+        "local": 11280384,
+        "nonLocal": 0
+      },
+      "after": {
+        "private": 97587200,
+        "privateWorkingSet": 49766400,
+        "heap": 48168960,
+        "local": 11280384,
+        "nonLocal": 0
+      }
+    },
+    {
+      "event": "gpu-flip-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "count": 3
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 236288,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 277248,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-reuse",
+      "hwnd": 93129312,
+      "action": "reuse",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-atlas-reuse",
+      "hwnd": 93129312,
+      "action": "reuse",
+      "kind": "Coverage",
+      "index": 1,
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1048576
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "event": "gpu-draw-buffers",
+      "hwnd": 93129312,
+      "width": 1750,
+      "height": 1190,
+      "structuredBytes": 278848,
+      "batchPageBytes": 65536
+    },
+    {
+      "atMs": 22147,
+      "event": "windowGone",
+      "hwnd": 93129312
+    },
+    {
+      "code": 0,
+      "event": "exited",
+      "focusViolations": 0
+    }
+  ]
+}

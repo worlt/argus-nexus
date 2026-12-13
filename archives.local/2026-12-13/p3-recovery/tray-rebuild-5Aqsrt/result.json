@@ -1,0 +1,247 @@
+{
+  "code": 0,
+  "rounds": 1,
+  "sha256": "f0c6505e2f3601c72c1fbe8d037df5b13a2c38970d3ff2773e65b191cd511215",
+  "components": [
+    "tray",
+    "taskbar",
+    "history"
+  ],
+  "interactions": false,
+  "profile": true,
+  "checkDevice": false,
+  "software": false,
+  "results": [
+    {
+      "round": 1,
+      "wake": "show",
+      "showMs": 122,
+      "replyMs": 184,
+      "observation": {
+        "samples": 7,
+        "historyDelta": 620
+      },
+      "usage": {
+        "visible": {
+          "atMs": 4674.6302000000005,
+          "privateBytes": 120971264,
+          "peakPrivateBytes": 121810944,
+          "privateWorkingSet": 56340480,
+          "heapAllocated": 46913960,
+          "heapCommitted": 50847744,
+          "gpuLocal": 72175616,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 5987.4767,
+          "privateBytes": 87752704,
+          "peakPrivateBytes": 121810944,
+          "privateWorkingSet": 4075520,
+          "heapAllocated": 38338580,
+          "heapCommitted": 41639936,
+          "gpuLocal": 15552512,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 12645.312600000001,
+          "privateBytes": 82432000,
+          "peakPrivateBytes": 121810944,
+          "privateWorkingSet": 9842688,
+          "heapAllocated": 38344337,
+          "heapCommitted": 41836544,
+          "gpuLocal": 15552512,
+          "gpuNonLocal": 0
+        },
+        "restored": {
+          "atMs": 12967.988,
+          "privateBytes": 107466752,
+          "peakPrivateBytes": 121810944,
+          "privateWorkingSet": 40984576,
+          "heapAllocated": 45160020,
+          "heapCommitted": 51159040,
+          "gpuLocal": 61231104,
+          "gpuNonLocal": 0
+        },
+        "recovery": [
+          {
+            "seconds": 1,
+            "atMs": 13964.6066,
+            "privateBytes": 108367872,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 45748224,
+            "heapAllocated": 46270781,
+            "heapCommitted": 52338688,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 3,
+            "atMs": 15966.339899999999,
+            "privateBytes": 107479040,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 45371392,
+            "heapAllocated": 46688741,
+            "heapCommitted": 52510720,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 5,
+            "atMs": 17970.242899999997,
+            "privateBytes": 107708416,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 46141440,
+            "heapAllocated": 46698729,
+            "heapCommitted": 52080640,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 10,
+            "atMs": 23000.7099,
+            "privateBytes": 108466176,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 48148480,
+            "heapAllocated": 46838152,
+            "heapCommitted": 52625408,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 15,
+            "atMs": 27977.8246,
+            "privateBytes": 108736512,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 49664000,
+            "heapAllocated": 47028131,
+            "heapCommitted": 52785152,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 30,
+            "atMs": 42970.7216,
+            "privateBytes": 109056000,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 52875264,
+            "heapAllocated": 47392559,
+            "heapCommitted": 53628928,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          },
+          {
+            "seconds": 60,
+            "atMs": 72995.54999999999,
+            "privateBytes": 110710784,
+            "peakPrivateBytes": 121810944,
+            "privateWorkingSet": 56442880,
+            "heapAllocated": 47959661,
+            "heapCommitted": 54865920,
+            "gpuLocal": 61689856,
+            "gpuNonLocal": 0
+          }
+        ]
+      },
+      "handles": 1667,
+      "gdiObjects": 59,
+      "userObjects": 37,
+      "peakPrivateMiB": 116.16796875,
+      "privateWorkingSetMiB": 3.88671875,
+      "privateMiB": 83.6875,
+      "workingSetMiB": 8.7578125
+    }
+  ],
+  "events": [
+    {
+      "atMs": 593,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 55642994,
+      "pid": 19080,
+      "uiThread": 17672,
+      "width": 1750
+    },
+    {
+      "atMs": 5069,
+      "event": "windowGone",
+      "hwnd": 55642994
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 6,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 6
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 7,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 6
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 8,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 7
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 9,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 8
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 10,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 9
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 11,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 10
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 12,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 11
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 13,
+      "desktop": false,
+      "taskbar": true,
+      "trayWrites": 12
+    },
+    {
+      "atMs": 12866,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 7932948,
+      "pid": 19080,
+      "uiThread": 17672,
+      "width": 1750
+    },
+    {
+      "atMs": 73536,
+      "event": "windowGone",
+      "hwnd": 7932948
+    },
+    {
+      "code": 0,
+      "event": "exited",
+      "focusViolations": 0
+    }
+  ]
+}

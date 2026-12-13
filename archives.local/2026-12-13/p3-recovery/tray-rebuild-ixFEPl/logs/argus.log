@@ -1,0 +1,12 @@
+2026-12-13T20:27:36.488+08:00 INFO Argus Nexus 0.8.0+1743.g004a9b4 started; renderer=GPUI; hardware_acceleration=true; graphics_adapter=auto; hidden=true; isolated_test=true
+2026-12-13T20:27:36.489+08:00 INFO environment: Windows 11 25H2 (build 26200.9457), arch x86_64, renderer GPUI, standard user (limited split token), language zh-CN
+2026-12-13T20:27:36.518+08:00 INFO cpu topology: 8 physical, 16 logical; windows_efficiency=0..0; cpuid_hybrid=false; source=Windows; hybrid cores: P=0, E=0, LP-E=0
+2026-12-13T20:27:36.524+08:00 INFO disk: 0; bus=nvme; storage driver=stornvme; temperature query: yes
+2026-12-13T20:27:36.536+08:00 INFO gpu adapter: vendor=0x1002; type=0x0000232B; powers down when idle: yes; power state: D0
+2026-12-13T20:27:36.538+08:00 INFO DirectX adapter initialization; index=0; vendor_id=0x1002; device_id=0x15BF; software=false
+2026-12-13T20:27:36.633+08:00 INFO DirectX adapter selected; index=0; feature_level=0xB100; display_outputs=1
+2026-12-13T20:27:37.099+08:00 INFO taskbar monitor attached
+2026-12-13T20:27:37.188+08:00 INFO sensor sources: cpu power=RAPL; energy meters: RAPL_Package0_Core0_CORE=4172 mW, RAPL_Package0_Core1_CORE=4212 mW, RAPL_Package0_Core2_CORE=4685 mW, RAPL_Package0_Core3_CORE=6411 mW, RAPL_Package0_Core4_CORE=4089 mW, RAPL_Package0_Core5_CORE=7699 mW, RAPL_Package0_Core6_CORE=5523 mW, RAPL_Package0_Core7_CORE=5378 mW, RAPL_Package0_PKG=35194 mW
+2026-12-13T20:27:37.205+08:00 INFO cpu: model="AMD Ryzen 7 7840HS w/ Radeon 780M Graphics"; family=25; model_id=116; stepping=1; 16 logical; CPU power: package; clock: 4437 MHz; per-processor clocks: 16/16
+2026-12-13T20:27:37.205+08:00 INFO gpu: 0; model="AMD Radeon 780M Graphics"; temperature: yes; power: watts (ADL chip); clock: yes; intel_integrated=false; kernel_sensor_supported=false; low_power=false
+2026-12-13T20:27:37.205+08:00 INFO devices: 1 disk(s), 1 with temperature; 1 network adapter(s); 1 battery(ies); per-process network: not in the first sample

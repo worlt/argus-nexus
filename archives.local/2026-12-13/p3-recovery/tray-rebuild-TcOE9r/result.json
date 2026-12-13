@@ -1,0 +1,422 @@
+{
+  "code": 0,
+  "rounds": 3,
+  "sha256": "fe7908b1b5ba1ed765f34631921536c11ea5aeb1b22934eb37c84e2c8f46c6f8",
+  "components": [
+    "tray",
+    "desktop",
+    "taskbar",
+    "history"
+  ],
+  "interactions": false,
+  "profile": true,
+  "checkDevice": false,
+  "software": false,
+  "results": [
+    {
+      "round": 1,
+      "wake": "show",
+      "showMs": 109,
+      "replyMs": 171,
+      "observation": {
+        "samples": 6,
+        "historyDelta": 712
+      },
+      "usage": {
+        "visible": {
+          "atMs": 4667.9202000000005,
+          "privateBytes": 130646016,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 64172032,
+          "heapAllocated": 48539024,
+          "heapCommitted": 53579776,
+          "gpuLocal": 76369920,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 5927.7603,
+          "privateBytes": 121270272,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 798720,
+          "heapAllocated": 40012489,
+          "heapCommitted": 44466176,
+          "gpuLocal": 19746816,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 12572.7516,
+          "privateBytes": 92348416,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 11763712,
+          "heapAllocated": 40018097,
+          "heapCommitted": 43937792,
+          "gpuLocal": 19288064,
+          "gpuNonLocal": 0
+        },
+        "restored": {
+          "atMs": 12869.647799999999,
+          "privateBytes": 120688640,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 44077056,
+          "heapAllocated": 48170753,
+          "heapCommitted": 53014528,
+          "gpuLocal": 65884160,
+          "gpuNonLocal": 0
+        }
+      },
+      "handles": 1825,
+      "gdiObjects": 63,
+      "userObjects": 42,
+      "peakPrivateMiB": 128.30859375,
+      "privateWorkingSetMiB": 0.76171875,
+      "privateMiB": 115.65234375,
+      "workingSetMiB": 2.00390625
+    },
+    {
+      "round": 2,
+      "wake": "show",
+      "showMs": 85,
+      "replyMs": 154,
+      "observation": {
+        "samples": 7,
+        "historyDelta": 919
+      },
+      "usage": {
+        "visible": {
+          "atMs": 13311.6445,
+          "privateBytes": 120467456,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 44183552,
+          "heapAllocated": 47727461,
+          "heapCommitted": 54599680,
+          "gpuLocal": 66113536,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 14569.6002,
+          "privateBytes": 109928448,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 286720,
+          "heapAllocated": 40072942,
+          "heapCommitted": 44126208,
+          "gpuLocal": 19976192,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 21227.6065,
+          "privateBytes": 92422144,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 11571200,
+          "heapAllocated": 39970198,
+          "heapCommitted": 43761664,
+          "gpuLocal": 19288064,
+          "gpuNonLocal": 0
+        },
+        "restored": {
+          "atMs": 21520.8198,
+          "privateBytes": 121212928,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 48676864,
+          "heapAllocated": 47827117,
+          "heapCommitted": 55619584,
+          "gpuLocal": 65884160,
+          "gpuNonLocal": 0
+        }
+      },
+      "handles": 1820,
+      "gdiObjects": 63,
+      "userObjects": 43,
+      "peakPrivateMiB": 128.30859375,
+      "privateWorkingSetMiB": 0.2734375,
+      "privateMiB": 104.8359375,
+      "workingSetMiB": 0.77734375
+    },
+    {
+      "round": 3,
+      "wake": "show",
+      "showMs": 112,
+      "replyMs": 176,
+      "observation": {
+        "samples": 6,
+        "historyDelta": 729
+      },
+      "usage": {
+        "visible": {
+          "atMs": 21963.9671,
+          "privateBytes": 121655296,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 49033216,
+          "heapAllocated": 48055480,
+          "heapCommitted": 54550528,
+          "gpuLocal": 66113536,
+          "gpuNonLocal": 0
+        },
+        "hidden": {
+          "atMs": 23221.7586,
+          "privateBytes": 110485504,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 5922816,
+          "heapAllocated": 40134268,
+          "heapCommitted": 44675072,
+          "gpuLocal": 19976192,
+          "gpuNonLocal": 0
+        },
+        "settled": {
+          "atMs": 29872.690599999998,
+          "privateBytes": 92573696,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 11644928,
+          "heapAllocated": 40094136,
+          "heapCommitted": 43909120,
+          "gpuLocal": 19288064,
+          "gpuNonLocal": 0
+        },
+        "restored": {
+          "atMs": 30167.1445,
+          "privateBytes": 118468608,
+          "peakPrivateBytes": 134541312,
+          "privateWorkingSet": 42811392,
+          "heapAllocated": 46671842,
+          "heapCommitted": 53895168,
+          "gpuLocal": 65425408,
+          "gpuNonLocal": 0
+        }
+      },
+      "handles": 1824,
+      "gdiObjects": 63,
+      "userObjects": 43,
+      "peakPrivateMiB": 128.30859375,
+      "privateWorkingSetMiB": 5.6484375,
+      "privateMiB": 105.3671875,
+      "workingSetMiB": 15.70703125
+    }
+  ],
+  "events": [
+    {
+      "atMs": 592,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 111282836,
+      "pid": 3616,
+      "uiThread": 29736,
+      "width": 1750
+    },
+    {
+      "atMs": 5012,
+      "event": "windowGone",
+      "hwnd": 111282836
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 7,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 6
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 8,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 7
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 9,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 8
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 10,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 9
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 11,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 10
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 12,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 11
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 13,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 12
+    },
+    {
+      "atMs": 12768,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 73403270,
+      "pid": 3616,
+      "uiThread": 29736,
+      "width": 1750
+    },
+    {
+      "atMs": 13653,
+      "event": "windowGone",
+      "hwnd": 73403270
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 16,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 15
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 17,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 16
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 18,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 17
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 19,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 18
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 20,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 19
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 21,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 20
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 22,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 21
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 23,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 22
+    },
+    {
+      "atMs": 21420,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 63439454,
+      "pid": 3616,
+      "uiThread": 29736,
+      "width": 1750
+    },
+    {
+      "atMs": 22307,
+      "event": "windowGone",
+      "hwnd": 63439454
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 26,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 26
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 27,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 26
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 28,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 27
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 29,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 28
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 30,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 29
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 31,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 30
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 32,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 31
+    },
+    {
+      "event": "backgroundSample",
+      "seq": 33,
+      "desktop": true,
+      "taskbar": true,
+      "trayWrites": 32
+    },
+    {
+      "atMs": 30066,
+      "dpi": 168,
+      "event": "shown",
+      "height": 1190,
+      "hwnd": 63767134,
+      "pid": 3616,
+      "uiThread": 29736,
+      "width": 1750
+    },
+    {
+      "atMs": 30661,
+      "event": "windowGone",
+      "hwnd": 63767134
+    },
+    {
+      "code": 0,
+      "event": "exited",
+      "focusViolations": 0
+    }
+  ]
+}
