@@ -55,7 +55,7 @@ export const STEP_RULES = [
   // What lights up under the pointer on the taskbar monitor: only a reading
   // with a card, or the mark.
   [/^crates\/argus-view-logic\/src\/reading_card\.rs$/, ["taskbar-hover"]],
-  [/^src-gpui\/src\/frontend\/tray|^src-gpui\/src\/shell(\.rs$|\/(tray|flyout|foreground|gdi_icon|main_wndproc))/, ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon"]],
+  [/^src-gpui\/src\/frontend\/tray|^src-gpui\/src\/shell(\.rs$|\/(tray|flyout|foreground|gdi_icon|main_wndproc))/, ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface"]],
   // The cards that resting on the taskbar monitor opens: a reading's, and
   // the readings it has no room for.
   [/^src-gpui\/src\/frontend\/tray(\.rs$|\/detail\.rs$)|^src-gpui\/src\/shell\/(main_wndproc|taskbar)\.rs$|^crates\/argus-view-logic\/src\/reading_card\.rs$/, ["taskbar-overflow", "taskbar-detail"]],
@@ -70,6 +70,7 @@ export const STEP_RULES = [
   [/^src-gpui\/src\/frontend\/dialogs(\.rs$|\/(frame|scrim|toasts|outcomes|presence)\.rs$)/, ["localization"]],
   [/^src-gpui\/src\/frontend\/leaks\.rs$/, ["leak-alerts"]],
   [/^src-gpui\/src\/frontend\/star\.rs$/, ["star-reminder"]],
+  [/^src-gpui\/src\/updater\.rs$|^src-gpui\/src\/updater\/observation\.rs$/, ["settings-unread-observation", "update-gate-observation"]],
   [/^src-gpui\/src\/frontend\/(portable\.rs$|welcome(\.rs$|\/onboarding\.rs$))/, ["portable-notice", "onboarding-steps"]],
   [/^resources\/desktop\.json$|^locales\/[^/]+\/onboarding\.json$/, ["onboarding-steps"]],
   [/^src-gpui\/src\/frontend\/(release_notes\.rs$|welcome\/update_reader\.rs$)|^crates\/argus-view-logic\/src\/update_notice\.rs$/, ["update-reader"]],
@@ -94,6 +95,7 @@ export const STEP_RULES = [
   [/^crates\/argus-view-logic\/src\/model\/process_rows\.rs$/, ["process-groups", "process-facts", "process-counters", "power-columns"]],
   [/^crates\/argus-view-logic\/src\/model\/sensor_layout\.rs$/, ["performance-menus", "cpu-cores"]],
   [/^crates\/argus-view-logic\/src\/model\/timeline\.rs$/, ["performance-menus", "desk-live"]],
+  [/^crates\/argus-app\/src\/sampler\/fixture\.rs$/, ["fixture-history"]],
   // The rest of the interface's logic outside GPUI, as for a frontend file
   // no rule names.
   [/^crates\/argus-view-logic\/src\/(model|prefs|catalog|regional)\.rs$|^src-gpui\/src\/(catalog|regional)\.rs$/, ["localization"]],

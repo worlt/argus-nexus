@@ -11,13 +11,10 @@ const stepFiles = readdirSync(join(root, "tools/window-probe/steps"))
 const names = (result) => result.checks.map((check) => check.name);
 const find = (result, name) => result.checks.find((check) => check.name === name);
 
-test("every step file selects itself, and every source rule names real step files", () => {
-  for (const name of new Set(STEP_RULES.flatMap(([, list]) => list))) {
-    assert(stepFiles.includes(name), `a rule names ${name}, which is not a step file`);
-  }
-  for (const name of stepFiles) {
-    assert.deepEqual(stepFilesFor(`tools/window-probe/steps/${name}.json`), [name]);
-  }
+test("every step file is called for by some source, and every rule names real step files", () => {
+  const named = new Set(STEP_RULES.flatMap(([, list]) => list));
+  for (const name of named) assert(stepFiles.includes(name), `a rule names ${name}, which is not a step file`);
+  for (const name of stepFiles) assert(named.has(name), `no rule in scripts/lib/verify.mjs runs ${name}.json: add it to the sources it checks`);
 });
 
 test("the package folders are the workspace's members", () => {
@@ -102,6 +99,8 @@ test("vendored GPUI is checked through Argus and the step files that cover it", 
 });
 
 test("a frontend file runs its step files; one no rule names runs localization", () => {
+  assert.deepEqual(stepFilesFor("crates/argus-app/src/sampler/fixture.rs"), ["fixture-history"]);
+  assert.deepEqual(stepFilesFor("src-gpui/src/updater/observation.rs"), ["settings-unread-observation", "update-gate-observation"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/star.rs"), ["star-reminder"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/something_new.rs"), ["localization"]);
   // Every file of a page split into a folder runs that page's step files.
@@ -117,11 +116,11 @@ test("a frontend file runs its step files; one no rule names runs localization",
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/command_backend.rs"), ["localization", "process-order-held", "nav-icons"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/flip.rs"), ["device-order", "monitor-order", "column-drag"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/test_control/memory.rs"), ["localization"]);
-  assert.deepEqual(stepFilesFor("src-gpui/src/shell.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon"]);
-  assert.deepEqual(stepFilesFor("src-gpui/src/shell/foreground.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon"]);
+  assert.deepEqual(stepFilesFor("src-gpui/src/shell.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface"]);
+  assert.deepEqual(stepFilesFor("src-gpui/src/shell/foreground.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface"]);
   assert(stepFilesFor("src-gpui/src/shell/gdi_icon.rs").includes("tray-icon"));
   assert(stepFilesFor("src-gpui/src/shell/gdi_icon.rs").includes("monitor-metrics"));
-  assert.deepEqual(stepFilesFor("src-gpui/src/frontend/tray.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "taskbar-overflow", "taskbar-detail", "desk-detail"]);
+  assert.deepEqual(stepFilesFor("src-gpui/src/frontend/tray.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface", "taskbar-overflow", "taskbar-detail", "desk-detail"]);
   // The desktop monitor's hover, beside the files it shares with the rest of the monitor.
   assert.deepEqual(stepFilesFor("src-gpui/src/shell/desk/hover.rs"), ["desk-detail"]);
   assert(stepFilesFor("src-gpui/src/shell/desk.rs").includes("desk-looks"));

@@ -116,9 +116,13 @@ cargo build --release -p argus-window-probe --features capture
 
 `node scripts/tray-rebuild.mjs 2 --components` 改用实时采样，检查监控读数、模拟托盘写入和隔离历史文件的增长。可用 `--components=tray,desktop` 等形式逐项比较启用组件。结果附带被测程序 SHA-256、句柄数、峰值私有提交、私有工作集和恢复时延。两种检查均使用测试实例，不注册系统快捷键。
 
-加 `--memory` 可在每轮关闭前、主窗口销毁约 900 毫秒后、实时采样再等 6.5 秒后和重建布局应答后分别采样。`usage` 中的内存值以字节为单位。探针先按进程记录私有提交、工作集和 GPU 本地与非本地用量，再向应用查询默认堆。缺失的读数为 `null`。这些指标可能重叠，不能相加。默认堆不包括所有分配器，`peakPrivateBytes` 是进程启动以来的最高值。
+加 `--memory` 可在每轮关闭前、主窗口销毁约 900 毫秒后、实时采样再等 6.5 秒后和重建布局应答后分别采样。前两次隐藏采样以探针观察到的主窗口销毁（`windowGone`）为生命周期边界，不用 `shown` 或关闭请求代替。计划偏移和实测时刻分别记录在 `seconds` 与 `atMs` 中，布局及销毁延迟会令实际采样偏离名义 0.9 秒或 7.4 秒。
 
-实时采样加 `--memory --hidden-seconds=180 --recovery-seconds=120` 可延长观察。`usage.extended` 从主窗口销毁起计时，`usage.recovery` 从布局应答起计时。两项可单独使用。`seconds` 为计划偏移，`atMs` 为探针实测时间。隐藏阶段还检查后台样本序号是否连续。
+`usage` 中的内存值以字节为单位。探针先按进程记录私有提交、工作集和 GPU 本地与非本地用量，再向应用查询默认堆。缺失读数为 `null`。这些指标可能重叠，不能相加；默认堆不包括所有分配器，`peakPrivateBytes` 是进程启动以来的最高值。
+
+实时采样加 `--memory --hidden-seconds=180 --recovery-seconds=120` 可延长观察。`usage.extended` 从探针确认主窗口销毁的 `windowGone` 时刻起计时（不是发出关闭请求或最后一次 `shown`），`usage.recovery` 从恢复布局应答起计时。进程退出时最后一个窗口没有“暂停后释放”事件，诊断生命周期检查对此不作要求。
+
+两项可单独使用。`seconds` 为计划偏移，`atMs` 为探针实测时间；报告驻留时长时以 `atMs` 和生命周期事件核算，不将计划值当作精确实测。隐藏阶段还检查后台样本序号是否连续。
 
 强制 DirectComposition 位图路径时，可设置 `ARGUS_GPUI_COMPOSED_PRESENT=1` 并加 `--check-gpu-growth`。此检查要求 `--components --memory`，不启用诊断，并将每轮隐藏 6.5 秒后的 GPU 本地驻留与首轮比较；增长超过 8 MiB 会失败。配合 `--hidden-seconds=60` 可在每轮恢复前追加 60 秒驻留观察。该阈值用于发现逐轮累积，不代表显存预算。
 
