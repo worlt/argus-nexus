@@ -1,5 +1,10 @@
 # Argus Nexus 当前任务
 
+## 2026-12-14 极轻量后台 · 共享立即上下文对象审计
+
+- [x] 从 `98435225` 检查平台共享 immediate context、窗口 renderer 的绑定与销毁路径；确认源码可见资源类型，但没有证据证明窗口销毁时具体对象仍被 context 持有或可安全单独解绑，因此不改运行代码，不重跑性能对照或窗口生命周期场景。
+- [ ] 如继续定位，先在隔离实例取得 renderer drop 时的 context 绑定对象身份及资源描述，证明对象归属、具体分配和不影响其他窗口的定向释放方式后，再决定是否改代码。详见 `nexus/STATUS.md`。
+
 ## 2026-12-14 极轻量后台 · 组件内存归属
 
 - [x] 恢复 `762aa9b0` 原始步骤覆盖断言，为 `fixture-history`、`settings-unread-observation`、`tray-restore-view`、`tray-surface` 补齐来源映射及预期测试。

@@ -1,5 +1,16 @@
 # Argus Nexus 当前状态
 
+## 2026-12-14 极轻量后台 · 共享立即上下文对象审计
+
+基于 `98435225`，本轮只追踪共享 D3D11 immediate context 可能保留的单窗口资源；未读取归档结果，未重跑性能对照或窗口生命周期场景，也未操作用户桌面或真机。
+
+- `WindowsPlatformState::directx_devices` 持有平台级 `DirectXDevices`；创建窗口时会克隆设备、立即上下文 COM 接口（`vendor/gpui-pre-windows/src/platform.rs`）。每个 `DirectXRendererDevices` 也克隆同一个 context。桌面监控窗口销毁不等于共享 context 销毁。
+- 渲染器把其持有的对象绑定到共享 context：包括 render target、shader resource views（纹理/实例/路径缓冲）、constant buffers、shader/state 等。普通绘制路径存在绑定调用；图表合成/背景的若干路径会显式解绑部分槽位，说明解绑范围依路径而异。窗口关闭时 renderer 的 `Drop` 只在 debug 构建报告 live device objects，没有执行共享 context 清理。
+- 找到的全量 `ClearState` 位于设备丢失/替换路径；隐藏面释放使用 `OMSetRenderTargets(None, None)`、部分 SRV 槽位解绑及 `Flush`；平台空闲 Trim 也仅在无 presentable 窗口后 `Flush`。这些不是普通单窗口销毁时针对该 renderer 的对象级释放证据。`ClearState` 会影响共享 context 上所有窗口的状态，不能安全地直接移到单窗口 drop。
+- 源码证明了具体资源接口类型可能被绑定，但没有运行时证据说明桌面监控 renderer drop 当刻哪些绑定仍指向它的对象，也没有逐对象尺寸/分配量；绘制先后、未使用的着色器槽位和其他窗口覆盖都会改变状态。不能把已观测的约 52 MiB 进程私有提交差值映射到这些绑定对象。
+
+结论：对象级证据尚不足以证明某个具体分配仍由共享 context 保留，也不足以证明单窗口定向解绑的完整、安全边界。本轮不改运行代码、不运行诊断场景或测量。若继续，应先设计仅用于隔离实例的 drop 时对象身份快照：枚举相关阶段/槽位的当前绑定，与待销毁 renderer 实际拥有的 COM 对象逐一比对并记录资源描述/字节数；只有确认确有存活绑定、对象归属及不触及其他窗口后，再考虑选择性解绑及其定向测试。
+
 ## 2026-12-14 极轻量后台 · 强制合成位图释放
 
 问题在隔离实例中稳定复现：强制 `ARGUS_GPUI_COMPOSED_PRESENT=1` 后，旧发布构建连续重建让 GPU 本地驻留累加。原归档中四轮为桌面监控关闭 74.39 → 290.70 MiB、开启 79.89 → 260.93 MiB。使用原 SHA-256 为 `3b3e0030…` 的发布程序，各跑两轮并将隐藏驻留延长至 60 秒，关闭组分别停在 74.64、146.40 MiB；开启组停在 79.89、139.89 MiB，第二个样本至 60 秒仅回落到 139.39 MiB。等待没有令累积值恢复。
