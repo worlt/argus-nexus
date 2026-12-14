@@ -11,10 +11,13 @@ const stepFiles = readdirSync(join(root, "tools/window-probe/steps"))
 const names = (result) => result.checks.map((check) => check.name);
 const find = (result, name) => result.checks.find((check) => check.name === name);
 
-test("every step file is called for by some source, and every rule names real step files", () => {
-  const named = new Set(STEP_RULES.flatMap(([, list]) => list));
-  for (const name of named) assert(stepFiles.includes(name), `a rule names ${name}, which is not a step file`);
-  for (const name of stepFiles) assert(named.has(name), `no rule in scripts/lib/verify.mjs runs ${name}.json: add it to the sources it checks`);
+test("every step file selects itself, and every source rule names real step files", () => {
+  for (const name of new Set(STEP_RULES.flatMap(([, list]) => list))) {
+    assert(stepFiles.includes(name), `a rule names ${name}, which is not a step file`);
+  }
+  for (const name of stepFiles) {
+    assert.deepEqual(stepFilesFor(`tools/window-probe/steps/${name}.json`), [name]);
+  }
 });
 
 test("the package folders are the workspace's members", () => {

@@ -120,13 +120,17 @@ cargo build --release -p argus-window-probe --features capture
 
 实时采样加 `--memory --hidden-seconds=180 --recovery-seconds=120` 可延长观察。`usage.extended` 从主窗口销毁起计时，`usage.recovery` 从布局应答起计时。两项可单独使用。`seconds` 为计划偏移，`atMs` 为探针实测时间。隐藏阶段还检查后台样本序号是否连续。
 
+强制 DirectComposition 位图路径时，可设置 `ARGUS_GPUI_COMPOSED_PRESENT=1` 并加 `--check-gpu-growth`。此检查要求 `--components --memory`，不启用诊断，并将每轮隐藏 6.5 秒后的 GPU 本地驻留与首轮比较；增长超过 8 MiB 会失败。配合 `--hidden-seconds=60` 可在每轮恢复前追加 60 秒驻留观察。该阈值用于发现逐轮累积，不代表显存预算。
+
 用 `--exe=target/debug/argus.exe` 指定本地对照构建。比较速度时关闭 `--check-device`、`ARGUS_GPUI_DIAGNOSTICS` 和 `ARGUS_GPUI_FRAME_TRACE`，并核对每组结果的 `sha256`。
 
 #### 按窗口跟踪绘制资源
 
 设置 `ARGUS_GPUI_DIAGNOSTICS=1` 后运行 `tray-rebuild.mjs`，按 `shown`、`windowGone` 和窗口句柄 `hwnd` 区分各窗口的资源。`gpu-atlas-page` 记录图集页的创建与释放，`gpu-atlas-reuse` 记录复用。`gpu-flip-buffers` 记录调整尺寸后的交换链宽高和缓冲区数。
 
-`gpu-first-present` 的 `us` 从创建窗口渲染器起算，到该窗口首次成功提交画面为止，单位为微秒。`path` 为 `swap-chain` 时要求 `Present1` 返回 `S_OK`，为 `direct-composition` 时要求画面 `Commit` 成功。设备创建可能发生在计时开始前。这个时间不包含等待屏幕实际显示的时间。`--check-device` 按主窗口生命周期核对每次恰有一条记录。
+`gpu-first-present` 的 `us` 从创建窗口渲染器起算，到该窗口首次成功提交画面为止，单位为微秒。`path` 为 `swap-chain` 时要求 `Present1` 返回 `S_OK`，为 `direct-composition` 时要求画面 `Commit` 成功。设备创建可能发生在计时开始前。这个时间不包含等待屏幕实际显示的时间。
+
+`--check-device` 按每次关闭请求到下一次唤醒划分主窗口生命周期，核对每个生命周期恰有一条首次提交；只有实际产生 `gpu-composed-present` 的生命周期要求一条释放事件，进程退出时最后一个窗口不要求暂停释放。
 
 `gpu-memory` 在启动或退出无窗口模式时创建共享设备（`device`，`hwnd` 为 0）和调整交换链（`resize`，紧跟一条同窗口的 `gpu-flip-buffers`）时记录耗时 `us`（微秒）。
 

@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { cleanupTestProfile, testDirectories, testIdentifier } from './lib/owned-test.mjs';
+import { checkWindowLifetime, checkGpuGrowth } from './lib/tray-rebuild.mjs';
 import { windowProbe } from './lib/window-probe.mjs';
 
 process.chdir(resolve(import.meta.dirname, '..'));
@@ -25,6 +26,7 @@ const sha256 = createHash('sha256').update(readFileSync(executable)).digest('hex
 const interactions = process.argv.includes('--interactions');
 const profile = process.argv.includes('--memory');
 const checkDevice = process.argv.includes('--check-device');
+const guardGpuGrowth = process.argv.includes('--check-gpu-growth');
 const software = process.argv.includes('--software-rendering');
 const recovery = Number(option('recovery-seconds') ?? 0);
 const hiddenSeconds = Number(option('hidden-seconds') ?? 0);
@@ -32,6 +34,11 @@ assert(Number.isInteger(recovery) && recovery >= 0 && recovery <= 3600);
 assert(hiddenSeconds === 0 || (Number.isInteger(hiddenSeconds) && hiddenSeconds >= 10 && hiddenSeconds <= 3600));
 assert(!(recovery || hiddenSeconds) || (profile && live), 'extended sampling requires --components and --memory');
 assert(!checkDevice || live || interactions, 'device check needs --components or --interactions');
+if (guardGpuGrowth) {
+  assert(live && profile && rounds >= 2, 'GPU growth check needs at least two rounds with --components and --memory');
+  assert(!checkDevice && process.env.ARGUS_GPUI_DIAGNOSTICS === undefined && process.env.ARGUS_GPUI_FRAME_TRACE === undefined,
+    'run the GPU growth check separately from diagnostics and frame tracing');
+}
 assert(!interactions || (!live && rounds >= 4), 'use at least 4 fixture rounds for --interactions');
 const output = resolve('target/native-validation');
 mkdirSync(output, { recursive: true });
@@ -107,7 +114,7 @@ async function snapshot({mark,memory}) {
   const gpuBytes = counter => {
     const values = Object.entries(mark.gpu?.[counter] ?? {})
       .filter(([key])=>key.startsWith(`pid_${memory.pid}_`)).map(([,value])=>value);
-    return values.length ? values.reduce((a,b)=>a+b,0) : null;
+    return values.length && values.every(Number.isFinite) ? values.reduce((a,b)=>a+b,0) : null;
   };
   return {atMs:mark.atMs,workingSet:memory.workingSet,privateBytes:memory.privateBytes,peakPrivateBytes:memory.peakPrivateBytes,
     privateWorkingSet:memory.privateWorkingSet,heapAllocated:heap.allocated,heapCommitted:heap.committed,
@@ -124,9 +131,11 @@ async function timeline(phase, round, pid, start, seconds) {
 }
 const results = [];
 const isDevice = e => e.event === 'gpu-memory' && e.stage === 'device';
+let lifetimeStart = 0;
+let shown;
 console.log(root);
 try {
-  let shown = await wait('shown',0,60000);
+  shown = await wait('shown',0,60000);
   await sleep(live?4000:1100);
   if (!live) {
     app({page:'processes',view:'list',navPosition:'left',navExpanded:true});
@@ -186,6 +195,8 @@ try {
     const restored = await inspect(`restore-${n}`);
     const replyMs = Math.round(performance.now()-start);
     if (checkDevice) {
+      checkWindowLifetime(events.slice(lifetimeStart,index), gone.hwnd, true);
+      lifetimeStart = index;
       const expected = cold || (live && !desktop) ? 1 : 0;
       assert.equal(events.slice(before,index).filter(isDevice).length,0,'device recreated while hidden');
       assert.equal(events.slice(index).filter(isDevice).length,expected,`unexpected device count at wake ${n}`);
@@ -213,32 +224,17 @@ try {
   const [code] = await done;
   cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
   const retained = events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event)
-    || ['gpu-first-present','gpu-composed-present','gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
+    || ['gpu-first-present','gpu-composed-present','gpu-composed-release','gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
     || (e.event==='ui-work-slice' && e.what?.startsWith('desktop-')));
   const diagnostics = env.ARGUS_GPUI_DIAGNOSTICS !== undefined;
   const composed = env.ARGUS_GPUI_COMPOSED_PRESENT !== undefined;
   writeFileSync(resolve(root,'result.json'), JSON.stringify({code,rounds,sha256,components,interactions,
-    profile,checkDevice,software,diagnostics,composed,hiddenSeconds,recovery,results,events:retained},null,2));
+    profile,checkDevice,checkGpuGrowth:guardGpuGrowth,software,diagnostics,composed,
+    frameTrace:env.ARGUS_GPUI_FRAME_TRACE !== undefined,hiddenSeconds,recovery,results,events:retained},null,2));
   assert.equal(code,0);
   assert(events.some(e=>e.event==='exited' && e.focusViolations===0));
   assert(!existsSync(config) && !existsSync(local));
-  if (checkDevice) {
-    // A first commit can precede the probe's shown event. Scope HWND reuse to one lifetime.
-    const pending = new Map();
-    let main;
-    for (const event of retained) {
-      if (event.event === 'shown') {
-        main = event.hwnd;
-      } else if (event.event === 'gpu-first-present') {
-        assert(event.us >= 0 && ['swap-chain','direct-composition'].includes(event.path));
-        pending.set(event.hwnd, (pending.get(event.hwnd) ?? 0) + 1);
-      } else if (event.event === 'windowGone') {
-        assert.equal(pending.get(event.hwnd), 1, 'expected one first present before close');
-        pending.delete(event.hwnd);
-        main = undefined;
-      }
-    }
-    // The probe may report the final windowGone before process exit.
-    if (main !== undefined) assert.equal(pending.get(main), 1, 'expected one first present after recovery');
-  }
 }
+
+if (checkDevice && shown) checkWindowLifetime(events.slice(lifetimeStart), shown.hwnd, false);
+if (guardGpuGrowth) checkGpuGrowth(results);

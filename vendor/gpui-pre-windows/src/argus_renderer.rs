@@ -377,8 +377,11 @@ impl DirectXRenderer {
         self.swapchain_bind_pending = false;
         let charts = self
             .direct_composition
-            .take()
+            .as_ref()
             .is_some_and(|c| c.charts.enabled());
+        if let Some(comp) = self.direct_composition.take() {
+            comp.release_on_suspend(self.hwnd);
+        }
         self.resources = None;
         self.pipelines.uploaded_revision = None;
         self.atlas

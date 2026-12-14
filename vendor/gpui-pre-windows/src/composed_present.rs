@@ -19,6 +19,30 @@ pub(super) fn composed_present_requested() -> bool {
     *REQUESTED.get_or_init(|| std::env::var_os("ARGUS_GPUI_COMPOSED_PRESENT").is_some())
 }
 
+impl DirectComposition {
+    pub(super) fn release_on_suspend(self, hwnd: HWND) {
+        if !composed_present_requested() || self.swap_visual.is_none() {
+            return;
+        }
+        // Hidden trim may already have dropped flat, but the visual still owns
+        // its bitmap. Submit the releases after dropping this window's tree
+        // and target. There may never be another frame on this compositor.
+        let device = self.comp_device.clone();
+        drop(self);
+        if unsafe { device.Commit() }
+            .context("Submitting suspended window's composition releases")
+            .log_err()
+            .is_some()
+            && chart_composition::diagnostics()
+        {
+            println!(
+                "{{\"event\":\"gpu-composed-release\",\"hwnd\":{}}}",
+                hwnd.0 as usize
+            );
+        }
+    }
+}
+
 impl DirectXRenderer {
     /// Copies the frame into the bitmap of the flat visual and commits it, in
     /// place of a flip. The render target is then never presented, as while a
@@ -48,8 +72,8 @@ impl DirectXRenderer {
             unsafe { visual.SetContent(&surface)? };
             if chart_composition::diagnostics() {
                 println!(
-                    "{{\"event\":\"gpu-composed-present\",\"width\":{},\"height\":{}}}",
-                    size.0, size.1
+                    "{{\"event\":\"gpu-composed-present\",\"hwnd\":{},\"width\":{},\"height\":{}}}",
+                    self.hwnd.0 as usize, size.0, size.1
                 );
             }
             comp.flat = Some(FlatBitmap {
