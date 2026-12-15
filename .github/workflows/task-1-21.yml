@@ -337,6 +337,7 @@ jobs:
             result = "failed"
           }
           $user = $null
+          $accountCreated = $false
           $process = $null
           $securePassword = $null
           try {
@@ -358,13 +359,14 @@ jobs:
             }
             if (-not $testBinaryPath) { throw "Cargo did not report the argus-service test binary" }
 
-            $user = "argus-test-$([guid]::NewGuid().ToString('N').Substring(0, 10))"
+            $user = "argus-test-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
             $randomBytes = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
             $password = [Convert]::ToBase64String($randomBytes).Replace('+', 'A').Replace('/', 'B').TrimEnd('=')
             [Array]::Clear($randomBytes, 0, $randomBytes.Length)
             $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
             $credential = [Management.Automation.PSCredential]::new($user, $securePassword)
             New-LocalUser -Name $user -Password $securePassword -AccountNeverExpires -PasswordNeverExpires | Out-Null
+            $accountCreated = $true
             $report.accountCreatedOnDisposableRunner = $true
 
             $process = Start-Process -FilePath $testBinaryPath `
@@ -385,7 +387,7 @@ jobs:
             if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
             $password = $null
             if ($securePassword) { $securePassword.Dispose() }
-            if ($user) {
+            if ($accountCreated) {
               try {
                 Remove-LocalUser -Name $user -ErrorAction Stop
                 if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { throw "Temporary standard account was not removed" }
