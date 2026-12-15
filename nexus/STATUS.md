@@ -1,5 +1,15 @@
 # Argus Nexus 当前状态
 
+## 2026-12-16 Task 1.21 托管运行器补充验收
+
+最新 GitHub Actions 运行 `49580090416` 按提交 `60370ed5abb9c522c0e9ce926f2948ca5a3c13dd` 完成，全部 6 个作业成功。构建、升级与普通卸载、Argus/Nexus 两种安装顺序、特权服务、任务管理器 UI 握手和 IFEO 恢复，以及 10 组 live-tests 均通过。live-tests 中 34 项通过，原始标准账户组和拆分令牌组各保留 1 项跳过。
+
+为补上普通账户条件，工作流在 GitHub 一次性 Windows 运行器上创建随机临时本地账户，以该普通权限账户直接运行 `admin::task::tests::ordinary_user_revokes_tasks_without_runtime_directories`。报告 `task-1-21-live-49580090416/standard-account/summary.json` 记录账户已创建、测试通过、退出码为 0；标准输出确认 `1 passed; 0 failed`。测试结束后账户删除检查通过。密码只在临时运行器使用，未进入日志或制品。
+
+之前两轮临时账户尝试分别暴露测试产物路径和账户名长度问题，均未将失败记为通过。修正后这次实测成功。托管运行器没有可交互登录的 UAC 分拆令牌桌面，因此 `tasks::tests::live_shell_helper` 仍跳过。coverage 真实报告 `fullTaskAccepted` 仍为 `false`。其余未完成项包括不同产品版本号降级、卸载界面显式清理、完整目录冲突与失败恢复、多账户/多副本撤销、他方 IFEO 冲突与恢复失败，以及需要特定硬件和双服务条件的 PawnIO 冲突。
+
+本轮没有发布 Release、签名或部署网站。Direct3D 专项保持收口。完整证据见 [Task 1.21 验收矩阵](ACCEPTANCE-1.21.md) 和 Actions 运行 `49580090416` 的制品。
+
 ## 2026-12-15 Task 1.21 GitHub Actions 实际验收结果
 
 修复提交 `42e88da0` 已推送到 `origin/main`。GitHub Actions `Task 1.21 Windows acceptance` 运行 `49557642113` 按该提交完成，构建、live-tests、升级、双产品并存、特权验收和结果汇总作业全部成功。托管运行器记录为 Windows 11 x64、管理员完整令牌、无拆分令牌，并且是可丢弃运行器。
