@@ -81,6 +81,24 @@ test("outcomes come from libtest's lines; a test that never ran is missing", () 
   ]);
 });
 
+test("an explicitly ignored live test cannot count as passed", () => {
+  const group = { tests: ["a", "b", "c"] };
+  const output = [
+    "running 3 tests",
+    "test a ... ok",
+    "test b ... ignored",
+    "test c ... ignored, needs a disposable Windows machine",
+    "test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+  ].join("\r\n");
+  const results = outcomes(group, output);
+  assert.deepEqual(results, [
+    { test: "a", result: "passed" },
+    { test: "b", result: "ignored" },
+    { test: "c", result: "ignored" },
+  ]);
+  assert.equal(results.every((test) => test.result === "passed"), false);
+});
+
 test("a child's output between a test's name and its result does not hide the result", () => {
   const group = { tests: ["a", "b", "c"] };
   // As libtest prints it when the tests start processes that write to the console.

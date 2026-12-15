@@ -2,6 +2,19 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    let build_id = std::env::var("ARGUS_GPUI_BUILD_ID").ok().or_else(|| {
+        std::process::Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(std::env::var_os("CARGO_MANIFEST_DIR")?)
+            .output()
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+            .filter(|value| !value.is_empty())
+    });
+    if let Some(build_id) = build_id {
+        println!("cargo:rustc-env=ARGUS_GPUI_BUILD_ID={build_id}");
+    }
     #[cfg(target_os = "windows")]
     {
         // Compile HLSL shaders

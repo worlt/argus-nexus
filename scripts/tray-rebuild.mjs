@@ -224,7 +224,7 @@ try {
   const [code] = await done;
   cleanupTestProfile(id,{environment:env,logs:resolve(root,'logs')});
   const retained = events.filter(e=>['windowGone','shown','exited','backgroundSample'].includes(e.event)
-    || ['gpu-first-present','gpu-composed-present','gpu-composed-release','gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
+    || ['gpu-first-present','gpu-recovery-request','gpu-recovery-reply','gpu-renderer-drop-begin','gpu-renderer-drop-end','gpu-context-drop-begin','gpu-context-drop-snapshot','gpu-context-drop-binding','gpu-composed-present','gpu-composed-release','gpu-atlas-page','gpu-atlas-reuse','gpu-flip-buffers','gpu-draw-buffers','gpu-memory'].includes(e.event)
     || (e.event==='ui-work-slice' && e.what?.startsWith('desktop-')));
   const diagnostics = env.ARGUS_GPUI_DIAGNOSTICS !== undefined;
   const composed = env.ARGUS_GPUI_COMPOSED_PRESENT !== undefined;

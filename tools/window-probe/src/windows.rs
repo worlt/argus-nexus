@@ -5,7 +5,7 @@ use std::{
     collections::HashSet,
     io::{self, BufRead, Write},
     mem::size_of,
-    os::windows::process::CommandExt,
+    os::windows::{io::FromRawHandle, process::CommandExt},
     process::{Command, Stdio},
     sync::{
         Arc,
@@ -20,10 +20,15 @@ mod competition;
 pub use competition::competition;
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, FILETIME, HWND, LPARAM, RECT},
+        Foundation::{
+            CloseHandle, FILETIME, HANDLE, HANDLE_FLAG_INHERIT, HWND, LPARAM, RECT,
+            SetHandleInformation,
+        },
+        Security::SECURITY_ATTRIBUTES,
         System::{
             Diagnostics::ToolHelp::*,
             Performance::*,
+            Pipes::CreatePipe,
             ProcessStatus::{
                 GetPerformanceInfo, GetProcessMemoryInfo, PERFORMANCE_INFORMATION,
                 PROCESS_MEMORY_COUNTERS_EX, PROCESS_MEMORY_COUNTERS_EX2,
@@ -233,28 +238,94 @@ pub fn startup(args: &[String]) -> Result<()> {
             .collect::<Vec<_>>()
             .join(" "),
     );
+    let job = Arc::new(Job::limited()?);
+    // Keep the isolated instance controllable without showing its desktop. The
+    // child receives JSON controls on stdin and its stdout/stderr (including
+    // diagnostic lines) is forwarded by this probe, so the caller can retain
+    // the evidence after the child exits.
+    let mut child_stdin = HANDLE::default();
+    let mut probe_stdin = HANDLE::default();
+    let mut probe_stdout = HANDLE::default();
+    let mut child_stdout = HANDLE::default();
+    let pipe_security = SECURITY_ATTRIBUTES {
+        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+        bInheritHandle: true.into(),
+        ..Default::default()
+    };
+    unsafe {
+        CreatePipe(&mut child_stdin, &mut probe_stdin, Some(&pipe_security), 0)?;
+        CreatePipe(
+            &mut probe_stdout,
+            &mut child_stdout,
+            Some(&pipe_security),
+            0,
+        )?;
+        SetHandleInformation(probe_stdin, HANDLE_FLAG_INHERIT.0, Default::default())?;
+        SetHandleInformation(probe_stdout, HANDLE_FLAG_INHERIT.0, Default::default())?;
+    }
     let startup = STARTUPINFOW {
         cb: size_of::<STARTUPINFOW>() as u32,
         lpDesktop: PWSTR(desktop_name.as_mut_ptr()),
+        dwFlags: STARTF_USESTDHANDLES,
+        hStdInput: child_stdin,
+        hStdOutput: child_stdout,
+        hStdError: child_stdout,
         ..Default::default()
     };
     let mut information = PROCESS_INFORMATION::default();
-    let job = Arc::new(Job::limited()?);
-    unsafe {
+    let created = unsafe {
         CreateProcessW(
             PCWSTR(wide(&args[0]).as_ptr()),
             Some(PWSTR(command.as_mut_ptr())),
             None,
             None,
-            false,
+            true,
             CREATE_NO_WINDOW | CREATE_SUSPENDED,
             None,
             PCWSTR::null(),
             &startup,
             &mut information,
-        )?;
+        )
+    };
+    // The child owns these ends after CreateProcess; the probe must close its
+    // copies or EOF would never reach the forwarding threads.
+    unsafe {
+        let _ = CloseHandle(child_stdin);
+        let _ = CloseHandle(child_stdout);
     }
+    created?;
     let process = Process(information);
+    let stdin = unsafe { std::fs::File::from_raw_handle(probe_stdin.0 as _) };
+    let stdout = unsafe { std::fs::File::from_raw_handle(probe_stdout.0 as _) };
+    std::thread::spawn(move || {
+        let mut stdin = stdin;
+        for line in io::stdin()
+            .lock()
+            .lines()
+            .map_while(std::result::Result::ok)
+        {
+            println!(
+                "{{\"event\":\"startup-control-forwarded\",\"line\":{}}}",
+                serde_json::to_string(&line).unwrap_or_default()
+            );
+            let _ = io::stdout().flush();
+            if writeln!(stdin, "{line}")
+                .and_then(|_| stdin.flush())
+                .is_err()
+            {
+                break;
+            }
+        }
+    });
+    std::thread::spawn(move || {
+        for line in io::BufReader::new(stdout)
+            .lines()
+            .map_while(std::result::Result::ok)
+        {
+            println!("{line}");
+            let _ = io::stdout().flush();
+        }
+    });
     unsafe {
         if let Err(error) = AssignProcessToJobObject(job.0, process.0.hProcess) {
             let _ = TerminateProcess(process.0.hProcess, 1);
@@ -1360,12 +1431,23 @@ pub fn run(args: &[String]) -> Result<()> {
                 if let Some(rest) = command.strip_prefix("record ") {
                     let from_first_frame = rest.starts_with("--from-first-frame ");
                     let rest = rest.strip_prefix("--from-first-frame ").unwrap_or(rest);
-                    let parts = rest.split_whitespace().collect::<Vec<_>>();
+                    let (directory, arguments) = if let Some(quoted) = rest.strip_prefix('"') {
+                        let (directory, arguments) = quoted
+                            .split_once('"')
+                            .context("record directory has no closing quote")?;
+                        (directory, arguments)
+                    } else {
+                        let (directory, arguments) = rest
+                            .split_once(char::is_whitespace)
+                            .context("record directory and duration required")?;
+                        (directory, arguments)
+                    };
+                    let numbers = arguments.split_whitespace().collect::<Vec<_>>();
                     anyhow::ensure!(
-                        parts.len() == 2 || parts.len() == 6,
+                        numbers.len() == 1 || numbers.len() == 5,
                         "record [--from-first-frame] DIR MS [X Y W H]"
                     );
-                    let numbers = parts[1..]
+                    let numbers = numbers
                         .iter()
                         .map(|p| p.parse::<u32>())
                         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -1383,7 +1465,7 @@ pub fn run(args: &[String]) -> Result<()> {
                     }
                     recorder = Some(crate::record::Recorder::start(
                         search.hwnd,
-                        parts[0].into(),
+                        directory.into(),
                         Duration::from_millis(u64::from(numbers[0])),
                         crop,
                         from_first_frame,

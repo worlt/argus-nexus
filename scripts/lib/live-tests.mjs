@@ -179,7 +179,8 @@ export function unmet(group, facts) {
  * `ok`, so a started test counts as passed unless it is in the failures list
  * or the run ended without its `test result:` line (a crash: `crashed`). A
  * listed test that never started — renamed, or the process died before it —
- * is `missing`. Both fail like a failure does.
+ * is `missing`. Explicitly ignored tests stay `ignored`. None of these
+ * results counts as passed.
  */
 export function outcomes(group, output) {
   const started = new Map();
@@ -193,6 +194,7 @@ export function outcomes(group, output) {
     if (!started.has(test)) return { test, result: "missing" };
     const same = started.get(test);
     if (same === "FAILED" || failed.has(test)) return { test, result: "failed" };
+    if (same === "ignored") return { test, result: "ignored" };
     if (same === "ok" || finished) return { test, result: "passed" };
     return { test, result: "crashed" };
   });

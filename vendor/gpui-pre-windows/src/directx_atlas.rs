@@ -96,6 +96,25 @@ impl DirectXAtlas {
         std::mem::take(&mut lock.backend.fresh)
     }
 
+    pub(super) fn context_snapshot_textures(&self) -> Vec<(String, ID3D11Texture2D)> {
+        let lock = self.0.lock();
+        let backend = &lock.backend;
+        let mut textures = Vec::new();
+        for (kind, list) in [
+            ("mono", &backend.monochrome_textures),
+            ("poly", &backend.polychrome_textures),
+            ("subpixel", &backend.subpixel_textures),
+        ] {
+            for page in list.textures.iter().flatten() {
+                textures.push((format!("atlas-{kind}-{}", page.id.index), page.texture.clone()));
+            }
+        }
+        for page in &backend.spares {
+            textures.push((format!("atlas-spare-{}", page.id.index), page.texture.clone()));
+        }
+        textures
+    }
+
     /// Returns the view backing `id`, or `None` once every tile in it has been
     /// removed. A scene can still reference such a texture when a cached view
     /// replays a paint from before the image was dropped, so callers must skip

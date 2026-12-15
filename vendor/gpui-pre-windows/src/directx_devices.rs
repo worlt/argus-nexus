@@ -1,7 +1,10 @@
+use std::{collections::HashMap, sync::Arc};
+
 use anyhow::{Context, Result};
 #[cfg(debug_assertions)]
 use gpui_util::ResultExt;
 use itertools::Itertools;
+use parking_lot::Mutex;
 use windows::Win32::{
     Foundation::HMODULE,
     Graphics::{
@@ -42,6 +45,8 @@ pub(crate) fn try_to_recover_from_device_lost<T>(mut f: impl FnMut() -> Result<T
         .context("DirectXRenderer failed to recover from lost device after multiple attempts")
 }
 
+pub(crate) type ContextOwnerRegistry = Arc<Mutex<HashMap<isize, HashMap<usize, String>>>>;
+
 #[derive(Clone)]
 pub(crate) struct DirectXDevices {
     pub(crate) adapter: IDXGIAdapter1,
@@ -53,6 +58,7 @@ pub(crate) struct DirectXDevices {
     /// requested adapter keeps its fallback device instead of looking again on
     /// every frame.
     pub(crate) request: gpui::WindowsGraphicsRequest,
+    pub(crate) context_owner_registry: Option<ContextOwnerRegistry>,
 }
 
 impl DirectXDevices {
@@ -108,6 +114,9 @@ impl DirectXDevices {
             device,
             device_context,
             request,
+            context_owner_registry: std::env::var_os("ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT")
+                .is_some()
+                .then(|| Arc::new(Mutex::new(HashMap::new()))),
         })
     }
 }

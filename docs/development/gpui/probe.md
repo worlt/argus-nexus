@@ -41,6 +41,18 @@
 
 录制默认从捕获会话开始计时。使用 `--from-first-frame` 时，探针收到并保存首帧后输出 `recording-ready`，携带目录与首帧的 `qpc100ns`，从该帧开始计算录制时长。启动捕获会话后等待首帧的上限为 5 秒。
 
+### startup subcommand I/O
+
+`startup EXE [ARGS…]` starts on an inactive Desktop. The probe relays line-delimited stdin and child stdout/stderr.
+
+With `ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT`, the child reports read-only owner sets.
+
+It compares dropping-renderer bindings with live renderers in the same device registry.
+
+### startup result
+
+Check `startup-result` for exit code and foreground violations. Forwarded input is not app acknowledgement.
+
 ## 独立桌面竞争
 
 `competition EXE FIXTURE ROOT ID_A ID_B [SECOND_EXE] [MODE]` 在新建且不切换的 Windows 桌面验证单实例竞争。要求两个不同的完整活动产品测试标识、绝对路径、全新测试目录，以及与 ROOT 相同的 `ARGUS_TEST_DATA_ROOT`。

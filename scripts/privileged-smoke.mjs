@@ -15,6 +15,7 @@ import {
   currentSid,
   dataFolders,
   elevated,
+  privilegedProduct,
   registryValue,
   requireDisposable,
   run,
@@ -34,8 +35,8 @@ assert(elevated(), "run as an administrator");
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(option("--output", join(root, "target", "nightly", "privileged")));
 mkdirSync(output, { recursive: true });
-const SERVICE = "ArgusPrivileged";
-const folder = join(process.env.ProgramFiles, "Argus Privileged");
+const { serviceName: SERVICE, protectedDirectory } = privilegedProduct();
+const folder = join(process.env.ProgramFiles, protectedDirectory);
 const sid = currentSid();
 const report = { sid: "current account", steps: [] };
 const step = (name, details = {}) => {

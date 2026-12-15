@@ -1,9 +1,23 @@
 # Argus Nexus 当前任务
 
+## 2026-12-15 当前工作 Task 1.21
+
+- [x] 新增 [Task 1.21 验收矩阵](../nexus/ACCEPTANCE-1.21.md)，记录现有入口覆盖、真实环境执行顺序、证据要求和未覆盖场景。
+- [x] 先用回归复现 live-tests 将明确 `ignored` 误算通过，再修复解析，相关 Node 测试 27 项通过。
+- [x] 新增手动 GitHub Actions Task 1.21 Windows 验收入口、使用临时托管运行器构建实际包并上传证据、不开启发布、签名或网站流程。
+- [ ] 等待真实可丢弃 Windows 环境，按下文 Task 1.21 三项验收条件补齐证据。当前没有 argus-lab 配置，不创建凭据或伪造证据。
+
+当前仅继续 Task 1.21。Direct3D context 快照专项已经收口，下方保留历史诊断记录和安全边界，本轮不继续追逐。全部现有改动保留，不提交、不推送、不发布。
+
 ## 2026-12-14 极轻量后台 · 共享立即上下文对象审计
 
 - [x] 从 `98435225` 检查平台共享 immediate context、窗口 renderer 的绑定与销毁路径；确认源码可见资源类型，但没有证据证明窗口销毁时具体对象仍被 context 持有或可安全单独解绑，因此不改运行代码，不重跑性能对照或窗口生命周期场景。
-- [ ] 如继续定位，先在隔离实例取得 renderer drop 时的 context 绑定对象身份及资源描述，证明对象归属、具体分配和不影响其他窗口的定向释放方式后，再决定是否改代码。详见 `nexus/STATUS.md`。
+- [x] 扩展只读对象归属关联：renderer drop 时，将共享 context 绑定身份同时与其他存活 renderer 资源集合比较；已证明 64 字节 constant buffer 匹配待销毁 renderer 的 `global-params-buffer`，65536 字节对象仍未匹配。尚未证明共享 context 上安全定向解绑范围，继续不得解绑或 ClearState。详见 `nexus/STATUS.md`。
+- [x] 电脑端隔离验证硬件/软件渲染切换：6 组恢复请求、应答和恢复后首次成功提交按相同 PID、HWND、buildId、requestId 闭合；renderer drop begin/end 成对。销毁快照还观察到共享 context 绑定另一个存活 HWND 的 `global-params-buffer`；不据此推断 65536 字节对象，也不做解绑。验证步骤与结果见 `nexus/STATUS.md`。
+- [x] 延续 2026-12-15 只读复测：保持主窗口存活并连续 4 轮销毁辅助 renderer，确认共享 context 的 VS/PS slot 0 与 VS slot 1 分别仍绑定存活窗口的 `global-params-buffer` 和 `batch-buffer-0`；关闭后 8 次布局检查、退出码 0、前台违规 0。仍未证明定向解绑安全，原始输出见 `target/native-validation/context-handoff-main-live-2026-12-15.log`。
+- [x] 补全只读快照资源 owner 候选与绑定状态对象分类，新增图表滤镜 params、DSV 底层纹理、renderer 状态对象及 DirectComposition 外层对象，并读取 VS/PS constant-buffer 范围；电脑端编译和格式检查结果见 `nexus/STATUS.md`。
+- [x] 关闭“新增候选必须完成运行时 COM identity 命中”的当前阻塞项；该项保留为非阻塞专项诊断证据。当前电脑未形成 `supported=true` 图表准入样本，暂不继续追逐 HAGS 或其他环境；不据此加入解绑、ClearState 或 Flush。
+- [ ] 仅只读验证共享 immediate context 的状态交接/绑定覆盖边界；在证明不影响其他窗口前，不加入单窗口释放逻辑。
 
 ## 2026-12-14 极轻量后台 · 组件内存归属
 
@@ -11,7 +25,6 @@
 - [x] 分别测桌面监控、托盘和历史的 4 轮隔离组件组，按 `windowGone` 后 10 秒采样；无实证安全释放点，不做猜测性运行时改动。诊断组与性能组分开。
 - [x] 最终核对强制合成释放顺序和默认交换链窗口生命周期，记录全量测试 4 个卸载模拟程序以退出码 101 失败的环境限制；性能测量边界写入 docs。
 - [x] 追踪桌面监控与 GPUI 共享图形设备的源码持有者及销毁路径。平台共享 DirectX 设备和立即上下文，单窗口渲染器及其窗口图集由窗口持有；renderer drop 未显式解绑共享 context。没有将约 52 MiB 差值归到具体对象，也没有安全释放的对象级实测依据，故不改运行逻辑、不重复场景或性能测量。精确分配所有者仍未解决，见 `nexus/STATUS.md`。
-
 
 ## 2026-12-14 极轻量后台 · 强制合成位图释放
 
@@ -302,6 +315,11 @@
 - [ ] 双产品安装顺序、更新、目标目录冲突、失败恢复、降级拒绝、默认保留/显式清理和多账户引用矩阵有证据
 - [ ] 自有服务、任务与 IFEO 的授权、撤销、后来变更和恢复失败均不会改动 Argus 资源
 - [ ] 传感器并发限制实测；环境或证据不足时保留对应限制，不把日常开发机标成可丢弃环境
+
+电脑端准备：机器冒烟公共入口已改为从活动 Nexus 身份派生正式标识、卸载项、服务名和受保护目录，并补充了身份路径回归测试。未运行会修改系统的安装、服务、任务计划、IFEO 或驱动脚本。
+
+继续准备已形成 [验收矩阵与执行边界](../nexus/ACCEPTANCE-1.21.md)，并修复 live-tests 的 `ignored` 误报通过。相关 Node 测试 27 项通过，真实环境三项验收条件仍全部保留。
+新增 `.github/workflows/task-1-21.yml`，可在 GitHub Actions 手动运行临时 Windows 验收。流程构建当前包，核验已有 Nexus 对照包和官方 Argus 0.8.0 包，再分离运行安装、升级、双产品并存、普通卸载、特权服务、IFEO 和 live-tests，并明确保留标准账户、降级、显式数据清理与 PawnIO 硬件限制。
 
 **依赖：** Task 1.20、真实可丢弃 Windows 环境可用。保持分发门禁关闭。
 

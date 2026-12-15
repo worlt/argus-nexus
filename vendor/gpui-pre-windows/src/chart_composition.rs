@@ -7,6 +7,7 @@ use windows::Wdk::Graphics::Direct3D::{
 };
 use windows::Win32::Foundation::{LUID, POINT};
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+use windows::core::{IUnknown, Interface};
 use windows_numerics::Matrix3x2;
 #[path = "chart_backdrop.rs"]
 mod backdrop;
@@ -993,6 +994,38 @@ struct Filter {
     params: ID3D11Buffer,
 }
 
+impl ChartComposition {
+    pub(super) fn context_snapshot_filter_owner_ids(&self) -> Vec<(&'static str, usize)> {
+        let Some(filter) = self.filter.as_ref() else {
+            return Vec::new();
+        };
+        let mut objects = Vec::with_capacity(4);
+        for (name, object) in [
+            (
+                "state-chart-filter-vertex-shader",
+                filter.vertex.cast::<IUnknown>(),
+            ),
+            (
+                "state-chart-filter-pixel-shader",
+                filter.pixel.cast::<IUnknown>(),
+            ),
+            (
+                "state-chart-filter-columns-shader",
+                filter.columns.cast::<IUnknown>(),
+            ),
+            (
+                "resource-chart-filter-params-buffer",
+                filter.params.cast::<IUnknown>(),
+            ),
+        ] {
+            if let Ok(object) = object {
+                objects.push((name, object.as_raw() as usize));
+            }
+        }
+        objects
+    }
+}
+
 impl Filter {
     fn new(device: &ID3D11Device) -> Result<Self> {
         let vertex = RawShaderBytes::new(ShaderModule::ChartFilter, ShaderTarget::Vertex)?;
@@ -1825,6 +1858,7 @@ impl DirectXRenderer {
     pub(crate) fn release_hidden_chart_layers(&mut self) -> Result<bool> {
         self.atlas.finish_page_updates(false);
         if let Some(resources) = self.resources.as_mut() {
+            resources.depth_stencil_texture = None;
             resources.depth_stencil_view = None;
         }
         self.retired = None;

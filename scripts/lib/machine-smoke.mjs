@@ -7,10 +7,25 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeIdentity, installerMetadata, readIdentityContract } from "./nexus-identity.mjs";
 
-export const IDENTIFIER = "dev.argus.taskmanager";
-export const UNINSTALL_KEY = String.raw`HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus`;
+const PRODUCT = installerMetadata();
+const IDENTITY_CONTRACT = readIdentityContract();
+const ACTIVE_IDENTITY = activeIdentity();
+
+export const IDENTIFIER = PRODUCT.identifier;
+export const UNINSTALL_KEY = "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + PRODUCT.productName;
 export const IFEO_KEY = String.raw`HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe`;
+
+export function privilegedProduct() {
+  if (ACTIVE_IDENTITY.kind === "nexus") {
+    return {
+      serviceName: IDENTITY_CONTRACT.service.formalName,
+      protectedDirectory: IDENTITY_CONTRACT.protectedRoot.formalDirectory,
+    };
+  }
+  return { serviceName: "ArgusPrivileged", protectedDirectory: "Argus Privileged" };
+}
 
 /** Whether this machine may be changed: GitHub Actions, or a lab VM that says so. */
 export function disposable(environment = process.env) {

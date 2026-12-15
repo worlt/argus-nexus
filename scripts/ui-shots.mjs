@@ -179,7 +179,7 @@ try {
     if (step.probe) child.stdin.write(`${step.probe}\n`);
     if (step.record) {
       const { name, ms, crop } = step.record;
-      child.stdin.write(`record ${join(output, name)} ${ms}${crop ? ` ${crop.join(" ")}` : ""}\n`);
+      child.stdin.write(`record "${join(output, name)}" ${ms}${crop ? ` ${crop.join(" ")}` : ""}\n`);
     }
     if (step.wait) await sleep(step.wait);
     if (settles(step, live)) {

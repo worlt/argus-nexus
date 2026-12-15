@@ -1,5 +1,66 @@
 //! Windows retained presentation, buffer reuse and scoped depth rendering.
 use super::*;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static RECOVERY_REQUESTS: AtomicU64 = AtomicU64::new(1);
+
+fn lifecycle_diagnostics() -> bool {
+    std::env::var_os("ARGUS_GPUI_DIAGNOSTICS").is_some()
+        || std::env::var_os("ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT").is_some()
+}
+
+pub(super) fn build_id() -> &'static str {
+    option_env!("ARGUS_GPUI_BUILD_ID")
+        .or(option_env!("ARGUS_VERSION"))
+        .unwrap_or(env!("CARGO_PKG_VERSION"))
+}
+
+pub(super) fn identity(hwnd: HWND) -> String {
+    format!(
+        "\"pid\":{},\"hwnd\":{},\"buildId\":\"{}\"",
+        std::process::id(),
+        hwnd.0 as usize,
+        build_id()
+    )
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct RecoveryTrace {
+    pub(super) request_id: u64,
+    pub(super) started: std::time::Instant,
+}
+
+impl RecoveryTrace {
+    fn new() -> Self {
+        Self {
+            request_id: RECOVERY_REQUESTS.fetch_add(1, Ordering::Relaxed),
+            started: std::time::Instant::now(),
+        }
+    }
+}
+
+fn recovery_request(hwnd: HWND, trace: RecoveryTrace, visible: bool) {
+    if lifecycle_diagnostics() {
+        println!(
+            "{{\"event\":\"gpu-recovery-request\",{},\"requestId\":{},\"visible\":{}}}",
+            identity(hwnd),
+            trace.request_id,
+            visible
+        );
+    }
+}
+
+fn recovery_reply(hwnd: HWND, trace: RecoveryTrace, result: &Result<()>) {
+    if lifecycle_diagnostics() {
+        println!(
+            "{{\"event\":\"gpu-recovery-reply\",{},\"requestId\":{},\"replyMs\":{:.3},\"ok\":{}}}",
+            identity(hwnd),
+            trace.request_id,
+            trace.started.elapsed().as_secs_f64() * 1000.,
+            result.is_ok()
+        );
+    }
+}
 
 impl DirectXRenderer {
     pub(super) fn pre_draw(&mut self, clear_color: &[f32; 4], base: Base<'_>) -> Result<()> {
@@ -118,13 +179,25 @@ impl FirstPresent {
         self.record(hwnd, "direct-composition");
     }
 
+    pub(super) fn recovery_committed(&mut self, hwnd: HWND, trace: RecoveryTrace, path: &str) {
+        if lifecycle_diagnostics() {
+            println!(
+                "{{\"event\":\"gpu-first-present\",{},\"requestId\":{},\"phase\":\"recovery\",\"path\":\"{}\",\"presentMs\":{:.3}}}",
+                identity(hwnd),
+                trace.request_id,
+                path,
+                trace.started.elapsed().as_secs_f64() * 1000.
+            );
+        }
+    }
+
     fn record(&mut self, hwnd: HWND, path: &str) {
         let Some(started) = self.0.take() else {
             return;
         };
         println!(
-            "{{\"event\":\"gpu-first-present\",\"hwnd\":{},\"path\":\"{}\",\"us\":{}}}",
-            hwnd.0 as usize,
+            "{{\"event\":\"gpu-first-present\",{},\"requestId\":null,\"phase\":\"initial\",\"path\":\"{}\",\"us\":{}}}",
+            identity(hwnd),
             path,
             started.elapsed().as_micros()
         );
@@ -132,6 +205,13 @@ impl FirstPresent {
 }
 
 impl DirectXRenderer {
+    fn note_recovery_presented(&mut self, path: &str) {
+        if let Some(trace) = self.pending_recovery.take() {
+            self.first_present
+                .recovery_committed(self.hwnd, trace, path);
+        }
+    }
+
     #[inline]
     pub(super) fn present(&mut self) -> Result<()> {
         crate::frame_trace::record(3, 0);
@@ -143,6 +223,9 @@ impl DirectXRenderer {
         {
             let result = self.present_composed();
             crate::frame_trace::record(4, u64::from(result.is_ok()));
+            if result.is_ok() {
+                self.note_recovery_presented("direct-composition");
+            }
             return result.context("Presenting through the compositor failed");
         }
         let resources = self.resources.as_ref().expect("resources missing");
@@ -163,6 +246,7 @@ impl DirectXRenderer {
         crate::frame_trace::record(4, u64::from(result.is_ok()));
         if result == S_OK {
             self.first_present.record(self.hwnd, "swap-chain");
+            self.note_recovery_presented("swap-chain");
         }
         if let Some(r) = self.resources.as_mut() {
             // Any other status (an occluded window, say) leaves it open
@@ -187,10 +271,17 @@ impl DirectXRenderer {
         directx_devices: &DirectXDevices,
         visible_unminimized: bool,
     ) -> Result<()> {
-        try_to_recover_from_device_lost(|| {
+        let trace = RecoveryTrace::new();
+        recovery_request(self.hwnd, trace, visible_unminimized);
+        let result = try_to_recover_from_device_lost(|| {
             self.handle_device_lost_impl(directx_devices, visible_unminimized)
                 .context("DirectXRenderer handling device lost")
-        })
+        });
+        recovery_reply(self.hwnd, trace, &result);
+        if result.is_ok() {
+            self.pending_recovery = Some(trace);
+        }
+        result
     }
 
     pub(super) fn handle_device_lost_impl(
@@ -234,6 +325,7 @@ impl DirectXRenderer {
                 r.render_target_view = None;
                 r.prefix_view = None;
                 r.prefix = None;
+                r.depth_stencil_texture = None;
                 r.depth_stencil_view = None;
                 r.spare = Vec::new();
                 r.scroll_scratch = Default::default();
@@ -327,6 +419,7 @@ impl DirectXRenderer {
         self.direct_composition = direct_composition;
         self.request = directx_devices.request;
         self.skip_draws = true;
+        super::context_bindings::publish(self);
         Ok(())
     }
 
@@ -389,6 +482,7 @@ impl DirectXRenderer {
         self.last_atlas_stats = (0, 0);
         // Complete deferred destruction before creating another HWND flip chain.
         unsafe { devices.device_context.Flush() };
+        super::context_bindings::publish(self);
     }
 
     fn resume_surface(&mut self) -> Result<()> {
@@ -402,10 +496,21 @@ impl DirectXRenderer {
         )?;
         self.direct_composition = composition;
         self.resources = Some(resources);
+        super::context_bindings::publish(self);
         Ok(())
     }
 
     pub(crate) fn draw(
+        &mut self,
+        scene: &Scene,
+        background_appearance: WindowBackgroundAppearance,
+    ) -> Result<()> {
+        let result = self.draw_impl(scene, background_appearance);
+        super::context_bindings::publish(self);
+        result
+    }
+
+    fn draw_impl(
         &mut self,
         scene: &Scene,
         background_appearance: WindowBackgroundAppearance,
@@ -1053,8 +1158,9 @@ impl DirectXRenderer {
         let devices = self.devices.as_ref().context("devices missing")?;
         let resources = self.resources.as_mut().context("resources missing")?;
         if resources.depth_stencil_view.is_none() {
-            let (_, view) =
+            let (texture, view) =
                 create_depth_stencil_texture_and_view(&devices.device, self.width, self.height)?;
+            resources.depth_stencil_texture = Some(texture);
             resources.depth_stencil_view = view;
         }
         let depth = resources

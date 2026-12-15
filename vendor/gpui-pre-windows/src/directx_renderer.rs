@@ -65,6 +65,8 @@ mod composed_present;
 use composed_present::{FlatBitmap, composed_present_requested};
 #[path = "argus_renderer.rs"]
 mod argus_renderer;
+#[path = "context_bindings.rs"]
+mod context_bindings;
 #[path = "gpu_memory.rs"]
 pub(crate) mod gpu_memory;
 
@@ -127,6 +129,8 @@ pub(crate) struct DirectXRenderer {
     scroll_seq: u64,
     scroll_blocks_charts: bool,
     scroll_blocks_until: Option<std::time::Instant>,
+    /// Recovery request whose first successful presentation has not happened.
+    pending_recovery: Option<argus_renderer::RecoveryTrace>,
 }
 
 /// The objects of a replaced device that still works, released in this
@@ -145,6 +149,7 @@ pub(crate) struct DirectXRendererDevices {
     pub(crate) dxgi_factory: IDXGIFactory6,
     pub(crate) device: ID3D11Device,
     pub(crate) device_context: ID3D11DeviceContext,
+    pub(crate) context_owner_registry: Option<directx_devices::ContextOwnerRegistry>,
     device_context1: Option<ID3D11DeviceContext1>,
     dxgi_device: Option<IDXGIDevice>,
     annotation: Option<ID3DUserDefinedAnnotation>,
@@ -185,6 +190,7 @@ struct DirectXResources {
     render_target: Option<ID3D11Texture2D>,
     render_target_view: Option<ID3D11RenderTargetView>,
 
+    depth_stencil_texture: Option<ID3D11Texture2D>,
     depth_stencil_view: Option<ID3D11DepthStencilView>,
     /// The last frame, kept while a list scrolls (`scroll_copy`).
     scroll_copy: Option<scroll_copy::ScrollCopy>,
@@ -278,6 +284,7 @@ impl DirectXRendererDevices {
             dxgi_factory: dxgi_factory.clone(),
             device: device.clone(),
             device_context: device_context.clone(),
+            context_owner_registry: directx_devices.context_owner_registry.clone(),
             device_context1,
             dxgi_device,
             annotation,
@@ -323,7 +330,7 @@ impl DirectXRenderer {
                 .as_ref()
                 .is_some_and(|c| c.charts.enabled()),
         ));
-        Ok(DirectXRenderer {
+        let renderer = DirectXRenderer {
             hwnd,
             first_present,
             atlas,
@@ -356,7 +363,10 @@ impl DirectXRenderer {
             scroll_seq: 0,
             scroll_blocks_charts: false,
             scroll_blocks_until: None,
-        })
+            pending_recovery: None,
+        };
+        context_bindings::publish(&renderer);
+        Ok(renderer)
     }
 
     pub(crate) fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
@@ -718,6 +728,7 @@ impl DirectXResources {
             present_dirty: None,
             render_target: Some(render_target),
             render_target_view,
+            depth_stencil_texture: None,
             depth_stencil_view: None,
             scroll_copy: None,
             scroll_copy_retry_at: None,
@@ -743,6 +754,7 @@ impl DirectXResources {
             create_resources(devices, &self.swap_chain, width, height)?;
         self.render_target = Some(render_target);
         self.render_target_view = render_target_view;
+        self.depth_stencil_texture = None;
         self.depth_stencil_view = None;
         self.scroll_scratch = Default::default();
         self.viewport = viewport;
@@ -1252,6 +1264,29 @@ impl OpaqueQuadPipeline {
 
 impl Drop for DirectXRenderer {
     fn drop(&mut self) {
+        let lifecycle = std::env::var_os("ARGUS_GPUI_DIAGNOSTICS").is_some()
+            || std::env::var_os("ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT").is_some();
+        if lifecycle {
+            println!(
+                "{{\"event\":\"gpu-renderer-drop-begin\",{} }}",
+                argus_renderer::identity(self.hwnd)
+            );
+        }
+        if std::env::var_os("ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT").is_some()
+            && let Some(devices) = &self.devices
+        {
+            println!(
+                "{{\"event\":\"gpu-context-drop-begin\",{} }}",
+                argus_renderer::identity(self.hwnd)
+            );
+            context_bindings::snapshot(self, &devices.device_context);
+        }
+        if lifecycle {
+            println!(
+                "{{\"event\":\"gpu-renderer-drop-end\",{} }}",
+                argus_renderer::identity(self.hwnd)
+            );
+        }
         #[cfg(debug_assertions)]
         if let Some(devices) = &self.devices {
             report_live_objects(&devices.device).ok();

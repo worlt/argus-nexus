@@ -27,6 +27,23 @@ around platform device creation and swap-chain resizes under the same flag.
 `Cargo.toml` enables ProcessStatus in the existing Windows bindings. Samples
 are process totals at the boundaries and can miss transient allocations.
 
+With `ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT` set, `context_bindings.rs` reads the
+immediate-context SRV, constant-buffer and render-target bindings as a renderer
+drops. It records COM identities, matches backing resources against that renderer,
+its atlas, and the resource sets published by other live renderers sharing the
+same device context. The snapshot includes the context identity and D3D11
+resource descriptions. The Get calls
+temporarily retain returned COM interfaces but do not change context state;
+the snapshot does not unbind or flush. This is diagnostic-only instrumentation.
+Drop begin, snapshot, binding and end events include process ID, window handle
+and the build ID embedded by `build.rs`. `ARGUS_GPUI_BUILD_ID` can override the
+ID; otherwise the build script reads the checkout's Git HEAD. An isolated
+hardware/software renderer-switch run verified six matching recovery request,
+reply and first-successful-present triplets by process, HWND, build ID and
+request ID. A renderer-drop snapshot also observed a constant buffer owned by
+another live HWND on the shared immediate context. This does not establish a
+safe per-renderer unbind operation; no bindings are changed.
+
 The Nexus hidden-surface hook releases per-window atlas textures, the composition tree and the DXGI swap chain. Resize records dimensions while suspended. The first draw recreates the surface on the existing device. The main HWND remains available for shell messages.
 
 When stationary foreground ink lies apart from a moving chart band, the

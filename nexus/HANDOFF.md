@@ -1,10 +1,20 @@
 # Argus Nexus 会话交接
 
-最新进展见 [状态记录](STATUS.md) 首节。已完成强制 DirectComposition 位图在主窗口销毁时的引用释放、无诊断交替复测、默认交换链复测和 60 秒延迟回收对照；旧版 GPU 增长门禁的负向检查也已确认。后续合成路径改动继续使用 `--check-gpu-growth`，窗口诊断使用按关闭/唤醒划分的生命周期判断。原始证据位于 `archives.local/2026-12-14/p3-composed/`。
+2026-12-15 继续 Task 1.21，新增 [验收矩阵与执行边界](ACCEPTANCE-1.21.md)，修复 live-tests 把明确 `ignored` 的测试误判为通过的问题，相关 Node 测试 27 项通过。当前没有 argus-lab 配置或可丢弃 Windows 环境，真实验收仍未执行。保留全部现有改动，不提交、不推送、不发布。Direct3D context 快照专项已收口，下文诊断记录仅供查阅，不作为继续追逐的待办。
 
-基于 `98435225` 的后续源码审计确认，平台、各窗口 renderer 共用同一 immediate context；renderer 会将窗口对象绑定到 context，部分图表路径显式解绑，但 renderer drop 未对共享状态做单窗口清理。尚无证据证明桌面监控窗口销毁时哪些具体对象仍被绑定、对应分配大小及完整安全的定向解绑范围。全局 `ClearState` 会影响其他窗口，因此本轮未改代码、未重跑场景或测量。后续只有取得隔离实例的对象身份/资源描述证据并证明定向解绑安全后，才考虑运行时改动。详见 `nexus/STATUS.md` 首节。
+2026-12-15 已完成 Task 1.21 的电脑端只读准备。机器冒烟公共入口现在按活动 Nexus 身份派生正式标识、卸载项、服务名和受保护目录，20 项定向 Node 测试及 3 个脚本语法检查通过。NSIS 和可丢弃 VM 均不可用，本轮没有运行安装器、特权服务、任务计划、IFEO 或驱动测试。Task 1.21 仍未完成。
 
-已完成同一 release SHA 的组件归属补测：仅桌面监控与仅托盘组各 4 轮，10 秒 `windowGone` 后扩展采样的私有提交中位数约 86.68/34.05 MiB，默认堆 36.96/24.26 MiB，GPU 本地 17.39/0 MiB；开启历史的同组件差仅约 0.3–0.4 MiB。随后完成源码所有权追踪：桌面监控窗口拥有自己的渲染器、GPUI `Window` 图集引用及窗口图形资源，平台持有共享 `DirectXDevices` 并向各窗口渲染器克隆设备接口。渲染器销毁会释放其成员，但共享立即上下文没有在 renderer drop 中显式解绑，可能延长最近绑定资源的引用期；具体对象和字节数未知，清空共享上下文也可能影响其他窗口。现有证据不足以安全改动，本轮未改运行代码，也未启动新场景或测量。精确分配所有者仍待对象级证据。详细结论见 `nexus/STATUS.md`。
+最新进展见 [状态记录](STATUS.md) 首节。2026-12-15 已在隔离测试窗口完成硬件/软件渲染切换验证，6 组恢复请求、应答和恢复后首次成功提交通过 PID、HWND、buildId、requestId 闭合关联；renderer drop begin/end 也有同一进程与构建的直接事件。完整记录和未解决边界见 `nexus/STATUS.md` 首节，原始步骤结果位于 `target/native-validation/steps-hardware-acceleration/`。后续合成路径改动继续使用 `--check-gpu-growth`，窗口诊断使用按关闭/唤醒划分的生命周期判断。原始合成证据位于 `archives.local/2026-12-14/p3-composed/`。
+
+2026-12-15 已补全只读 Direct3D context 快照的资源候选、绑定状态对象与 DirectComposition 外层对象分类，涵盖图表滤镜 buffer、DSV 底层纹理及 D3D11.1 VS/PS constant-buffer 范围 getter。静态检查结果和运行时证据边界见 `nexus/STATUS.md` 首节。继续禁止 ClearState、Flush 和解绑 API，不操作设备。
+
+滤镜 owner 与 DSV/`om-dsv` 的运行时 COM identity 命中是专项诊断证据，不阻塞 Argus 正常使用或后续开发。当前电脑未提供可复用的 `supported=true` 图表准入样本，不再要求开启 HAGS、修改注册表、更新驱动或寻找第二台电脑；后续代理不得把这项缺口当作产品可用性阻塞。已有 context identity `0x1c14ca68040`、DSV 底层纹理候选 `0x1c17164bc00` 和只读安全边界仍按事实保留。
+
+共享 immediate context 的安全单窗口解绑边界仍未证明。2026-12-15 的 4 轮只读复测中，辅助 renderer 销毁时读到另一个存活 HWND 的 `global-params-buffer` 与 `batch-buffer-0` 绑定，描述大小分别为 64 字节和 65536 字节。不要对单窗口 drop 使用全局 `ClearState`，也不要加入未经证明的解绑逻辑。原始输出见 `target/native-validation/context-handoff-main-live-2026-12-15.log`。
+
+本轮通过测试步骤开关应用内硬件加速来触发安全的运行中设备切换，没有模拟设备移除或更改系统显卡设置。6 组恢复事件身份一致，详情、首次呈现时间和辅助窗口绑定对象归属见 `nexus/STATUS.md` 首节。不得操作真机。
+
+已完成同一 release SHA 的组件归属补测：仅桌面监控与仅托盘组各 4 轮，10 秒 `windowGone` 后扩展采样的私有提交中位数约 86.68/34.05 MiB，默认堆 36.96/24.26 MiB，GPU 本地 17.39/0 MiB；开启历史的同组件差仅约 0.3–0.4 MiB。随后完成源码所有权追踪：桌面监控窗口拥有自己的渲染器、GPUI `Window` 图集引用及窗口图形资源，平台持有共享 `DirectXDevices` 并向各窗口渲染器克隆设备接口。此前源码审计尚未确认 renderer drop 时的对象归属。2026-12-15 的隔离运行快照已证实有另一个存活窗口的 constant buffer 仍绑定在共享 context 上，但具体 GPU 分配量和完整安全的定向解绑范围仍未知。不要清空共享 context 或加入未经证明的解绑逻辑。详细结论见 `nexus/STATUS.md`。
 
 ## 接续顺序
 

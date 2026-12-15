@@ -1,15 +1,64 @@
 # Argus Nexus 当前状态
 
+## 2026-12-15 Task 1.21 验收矩阵与报告判定补齐
+
+继续完成电脑端可推进的准备，新增 [Task 1.21 验收矩阵](ACCEPTANCE-1.21.md)。逐项区分升级、特权和 live-tests 现有入口覆盖的流程与尚需真实环境补证的双产品、冲突、恢复失败、多账户和传感器场景。三个入口跑通也不能单独代表整项任务完成。
+
+修复 `scripts/lib/live-tests.mjs` 的结果解析。此前有最终汇总行时，明确标为 `ignored` 的测试也会被计为通过。新增回归先复现误判，再保留 `ignored` 结果，所在组按已有全通过条件判为失败。相关四份 Node 测试共 27 项通过、0 失败、0 跳过，未运行任何实机测试入口。
+
+改动的五份文档通过 `pnpm docs:lint`，其中全库 docs 引用检查覆盖 1,463 个文件。`git diff --check` 通过。未重跑完整构建或无关测试，未暂停开发自动重建。
+
+本轮只读复核 argus-lab 默认配置仍不存在，`ARGUS_LAB_CONFIG`、`ARGUS_DISPOSABLE_MACHINE` 和 `GITHUB_ACTIONS` 均未设置。未创建凭据、查询或操作 VM，未改真实服务、任务、IFEO、驱动或系统设置。沿用已有 NSIS 缺失记录，没有生成安装包。Direct3D context 快照专项保持收口，未修改或复测其代码。Task 1.21 三项验收条件仍未完成，等待提供真实可丢弃 Windows 环境。保留全部既有改动，不提交、不推送、不发布。
+
+## 2026-12-15 Task 1.21 电脑端验收准备
+
+只读盘点确认 Task 1.21 的产品逻辑、安装模板、卸载边界、服务归属、管理员任务、IFEO 恢复和 PawnIO 冲突保护已有实现与定向测试。实际安装/升级/卸载、真实 SCM 服务、管理员任务、系统 IFEO 和双服务传感器并发仍需要可丢弃 Windows 环境。
+
+补齐了 `scripts/lib/machine-smoke.mjs` 的活动身份派生。`IDENTIFIER`、卸载项路径、服务名和受保护目录不再固定使用上游 Argus 值；`privileged-smoke.mjs` 现在按当前活动契约定位 Nexus 服务和受保护目录。新增测试覆盖当前 `nexus` 身份的正式标识、卸载项、服务名和目录。
+
+电脑端实际检查：`corepack pnpm exec node --test scripts/tests/machine-smoke.test.mjs scripts/tests/bundle.test.mjs scripts/tests/nexus-identity.test.mjs` 20 项通过；`machine-smoke.mjs`、`privileged-smoke.mjs`、`upgrade-smoke.mjs` 的 Node 语法检查通过。NSIS 编译器未在持久 PATH、常见安装位置或 `C:/E/dev-tools` 找到，因此只完成模板和纯逻辑检查，没有生成安装包，也没有运行安装器。
+
+本机没有 `ARGUS_LAB_CONFIG`，默认 `C:/Users/worlt/.config/argus-lab/config.json` 及其配置目录不存在；`ARGUS_DISPOSABLE_MACHINE` 和 GitHub Actions 标志均未设置。没有创建凭据、查询或控制 VM，也没有伪造 VM 证据。当前开发机仍不具备可丢弃环境资格，Task 1.21 保持未完成。
+
+## 2026-12-15 Direct3D 绑定快照归属补全
+
+扩展 `ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT=1` 的只读快照。renderer owner 候选登记图表滤镜 64 字节 `params` buffer、滤镜 shader、DSV 底层纹理，以及 renderer 持有的 shader、sampler、blend、depth-stencil 和 rasterizer 状态对象。DirectComposition device、target、swap visual 使用独立 owner 前缀。快照汇总分别报告三类候选数量，并逐条输出候选 COM identity 与类别；context 绑定日志区分资源绑定与状态对象绑定。
+
+VS/PS 的 D3D11.1 constant-buffer 查询使用 `VSGetConstantBuffers1` / `PSGetConstantBuffers1`，记录 firstConstant 与 numConstants；其他阶段仍记录基础 constant-buffer 绑定。DSV 底层纹理由 `DirectXResources` 明确持有，以便按 canonical COM `IUnknown` identity 与 DSV `GetResource` 结果比较。getter 返回的接口只保存在快照局部变量中，函数返回时释放；不保留 getter 引用，也不更改 context 状态。
+
+`cargo check --locked -p argus --bin argus` 通过；`rustfmt --edition 2024 --check --config skip_children=true` 对本轮调整的 `context_bindings.rs`、`chart_composition.rs`、`argus_renderer.rs` 通过；`git diff --check` 通过。对 `directx_renderer.rs` 整文件执行 rustfmt check 会报告已有改动附近的格式差异，本轮没有格式化该文件以免改写既有工作区内容。没有调用 ClearState、Flush、解绑 API，也没有连接或操作设备。运行时 owner 命中仍需后续隔离快照验证，本轮不把候选登记表述成运行时匹配证据。
+
+滤镜 owner 与 DSV/`om-dsv` 的运行时 COM identity 命中属于专项诊断证据，不是 Argus 正常运行或本阶段产品可用性的门槛。当前电脑的 `AMD Radeon 780M Graphics` 没有在 Windows 图形设置中显示硬件加速 GPU 计划，已有隔离结果也没有形成可复用的 `supported=true` 图表准入样本。因此暂不继续追逐 HAGS、驱动或其他电脑环境，不修改注册表，不把缺少滤镜命中证据写成产品缺陷。已有 context identity、DSV 候选、只读 getter 和共享 context 安全边界结论继续有效。
+
+## 2026-12-15 极轻量后台 · 运行恢复与 renderer drop 身份验证
+
+完成隔离电脑端验证，结果目录为 `target/native-validation/steps-hardware-acceleration/`，步骤汇总为 `target/native-validation/steps/summary.json`。使用内层仓库开发构建和独立测试窗口，切换硬件/软件渲染并恢复到硬件，步骤通过、进程退出码 0、前台违规 0；没有操作普通桌面设置或设备。
+
+诊断日志中同一 PID `35420`、主窗口 HWND `13831294`、构建身份 `057f4187ae7d798ced4791f75c187629d3cb843e` 出现 6 组完整恢复链。每组 `gpu-recovery-request`、成功的 `gpu-recovery-reply` 和 `phase=recovery` 的 `gpu-first-present` 具有同一 `requestId`，编号 1–6 均一一对应。恢复应答约 22.247–27.272 ms，恢复后首次成功提交约 54.883–77.537 ms。被测 `target/debug/argus.exe` 的 SHA-256 为 `82b810bcf3bfe95236a0951eb6facbbe8050dfd94001735fd364accf1f49bab8`，窗口探针 `target/release/argus-window-probe.exe` 的 SHA-256 为 `5feadcfedd2332fc232dd86bb738fb76c4d2f1e7a7584fee4d4fc68a1ab698db`。这里的 `buildId` 标记编译时读取的 Git HEAD；由于工作区有未提交改动，二进制 SHA-256 用于区分本次实际执行的文件。日志证明恢复请求、应答和恢复后首次成功提交的身份闭合；这些是软件/硬件适配器切换触发的设备替换恢复，不是人为模拟设备移除。
+
+同一进程和构建中，辅助窗口 HWND `135791408` 有成对的 `gpu-renderer-drop-begin` 与 `gpu-renderer-drop-end`，中间记录 context drop 快照及 3 个 binding。VS/PS slot 0 的 64 字节对象归属显示为 `other-hwnd=0xd30c7e:global-params-buffer`，对应另一个仍存活窗口；65536 字节 slot 1 仍为 `unmatched`。这提供了共享 context 在一个 renderer 销毁时绑定着另一个窗口资源的直接运行时样本，也进一步说明不能在单窗口销毁时无条件清空共享 context。快照只读，没有解绑、ClearState 或 Flush。
+
+本次硬件加速步骤首次遇到录制目录含空格时探针解析失败，随后修复了步骤脚本与探针对带引号录制路径的处理，再次构建探针并完成验证。结果目录保留两次验证记录，最终通过结果及日志为该目录中的 `results.json`、`logs/argus.log` 和录制帧。此前编译检查仍基于本轮诊断代码；本次额外检查包括窗口探针 release capture 构建、`cargo fmt --manifest-path tools/window-probe/Cargo.toml --check`、Node 语法检查和隔离窗口步骤。
+
+因此，恢复事件的身份关联和 renderer drop 起止事件已由运行时证据证明。共享 context 的安全单窗口解绑边界仍未证明，65536 字节对象归属仍未明；不加入解绑逻辑，也不据 `ByteWidth` 推断 GPU 实际分配量。
+
+## 2026-12-15 极轻量后台 · 存活窗口绑定交接复测
+
+在独立 Desktop 中使用同一开发构建和 `ARGUS_GPUI_CONTEXT_DROP_SNAPSHOT=1`，先保持主窗口存活，再连续 4 轮启用并关闭桌面监控 renderer。每轮销毁快照使用同一个 immediate context，待销毁 renderer 的 VS/PS slot 0 绑定到存活主窗口的 `global-params-buffer`，VS slot 1 绑定到存活主窗口的 `batch-buffer-0`。对应描述分别为 64 字节和 65536 字节，两个 COM identity 在 4 轮中各自保持一致。
+
+每轮销毁后，存活主窗口都完成了关闭前和关闭后的布局检查，共 8 个 `ui-layout` 结果。探针 `startup-result` 为 `exitCode=0`、`foregroundViolations=0`，4 组 `gpu-renderer-drop-begin` 与 `gpu-renderer-drop-end` 成对。原始输出保存在 `target/native-validation/context-handoff-main-live-2026-12-15.log`，编排脚本为同目录下的 `context-handoff-main-live.mjs`。
+
+这组证据证明单窗口 renderer drop 时共享 immediate context 可能正持有另一个存活窗口的两个 constant buffer。它加强了不能使用全局 `ClearState` 或按槽位猜测解绑的边界，但没有证明对待销毁窗口资源做定向解绑是安全的，也没有证明释放绑定引用等同于释放 GPU 分配。因此继续保持只读诊断，不加入解绑、`ClearState`、Flush 或其他运行时释放逻辑。
+
 ## 2026-12-14 极轻量后台 · 共享立即上下文对象审计
 
-基于 `98435225`，本轮只追踪共享 D3D11 immediate context 可能保留的单窗口资源；未读取归档结果，未重跑性能对照或窗口生命周期场景，也未操作用户桌面或真机。
+只读诊断现会记录 immediate context 身份，并将每个 renderer 的候选资源集合与同一 `DirectXDevices` 中其他存活 renderer 比较；不调用 Set、ClearState 或 Flush。renderer 在创建、绘制、恢复和挂起后发布集合。
 
-- `WindowsPlatformState::directx_devices` 持有平台级 `DirectXDevices`；创建窗口时会克隆设备、立即上下文 COM 接口（`vendor/gpui-pre-windows/src/platform.rs`）。每个 `DirectXRendererDevices` 也克隆同一个 context。桌面监控窗口销毁不等于共享 context 销毁。
-- 渲染器把其持有的对象绑定到共享 context：包括 render target、shader resource views（纹理/实例/路径缓冲）、constant buffers、shader/state 等。普通绘制路径存在绑定调用；图表合成/背景的若干路径会显式解绑部分槽位，说明解绑范围依路径而异。窗口关闭时 renderer 的 `Drop` 只在 debug 构建报告 live device objects，没有执行共享 context 清理。
-- 找到的全量 `ClearState` 位于设备丢失/替换路径；隐藏面释放使用 `OMSetRenderTargets(None, None)`、部分 SRV 槽位解绑及 `Flush`；平台空闲 Trim 也仅在无 presentable 窗口后 `Flush`。这些不是普通单窗口销毁时针对该 renderer 的对象级释放证据。`ClearState` 会影响共享 context 上所有窗口的状态，不能安全地直接移到单窗口 drop。
-- 源码证明了具体资源接口类型可能被绑定，但没有运行时证据说明桌面监控 renderer drop 当刻哪些绑定仍指向它的对象，也没有逐对象尺寸/分配量；绘制先后、未使用的着色器槽位和其他窗口覆盖都会改变状态。不能把已观测的约 52 MiB 进程私有提交差值映射到这些绑定对象。
+重新构建 release 主程序和探针后，独立 Desktop 中桌面监控启用、关闭并退出，结果为 `exitCode=0`、`foregroundViolations=0`。扩展关联结果在 `target/context-drop-object-snapshot/probe.stdout.association.jsonl`，不是归档结果。
 
-结论：对象级证据尚不足以证明某个具体分配仍由共享 context 保留，也不足以证明单窗口定向解绑的完整、安全边界。本轮不改运行代码、不运行诊断场景或测量。若继续，应先设计仅用于隔离实例的 drop 时对象身份快照：枚举相关阶段/槽位的当前绑定，与待销毁 renderer 实际拥有的 COM 对象逐一比对并记录资源描述/字节数；只有确认确有存活绑定、对象归属及不触及其他窗口后，再考虑选择性解绑及其定向测试。
+待销毁 renderer 的 VS CB slot 0 与 PS CB slot 0 是同一 COM identity，`ByteWidth=64`，并匹配该 renderer 的 `global-params-buffer`；登记到 1 个其他存活 renderer、11 个其他 owner candidates，其他集合没有该 identity。VS CB slot 1 的 `ByteWidth=65536` 仍为 `owner=unmatched`。没有记录到待销毁 renderer 可识别的 SRV、OM target、IA vertex buffer。`ByteWidth` 是缓冲描述大小，不等同于实际 GPU/驱动分配量。
+
+这首次证明 64 字节 constant buffer 属于正在销毁的 renderer，但仍未证明共享 immediate context 上单独解绑不会覆盖其他窗口状态，也未证明 65536 字节对象归属。因此没有加入解绑、`ClearState`、Flush 或其他运行时释放逻辑；后续继续只读验证状态交接边界。
 
 ## 2026-12-14 极轻量后台 · 强制合成位图释放
 
@@ -61,6 +110,7 @@ Node 26.13.1 下，279 项非卸载脚本测试通过；针对性生命周期/GP
 将 `scripts/tests/verify.test.mjs` 恢复为 `762aa9b0` 的原始覆盖断言后，测试揭示实际有 `fixture-history`、`settings-unread-observation`、`tray-restore-view`、`tray-surface` 四个步骤没有任何来源映射。分别补入 fixture sampler、updater observation 和托盘/窗口源规则，并同步更新源→步骤预期；没有削弱覆盖。`node --test scripts/tests/verify.test.mjs` 15 项通过。全量脚本测试（Node 26.13.1）中其余 279 项通过；4 项卸载冒烟用例在本机缺少 PowerShell 7（`pwsh`）时退回 Windows PowerShell 5.1，卸载模拟辅助程序退出 101，按原样记录，未改卸载测试或逻辑。`cargo check --locked -p argus --bin argus` 通过；全仓 `cargo fmt --all -- --check` 仍报告多处已有格式差异，不做无关格式化；性能文档 lint 通过。
 
 最终脚本 `tray-rebuild.mjs --check-device` 分开验证强制 DirectComposition 和默认交换链路径，各 2 轮，程序退出码均为 0。强制合成组 4 条 `gpu-composed-present`、2 条 `gpu-composed-release`，按两个暂停释放窗口分别先释放后重开且每个窗口首次成功提交；默认交换链组 4 条首次提交，不出现合成释放事件，符合路径边界。诊断样本不与性能组混算。所有结果归档在本地证据目录，不操作用户桌面或真机。
+
 ## 2026-12-13 极轻量后台 · 主窗口销毁后的桌面监控对照
 
 基于 `047d307d` 的 release 构建 `3b3e0030208d058ce5f9e426171dbee61c7d3fda30552fb2acb0f7bae248feb1`。隔离探针 `WM_CLOSE` 后核对 `windowGone`，同进程重开，客户区 1750×1190、168 DPI。固定实时采样、1 秒托盘负载、替身任务栏内存与隔离历史，仅切换 CPU 桌面监控。14 个有效实例共 30 次恢复，前台违规 0，托盘写入、后台读数、历史增长和测试目录清理检查通过。

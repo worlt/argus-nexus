@@ -16,7 +16,7 @@ struct BatchSlot {
 pub(super) struct BatchConstants {
     pub(super) legacy: Option<ID3D11Buffer>,
     context: Option<ID3D11DeviceContext1>,
-    buffers: Vec<Option<ID3D11Buffer>>,
+    pub(super) buffers: Vec<Option<ID3D11Buffer>>,
     indices: Vec<u32>,
     staging: Vec<BatchSlot>,
     pub(super) active: usize,

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildInfo, currentSid, disposable, logSince, parseRegistryValue, requireDisposable, serviceState, troubles } from "../lib/machine-smoke.mjs";
+import { buildInfo, currentSid, disposable, IDENTIFIER, logSince, parseRegistryValue, privilegedProduct, requireDisposable, serviceState, troubles, UNINSTALL_KEY } from "../lib/machine-smoke.mjs";
 
 test("machine-changing smoke tests run only where the machine is disposable", () => {
   assert(disposable({ GITHUB_ACTIONS: "true" }));
@@ -11,6 +11,15 @@ test("machine-changing smoke tests run only where the machine is disposable", ()
   assert(!disposable({}));
   assert(!disposable({ ARGUS_DISPOSABLE_MACHINE: "true", CI: "true" }));
   assert.throws(() => requireDisposable({}), /never on the development machine/);
+});
+
+test("machine smoke paths follow the active product identity", () => {
+  assert.equal(IDENTIFIER, "dev.worlt.argusnexus");
+  assert.equal(UNINSTALL_KEY, String.raw`HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus Nexus`);
+  assert.deepEqual(privilegedProduct(), {
+    serviceName: "ArgusNexusPrivileged",
+    protectedDirectory: "Argus Nexus Privileged",
+  });
 });
 
 test("registry values, service states and the SID are read from the tools' output", () => {

@@ -1,0 +1,376 @@
+name: Task 1.21 Windows acceptance
+
+# Manual evidence collection on fresh hosted VMs. No publishing or signing.
+on:
+  workflow_dispatch:
+    inputs:
+      include-live-tests:
+        description: Run the registered real-machine Rust tests
+        default: true
+        type: boolean
+      previous-package-run:
+        description: Successful x64 Nexus Package run to use for upgrade
+        default: '49061972972'
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: task-1-21-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  packages:
+    name: Build current Nexus and verify existing comparison packages
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout the requested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.26.0
+          cache: true
+
+      - name: Install NSIS
+        run: ./scripts/install-nsis.ps1
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: task-1-21-x64
+          cache-on-failure: true
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Record runner identity and source state
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21"
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          $identity = node --input-type=module -e "import { activeIdentity } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(activeIdentity()));" | ConvertFrom-Json
+          $record = [ordered]@{
+            workflow = $env:GITHUB_WORKFLOW
+            runId = $env:GITHUB_RUN_ID
+            sha = $env:GITHUB_SHA
+            ref = $env:GITHUB_REF
+            runner = $env:RUNNER_NAME
+            os = [System.Environment]::OSVersion.VersionString
+            architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+            product = $metadata
+            activeIdentity = $identity
+            actionsDisposable = ($env:GITHUB_ACTIONS -eq "true")
+          }
+          $record | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 (Join-Path $root "environment.json")
+          git status --short --branch | Set-Content -Encoding utf8 (Join-Path $root "git-status.txt")
+          git rev-parse HEAD | Set-Content -Encoding utf8 (Join-Path $root "git-head.txt")
+
+      - name: Build the current Nexus installer
+        id: current
+        run: |
+          $ErrorActionPreference = "Stop"
+          node scripts/build.mjs --installer --arch x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          if ($metadata.identityKind -ne "nexus") { throw "The active build is not the Nexus identity" }
+          $setup = Get-ChildItem "target/release/bundle/nsis/$($metadata.artifactPrefix)_*_x64-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "Current Nexus installer was not produced" }
+          $out = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21/packages"
+          New-Item -ItemType Directory -Path $out -Force | Out-Null
+          Copy-Item -LiteralPath $setup.FullName -Destination (Join-Path $out "nexus-new-x64-setup.exe")
+          Copy-Item -LiteralPath "target/release/argus.exe" -Destination (Join-Path $out "nexus-new-x64.exe")
+
+      - name: Fetch the actual previous Nexus package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD_RUN_ID: ${{ inputs.previous-package-run }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:OLD_RUN_ID -notmatch '^\d+$') { throw "Invalid previous package run ID" }
+          $run = gh run view $env:OLD_RUN_ID --json headSha,conclusion,workflowName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($run.conclusion -ne "success" -or $run.workflowName -ne "Package") { throw "A successful Package run is required" }
+          if ($run.headSha -eq $env:GITHUB_SHA) { throw "The old package must come from a different revision" }
+          $contract = git show "$($run.headSha):resources/nexus-identity.json" | ConvertFrom-Json
+          if ($contract.activeIdentitySource -ne "nexus") { throw "Previous build was not Nexus" }
+          $old = Join-Path $env:RUNNER_TEMP "previous-package"
+          gh run download $env:OLD_RUN_ID --name "Argus-x64-$($run.headSha)" --dir $old
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($line in Get-Content -LiteralPath (Join-Path $old "SHA256SUMS.txt")) {
+            if ($line -notmatch '^([a-fA-F0-9]{64})  ([^/\\]+)$') { throw "Invalid package checksum record" }
+            $expected = $Matches[1]; $name = $Matches[2]
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $old $name)).Hash
+            if ($actual -ne $expected) { throw "Previous package checksum mismatch" }
+          }
+          $setup = @(Get-ChildItem -LiteralPath $old -Filter '*_x64-setup.exe')
+          if ($setup.Count -ne 1 -or -not $setup[0].Name.StartsWith("Argus Nexus_")) { throw "Expected exactly one Nexus installer" }
+          Copy-Item -LiteralPath $setup[0].FullName -Destination target/task-1-21/packages/nexus-old-x64-setup.exe
+          $run | ConvertTo-Json | Set-Content -Encoding utf8 target/task-1-21/packages/nexus-old-build.json
+
+      - name: Fetch and verify the upstream Argus v0.8.0 installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $out = Join-Path $env:RUNNER_TEMP "upstream-package"
+          gh release download v0.8.0 --repo Ray-lea/Argus --pattern Argus_0.8.0_x64-setup.exe --dir $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $file = Join-Path $out "Argus_0.8.0_x64-setup.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+          if ($hash -ne "3ef13de9a3832f3ce8faa6bbb064911196f18e4cdcc783640730914ed4cb6689") { throw "Upstream release checksum mismatch" }
+          Copy-Item -LiteralPath $file -Destination target/task-1-21/packages/argus-upstream-x64-setup.exe
+          @{ repository = "Ray-lea/Argus"; tag = "v0.8.0"; sha256 = $hash } | ConvertTo-Json | Set-Content -Encoding utf8 target/task-1-21/packages/argus-upstream-build.json
+
+      - name: Hash the exact tested packages
+        run: |
+          Get-ChildItem target/task-1-21/packages/*.exe | ForEach-Object {
+            @{ name = $_.Name; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant() }
+          } | ConvertTo-Json | Set-Content -Encoding utf8 target/task-1-21/packages/hashes.json
+
+      - name: Upload the tested packages and provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-1-21-packages-${{ github.run_id }}
+          path: target/task-1-21
+          retention-days: 7
+
+  smoke:
+    name: Acceptance (${{ matrix.scenario }})
+    needs: packages
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [upgrade, coexistence, privileged]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: task-1-21-packages-${{ github.run_id }}
+          path: target/task-1-21
+      - name: Run same-product upgrade and ordinary uninstall
+        if: matrix.scenario == 'upgrade'
+        run: >-
+          node scripts/upgrade-smoke.mjs
+          target/task-1-21/packages/nexus-old-x64-setup.exe
+          target/task-1-21/packages/nexus-new-x64-setup.exe
+          --output target/task-1-21/upgrade
+
+      - name: Run both product installation orders
+        if: matrix.scenario == 'coexistence'
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21/coexistence"
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $nexusSetup = (Resolve-Path "target/task-1-21/packages/nexus-new-x64-setup.exe").Path
+          $argusSetup = (Resolve-Path "target/task-1-21/packages/argus-upstream-x64-setup.exe").Path
+          $cases = @(
+            @{ Name = "argus-then-nexus"; FirstSetup = $argusSetup; FirstDir = (Join-Path $env:RUNNER_TEMP "argus-first"); SecondSetup = $nexusSetup; SecondDir = (Join-Path $env:RUNNER_TEMP "nexus-second"); FirstKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus"; SecondKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus Nexus" },
+            @{ Name = "nexus-then-argus"; FirstSetup = $nexusSetup; FirstDir = (Join-Path $env:RUNNER_TEMP "nexus-first"); SecondSetup = $argusSetup; SecondDir = (Join-Path $env:RUNNER_TEMP "argus-second"); FirstKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus Nexus"; SecondKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Argus" }
+          )
+          $results = @()
+          function Install-TestProduct($setup, $dir) {
+            $base = [IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd('\') + '\'
+            $target = [IO.Path]::GetFullPath($dir)
+            if (-not $target.StartsWith($base, [StringComparison]::OrdinalIgnoreCase)) { throw "Test path outside RUNNER_TEMP" }
+            if (Test-Path -LiteralPath $dir) { throw "Test installation directory is not clean" }
+            $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer failed with $($p.ExitCode): $setup" }
+            if (-not (Test-Path -LiteralPath (Join-Path $dir "argus.exe"))) { throw "Installed executable missing: $dir" }
+          }
+          function Remove-TestProduct($dir, $key) {
+            $uninstaller = Join-Path $dir "uninstall.exe"
+            if (-not (Test-Path -LiteralPath $uninstaller)) { throw "Uninstaller missing: $dir" }
+            $copy = Join-Path $env:RUNNER_TEMP ("uninstall-" + [guid]::NewGuid().ToString("N") + ".exe")
+            Copy-Item -LiteralPath $uninstaller -Destination $copy
+            try {
+              $p = Start-Process -FilePath $copy -ArgumentList "/S", "_?=$dir" -WindowStyle Hidden -Wait -PassThru
+              if ($p.ExitCode -ne 0) { throw "Uninstaller failed with $($p.ExitCode): $dir" }
+            } finally {
+              Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+            }
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            while ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath (Join-Path $dir "argus.exe"))) {
+              if ([DateTime]::UtcNow -ge $deadline) { throw "Uninstall did not remove $dir or $key" }
+              Start-Sleep -Milliseconds 250
+            }
+          }
+          foreach ($case in $cases) {
+            $entry = [ordered]@{ name = $case.Name; passed = $false; steps = @() }
+            try {
+              Install-TestProduct $case.FirstSetup $case.FirstDir
+              $entry.steps += "first product installed"
+              Install-TestProduct $case.SecondSetup $case.SecondDir
+              $entry.steps += "second product installed"
+              if (-not (Test-Path -LiteralPath $case.FirstKey) -or -not (Test-Path -LiteralPath $case.SecondKey)) { throw "One product uninstall entry is missing" }
+              $entry.steps += "both uninstall entries present"
+              Remove-TestProduct $case.FirstDir $case.FirstKey
+              if (-not (Test-Path -LiteralPath $case.SecondKey)) { throw "Removing the first product removed the second product entry" }
+              $entry.steps += "first product removed without removing second"
+              Remove-TestProduct $case.SecondDir $case.SecondKey
+              $entry.steps += "second product removed"
+              $entry.passed = $true
+            } catch {
+              $entry.error = $_.Exception.Message
+            } finally {
+              foreach ($cleanup in @(@{ Dir = $case.FirstDir; Key = $case.FirstKey }, @{ Dir = $case.SecondDir; Key = $case.SecondKey })) {
+                if (Test-Path -LiteralPath $cleanup.Dir) {
+                  try { Remove-TestProduct $cleanup.Dir $cleanup.Key } catch { $entry.cleanupError = $_.Exception.Message; $entry.passed = $false }
+                }
+              }
+              $results += [pscustomobject]$entry
+            }
+          }
+          $results | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 (Join-Path $root "report.json")
+          if (@($results | Where-Object { -not $_.passed }).Count -gt 0) { throw "One or more installation-order cases failed; see coexistence/report.json" }
+
+      - name: Run privileged service, task manager and IFEO checks
+        if: matrix.scenario == 'privileged'
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = Join-Path $env:RUNNER_TEMP "nexus-privileged"
+          $setup = (Resolve-Path "target/task-1-21/packages/nexus-new-x64-setup.exe").Path
+          $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Nexus installation failed with $($p.ExitCode)" }
+          node scripts/privileged-smoke.mjs (Join-Path $dir "argus.exe") --output target/task-1-21/privileged
+
+      - name: Upload actual scenario reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-1-21-${{ matrix.scenario }}-${{ github.run_id }}
+          path: |
+            target/task-1-21/${{ matrix.scenario }}
+            target/task-1-21/environment.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  live:
+    name: Registered real-machine tests
+    if: inputs.include-live-tests
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout the requested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.26.0
+          cache: true
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: task-1-21-live-x64
+          cache-on-failure: true
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run registered real-machine tests
+        run: node scripts/live-tests.mjs --output target/task-1-21/live-tests
+      - name: Upload actual live-test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-1-21-live-${{ github.run_id }}
+          path: target/task-1-21/live-tests
+          if-no-files-found: warn
+          retention-days: 7
+
+  coverage:
+    name: Record actual coverage and remaining gaps
+    if: always()
+    needs: [packages, smoke, live]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write job outcomes and explicit limitations
+        env:
+          JOB_OUTCOMES: ${{ toJSON(needs) }}
+          RUN_ID: ${{ github.run_id }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p evidence
+          python3 - <<'PY'
+          import json, os
+          report = {
+              "runId": os.environ["RUN_ID"],
+              "sourceSha": os.environ["SOURCE_SHA"],
+              "jobs": json.loads(os.environ["JOB_OUTCOMES"]),
+              "limitations": [
+                  "Standard-account and split-token tests require an appropriate Windows session",
+                  "Distinct-version downgrade refusal has no suitable Nexus package pair",
+                  "Explicit data-cleanup checkbox is not exercised by silent uninstall",
+                  "Full installation-directory conflict and failure-recovery matrix is not covered",
+                  "Cross-account and multi-copy revocation is not fully covered",
+                  "Foreign IFEO ownership and restore failures require separate cases",
+                  "Dual-product PawnIO sensor conflicts require suitable hardware and service conditions"
+              ],
+              "releasePublished": False,
+              "signingUsed": False,
+              "fullTaskAccepted": False
+          }
+          with open("evidence/coverage.json", "w") as f:
+              json.dump(report, f, indent=2)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Task 1.21 coverageThe job outcomes and scenario artifacts describe what ran. Full acceptance remains open for the listed cases.")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: task-1-21-coverage-${{ github.run_id }}
+          path: evidence
+          retention-days: 7
