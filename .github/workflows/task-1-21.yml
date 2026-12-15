@@ -323,6 +323,70 @@ jobs:
 
       - name: Run registered real-machine tests
         run: node scripts/live-tests.mjs --output target/task-1-21/live-tests
+      - name: Run scheduled-task revocation as a temporary standard account
+        if: always()
+        run: |
+          $ErrorActionPreference = "Stop"
+          $reportDir = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21/live-tests/standard-account"
+          New-Item -ItemType Directory -Path $reportDir -Force | Out-Null
+          $stdoutPath = Join-Path $reportDir "test.stdout.log"
+          $stderrPath = Join-Path $reportDir "test.stderr.log"
+          $report = [ordered]@{
+            test = "admin::task::tests::ordinary_user_revokes_tasks_without_runtime_directories"
+            accountCreatedOnDisposableRunner = $false
+            result = "failed"
+          }
+          $user = $null
+          $process = $null
+          $securePassword = $null
+          try {
+            cargo test --locked -p argus-service --lib --no-run
+            if ($LASTEXITCODE -ne 0) { throw "Could not build the standard-account test binary" }
+            $testBinary = Get-ChildItem "target/debug/deps/argus_service-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if (-not $testBinary) { throw "The argus-service test binary was not produced" }
+
+            $user = "argus-test-$([guid]::NewGuid().ToString('N').Substring(0, 10))"
+            $randomBytes = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+            $password = [Convert]::ToBase64String($randomBytes).Replace('+', 'A').Replace('/', 'B').TrimEnd('=')
+            [Array]::Clear($randomBytes, 0, $randomBytes.Length)
+            $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
+            $credential = [Management.Automation.PSCredential]::new($user, $securePassword)
+            New-LocalUser -Name $user -Password $securePassword -AccountNeverExpires -PasswordNeverExpires | Out-Null
+            $report.accountCreatedOnDisposableRunner = $true
+
+            $process = Start-Process -FilePath $testBinary.FullName `
+              -ArgumentList @("--ignored", "--exact", "--test-threads=1", $report.test, "--nocapture") `
+              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
+              -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -WindowStyle Hidden -PassThru
+            if (-not $process.WaitForExit(180000)) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+              throw "The standard-account test exceeded the three-minute limit"
+            }
+            $report.exitCode = $process.ExitCode
+            if ($process.ExitCode -ne 0) { throw "The standard-account test process exited with code $($process.ExitCode)" }
+            $report.result = "passed"
+          } catch {
+            $report.error = $_.Exception.Message
+            throw
+          } finally {
+            if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+            $password = $null
+            if ($securePassword) { $securePassword.Dispose() }
+            if ($user) {
+              try {
+                Remove-LocalUser -Name $user -ErrorAction Stop
+                if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { throw "Temporary standard account was not removed" }
+              } catch {
+                $report.cleanupError = $_.Exception.Message
+                $report.result = "failed"
+              }
+            }
+            $report | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $reportDir "summary.json")
+            if ($env:GITHUB_STEP_SUMMARY) {
+              "### Temporary standard-account test`n`nResult: **$($report.result)**" | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+            }
+            if ($report.cleanupError) { throw $report.cleanupError }
+          }
       - name: Upload actual live-test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -352,7 +416,7 @@ jobs:
               "sourceSha": os.environ["SOURCE_SHA"],
               "jobs": json.loads(os.environ["JOB_OUTCOMES"]),
               "limitations": [
-                  "Standard-account and split-token tests require an appropriate Windows session",
+                  "The split-token test requires a logged-in administrator desktop with UAC enabled",
                   "Distinct-version downgrade refusal has no suitable Nexus package pair",
                   "Explicit data-cleanup checkbox is not exercised by silent uninstall",
                   "Full installation-directory conflict and failure-recovery matrix is not covered",
