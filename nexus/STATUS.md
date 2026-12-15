@@ -2,13 +2,17 @@
 
 ## 2026-12-15 Task 1.21 GitHub Actions 实际验收结果
 
-已将当前工作区提交为 `ade13be1` 并推送到 `origin/main`，手动运行 GitHub Actions `Task 1.21 Windows acceptance`，运行编号为 `49526231564`。这是临时 Windows 托管运行器上的真实执行，未使用凭据、签名或发布流程。
+修复提交 `42e88da0` 已推送到 `origin/main`。GitHub Actions `Task 1.21 Windows acceptance` 运行 `49557642113` 按该提交完成，构建、live-tests、升级、双产品并存、特权验收和结果汇总作业全部成功。托管运行器记录为 Windows 11 x64、管理员完整令牌、无拆分令牌，并且是可丢弃运行器。
 
-通过项目包括当前 Nexus x64 安装包构建、已有 Nexus 对照包校验、官方 Argus `v0.8.0` 安装包校验、同产品升级与普通卸载、Argus/Nexus 两种安装顺序并存检查，以及 live-tests 中可在该运行器运行的 9 个组。live-tests 的“标准账户”和“拆分令牌”两组因该运行器以完整管理员令牌运行而跳过，不能计入通过。传感器组实际通过，运行器未提供完整的独立标准账户场景。
+本次修复让任务管理器 UI 副本显式接收并验证 Nexus 产品身份。特权验收改为等待启动器写出“readiness handshake acknowledged”，只有 UI 完成握手才通过。制品 `task-1-21-privileged-49557642113` 的报告记录任务管理器替换、UI 就绪、恢复 IFEO 和移除服务全部成功，`taskmgr.log` 中有对应握手完成记录。
 
-特权服务路径部分完成。服务安装、运行、更新和删除授权记录后的修复均通过。任务管理器替换在两次真实尝试中都返回 `uiNotReady`，`taskmgr-error.json` 记录为 `interface` / `uiNotReady`，因此特权组失败。没有把这个失败改写成通过，也没有把 Task 1.21 标记为完整完成。完整运行的报告和日志保留在 GitHub Actions 制品 `task-1-21-privileged-49526231564`、`task-1-21-upgrade-49526231564`、`task-1-21-coexistence-49526231564` 和 `task-1-21-live-49526231564` 中。
+构建当前 Nexus 与上游 Argus 包校验、同产品不同构建升级、普通卸载、Argus/Nexus 两种安装顺序并存均通过。live-tests 有 10 个组通过，共 34 项测试通过。标准账户组和拆分令牌组各跳过 1 项，因为运行器没有标准权限桌面令牌或拆分令牌。这两项不计为通过。
 
-当前结论为部分真实验收通过，Task 1.21 仍未完成。剩余关键缺口是任务管理器 UI 在托管运行器上的实际启动、标准账户与拆分令牌条件、不同产品版本降级、显式数据清理、完整目录冲突/失败恢复、多账户和多副本撤销、他方 IFEO 冲突及双服务 PawnIO 硬件并发。
+较早运行 `49547923656` 虽然 Actions 总状态显示成功，制品中的 `taskmgr.log` 实际记载 UI 在握手前以退出码 1 退出，旧脚本只检查到辅助进程出现而误报成功。该次结果不作为 UI 通过证据。运行 `49539237972` 的特权组曾失败。新运行的验收脚本已要求真实握手完成，`49557642113` 才是当前有效的任务管理器验收证据。
+
+Task 1.21 仍未完整完成。coverage 报告也将 `fullTaskAccepted` 明确记为 `false`。未覆盖项包括独立标准账户与拆分令牌、可比较不同产品版本号的降级包、卸载界面的显式数据清理、完整目录冲突和失败恢复、多账户与多副本撤销、他方 IFEO 冲突及恢复失败、需要特定硬件条件的双服务 PawnIO 冲突。未创建凭据，未签名、发布 Release 或部署网站。Direct3D 专项保持收口。
+
+本机验证包括完整 Release 构建、`argus-service` 二进制检查、任务管理器握手定向测试、27 项 Node 定向测试和 `git diff --check`。完整 `argus-service` 测试中 295 项通过、25 项忽略、1 项失败；失败为目录固定测试 `folder::tests::missing_components_inside_program_files_are_assessed`，单独重跑仍复现，与本次修改文件无关。全仓库 `cargo fmt --all -- --check` 也报告多处既有文件格式差异，本次改动行已手工按格式整理。
 
 ## 2026-12-15 Task 1.21 验收矩阵与报告判定补齐
 
