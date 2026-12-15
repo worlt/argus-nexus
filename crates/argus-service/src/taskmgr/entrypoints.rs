@@ -199,7 +199,12 @@ fn finish_enable(
     // The launcher's own wait (`ready::activate`) and its start of the newly
     // written interface copy, which may wait for the file (`launch::BUSY_WAIT`).
     let budget = Duration::from_secs(15) + launch::BUSY_WAIT;
-    if launch::exit_code(&probe, budget).map_err(interface)? != 0 {
+    let probe_exit_code = launch::exit_code(&probe, budget).map_err(interface)?;
+    if probe_exit_code != 0 {
+        log_fixed(
+            "interface readiness check failed",
+            &format!("probe_exit_code={probe_exit_code:#010x}"),
+        );
         return Err(interface(TaskmgrError::UiNotReady));
     }
     let value = replacement(&machine.dir);

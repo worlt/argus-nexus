@@ -118,6 +118,11 @@ try {
     for (const name of readdirSync(logs)) if (name.endsWith(".log")) copyFileSync(join(logs, name), join(output, name));
   for (const name of ["taskmgr-error.json", "service-error.json"])
     if (existsSync(join(folder, name))) copyFileSync(join(folder, name), join(output, name));
+  report.diagnostics = ["argus.log", "taskmgr.log"].map((name) => ({
+    name,
+    present: existsSync(join(logs, name)),
+    archived: existsSync(join(output, name)),
+  }));
   report.folder = listing();
   writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2));
   console.log(`report: ${join(output, "report.json")}`);
