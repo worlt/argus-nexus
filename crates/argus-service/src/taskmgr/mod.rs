@@ -92,9 +92,19 @@ pub fn is_interface_copy(path: &Path) -> bool {
 
 /// The protected-root path binds this shared IFEO value to one product instance.
 fn replacement(dir: &Path) -> Value {
+    let identity = crate::identity::helper_identity_arguments()
+        .iter()
+        .map(|argument| launch::quote(argument))
+        .collect::<Vec<_>>()
+        .join(" ");
     Value::string(&format!(
-        "{} --task-manager",
-        launch::quote(&dir.join(LAUNCHER).to_string_lossy())
+        "{}{} --task-manager",
+        launch::quote(&dir.join(LAUNCHER).to_string_lossy()),
+        if identity.is_empty() {
+            String::new()
+        } else {
+            format!(" {identity}")
+        }
     ))
 }
 

@@ -397,6 +397,63 @@ pub fn configure_nexus_service_identity(
     }
 }
 
+/// Configures a bundled helper from the identity argument supplied by the
+/// host that installed or launched it. The identifier is validated against
+/// the same contract as the full identity tuple.
+pub fn configure_nexus_service_identity_identifier(
+    identifier: &str,
+) -> Result<(), IdentityConfigError> {
+    let contract = nexus_contract();
+    let service = &contract.service;
+    let protected = &contract.protected_root;
+    if identifier.eq_ignore_ascii_case(&contract.formal_identifier) {
+        return configure_nexus_service_identity(
+            &contract.formal_identifier,
+            &service.formal_name,
+            &service.formal_pipe,
+            &[protected.formal_directory.clone()],
+        );
+    }
+    let Some(hash) = development_hash(identifier, &contract.formal_identifier, contract) else {
+        return Err(IdentityConfigError::InvalidProfile);
+    };
+    let hash = hash.to_ascii_lowercase();
+    configure_nexus_service_identity(
+        &format!(
+            "{}.{}.{}",
+            contract.formal_identifier, contract.development_marker, hash
+        ),
+        &format!("{}{hash}", service.development_name_prefix),
+        &format!(
+            "{}{hash}.{}",
+            service.development_pipe_prefix, service.pipe_version
+        ),
+        &[protected.development_directory_prefix.clone(), hash],
+    )
+}
+
+/// Applies and removes the optional product identity prefix used by bundled
+/// task-manager helpers. Argus helpers retain their historical default.
+pub fn configure_helper_identity(args: &mut Vec<String>) -> Result<(), IdentityConfigError> {
+    if args.first().map(String::as_str) != Some(SERVICE_ID_ARGUMENT) {
+        return Ok(());
+    }
+    if args.len() < 2 {
+        return Err(IdentityConfigError::InvalidProfile);
+    }
+    let identifier = args[1].clone();
+    configure_nexus_service_identity_identifier(&identifier)?;
+    args.drain(..2);
+    Ok(())
+}
+
+pub(crate) fn helper_identity_arguments() -> Vec<String> {
+    current()
+        .instance_identifier()
+        .map(|identifier| vec![SERVICE_ID_ARGUMENT.into(), identifier.into()])
+        .unwrap_or_default()
+}
+
 fn development_hash<'a>(
     identifier: &'a str,
     formal_id: &str,

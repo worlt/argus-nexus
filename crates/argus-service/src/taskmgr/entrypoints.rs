@@ -186,7 +186,11 @@ fn finish_enable(
     let interface = |error| Box::new(Failure::new(Step::Interface, error));
     let probe = launch::probe_as_caller(
         &machine.dir.join(LAUNCHER),
-        &["--probe-ui".into(), image.into(), owner.into()],
+        &[
+            crate::identity::helper_identity_arguments(),
+            vec!["--probe-ui".into(), image.into(), owner.into()],
+        ]
+        .concat(),
         caller,
         created,
         owner,
@@ -260,9 +264,15 @@ fn map_uac_error(err: crate::uac::Error) -> TaskmgrError {
 /// past IFEO via `CreateProcessW(DEBUG_ONLY_THIS_PROCESS)` on Windows 10.
 fn elevate_native(exe: &Path, flag: &str) -> Result<u32> {
     let directory = launch::system_directory()?;
+    let parameters = crate::identity::helper_identity_arguments()
+        .into_iter()
+        .chain([flag.to_owned()])
+        .map(|argument| launch::quote(&argument))
+        .collect::<Vec<_>>()
+        .join(" ");
     crate::uac::run(&crate::uac::Request {
         exe,
-        parameters: flag,
+        parameters: &parameters,
         directory: Some(&directory),
         timeout_ms: 30_000,
         shell_stage: "taskManager native ShellExecuteExW (UAC)",
@@ -670,7 +680,10 @@ fn nexus_uninstall_decision(
 }
 
 pub fn launcher_main() -> i32 {
-    let args: Vec<_> = std::env::args().skip(1).collect();
+    let mut args: Vec<_> = std::env::args().skip(1).collect();
+    if crate::identity::configure_helper_identity(&mut args).is_err() {
+        return 87;
+    }
     match args.first().map(String::as_str) {
         Some("--probe-child") if args.len() == 1 => 0,
         Some("--probe-ui") if args.len() == 3 && valid_image(&args[1]) => {
@@ -725,7 +738,10 @@ pub fn launcher_main() -> i32 {
 }
 
 pub fn recover_main() -> i32 {
-    let args: Vec<_> = std::env::args().skip(1).collect();
+    let mut args: Vec<_> = std::env::args().skip(1).collect();
+    if crate::identity::configure_helper_identity(&mut args).is_err() {
+        return 87;
+    }
     if args == ["--uninstall-check"] {
         let result = (|| {
             let machine = machine()?;
@@ -737,7 +753,13 @@ pub fn recover_main() -> i32 {
             if argus_core::privilege::is_elevated() {
                 restore()
             } else {
-                elevate(&std::env::current_exe()?, &["--restore".into()])
+                elevate(
+                    &std::env::current_exe()?,
+                    &crate::identity::helper_identity_arguments()
+                        .into_iter()
+                        .chain(["--restore".into()])
+                        .collect::<Vec<_>>(),
+                )
                     .map_err(|failure| failure.error)
             }
         })();
@@ -751,7 +773,14 @@ pub fn recover_main() -> i32 {
             std::env::current_exe()
                 .map_err(TaskmgrError::io)
                 .and_then(|exe| {
-                    elevate(&exe, &["--restore".into()]).map_err(|failure| failure.error)
+                    elevate(
+                        &exe,
+                        &crate::identity::helper_identity_arguments()
+                            .into_iter()
+                            .chain(["--restore".into()])
+                            .collect::<Vec<_>>(),
+                    )
+                    .map_err(|failure| failure.error)
                 }),
         );
     }
