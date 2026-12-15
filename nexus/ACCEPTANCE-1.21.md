@@ -1,10 +1,12 @@
 # Task 1.21 安装与系统集成验收准备
 
-2026-12-15 继续整理[兼容策略](COMPATIBILITY.md)要求的真实 Windows 验收。本文件记录执行入口、覆盖边界和证据要求。当前只有电脑端准备结果，Task 1.21 的三项验收条件均未完成。
+2026-12-15 继续整理[兼容策略](COMPATIBILITY.md)要求的真实 Windows 验收。本文件记录执行入口、覆盖边界和证据要求。GitHub Actions 运行编号 `49526231564` 已取得部分真实结果，Task 1.21 的三项验收条件仍未全部完成。
 
 已新增手动 GitHub Actions 入口 [Task 1.21 Windows acceptance](../.github/workflows/task-1-21.yml)。它使用全新的 Windows 托管运行器、不依赖发布开关、签名密钥或网站配置、完成后上传本轮实际日志与报告。入口只负责验收、不发布 Release。
 
 ## 当前可用条件
+
+本次 GitHub Actions 结果为：构建、同产品升级与普通卸载、两种双产品安装顺序和可运行的 live-tests 组通过。特权服务安装、更新和授权修复通过，任务管理器替换两次均因 `uiNotReady` 失败。live-tests 的标准账户和拆分令牌组因运行器条件跳过。报告制品按运行编号保留，失败不改写为通过。
 
 本轮只读确认 `ARGUS_LAB_CONFIG`、`ARGUS_DISPOSABLE_MACHINE` 和 `GITHUB_ACTIONS` 均未设置，默认 argus-lab 配置文件不存在。没有创建配置、凭据或 VM，没有查询或控制远端环境。此前记录的 NSIS 编译器缺失仍保留，本轮没有重新安装工具或生成安装包。
 
