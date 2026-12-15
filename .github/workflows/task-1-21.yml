@@ -340,10 +340,23 @@ jobs:
           $process = $null
           $securePassword = $null
           try {
-            cargo test --locked -p argus-service --lib --no-run
+            $cargoJson = Join-Path $reportDir "cargo-build.jsonl"
+            $cargoOutput = & cargo test --locked -p argus-service --lib --no-run --message-format=json 2>&1 | ForEach-Object {
+              $line = $_.ToString()
+              Add-Content -Encoding utf8 $cargoJson $line
+              $line
+            }
             if ($LASTEXITCODE -ne 0) { throw "Could not build the standard-account test binary" }
-            $testBinary = Get-ChildItem "target/debug/deps/argus_service-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-            if (-not $testBinary) { throw "The argus-service test binary was not produced" }
+            $testBinaryPath = $null
+            foreach ($line in Get-Content -LiteralPath $cargoJson) {
+              try {
+                $message = $line | ConvertFrom-Json
+                if ($message.reason -eq "compiler-artifact" -and $message.executable -and $message.target.kind -contains "lib" -and $message.profile.test) {
+                  $testBinaryPath = $message.executable
+                }
+              } catch { }
+            }
+            if (-not $testBinaryPath) { throw "Cargo did not report the argus-service test binary" }
 
             $user = "argus-test-$([guid]::NewGuid().ToString('N').Substring(0, 10))"
             $randomBytes = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
@@ -354,7 +367,7 @@ jobs:
             New-LocalUser -Name $user -Password $securePassword -AccountNeverExpires -PasswordNeverExpires | Out-Null
             $report.accountCreatedOnDisposableRunner = $true
 
-            $process = Start-Process -FilePath $testBinary.FullName `
+            $process = Start-Process -FilePath $testBinaryPath `
               -ArgumentList @("--ignored", "--exact", "--test-threads=1", $report.test, "--nocapture") `
               -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
               -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -WindowStyle Hidden -PassThru
