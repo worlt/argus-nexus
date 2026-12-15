@@ -90,6 +90,14 @@ pub fn configure_nexus_service_identity(
     )
 }
 
+/// Selects a validated Nexus service identity for a bundled helper process.
+/// The identifier must belong to this workspace's formal or development profile.
+pub fn configure_nexus_service_identity_identifier(
+    identifier: &str,
+) -> Result<(), IdentityConfigError> {
+    identity::configure_nexus_service_identity_identifier(identifier)
+}
+
 pub(crate) fn service_name() -> &'static str {
     identity::service_name()
 }

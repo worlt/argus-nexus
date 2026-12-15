@@ -272,16 +272,15 @@ pub fn activate(image: &std::path::Path, owner: &str, probe: bool) -> Result<()>
         let foreground = (!probe).then(|| foreground::listen(&id, &sd)).flatten();
         let parent = unsafe { GetCurrentProcess() };
         phase = "create interface process";
-        child = Some(launch::standard_spawn(
-            image,
-            &[
-                ARG.into(),
-                id,
-                std::process::id().to_string(),
-                launch::identity(parent)?.to_string(),
-                if probe { "probe" } else { "show" }.into(),
-            ],
-        )?);
+        let mut interface_args = crate::identity::helper_identity_arguments();
+        interface_args.extend([
+            ARG.into(),
+            id,
+            std::process::id().to_string(),
+            launch::identity(parent)?.to_string(),
+            if probe { "probe" } else { "show" }.into(),
+        ]);
+        child = Some(launch::standard_spawn(image, &interface_args)?);
         phase = "wait for interface ready";
         match wait_for_ready(ready.0, child.as_ref().unwrap().0, Duration::from_secs(10))? {
             ReadyWait::Ready => {}

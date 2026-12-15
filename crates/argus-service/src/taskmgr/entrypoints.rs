@@ -726,7 +726,13 @@ pub fn launcher_main() -> i32 {
                 ready::activate(&image, &journal.owner, false)
             })();
             match result {
-                Ok(()) => 0,
+                Ok(()) => {
+                    log_fixed(
+                        "interface activation complete",
+                        "readiness handshake acknowledged",
+                    );
+                    0
+                }
                 Err(error) => {
                     log_line("Argus launch failed; opening Windows Task Manager", &error);
                     run_launcher_native()

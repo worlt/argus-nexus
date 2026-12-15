@@ -140,6 +140,19 @@ pub(crate) fn default_identifier() -> String {
 fn configure_service_identity() -> anyhow::Result<()> {
     use argus_app::nexus_identity::{ActiveIdentitySource, ProfileKind};
 
+    // The copied task-manager UI is a helper just like its launcher. Carry its
+    // validated product identity explicitly instead of relying on the build's
+    // default identity, which can differ for bundled Nexus builds.
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if let Some(index) = args.iter().position(|arg| arg == "--argus-service-id") {
+        let identifier = args
+            .get(index + 1)
+            .ok_or_else(|| anyhow::anyhow!("missing bundled service identity"))?;
+        argus_service::configure_nexus_service_identity_identifier(identifier)
+            .map_err(anyhow::Error::new)?;
+        return Ok(());
+    }
+
     if argus_app::nexus_identity::active_source() == ActiveIdentitySource::UpstreamManifest {
         return Ok(());
     }

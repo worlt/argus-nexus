@@ -8,7 +8,15 @@
 //   node scripts/privileged-smoke.mjs <installed argus.exe> [--output <folder>]
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import {
   IFEO_KEY,
@@ -85,10 +93,18 @@ try {
   caller.kill();
   await waitFor(() => caller.exitCode !== null || caller.signalCode !== null, 15000);
   await waitFor(() => !runningImages().has("argus.exe"), 15000);
+  const { local } = dataFolders();
+  const taskmgrLog = join(local, "logs", "diagnostics", "taskmgr.log");
+  const logOffset = existsSync(taskmgrLog) ? readFileSync(taskmgrLog, "utf8").length : 0;
   spawn("taskmgr.exe", [], { windowsHide: true, stdio: "ignore", detached: true }).unref();
-  const opened = await waitFor(() => runningImages().has("argus-taskmgr-ui.exe"), 45000);
-  step("taskmgr.exe opened Argus", { opened: Boolean(opened) });
-  assert(opened, "taskmgr.exe did not start argus-taskmgr-ui.exe");
+  const ready = await waitFor(() => {
+    if (!existsSync(taskmgrLog)) return false;
+    const freshLog = readFileSync(taskmgrLog, "utf8").slice(logOffset);
+    return freshLog.includes("interface activation complete: readiness handshake acknowledged");
+  }, 45000);
+  const freshLog = existsSync(taskmgrLog) ? readFileSync(taskmgrLog, "utf8").slice(logOffset) : "";
+  step("taskmgr.exe opened a ready Argus interface", { ready: Boolean(ready) });
+  assert(ready, `taskmgr.exe did not complete the Argus UI readiness handshake; ${freshLog.trim()}`);
   run("taskkill.exe", ["/IM", "argus-taskmgr-ui.exe", "/F"]);
 
   helper(["--argus-taskmgr-manage", "restore", sid], "task manager restored");
