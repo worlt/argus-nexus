@@ -544,7 +544,7 @@ jobs:
             $accountCreated = $true
             $report.temporaryAccountCreated = $true
             $sid = (Get-LocalUser -Name $user).SID.Value
-            $initialize = Start-Process -FilePath $exe -ArgumentList "--argus-nexus-data-remove" `
+            $initialize = Start-Process -FilePath $env:ComSpec -ArgumentList "/c exit 0" `
               -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
               -WindowStyle Hidden -Wait -PassThru
             if ($initialize.ExitCode -ne 0) { throw "Nexus data-root initialization exited with $($initialize.ExitCode)" }

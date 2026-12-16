@@ -29,9 +29,9 @@ use windows::Win32::Storage::FileSystem::{
     FILE_DISPOSITION_INFO, FILE_DISPOSITION_INFO_EX, FILE_DISPOSITION_INFO_EX_FLAGS,
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FULL_DIR_INFO,
     FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE, FILE_SHARE_MODE,
-    FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileDispositionInfo, FileDispositionInfoEx,
-    FileFullDirectoryInfo, FileFullDirectoryRestartInfo, GetFileInformationByHandle,
-    GetFileInformationByHandleEx, OPEN_EXISTING, ReadFile, SYNCHRONIZE,
+    FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_TRAVERSE, FileDispositionInfo,
+    FileDispositionInfoEx, FileFullDirectoryInfo, FileFullDirectoryRestartInfo,
+    GetFileInformationByHandle, GetFileInformationByHandleEx, OPEN_EXISTING, ReadFile, SYNCHRONIZE,
     SetFileInformationByHandle,
 };
 use windows::Win32::System::IO::IO_STATUS_BLOCK;
@@ -63,14 +63,25 @@ impl Directory {
             return Err(87);
         }
         let mut pins: Vec<Arc<Handle>> = Vec::new();
-        for part in path.ancestors().collect::<Vec<_>>().into_iter().rev() {
+        let mut ancestors = path.ancestors().collect::<Vec<_>>();
+        ancestors.reverse();
+        let target_index = ancestors.len() - 1;
+        for (index, part) in ancestors.into_iter().enumerate() {
             // Pin every ancestor, including the volume root: none can be
-            // renamed or deleted meanwhile.
+            // renamed or deleted meanwhile. Parents need traversal only. The
+            // account may not have permission to enumerate unrelated entries
+            // in them, so request list access only on the directory being
+            // cleaned.
+            let access = if index == target_index {
+                FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES
+            } else {
+                FILE_TRAVERSE | FILE_READ_ATTRIBUTES
+            };
             let opened = match pins.last() {
                 None => unsafe {
                     CreateFileW(
                         PCWSTR(wide(&part.to_string_lossy()).as_ptr()),
-                        FILE_LIST_DIRECTORY.0 | FILE_READ_ATTRIBUTES.0,
+                        access.0,
                         FILE_SHARE_READ,
                         None,
                         OPEN_EXISTING,
@@ -83,7 +94,7 @@ impl Directory {
                 Some(parent) => open_in(
                     parent,
                     part.file_name().ok_or(87u32)?,
-                    FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES,
+                    access,
                     FILE_SHARE_READ,
                     FILE_OPEN,
                     FILE_OPEN_FOR_BACKUP_INTENT,
