@@ -939,6 +939,9 @@ mod native {
         .map(PathBuf::from)
         {
             roots.data.push(root.join(config::identifier()));
+            if let Some(identifier) = config::manifest()["identifier"].as_str() {
+                roots.data.push(root.join(identifier));
+            }
             roots
                 .data
                 .push(root.join(nexus_identity::formal_identifier()));
@@ -1218,6 +1221,27 @@ mod native {
         use windows::Win32::System::Memory::{
             CreateFileMappingW, FILE_MAP_READ, MapViewOfFile, PAGE_READONLY, UnmapViewOfFile,
         };
+
+        #[test]
+        fn nexus_installer_rejects_upstream_argus_roaming_and_local_data_roots() {
+            let roots = target_roots(Path::new(r"C:\Program Files"));
+            let upstream_identifier = config::manifest()["identifier"]
+                .as_str()
+                .expect("upstream application identifier");
+
+            for variable in ["APPDATA", "LOCALAPPDATA"] {
+                let root = PathBuf::from(
+                    std::env::var_os(variable).unwrap_or_else(|| panic!("{variable} is set")),
+                );
+                let target = root.join(upstream_identifier);
+                assert_eq!(
+                    installer_policy::reject_target(&target, &roots, false),
+                    Some(installer_policy::Rejection::ApplicationData),
+                    "upstream data directory must be protected: {}",
+                    target.display()
+                );
+            }
+        }
 
         struct Fixture(Child);
 
