@@ -2,13 +2,15 @@
 
 ## 2026-12-16 Task 1.21 托管运行器补充验收
 
-最新 GitHub Actions 运行 `49580090416` 按提交 `60370ed5abb9c522c0e9ce926f2948ca5a3c13dd` 完成，全部 6 个作业成功。构建、升级与普通卸载、Argus/Nexus 两种安装顺序、特权服务、任务管理器 UI 握手和 IFEO 恢复，以及 10 组 live-tests 均通过。live-tests 中 34 项通过，原始标准账户组和拆分令牌组各保留 1 项跳过。
+最新 GitHub Actions 运行 `49713144262` 按提交 `df20de5cd3931793a57b0718294e0712d7f0759c` 完成，全部 7 个作业成功。新增的首次安装场景通过。报告确认 Nexus 程序与卸载项正常生成，安装前后特权服务、Nexus 管理员任务、任务管理器 IFEO 和 Nexus 用户数据目录保持不变，随后静默卸载与清理通过。报告位于 `task-1-21-first-install-49713144262` 制品。
 
-为补上普通账户条件，工作流在 GitHub 一次性 Windows 运行器上创建随机临时本地账户，以该普通权限账户直接运行 `admin::task::tests::ordinary_user_revokes_tasks_without_runtime_directories`。报告 `task-1-21-live-49580090416/standard-account/summary.json` 记录账户已创建、测试通过、退出码为 0；标准输出确认 `1 passed; 0 failed`。测试结束后账户删除检查通过。密码只在临时运行器使用，未进入日志或制品。
+该首次安装运行器没有预置 Argus 用户数据，且验收没有启动应用，因此只能确认安装过程没有启动数据导入，不能证明已有 Argus 数据的导入兼容性。其余原有流程也全部通过，包括构建、升级与普通卸载、Argus/Nexus 两种安装顺序、特权服务、任务管理器 UI 就绪握手与 IFEO 恢复。live-tests 中 10 组通过、34 项测试通过；原始标准账户组和拆分令牌组各保留 1 项跳过。另一个 Actions 临时普通账户的任务撤销测试通过，测试后账户删除。
 
-之前两轮临时账户尝试分别暴露测试产物路径和账户名长度问题，均未将失败记为通过。修正后这次实测成功。托管运行器没有可交互登录的 UAC 分拆令牌桌面，因此 `tasks::tests::live_shell_helper` 仍跳过。coverage 真实报告 `fullTaskAccepted` 仍为 `false`。其余未完成项包括不同产品版本号降级、卸载界面显式清理、完整目录冲突与失败恢复、多账户/多副本撤销、他方 IFEO 冲突与恢复失败，以及需要特定硬件和双服务条件的 PawnIO 冲突。
+为补上普通账户条件，工作流在 GitHub 一次性 Windows 运行器上创建随机临时本地账户，以该普通权限账户直接运行 `admin::task::tests::ordinary_user_revokes_tasks_without_runtime_directories`。报告 `task-1-21-live-49713144262/standard-account/summary.json` 记录账户已创建、测试通过、退出码为 0。测试结束后账户删除检查通过。密码只在临时运行器使用，未进入日志或制品。
 
-本轮没有发布 Release、签名或部署网站。Direct3D 专项保持收口。完整证据见 [Task 1.21 验收矩阵](ACCEPTANCE-1.21.md) 和 Actions 运行 `49580090416` 的制品。
+之前两轮临时账户尝试分别暴露测试产物路径和账户名长度问题，均未将失败记为通过。修正后测试通过。托管运行器没有可交互登录的 UAC 分拆令牌桌面，因此 `tasks::tests::live_shell_helper` 仍跳过。coverage 真实报告 `fullTaskAccepted` 仍为 `false`。其余未完成项包括已有 Argus 数据导入实测、不同产品版本号降级、卸载界面显式清理、完整目录冲突与失败恢复、多账户/多副本撤销、他方 IFEO 冲突与恢复失败，以及需要特定硬件和双服务条件的 PawnIO 冲突。
+
+本轮没有发布 Release、签名或部署网站。Direct3D 专项保持收口。完整证据见 [Task 1.21 验收矩阵](ACCEPTANCE-1.21.md) 和 Actions 运行 `49713144262` 的制品。
 
 ## 2026-12-15 Task 1.21 GitHub Actions 实际验收结果
 
