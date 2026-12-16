@@ -541,10 +541,12 @@ jobs:
             $profile = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $sid
             if (-not $profile -or -not $profile.LocalPath) { throw "Temporary account profile was not initialized" }
             $profilePath = $profile.LocalPath
-            $childReportPath = Join-Path $profilePath "data-cleanup-report.json"
+          $childReportPath = Join-Path $profilePath "data-cleanup-report.json"
+          $childScriptPath = Join-Path $profilePath "data-cleanup-fixture.ps1"
             $childScript = @'
+          param([string]$Config64)
           $ErrorActionPreference = "Stop"
-          $config = __CONFIG__ | ConvertFrom-Json
+          $config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Config64)) | ConvertFrom-Json
           $report = [ordered]@{ result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed" }
           $roamingRoot = Join-Path $env:APPDATA $config.identifier
           $localRoot = Join-Path $env:LOCALAPPDATA $config.identifier
@@ -594,10 +596,9 @@ jobs:
           '@
             $payload = @{ identifier = $metadata.identifier; executable = $exe } | ConvertTo-Json -Compress
             $payload64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
-            $childScript = $childScript.Replace('__CONFIG__', "([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$payload64')))" )
-            $encodedScript = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childScript))
+            [IO.File]::WriteAllText($childScriptPath, $childScript, [Text.UTF8Encoding]::new($false))
             $child = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
-              -ArgumentList "-NoLogo -NoProfile -NonInteractive -EncodedCommand $encodedScript" `
+              -ArgumentList "-NoLogo -NoProfile -NonInteractive -File `"$childScriptPath`" -Config64 $payload64" `
               -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
               -WindowStyle Hidden -Wait -PassThru
             if (Test-Path -LiteralPath $childReportPath) {
