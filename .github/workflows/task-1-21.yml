@@ -8,6 +8,17 @@ on:
         description: Run the registered real-machine Rust tests
         default: true
         type: boolean
+      acceptance-scope:
+        description: Run every installer scenario or only the privileged integration scenario
+        default: all
+        type: choice
+        options:
+          - all
+          - privileged
+      reuse-package-run:
+        description: Reuse the verified package artifact from an earlier Task 1.21 run
+        default: ''
+        type: string
       previous-package-run:
         description: Successful x64 Nexus Package run to use for upgrade
         default: '49061972972'
@@ -27,6 +38,7 @@ env:
 jobs:
   packages:
     name: Build current Nexus and verify existing comparison packages
+    if: inputs.reuse-package-run == ''
     runs-on: windows-latest
     timeout-minutes: 90
     defaults:
@@ -163,12 +175,13 @@ jobs:
   smoke:
     name: Acceptance (${{ matrix.scenario }})
     needs: packages
+    if: ${{ always() && (needs.packages.result == 'success' || inputs.reuse-package-run != '') }}
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        scenario: [first-install, upgrade, coexistence, install-conflict, privileged]
+        scenario: ${{ inputs.acceptance-scope == 'privileged' && fromJSON('["privileged"]') || fromJSON('["first-install","upgrade","coexistence","install-conflict","privileged"]') }}
     defaults:
       run:
         shell: pwsh
@@ -179,9 +192,25 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Verify a previous Task 1.21 run produced a successful package artifact
+        if: inputs.reuse-package-run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_RUN_ID: ${{ inputs.reuse-package-run }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:PACKAGE_RUN_ID -notmatch '^\d+$') { throw "Invalid Task 1.21 package run ID" }
+          $run = gh run view $env:PACKAGE_RUN_ID -R worlt/argus-nexus --json workflowName,jobs | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($run.workflowName -ne "Task 1.21 Windows acceptance") { throw "Package reuse requires a Task 1.21 acceptance run" }
+          $packageJob = @($run.jobs | Where-Object name -eq "Build current Nexus and verify existing comparison packages")
+          if ($packageJob.Count -ne 1 -or $packageJob[0].conclusion -ne "success") { throw "The selected run has no successful current Nexus package build" }
+      - name: Download the verified package artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: task-1-21-packages-${{ github.run_id }}
+          name: task-1-21-packages-${{ inputs.reuse-package-run || github.run_id }}
+          run-id: ${{ inputs.reuse-package-run || github.run_id }}
+          github-token: ${{ github.token }}
           path: target/task-1-21
       - name: Run same-product upgrade and ordinary uninstall
         if: matrix.scenario == 'upgrade'
@@ -482,18 +511,22 @@ jobs:
           $reportPath = Join-Path $reportDir "data-cleanup.json"
           $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           if ($metadata.identityKind -ne "nexus" -or $metadata.identifier -ne "dev.worlt.argusnexus") { throw "Expected the formal Nexus product identity" }
-          $roamingRoot = Join-Path $env:APPDATA $metadata.identifier
-          $localRoot = Join-Path $env:LOCALAPPDATA $metadata.identifier
           $outsideRoot = Join-Path $env:RUNNER_TEMP "task-1-21-data-cleanup-outside"
-          $junction = Join-Path $roamingRoot "linked-outside"
-          $history = Join-Path $roamingRoot "custom-history"
           $exe = Join-Path (Join-Path $env:RUNNER_TEMP "nexus-privileged") "argus.exe"
           $report = [ordered]@{
             result = "failed"
-            method = "installed formal Nexus binary --argus-nexus-data-remove"
-            appDataRootWasAbsent = $false
-            localDataRootWasAbsent = $false
+            method = "installed formal Nexus binary --argus-nexus-data-remove under a temporary standard account"
+            temporaryAccountCreated = $false
           }
+          $user = $null
+          $accountCreated = $false
+          $securePassword = $null
+          $credential = $null
+          $profilePath = $null
+          $roamingRoot = $null
+          $localRoot = $null
+          $junction = $null
+          $history = $null
           $roamingCreated = $false
           $localCreated = $false
           $outsideCreated = $false
@@ -501,12 +534,31 @@ jobs:
           $failure = $null
           $cleanupFailure = $null
           try {
-            if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot) -or (Test-Path -LiteralPath $outsideRoot)) {
-              throw "Refusing to use pre-existing data-cleanup fixture paths"
-            }
             if (-not (Test-Path -LiteralPath $exe)) { throw "Installed Nexus executable is missing" }
-            $report.appDataRootWasAbsent = $true
-            $report.localDataRootWasAbsent = $true
+            if (Test-Path -LiteralPath $outsideRoot) { throw "Refusing to use a pre-existing external fixture path" }
+            $user = "nexus-clean-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+            $password = "$([guid]::NewGuid().ToString('N'))!Aa7"
+            $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
+            $credential = [Management.Automation.PSCredential]::new($user, $securePassword)
+            New-LocalUser -Name $user -Password $securePassword -AccountNeverExpires -PasswordNeverExpires | Out-Null
+            $accountCreated = $true
+            $report.temporaryAccountCreated = $true
+            $sid = (Get-LocalUser -Name $user).SID.Value
+            $initialize = Start-Process -FilePath $exe -ArgumentList "--argus-nexus-data-remove" `
+              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
+              -WindowStyle Hidden -Wait -PassThru
+            if ($initialize.ExitCode -ne 0) { throw "Nexus data-root initialization exited with $($initialize.ExitCode)" }
+            $profile = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $sid
+            if (-not $profile -or -not $profile.LocalPath) { throw "Temporary account profile was not initialized" }
+            $profilePath = $profile.LocalPath
+            $roamingRoot = Join-Path (Join-Path $profilePath "AppData\Roaming") $metadata.identifier
+            $localRoot = Join-Path (Join-Path $profilePath "AppData\Local") $metadata.identifier
+            $junction = Join-Path $roamingRoot "linked-outside"
+            $history = Join-Path $roamingRoot "custom-history"
+            if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot)) {
+              throw "Temporary account unexpectedly contains pre-existing Nexus data"
+            }
+            $report.dataRootsWereAbsent = $true
             New-Item -ItemType Directory -Path $history -Force | Out-Null
             $roamingCreated = $true
             New-Item -ItemType Directory -Path $localRoot -Force | Out-Null
@@ -522,7 +574,9 @@ jobs:
             Set-Content -LiteralPath (Join-Path $roamingRoot "remove.txt") -Value "Nexus roaming fixture" -NoNewline
             New-Item -ItemType Junction -Path $junction -Target $outsideRoot | Out-Null
             $junctionCreated = $true
-            $process = Start-Process -FilePath $exe -ArgumentList "--argus-nexus-data-remove" -WindowStyle Hidden -Wait -PassThru
+            $process = Start-Process -FilePath $exe -ArgumentList "--argus-nexus-data-remove" `
+              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
+              -WindowStyle Hidden -Wait -PassThru
             if ($process.ExitCode -ne 0) { throw "Nexus data cleanup exited with $($process.ExitCode)" }
             if (-not (Test-Path -LiteralPath (Join-Path $history "preserve.txt"))) { throw "Custom history inside the Nexus data root was not preserved" }
             if (Test-Path -LiteralPath (Join-Path $roamingRoot "settings.json")) { throw "Nexus settings were not removed" }
@@ -543,19 +597,46 @@ jobs:
           } catch {
             $failure = $_.Exception.Message
           } finally {
-            try {
-              if ($junctionCreated -and (Test-Path -LiteralPath $junction)) { Remove-Item -LiteralPath $junction -Force }
-              if ($roamingCreated -and (Test-Path -LiteralPath $roamingRoot)) { Remove-Item -LiteralPath $roamingRoot -Recurse -Force }
-              if ($localCreated -and (Test-Path -LiteralPath $localRoot)) { Remove-Item -LiteralPath $localRoot -Recurse -Force }
-              if ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot)) { Remove-Item -LiteralPath $outsideRoot -Recurse -Force }
-              if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot) -or (Test-Path -LiteralPath $outsideRoot)) {
-                throw "Isolated data-cleanup fixtures remain after cleanup"
-              }
-              $report.cleanup = "passed"
-            } catch {
-              $cleanupFailure = $_.Exception.Message
-              $report.cleanup = "failed"
+            $cleanupFailures = @()
+            if ($junctionCreated -and (Test-Path -LiteralPath $junction)) {
+              try { Remove-Item -LiteralPath $junction -Force } catch { $cleanupFailures += $_.Exception.Message }
             }
+            if ($roamingCreated -and (Test-Path -LiteralPath $roamingRoot)) {
+              try { Remove-Item -LiteralPath $roamingRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message }
+            }
+            if ($localCreated -and (Test-Path -LiteralPath $localRoot)) {
+              try { Remove-Item -LiteralPath $localRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message }
+            }
+            if ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot)) {
+              try { Remove-Item -LiteralPath $outsideRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message }
+            }
+            if ($accountCreated) {
+              try {
+                Remove-LocalUser -Name $user -ErrorAction Stop
+                if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { throw "Temporary account was not removed" }
+                $report.temporaryAccountRemoved = $true
+              } catch { $cleanupFailures += $_.Exception.Message }
+            }
+            if ($profilePath -and (Test-Path -LiteralPath $profilePath)) {
+              try {
+                $profile = Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -eq $profilePath }
+                if ($profile.Loaded) { throw "Temporary account profile is still loaded" }
+                if ($profile) { $profile | Remove-CimInstance -ErrorAction Stop }
+                if (Test-Path -LiteralPath $profilePath) { throw "Temporary account profile directory was not removed" }
+                $report.temporaryProfileRemoved = $true
+              } catch { $cleanupFailures += $_.Exception.Message }
+            }
+            if (($roamingRoot -and (Test-Path -LiteralPath $roamingRoot)) -or
+                ($localRoot -and (Test-Path -LiteralPath $localRoot)) -or
+                ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot))) {
+              $cleanupFailures += "Isolated data-cleanup fixtures remain after cleanup"
+            }
+            if ($securePassword) { $securePassword.Dispose() }
+            $password = $null
+            if ($cleanupFailures.Count -gt 0) {
+              $cleanupFailure = $cleanupFailures -join "; "
+              $report.cleanup = "failed"
+            } else { $report.cleanup = "passed" }
           }
           if ($failure) { $report.error = $failure }
           if ($cleanupFailure) { $report.cleanupError = $cleanupFailure }
