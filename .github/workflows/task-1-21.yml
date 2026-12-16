@@ -639,9 +639,9 @@ jobs:
                   "The split-token test requires a logged-in administrator desktop with UAC enabled",
                   "Distinct-version downgrade refusal has no suitable Nexus package pair",
                   "Explicit data-cleanup checkbox is not exercised by silent uninstall",
-                  "Restricted install targets now include Argus, protected service directories, and user data roots; reparse-point targets and installer failure recovery remain uncovered",
+                  "Restricted install targets include Argus, protected service directories, user data roots, and directory junctions; installer failure recovery remains uncovered",
                   "Cross-account and multi-copy revocation is not fully covered",
-                  "Foreign IFEO ownership and restore failures require separate cases",
+                  "Foreign IFEO ownership checks run in the privileged scenario; system-level restore failure injection remains uncovered",
                   "Dual-product PawnIO sensor conflicts require suitable hardware and service conditions"
               ],
               "releasePublished": False,

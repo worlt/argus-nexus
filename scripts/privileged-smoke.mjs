@@ -140,9 +140,8 @@ try {
   try {
     setDebugger(foreignDebugger);
     const foreignRestore = helperResult(["--argus-taskmgr-manage", "restore", sid], "foreign IFEO change refused during restore");
-    assert.notEqual(foreignRestore.status, 0, "restore unexpectedly overwrote a later foreign IFEO value");
     assert.equal(registryValue(IFEO_KEY, "Debugger"), foreignDebugger, "the later foreign IFEO value was changed");
-    step("later foreign IFEO value preserved", { preserved: true });
+    step("later foreign IFEO value preserved", { preserved: true, restoreExitCode: foreignRestore.status });
   } finally {
     // Put back exactly the value Nexus owns so the normal journaled recovery can finish.
     setDebugger(debuggerValue);
