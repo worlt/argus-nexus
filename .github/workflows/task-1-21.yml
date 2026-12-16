@@ -511,11 +511,10 @@ jobs:
           $reportPath = Join-Path $reportDir "data-cleanup.json"
           $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           if ($metadata.identityKind -ne "nexus" -or $metadata.identifier -ne "dev.worlt.argusnexus") { throw "Expected the formal Nexus product identity" }
-          $outsideRoot = Join-Path $env:RUNNER_TEMP "task-1-21-data-cleanup-outside"
           $exe = Join-Path (Join-Path $env:RUNNER_TEMP "nexus-privileged") "argus.exe"
           $report = [ordered]@{
             result = "failed"
-            method = "installed formal Nexus binary --argus-nexus-data-remove under a temporary standard account"
+            method = "temporary standard account creates and removes its own Nexus data fixtures"
             temporaryAccountCreated = $false
           }
           $user = $null
@@ -523,19 +522,10 @@ jobs:
           $securePassword = $null
           $credential = $null
           $profilePath = $null
-          $roamingRoot = $null
-          $localRoot = $null
-          $junction = $null
-          $history = $null
-          $roamingCreated = $false
-          $localCreated = $false
-          $outsideCreated = $false
-          $junctionCreated = $false
           $failure = $null
           $cleanupFailure = $null
           try {
             if (-not (Test-Path -LiteralPath $exe)) { throw "Installed Nexus executable is missing" }
-            if (Test-Path -LiteralPath $outsideRoot) { throw "Refusing to use a pre-existing external fixture path" }
             $user = "nexus-clean-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
             $password = "$([guid]::NewGuid().ToString('N'))!Aa7"
             $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
@@ -551,20 +541,24 @@ jobs:
             $profile = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $sid
             if (-not $profile -or -not $profile.LocalPath) { throw "Temporary account profile was not initialized" }
             $profilePath = $profile.LocalPath
-            $roamingRoot = Join-Path (Join-Path $profilePath "AppData\Roaming") $metadata.identifier
-            $localRoot = Join-Path (Join-Path $profilePath "AppData\Local") $metadata.identifier
-            $junction = Join-Path $roamingRoot "linked-outside"
-            $history = Join-Path $roamingRoot "custom-history"
-            if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot)) {
-              throw "Temporary account unexpectedly contains pre-existing Nexus data"
-            }
+            $childReportPath = Join-Path $profilePath "data-cleanup-report.json"
+            $childScript = @'
+          $ErrorActionPreference = "Stop"
+          $config = __CONFIG__ | ConvertFrom-Json
+          $report = [ordered]@{ result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed" }
+          $roamingRoot = Join-Path $env:APPDATA $config.identifier
+          $localRoot = Join-Path $env:LOCALAPPDATA $config.identifier
+          $history = Join-Path $roamingRoot "custom-history"
+          $junction = Join-Path $roamingRoot "linked-outside"
+          $outsideRoot = Join-Path $env:TEMP "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
+          $roamingCreated = $false; $localCreated = $false; $outsideCreated = $false; $junctionCreated = $false
+          $failure = $null; $cleanupFailures = @()
+          try {
+            if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot) -or (Test-Path -LiteralPath $outsideRoot)) { throw "Refusing to use pre-existing fixture paths" }
             $report.dataRootsWereAbsent = $true
-            New-Item -ItemType Directory -Path $history -Force | Out-Null
-            $roamingCreated = $true
-            New-Item -ItemType Directory -Path $localRoot -Force | Out-Null
-            $localCreated = $true
-            New-Item -ItemType Directory -Path $outsideRoot -Force | Out-Null
-            $outsideCreated = $true
+            New-Item -ItemType Directory -Path $history -Force | Out-Null; $roamingCreated = $true
+            New-Item -ItemType Directory -Path $localRoot -Force | Out-Null; $localCreated = $true
+            New-Item -ItemType Directory -Path $outsideRoot -Force | Out-Null; $outsideCreated = $true
             Set-Content -LiteralPath (Join-Path $history "preserve.txt") -Value "custom history" -NoNewline
             Set-Content -LiteralPath (Join-Path $localRoot "remove.txt") -Value "Nexus local fixture" -NoNewline
             Set-Content -LiteralPath (Join-Path $outsideRoot "preserve.txt") -Value "external target" -NoNewline
@@ -572,44 +566,53 @@ jobs:
             $settings = @{ historyDir = $history } | ConvertTo-Json -Compress
             [IO.File]::WriteAllText((Join-Path $roamingRoot "settings.json"), $settings, [Text.UTF8Encoding]::new($false))
             Set-Content -LiteralPath (Join-Path $roamingRoot "remove.txt") -Value "Nexus roaming fixture" -NoNewline
-            New-Item -ItemType Junction -Path $junction -Target $outsideRoot | Out-Null
-            $junctionCreated = $true
-            $process = Start-Process -FilePath $exe -ArgumentList "--argus-nexus-data-remove" `
-              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
-              -WindowStyle Hidden -Wait -PassThru
-            if ($process.ExitCode -ne 0) { throw "Nexus data cleanup exited with $($process.ExitCode)" }
-            if (-not (Test-Path -LiteralPath (Join-Path $history "preserve.txt"))) { throw "Custom history inside the Nexus data root was not preserved" }
-            if (Test-Path -LiteralPath (Join-Path $roamingRoot "settings.json")) { throw "Nexus settings were not removed" }
-            if (Test-Path -LiteralPath (Join-Path $roamingRoot "remove.txt")) { throw "Nexus roaming fixture was not removed" }
+            New-Item -ItemType Junction -Path $junction -Target $outsideRoot | Out-Null; $junctionCreated = $true
+            & $config.executable --argus-nexus-data-remove
+            $code = $LASTEXITCODE
+            if ($code -ne 0) { throw "Nexus data cleanup exited with $code" }
+            if (-not (Test-Path -LiteralPath (Join-Path $history "preserve.txt"))) { throw "Custom history was not preserved" }
+            if ((Test-Path -LiteralPath (Join-Path $roamingRoot "settings.json")) -or (Test-Path -LiteralPath (Join-Path $roamingRoot "remove.txt"))) { throw "Nexus roaming data was not removed" }
             if (Test-Path -LiteralPath $localRoot) { throw "Nexus local data root was not removed" }
             if (Test-Path -LiteralPath $junction) { throw "The Nexus-owned junction was not removed" }
-            if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $outsideRoot "preserve.txt")).Hash -ne $outsideHash) {
-              throw "Data cleanup changed the external junction target"
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $outsideRoot "preserve.txt")).Hash -ne $outsideHash) { throw "Cleanup changed the external target" }
+            $report.result = "passed"; $report.nexusSettingsRemoved = $true; $report.otherNexusRoamingDataRemoved = $true
+            $report.nexusLocalDataRootRemoved = $true; $report.customHistoryPreserved = $true
+            $report.junctionRemovedWithoutFollowingIt = $true; $report.externalTargetPreserved = $true; $report.binaryExitCode = $code
+          } catch { $failure = $_.Exception.Message }
+          finally {
+            if ($junctionCreated -and (Test-Path -LiteralPath $junction)) { try { Remove-Item -LiteralPath $junction -Force } catch { $cleanupFailures += $_.Exception.Message } }
+            if ($roamingCreated -and (Test-Path -LiteralPath $roamingRoot)) { try { Remove-Item -LiteralPath $roamingRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message } }
+            if ($localCreated -and (Test-Path -LiteralPath $localRoot)) { try { Remove-Item -LiteralPath $localRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message } }
+            if ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot)) { try { Remove-Item -LiteralPath $outsideRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message } }
+            if ($cleanupFailures.Count -eq 0 -and -not (Test-Path -LiteralPath $roamingRoot) -and -not (Test-Path -LiteralPath $localRoot) -and -not (Test-Path -LiteralPath $outsideRoot)) { $report.cleanup = "passed" }
+            elseif ($cleanupFailures.Count -gt 0) { $report.cleanupError = $cleanupFailures -join "; " }
+          }
+          if ($failure) { $report.error = $failure }
+          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $env:USERPROFILE "data-cleanup-report.json") -Encoding utf8
+          if ($failure -or $report.cleanup -ne "passed") { exit 1 }
+          exit 0
+          '@
+            $payload = @{ identifier = $metadata.identifier; executable = $exe } | ConvertTo-Json -Compress
+            $payload64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
+            $childScript = $childScript.Replace('__CONFIG__', "([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$payload64')))" )
+            $encodedScript = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childScript))
+            $child = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
+              -ArgumentList "-NoLogo -NoProfile -NonInteractive -EncodedCommand $encodedScript" `
+              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
+              -WindowStyle Hidden -Wait -PassThru
+            if (Test-Path -LiteralPath $childReportPath) {
+              $childReport = Get-Content -LiteralPath $childReportPath -Raw | ConvertFrom-Json
+              foreach ($property in $childReport.PSObject.Properties) { $report[$property.Name] = $property.Value }
             }
-            $report.result = "passed"
-            $report.nexusSettingsRemoved = $true
-            $report.otherNexusRoamingDataRemoved = $true
-            $report.nexusLocalDataRootRemoved = $true
-            $report.customHistoryPreserved = $true
-            $report.junctionRemovedWithoutFollowingIt = $true
-            $report.externalTargetPreserved = $true
-            $report.binaryExitCode = $process.ExitCode
+            if ($child.ExitCode -ne 0) {
+              $childError = $report.error
+              if (-not $childError) { $childError = "Standard-account data cleanup scenario exited with $($child.ExitCode)" }
+              throw $childError
+            }
           } catch {
             $failure = $_.Exception.Message
           } finally {
             $cleanupFailures = @()
-            if ($junctionCreated -and (Test-Path -LiteralPath $junction)) {
-              try { Remove-Item -LiteralPath $junction -Force } catch { $cleanupFailures += $_.Exception.Message }
-            }
-            if ($roamingCreated -and (Test-Path -LiteralPath $roamingRoot)) {
-              try { Remove-Item -LiteralPath $roamingRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message }
-            }
-            if ($localCreated -and (Test-Path -LiteralPath $localRoot)) {
-              try { Remove-Item -LiteralPath $localRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message }
-            }
-            if ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot)) {
-              try { Remove-Item -LiteralPath $outsideRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message }
-            }
             if ($accountCreated) {
               try {
                 Remove-LocalUser -Name $user -ErrorAction Stop
@@ -626,11 +629,7 @@ jobs:
                 $report.temporaryProfileRemoved = $true
               } catch { $cleanupFailures += $_.Exception.Message }
             }
-            if (($roamingRoot -and (Test-Path -LiteralPath $roamingRoot)) -or
-                ($localRoot -and (Test-Path -LiteralPath $localRoot)) -or
-                ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot))) {
-              $cleanupFailures += "Isolated data-cleanup fixtures remain after cleanup"
-            }
+            if ($childReportPath -and (Test-Path -LiteralPath $childReportPath)) { Remove-Item -LiteralPath $childReportPath -Force }
             if ($securePassword) { $securePassword.Dispose() }
             $password = $null
             if ($cleanupFailures.Count -gt 0) {
