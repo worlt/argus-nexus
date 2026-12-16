@@ -418,6 +418,46 @@ jobs:
               if ($failure) { $entry.error = $failure }
               $results += [pscustomobject]$entry
             }
+            $junction = Join-Path $env:RUNNER_TEMP "task-1-21-install-junction"
+            $junctionTarget = Join-Path $env:RUNNER_TEMP "task-1-21-junction-target"
+            $junctionEntry = [ordered]@{ name = "reparse-point-install-target"; target = $junction; result = "failed"; fixtureCreated = $false }
+            try {
+              if ((Test-Path -LiteralPath $junction) -or (Test-Path -LiteralPath $junctionTarget)) { throw "Refusing to touch an existing junction fixture path" }
+              New-Item -ItemType Directory -Path $junctionTarget | Out-Null
+              $junctionEntry.fixtureCreated = $true
+              $junctionMarker = Join-Path $junctionTarget "task-1-21-preserve-marker.txt"
+              Set-Content -LiteralPath $junctionMarker -Value "Task 1.21 junction fixture. Preserve exactly." -Encoding utf8 -NoNewline
+              $junctionHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $junctionMarker).Hash
+              New-Item -ItemType Junction -Path $junction -Target $junctionTarget | Out-Null
+              $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$junction" -WindowStyle Hidden -Wait -PassThru
+              if ($p.ExitCode -ne 5) { throw "Installer exited with $($p.ExitCode), expected rejection code 5 for reparse-point target" }
+              if ((Get-FileHash -Algorithm SHA256 -LiteralPath $junctionMarker).Hash -ne $junctionHash) { throw "Junction target marker changed" }
+              if (Test-Path -LiteralPath $uninstallKey) { throw "Rejected junction target created a Nexus uninstall entry" }
+              $junctionEntry.result = "passed"
+              $junctionEntry.installerExitCode = $p.ExitCode
+              $junctionEntry.foreignContentPreserved = $true
+              $junctionEntry.nexusUninstallEntryCreated = $false
+            } catch { $junctionEntry.error = $_.Exception.Message }
+            finally {
+              try {
+                $junctionUninstaller = Join-Path $junctionTarget "uninstall.exe"
+                if (Test-Path -LiteralPath $junctionUninstaller) {
+                  $copy = Join-Path $env:RUNNER_TEMP "nexus-junction-uninstall.exe"
+                  Copy-Item -LiteralPath $junctionUninstaller -Destination $copy
+                  try {
+                    $remove = Start-Process -FilePath $copy -ArgumentList "/S", "_?=$junction" -WindowStyle Hidden -Wait -PassThru
+                    if ($remove.ExitCode -ne 0) { throw "Unexpected junction install cleanup failed with $($remove.ExitCode)" }
+                  } finally { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
+                }
+                if (Test-Path -LiteralPath $junction) { Remove-Item -LiteralPath $junction -Force }
+                if ($junctionEntry.fixtureCreated -and (Test-Path -LiteralPath $junctionTarget)) { Remove-Item -LiteralPath $junctionTarget -Recurse -Force }
+                if ($ownsUninstallKey -and (Test-Path -LiteralPath $uninstallKey)) { Remove-Item -LiteralPath $uninstallKey -Recurse -Force }
+                if ((Test-Path -LiteralPath $junction) -or (Test-Path -LiteralPath $junctionTarget)) { throw "Junction fixture cleanup did not complete" }
+                if (Test-Path -LiteralPath $uninstallKey) { throw "Junction cleanup left the Nexus uninstall entry" }
+                $junctionEntry.cleanup = "passed"
+              } catch { $junctionEntry.cleanup = "failed"; $junctionEntry.cleanupError = $_.Exception.Message }
+            }
+            $results += [pscustomobject]$junctionEntry
           } finally {
             $results | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 (Join-Path $reportDir "report.json")
           }

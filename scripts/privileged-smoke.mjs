@@ -59,11 +59,25 @@ function helper(args, label) {
   assert.equal(result.status, 0, `${label}: exit code ${result.status} ${result.stdout}${result.stderr}`);
 }
 
+function helperResult(args, label) {
+  const result = run(exe, args, { timeout: 180000 });
+  step(label, { exitCode: result.status });
+  return result;
+}
+
+function setDebugger(value) {
+  const result = run("reg.exe", ["add", IFEO_KEY, "/v", "Debugger", "/t", "REG_SZ", "/d", value, "/f"]);
+  assert.equal(result.status, 0, `could not set the disposable runner's IFEO test value: ${result.stderr}`);
+}
+
 const running = () => serviceState(SERVICE) === "RUNNING";
 let caller;
+let nexusDebugger;
+let injectedDebugger;
 
 try {
   assert.equal(serviceState(SERVICE), null, "the service is already installed: start from a clean machine");
+  assert.equal(registryValue(IFEO_KEY, "Debugger"), null, "the disposable runner already has a Task Manager IFEO Debugger");
 
   helper(["--argus-service-manage", "install", sid], "service installed");
   assert(await waitFor(running, 30000), `service state ${serviceState(SERVICE)} after install`);
@@ -84,8 +98,22 @@ try {
   await sleep(8000);
   const created = run("powershell.exe", ["-NoProfile", "-Command", `(Get-Process -Id ${caller.pid}).StartTime.ToFileTimeUtc()`]).stdout.trim();
   assert(/^\d+$/.test(created), `no start time for the calling instance (${created})`);
+  const foreignDebugger = '"C:\\Task-1-21-foreign\\taskmgr-helper.exe"';
+  injectedDebugger = foreignDebugger;
+  try {
+    setDebugger(foreignDebugger);
+    const foreignEnable = helperResult(["--argus-taskmgr-manage", "enable", sid, String(caller.pid), created], "foreign IFEO owner refused during enable");
+    assert.notEqual(foreignEnable.status, 0, "enable unexpectedly replaced a foreign IFEO value");
+    assert.equal(registryValue(IFEO_KEY, "Debugger"), foreignDebugger, "enable changed the foreign IFEO value");
+    step("initial foreign IFEO value preserved", { preserved: true });
+  } finally {
+    const deleted = run("reg.exe", ["delete", IFEO_KEY, "/v", "Debugger", "/f"]);
+    assert.equal(deleted.status, 0, `could not clear the disposable runner's foreign IFEO fixture: ${deleted.stderr}`);
+    injectedDebugger = undefined;
+  }
   helper(["--argus-taskmgr-manage", "enable", sid, String(caller.pid), created], "task manager replaced");
   const debuggerValue = registryValue(IFEO_KEY, "Debugger");
+  nexusDebugger = debuggerValue;
   step("taskmgr.exe redirected", { debugger: debuggerValue });
   assert(debuggerValue?.toLowerCase().includes("argus-taskmgr-launcher.exe"), `IFEO Debugger is ${debuggerValue}`);
 
@@ -107,7 +135,21 @@ try {
   assert(ready, `taskmgr.exe did not complete the Argus UI readiness handshake; ${freshLog.trim()}`);
   run("taskkill.exe", ["/IM", "argus-taskmgr-ui.exe", "/F"]);
 
-  helper(["--argus-taskmgr-manage", "restore", sid], "task manager restored");
+  // A value written by another program after enable belongs to that program.
+  injectedDebugger = foreignDebugger;
+  try {
+    setDebugger(foreignDebugger);
+    const foreignRestore = helperResult(["--argus-taskmgr-manage", "restore", sid], "foreign IFEO change refused during restore");
+    assert.notEqual(foreignRestore.status, 0, "restore unexpectedly overwrote a later foreign IFEO value");
+    assert.equal(registryValue(IFEO_KEY, "Debugger"), foreignDebugger, "the later foreign IFEO value was changed");
+    step("later foreign IFEO value preserved", { preserved: true });
+  } finally {
+    // Put back exactly the value Nexus owns so the normal journaled recovery can finish.
+    setDebugger(debuggerValue);
+    injectedDebugger = undefined;
+    helper(["--argus-taskmgr-manage", "restore", sid], "task manager restored after foreign-value test");
+  }
+
   const restored = registryValue(IFEO_KEY, "Debugger");
   step("taskmgr.exe no longer redirected", { debugger: restored });
   assert(restored === null || !restored.toLowerCase().includes("argus"), `IFEO Debugger is still ${restored}`);
@@ -126,6 +168,24 @@ try {
   console.error(report.error);
   process.exitCode = 1;
 } finally {
+  if (nexusDebugger) {
+    try {
+      const currentDebugger = registryValue(IFEO_KEY, "Debugger");
+      if (currentDebugger === nexusDebugger) {
+        helper(["--argus-taskmgr-manage", "restore", sid], "final IFEO cleanup");
+      } else if (currentDebugger === injectedDebugger) {
+        setDebugger(nexusDebugger);
+        helper(["--argus-taskmgr-manage", "restore", sid], "final IFEO cleanup after test injection");
+      } else if (currentDebugger !== null) {
+        step("final IFEO cleanup preserved foreign value", { preserved: true });
+      }
+    } catch (error) {
+      report.passed = false;
+      report.cleanupError = String(error?.message ?? error);
+      console.error(`final IFEO cleanup failed: ${report.cleanupError}`);
+      process.exitCode = 1;
+    }
+  }
   if (caller && caller.exitCode === null) caller.kill();
   // Logs of the interface and of each helper, for the artifact.
   const { local } = dataFolders();
