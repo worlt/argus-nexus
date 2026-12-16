@@ -521,6 +521,7 @@ jobs:
           $accountCreated = $false
           $securePassword = $null
           $credential = $null
+          $scheduledTaskName = $null
           $profilePath = $null
           $failure = $null
           $cleanupFailure = $null
@@ -624,24 +625,40 @@ jobs:
             } | ConvertTo-Json -Compress
             $payload64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
             [IO.File]::WriteAllText($childScriptPath, $childScript, [Text.UTF8Encoding]::new($false))
-            $child = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
-              -ArgumentList "-NoLogo -NoProfile -NonInteractive -File `"$childScriptPath`" -Config64 $payload64" `
-              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
-              -RedirectStandardError $childErrorPath -WindowStyle Hidden -Wait -PassThru
+            $scheduledTaskName = "NexusDataCleanup-$([guid]::NewGuid().ToString('N'))"
+            $taskAction = New-ScheduledTaskAction -Execute (Join-Path $PSHOME "pwsh.exe") `
+              -Argument "-NoLogo -NoProfile -NonInteractive -File `"$childScriptPath`" -Config64 $payload64" `
+              -WorkingDirectory $env:GITHUB_WORKSPACE
+            Register-ScheduledTask -TaskName $scheduledTaskName -Action $taskAction `
+              -User "$env:COMPUTERNAME\$user" -Password $password -RunLevel Limited -Force | Out-Null
+            Start-ScheduledTask -TaskName $scheduledTaskName
+            $deadline = [DateTime]::UtcNow.AddMinutes(2)
+            $taskInfo = $null
+            while ([DateTime]::UtcNow -lt $deadline) {
+              $taskState = (Get-ScheduledTask -TaskName $scheduledTaskName).State
+              $taskInfo = Get-ScheduledTaskInfo -TaskName $scheduledTaskName
+              if ($taskState -ne "Running" -and (Test-Path -LiteralPath $childReportPath)) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not (Test-Path -LiteralPath $childReportPath)) { throw "Scheduled standard-account cleanup did not produce a report. Last result $($taskInfo.LastTaskResult)" }
+            $report.scheduledTaskResult = $taskInfo.LastTaskResult
             if (Test-Path -LiteralPath $childReportPath) {
               $childReport = Get-Content -LiteralPath $childReportPath -Raw | ConvertFrom-Json
               foreach ($property in $childReport.PSObject.Properties) { $report[$property.Name] = $property.Value }
             }
-            if ($child.ExitCode -ne 0) {
+            if ($taskInfo.LastTaskResult -ne 0) {
               $childError = $report.error
               if (-not $childError -and (Test-Path -LiteralPath $childErrorPath)) { $childError = (Get-Content -LiteralPath $childErrorPath -Raw).Trim() }
-              if (-not $childError) { $childError = "Standard-account data cleanup scenario exited with $($child.ExitCode)" }
+              if (-not $childError) { $childError = "Standard-account data cleanup scenario exited with $($taskInfo.LastTaskResult)" }
               throw $childError
             }
           } catch {
             $failure = $_.Exception.Message
           } finally {
             $cleanupFailures = @()
+            if ($scheduledTaskName) {
+              try { Unregister-ScheduledTask -TaskName $scheduledTaskName -Confirm:$false -ErrorAction Stop } catch { $cleanupFailures += $_.Exception.Message }
+            }
             if ($accountCreated) {
               try {
                 Remove-LocalUser -Name $user -ErrorAction Stop
