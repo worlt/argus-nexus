@@ -1,5 +1,11 @@
 # Argus Nexus 会话交接
 
+## 2026-12-16 Task 1.21 接续更新
+
+确认 `origin/main` 与本地都在 `df301a7e`；GitHub 上更新的 `dec6d37c` 属于上游 `Ray-lea/Argus`，不要误当作 Nexus 远端提交。Nexus 最近一次完整验收仍为 Actions `49713144262`，全部 7 个作业通过，coverage 明确记录 `fullTaskAccepted=false`。
+
+本轮确认安装目录拦截逻辑和 3 项定向单测已存在，新增工作流矩阵项 `install-conflict`，将在临时 Windows 运行器中对 `Program Files\Argus` 进行真实安装拒绝验证并保留标记文件对照。YAML、PowerShell 语法、3 项 `argus-app` 定向测试和 `git diff --check` 通过。尚未在 Actions 实测，相关改动与记录尚未提交。下一步检查最终差异，提交并推送，然后手动启动 Task 1.21 Actions，核对新场景报告及其他作业结果。若新场景成功，再更新验收表；Task 1.21 仍受拆分令牌、降级包、显式数据清理、恢复失败、多账户/多副本、IFEO 冲突与 PawnIO 硬件条件等限制。
+
 ## 2026-12-16 Task 1.21 当前接续
 
 最新验收为 GitHub Actions 运行 `49713144262`，提交 `df20de5c`，全部 7 个作业通过。新增的首次安装场景确认安装程序和卸载项正常，安装没有改动服务、管理员任务、任务管理器 IFEO 或 Nexus 用户数据目录，且测试后卸载清理成功。构建、升级与普通卸载、双产品并存、特权服务、任务管理器 UI 就绪握手、IFEO 恢复和 live-tests 均通过。live-tests 10 组的 34 项通过；额外临时普通账户撤销测试也通过，账户创建、测试退出码 0 和账户删除均有报告记录。
