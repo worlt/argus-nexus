@@ -218,8 +218,7 @@ jobs:
           $cleanupError = $null
           try {
             $setup = (Resolve-Path "target/task-1-21/packages/nexus-new-x64-setup.exe").Path
-            $arguments = '/S "/D=' + $dir + '"'
-            $p = Start-Process -FilePath $setup -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+            $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "Nexus first installation failed with $($p.ExitCode)" }
             if (-not (Test-Path -LiteralPath (Join-Path $dir "argus.exe"))) { throw "Installed application is missing" }
             if (-not (Test-Path -LiteralPath (Join-Path $dir "uninstall.exe"))) { throw "Uninstaller is missing" }
@@ -342,21 +341,25 @@ jobs:
           $dir = Join-Path $programFiles "Argus"
           $marker = Join-Path $dir "task-1-21-preserve-marker.txt"
           $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          $defaultDir = Join-Path $programFiles $metadata.installationDirectory
           $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$($metadata.productName)"
           $report = [ordered]@{ result = "failed"; target = $dir; fixtureCreated = $false }
           $failure = $null
+          $ownsDefaultPath = $false
           try {
             if (Test-Path -LiteralPath $dir) { throw "Refusing to touch an existing Argus installation path" }
+            if (Test-Path -LiteralPath $defaultDir) { throw "Refusing to touch an existing Nexus default installation path" }
             if (Test-Path -LiteralPath $uninstallKey) { throw "Nexus uninstall entry unexpectedly exists before the test" }
+            $ownsDefaultPath = $true
             New-Item -ItemType Directory -Path $dir | Out-Null
             Set-Content -LiteralPath $marker -Value "Task 1.21 conflict fixture. Preserve exactly." -Encoding utf8 -NoNewline
             $report.fixtureCreated = $true
             $beforeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $marker).Hash
             $setup = (Resolve-Path "target/task-1-21/packages/nexus-new-x64-setup.exe").Path
-            $arguments = '/S "/D=' + $dir + '"'
-            $p = Start-Process -FilePath $setup -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
+            $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
             if ($p.ExitCode -eq 0) { throw "Nexus installer unexpectedly accepted the Argus installation directory" }
             if ($p.ExitCode -ne 5) { throw "Installer exited with $($p.ExitCode), expected the target-rejection code 5" }
+            if (Test-Path -LiteralPath $defaultDir) { throw "Installer ignored /D and created the Nexus default installation directory" }
             if ((Get-FileHash -Algorithm SHA256 -LiteralPath $marker).Hash -ne $beforeHash) { throw "Conflict marker changed during rejected install" }
             $remaining = @(Get-ChildItem -LiteralPath $dir -Force | ForEach-Object Name)
             if ($remaining.Count -ne 1 -or $remaining[0] -ne [IO.Path]::GetFileName($marker)) { throw "Rejected install changed the fixture directory contents" }
@@ -369,20 +372,27 @@ jobs:
             $failure = $_.Exception.Message
           } finally {
             try {
-              $uninstaller = Join-Path $dir "uninstall.exe"
-              if (Test-Path -LiteralPath $uninstaller) {
-                $copy = Join-Path $env:RUNNER_TEMP "nexus-conflict-uninstall.exe"
-                Copy-Item -LiteralPath $uninstaller -Destination $copy
-                try {
-                  $remove = Start-Process -FilePath $copy -ArgumentList "/S", "_?=$dir" -WindowStyle Hidden -Wait -PassThru
-                  if ($remove.ExitCode -ne 0) { throw "Unexpected install cleanup failed with $($remove.ExitCode)" }
-                } finally { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
+              $cleanupCandidates = @()
+              if ($report.fixtureCreated) { $cleanupCandidates += $dir }
+              if ($ownsDefaultPath) { $cleanupCandidates += $defaultDir }
+              foreach ($candidate in $cleanupCandidates) {
+                $uninstaller = Join-Path $candidate "uninstall.exe"
+                if (Test-Path -LiteralPath $uninstaller) {
+                  $copy = Join-Path $env:RUNNER_TEMP ("nexus-conflict-uninstall-" + [guid]::NewGuid().ToString("N") + ".exe")
+                  Copy-Item -LiteralPath $uninstaller -Destination $copy
+                  try {
+                    $remove = Start-Process -FilePath $copy -ArgumentList "/S", "_?=$candidate" -WindowStyle Hidden -Wait -PassThru
+                    if ($remove.ExitCode -ne 0) { throw "Unexpected install cleanup failed with $($remove.ExitCode) in $candidate" }
+                  } finally { Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue }
+                }
               }
               if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force }
               if (Test-Path -LiteralPath $dir) {
                 if (@(Get-ChildItem -LiteralPath $dir -Force).Count -ne 0) { throw "Test directory contains unexpected files and was retained" }
                 Remove-Item -LiteralPath $dir -Force
               }
+              if ($ownsDefaultPath -and (Test-Path -LiteralPath $defaultDir)) { throw "Unexpected Nexus default directory remains after conflict-test cleanup" }
+              if (Test-Path -LiteralPath $uninstallKey) { throw "Unexpected Nexus uninstall entry remains after conflict-test cleanup" }
               $report.cleanup = "passed"
             } catch { $report.cleanup = "failed"; $report.cleanupError = $_.Exception.Message }
           }
