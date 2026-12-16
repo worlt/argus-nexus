@@ -549,11 +549,11 @@ jobs:
           $ErrorActionPreference = "Stop"
           $config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Config64)) | ConvertFrom-Json
           $report = [ordered]@{ result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed" }
-          $roamingRoot = Join-Path $env:APPDATA $config.identifier
-          $localRoot = Join-Path $env:LOCALAPPDATA $config.identifier
+          $roamingRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)) $config.identifier
+          $localRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) $config.identifier
           $history = Join-Path $roamingRoot "custom-history"
           $junction = Join-Path $roamingRoot "linked-outside"
-          $outsideRoot = Join-Path $env:TEMP "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
+          $outsideRoot = Join-Path $env:USERPROFILE "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
           $roamingCreated = $false; $localCreated = $false; $outsideCreated = $false; $junctionCreated = $false
           $failure = $null; $cleanupFailures = @()
           try {
