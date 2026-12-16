@@ -570,8 +570,8 @@ jobs:
             [IO.File]::WriteAllText((Join-Path $roamingRoot "settings.json"), $settings, [Text.UTF8Encoding]::new($false))
             Set-Content -LiteralPath (Join-Path $roamingRoot "remove.txt") -Value "Nexus roaming fixture" -NoNewline
             New-Item -ItemType Junction -Path $junction -Target $outsideRoot | Out-Null; $junctionCreated = $true
-            & $config.executable --argus-nexus-data-remove
-            $code = $LASTEXITCODE
+            $process = Start-Process -FilePath $config.executable -ArgumentList "--argus-nexus-data-remove" -WindowStyle Hidden -Wait -PassThru
+            $code = $process.ExitCode
             if ($code -ne 0) { throw "Nexus data cleanup exited with $code" }
             if (-not (Test-Path -LiteralPath (Join-Path $history "preserve.txt"))) { throw "Custom history was not preserved" }
             if ((Test-Path -LiteralPath (Join-Path $roamingRoot "settings.json")) -or (Test-Path -LiteralPath (Join-Path $roamingRoot "remove.txt"))) { throw "Nexus roaming data was not removed" }
