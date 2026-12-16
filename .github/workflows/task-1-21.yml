@@ -474,6 +474,95 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Nexus installation failed with $($p.ExitCode)" }
           node scripts/privileged-smoke.mjs (Join-Path $dir "argus.exe") --output target/task-1-21/privileged
 
+      - name: Verify explicit Nexus data cleanup preserves custom history and junction targets
+        if: matrix.scenario == 'privileged'
+        run: |
+          $ErrorActionPreference = "Stop"
+          $reportDir = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21/privileged"
+          $reportPath = Join-Path $reportDir "data-cleanup.json"
+          $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          if ($metadata.identityKind -ne "nexus" -or $metadata.identifier -ne "dev.worlt.argusnexus") { throw "Expected the formal Nexus product identity" }
+          $roamingRoot = Join-Path $env:APPDATA $metadata.identifier
+          $localRoot = Join-Path $env:LOCALAPPDATA $metadata.identifier
+          $outsideRoot = Join-Path $env:RUNNER_TEMP "task-1-21-data-cleanup-outside"
+          $junction = Join-Path $roamingRoot "linked-outside"
+          $history = Join-Path $roamingRoot "custom-history"
+          $exe = Join-Path (Join-Path $env:RUNNER_TEMP "nexus-privileged") "argus.exe"
+          $report = [ordered]@{
+            result = "failed"
+            method = "installed formal Nexus binary --argus-nexus-data-remove"
+            appDataRootWasAbsent = $false
+            localDataRootWasAbsent = $false
+          }
+          $roamingCreated = $false
+          $localCreated = $false
+          $outsideCreated = $false
+          $junctionCreated = $false
+          $failure = $null
+          $cleanupFailure = $null
+          try {
+            if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot) -or (Test-Path -LiteralPath $outsideRoot)) {
+              throw "Refusing to use pre-existing data-cleanup fixture paths"
+            }
+            if (-not (Test-Path -LiteralPath $exe)) { throw "Installed Nexus executable is missing" }
+            $report.appDataRootWasAbsent = $true
+            $report.localDataRootWasAbsent = $true
+            New-Item -ItemType Directory -Path $history -Force | Out-Null
+            $roamingCreated = $true
+            New-Item -ItemType Directory -Path $localRoot -Force | Out-Null
+            $localCreated = $true
+            New-Item -ItemType Directory -Path $outsideRoot -Force | Out-Null
+            $outsideCreated = $true
+            Set-Content -LiteralPath (Join-Path $history "preserve.txt") -Value "custom history" -NoNewline
+            Set-Content -LiteralPath (Join-Path $localRoot "remove.txt") -Value "Nexus local fixture" -NoNewline
+            Set-Content -LiteralPath (Join-Path $outsideRoot "preserve.txt") -Value "external target" -NoNewline
+            $outsideHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $outsideRoot "preserve.txt")).Hash
+            $settings = @{ historyDir = $history } | ConvertTo-Json -Compress
+            [IO.File]::WriteAllText((Join-Path $roamingRoot "settings.json"), $settings, [Text.UTF8Encoding]::new($false))
+            Set-Content -LiteralPath (Join-Path $roamingRoot "remove.txt") -Value "Nexus roaming fixture" -NoNewline
+            New-Item -ItemType Junction -Path $junction -Target $outsideRoot | Out-Null
+            $junctionCreated = $true
+            $process = Start-Process -FilePath $exe -ArgumentList "--argus-nexus-data-remove" -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Nexus data cleanup exited with $($process.ExitCode)" }
+            if (-not (Test-Path -LiteralPath (Join-Path $history "preserve.txt"))) { throw "Custom history inside the Nexus data root was not preserved" }
+            if (Test-Path -LiteralPath (Join-Path $roamingRoot "settings.json")) { throw "Nexus settings were not removed" }
+            if (Test-Path -LiteralPath (Join-Path $roamingRoot "remove.txt")) { throw "Nexus roaming fixture was not removed" }
+            if (Test-Path -LiteralPath $localRoot) { throw "Nexus local data root was not removed" }
+            if (Test-Path -LiteralPath $junction) { throw "The Nexus-owned junction was not removed" }
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $outsideRoot "preserve.txt")).Hash -ne $outsideHash) {
+              throw "Data cleanup changed the external junction target"
+            }
+            $report.result = "passed"
+            $report.nexusSettingsRemoved = $true
+            $report.otherNexusRoamingDataRemoved = $true
+            $report.nexusLocalDataRootRemoved = $true
+            $report.customHistoryPreserved = $true
+            $report.junctionRemovedWithoutFollowingIt = $true
+            $report.externalTargetPreserved = $true
+            $report.binaryExitCode = $process.ExitCode
+          } catch {
+            $failure = $_.Exception.Message
+          } finally {
+            try {
+              if ($junctionCreated -and (Test-Path -LiteralPath $junction)) { Remove-Item -LiteralPath $junction -Force }
+              if ($roamingCreated -and (Test-Path -LiteralPath $roamingRoot)) { Remove-Item -LiteralPath $roamingRoot -Recurse -Force }
+              if ($localCreated -and (Test-Path -LiteralPath $localRoot)) { Remove-Item -LiteralPath $localRoot -Recurse -Force }
+              if ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot)) { Remove-Item -LiteralPath $outsideRoot -Recurse -Force }
+              if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot) -or (Test-Path -LiteralPath $outsideRoot)) {
+                throw "Isolated data-cleanup fixtures remain after cleanup"
+              }
+              $report.cleanup = "passed"
+            } catch {
+              $cleanupFailure = $_.Exception.Message
+              $report.cleanup = "failed"
+            }
+          }
+          if ($failure) { $report.error = $failure }
+          if ($cleanupFailure) { $report.cleanupError = $cleanupFailure }
+          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
+          if ($failure) { throw $failure }
+          if ($cleanupFailure) { throw $cleanupFailure }
+
       - name: Upload actual scenario reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -638,7 +727,7 @@ jobs:
               "limitations": [
                   "The split-token test requires a logged-in administrator desktop with UAC enabled",
                   "Distinct-version downgrade refusal has no suitable Nexus package pair",
-                  "Explicit data-cleanup checkbox is not exercised by silent uninstall",
+                  "The installed Nexus data-cleanup command is tested against isolated account fixtures; clicking the explicit checkbox in the uninstaller UI is not exercised",
                   "Restricted install targets include Argus, protected service directories, user data roots, and directory junctions; installer failure recovery remains uncovered",
                   "Cross-account and multi-copy revocation is not fully covered",
                   "Foreign IFEO ownership checks run in the privileged scenario; system-level restore failure injection remains uncovered",
