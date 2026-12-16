@@ -548,12 +548,33 @@ jobs:
           param([string]$Config64)
           $ErrorActionPreference = "Stop"
           $config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Config64)) | ConvertFrom-Json
-          $report = [ordered]@{ result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed" }
-          $roamingRoot = $config.roamingRoot
-          $localRoot = $config.localRoot
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class NexusKnownFolder {
+            [DllImport("shell32.dll")]
+            public static extern int SHGetKnownFolderPath(ref Guid id, uint flags, IntPtr token, out IntPtr path);
+          }
+          "@
+          function Get-NexusKnownFolder([string]$value) {
+            $id = [guid]$value; $pointer = [IntPtr]::Zero
+            $status = [NexusKnownFolder]::SHGetKnownFolderPath([ref]$id, 0, [IntPtr]::Zero, [ref]$pointer)
+            if ($status -ne 0) { throw "SHGetKnownFolderPath failed with $status" }
+            try { [Runtime.InteropServices.Marshal]::PtrToStringUni($pointer) }
+            finally { [Runtime.InteropServices.Marshal]::FreeCoTaskMem($pointer) }
+          }
+          $roamingBase = Get-NexusKnownFolder "3EB685DB-65F9-4CF6-A03A-E3EF65729F3D"
+          $localBase = Get-NexusKnownFolder "F1B32785-6FBA-4FCF-9D55-7B8E7F157091"
+          $report = [ordered]@{
+            result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed"
+            account = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+            userProfileEnvironment = $env:USERPROFILE; roamingKnownFolder = $roamingBase; localKnownFolder = $localBase
+          }
+          $roamingRoot = Join-Path $roamingBase $config.identifier
+          $localRoot = Join-Path $localBase $config.identifier
           $history = Join-Path $roamingRoot "custom-history"
           $junction = Join-Path $roamingRoot "linked-outside"
-          $outsideRoot = $config.outsideRoot
+          $outsideRoot = Join-Path $config.profilePath "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
           $roamingCreated = $false; $localCreated = $false; $outsideCreated = $false; $junctionCreated = $false
           $failure = $null; $cleanupFailures = @()
           try {
@@ -598,9 +619,7 @@ jobs:
             $payload = @{
               identifier = $metadata.identifier
               executable = $exe
-              roamingRoot = Join-Path (Join-Path $profilePath "AppData\Roaming") $metadata.identifier
-              localRoot = Join-Path (Join-Path $profilePath "AppData\Local") $metadata.identifier
-              outsideRoot = Join-Path $profilePath "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
+              profilePath = $profilePath
               reportPath = $childReportPath
             } | ConvertTo-Json -Compress
             $payload64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
