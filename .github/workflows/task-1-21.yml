@@ -549,11 +549,11 @@ jobs:
           $ErrorActionPreference = "Stop"
           $config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Config64)) | ConvertFrom-Json
           $report = [ordered]@{ result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed" }
-          $roamingRoot = Join-Path (Join-Path $env:USERPROFILE "AppData\Roaming") $config.identifier
-          $localRoot = Join-Path (Join-Path $env:USERPROFILE "AppData\Local") $config.identifier
+          $roamingRoot = $config.roamingRoot
+          $localRoot = $config.localRoot
           $history = Join-Path $roamingRoot "custom-history"
           $junction = Join-Path $roamingRoot "linked-outside"
-          $outsideRoot = Join-Path $env:USERPROFILE "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
+          $outsideRoot = $config.outsideRoot
           $roamingCreated = $false; $localCreated = $false; $outsideCreated = $false; $junctionCreated = $false
           $failure = $null; $cleanupFailures = @()
           try {
@@ -591,11 +591,18 @@ jobs:
             elseif ($cleanupFailures.Count -gt 0) { $report.cleanupError = $cleanupFailures -join "; " }
           }
           if ($failure) { $report.error = $failure }
-          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $env:USERPROFILE "data-cleanup-report.json") -Encoding utf8
+          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $config.reportPath -Encoding utf8
           if ($failure -or $report.cleanup -ne "passed") { exit 1 }
           exit 0
           '@
-            $payload = @{ identifier = $metadata.identifier; executable = $exe } | ConvertTo-Json -Compress
+            $payload = @{
+              identifier = $metadata.identifier
+              executable = $exe
+              roamingRoot = Join-Path (Join-Path $profilePath "AppData\Roaming") $metadata.identifier
+              localRoot = Join-Path (Join-Path $profilePath "AppData\Local") $metadata.identifier
+              outsideRoot = Join-Path $profilePath "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
+              reportPath = $childReportPath
+            } | ConvertTo-Json -Compress
             $payload64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
             [IO.File]::WriteAllText($childScriptPath, $childScript, [Text.UTF8Encoding]::new($false))
             $child = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
