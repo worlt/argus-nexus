@@ -543,6 +543,7 @@ jobs:
             $profilePath = $profile.LocalPath
           $childReportPath = Join-Path $profilePath "data-cleanup-report.json"
           $childScriptPath = Join-Path $profilePath "data-cleanup-fixture.ps1"
+          $childErrorPath = Join-Path $profilePath "data-cleanup-stderr.txt"
             $childScript = @'
           param([string]$Config64)
           $ErrorActionPreference = "Stop"
@@ -600,13 +601,14 @@ jobs:
             $child = Start-Process -FilePath (Join-Path $PSHOME "pwsh.exe") `
               -ArgumentList "-NoLogo -NoProfile -NonInteractive -File `"$childScriptPath`" -Config64 $payload64" `
               -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
-              -WindowStyle Hidden -Wait -PassThru
+              -RedirectStandardError $childErrorPath -WindowStyle Hidden -Wait -PassThru
             if (Test-Path -LiteralPath $childReportPath) {
               $childReport = Get-Content -LiteralPath $childReportPath -Raw | ConvertFrom-Json
               foreach ($property in $childReport.PSObject.Properties) { $report[$property.Name] = $property.Value }
             }
             if ($child.ExitCode -ne 0) {
               $childError = $report.error
+              if (-not $childError -and (Test-Path -LiteralPath $childErrorPath)) { $childError = (Get-Content -LiteralPath $childErrorPath -Raw).Trim() }
               if (-not $childError) { $childError = "Standard-account data cleanup scenario exited with $($child.ExitCode)" }
               throw $childError
             }
@@ -631,6 +633,7 @@ jobs:
               } catch { $cleanupFailures += $_.Exception.Message }
             }
             if ($childReportPath -and (Test-Path -LiteralPath $childReportPath)) { Remove-Item -LiteralPath $childReportPath -Force }
+            if ($childErrorPath -and (Test-Path -LiteralPath $childErrorPath)) { Remove-Item -LiteralPath $childErrorPath -Force }
             if ($securePassword) { $securePassword.Dispose() }
             $password = $null
             if ($cleanupFailures.Count -gt 0) {
