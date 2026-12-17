@@ -74,6 +74,7 @@ function getIfeoSecurityDescriptor() {
   const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
   const script = [
     "$ErrorActionPreference = 'Stop'",
+    "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop",
     `$path = '${key}'`,
     "$acl = Get-Acl -LiteralPath $path",
     "$original = $acl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access)",
@@ -90,6 +91,7 @@ function setIfeoWriteDenied() {
   const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
   const script = [
     "$ErrorActionPreference = 'Stop'",
+    "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop",
     `$path = '${key}'`,
     `$sid = '${sid}'`,
     "$acl = Get-Acl -LiteralPath $path",
@@ -105,6 +107,7 @@ function restoreIfeoSecurityDescriptor(descriptor) {
   const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
   const script = [
     "$ErrorActionPreference = 'Stop'",
+    "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop",
     `$path = '${key}'`,
     `$descriptor = '${descriptor}'`,
     "$acl = Get-Acl -LiteralPath $path",
