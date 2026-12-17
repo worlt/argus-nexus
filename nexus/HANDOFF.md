@@ -1,5 +1,15 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 Task 1.22 接续
+
+用户已明确授权代理自主推进，包括公开仓库、签名、GitHub Release 和网站部署，不再要求每项发布动作单独确认。此授权已记录，后续只在真实技术/账户条件缺失或会误发上游时暂停相应步骤。
+
+Task 1.21 按用户确认的范围结束：可由托管 Windows 运行器真实覆盖的场景已有报告，剩余拆分令牌交互桌面、不同版本降级、PawnIO 硬件等环境专属项目不作为继续阻塞下一任务的必要条件。保留原始 coverage `fullTaskAccepted=false` 和所有未覆盖项，不宣称完整矩阵通过。详细证据见 `nexus/ACCEPTANCE-1.21.md`。
+
+Task 1.22 发布链尚未就绪。核对时 `origin` 是 `worlt/argus-nexus`，仓库为私有且没有 Nexus Release；`NEXUS_DISTRIBUTION_ENABLED=false`。没有 GitHub Actions secrets，且该仓库唯一可见变量为上述关闭开关。Nexus 更新器运行时无信任根，`resources/nexus-public-links.json` 所有链接为空；`resources/app.json` 和发布/网站工作流仍有 Argus 上游密钥、公示文案、发布者、官网及 Cloudflare 项目配置。不得开启当前发布工作流或将上游凭据用于 Nexus。优先完成独立签名信任根与发布产物适配、定向测试、公开历史泄漏审查；然后用已获授权的范围公开仓库并配置/验证可用的签名与部署渠道。AuthentiCode/SignPath 和 Cloudflare 还需可用的 Nexus 项目/账户条件，检查时未发现。
+
+当前本地 `main` 为 `6cb23901`，比 `origin/main` 超前 1 个 Task 1.21 记录提交；工作区干净。独立 G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 保持原样，不覆盖其未提交实验改动。Actions 必须显式使用 `-R worlt/argus-nexus`，否则多远端环境会默认选中上游 Argus。最近 Nexus Task 1.21 补测为 `49987134175`，成功。
+
 ## 2026-12-17 Task 1.21 当前状态
 
 最新补测运行是 GitHub Actions `49987134175`，源码提交 `edf8b8c77561bf3ba48db4a07f128c496be79ac1`，特权验收和 coverage 汇总均通过，复用已验证安装包 `49771818266`。服务更新失败恢复、系统 IFEO 恢复失败，以及新增的跨账户共享服务引用场景均有真实报告。多账户用例确认其他账户的有效授权导致卸载准备返回共享引用状态，授权记录与 RUNNING 服务保留；删除第二账户夹具后，最终引用解除，服务按后续卸载步骤清理。临时账户名长度问题已修正，失败运行 `49986724955` 仅为夹具错误，不算产品失败。报告制品为 `task-1-21-privileged-49987134175` 与 `task-1-21-coverage-49987134175`。

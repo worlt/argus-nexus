@@ -1,5 +1,13 @@
 # Argus Nexus 当前状态
 
+## 2026-12-17 Task 1.21 范围收尾与 Task 1.22 发布准备
+
+用户已明确授权代理自主执行公开仓库、签名、GitHub Release 与网站部署，不需要逐项再次确认。Task 1.21 按用户接受的范围收尾，可由现有托管 Windows 运行器安全执行且能增加证据的验收已完成。拆分令牌交互桌面、不同版本降级和 PawnIO 硬件等环境专属项继续如实列为未覆盖，不阻塞进入后续任务。原 coverage 的 `fullTaskAccepted=false` 保持不变，Task 1.21 不宣称全矩阵通过。具体证据和限制见 [Task 1.21 验收矩阵](ACCEPTANCE-1.21.md)。
+
+Task 1.22 的当前外部状态已核实。Nexus 远端为 `worlt/argus-nexus`，当前私有且无 Nexus Release。变量 `NEXUS_DISTRIBUTION_ENABLED` 为 `false`，没有可用的 Actions secrets。应用运行时的 Nexus 更新信任根为空，Nexus 公开链接仍未配置。发布工作流仍使用 Argus 命名、Argus 上游发布说明/代码签名策略，SignPath 配置属于上游 Argus；网站构建和 Cloudflare Worker 配置仍指向 `argustask.com` 及上游仓库。故当前不能安全打开发布开关或直接运行发布/部署流程。授权已经明确，剩余阻塞是发布链适配与真实 Nexus 签名/Cloudflare 账户资源。
+
+下一步应先完成 Task 1.22 的本地发布身份与信任链适配及拒绝路径测试，再检查公开 Git 历史与文件内容，之后按既有授权公开仓库。真实代码签名和网站部署需先核实能否取得 Nexus 专属 Authenticode/SignPath 与 Cloudflare 资源；不得复用 Argus 上游凭据或域名。`origin` 和 `upstream` 并存，GitHub 命令需显式指定 `worlt/argus-nexus`。
+
 ## 2026-12-17 Task 1.21 最新验收
 
 GitHub Actions `49987134175` 在提交 `edf8b8c77561bf3ba48db4a07f128c496be79ac1` 上完成特权验收与 coverage 汇总。该次运行复用已验证包 `49771818266`，安装矩阵及 live-tests 按范围跳过。报告制品为 `task-1-21-privileged-49987134175` 和 `task-1-21-coverage-49987134175`。
