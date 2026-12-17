@@ -46,14 +46,18 @@ async function formats(tag) {
   if (missing.length) throw Error(`locales/${tag}/format.json lacks ${missing.join(", ")}`);
   return { joins: Object.fromEntries(joinKeys.map(key => [key, catalog[key]])), months };
 }
-export async function prepareReplicaCatalogs({ strict = true } = {}) {
+const unrelatedUpstreamContact = text => /argustask\.com|ray-lea\/argus|t\.me\/argustask|453803497|@argustask\.com|qq\s*(?:群|group)|telegram/i.test(text);
+
+export async function prepareReplicaCatalogs({ strict = true, nexusPreview = false } = {}) {
   const mapping = JSON.parse(await readFile(join(websiteRoot, "src/components/replica/i18n/catalog-map.json"), "utf8"));
   const source = await appCatalog("zh-CN");
   const templates = Object.entries(source).filter(([, value]) => typeof value === "string" && /\{\w+\}/.test(value) && value.replace(/\{\w+\}/g, "").trim().length >= 2)
     .sort((a,b) => b[1].replace(/\{\w+\}/g, "").length - a[1].replace(/\{\w+\}/g, "").length)
     .map(([key, value]) => ({ key, ...pattern(value) }));
   const tagOf = id => languages.find(item => item.id === id).tag;
-  const all = { zh: { exact: {}, patterns: [], ...(await formats(tagOf("zh"))) }, en: { exact, patterns, ...(await formats(tagOf("en"))) } }, missing = new Set();
+  const englishExact = nexusPreview ? Object.fromEntries(Object.entries(exact).filter(([from, value]) => !unrelatedUpstreamContact(`${from} ${value}`))) : exact;
+  const englishPatterns = nexusPreview ? patterns.filter(([from, value]) => !unrelatedUpstreamContact(`${from} ${value}`)) : patterns;
+  const all = { zh: { exact: {}, patterns: [], ...(await formats(tagOf("zh"))) }, en: { exact: englishExact, patterns: englishPatterns, ...(await formats(tagOf("en"))) } }, missing = new Set();
   for (const { id, tag } of languages.filter(item => !["zh", "en"].includes(item.id))) {
     const app = await appCatalog(tag), messages = JSON.parse(await readFile(join(websiteRoot, "src/locales", id + ".json"), "utf8"));
     const dictionary = { exact: {}, patterns: [], plurals: {}, ...(await formats(tag)) };
@@ -79,8 +83,16 @@ export async function prepareReplicaCatalogs({ strict = true } = {}) {
       missing.add(english);
       return english;
     };
-    for (const [from, english] of Object.entries(exact)) dictionary.exact[from] = pick(from, english, false);
-    for (const [from, english] of patterns) dictionary.patterns.push([from, pick(from, english, true)]);
+    for (const [from, english] of Object.entries(exact)) {
+      const translated = pick(from, english, false);
+      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
+      dictionary.exact[from] = translated;
+    }
+    for (const [from, english] of patterns) {
+      const translated = pick(from, english, true);
+      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
+      dictionary.patterns.push([from, translated]);
+    }
     all[id] = dictionary;
   }
   if (strict && missing.size) throw Error("Missing website demo translations: " + [...missing].slice(0,10).join(" | "));

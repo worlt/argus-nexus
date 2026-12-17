@@ -42,12 +42,19 @@ assert.doesNotMatch(logPage, /releases\.atom|Ray-lea\/Argus/);
 assert.match(logPage, /Argus Nexus 更新状态/);
 const sitemap = await readFile(join(output, "site", "sitemap.xml"), "utf8");
 assert.doesNotMatch(sitemap, /argustask\.com/);
-const stableDocs = await readFile(join(output, "site", "docs/start/quick-start/index.html"), "utf8");
-assert.match(stableDocs, /此处为 Argus 上游 v0\.8\.0 文档存档/);
-assert.match(stableDocs, /UPSTREAM\.md/);
-assert(!(await readdir(join(output, "site", "llms.mdx/docs"))).some((entry) => entry !== "dev"));
-for (const route of ["/docs/start/quick-start/", "/docs-search/stable.json"]) {
-  const html = await readFile(join(output, "site", route.replace(/^\//, "").replace(/\/$/, "/index.html").replace(/\.json\/index\.html$/, ".json")), "utf8");
-  assert.match(html, /upstream|Argus/);
+
+for (const edition of ["stable", "dev"]) {
+  const index = JSON.parse(await readFile(join(output, `site/docs-search/${edition}.json`), "utf8"));
+  assert.deepEqual(index.pages, [], `${edition} upstream documentation must not be indexed as Nexus guidance`);
 }
-console.log("Verified Nexus Vercel preview metadata, pages, and release-channel isolation.");
+for (const file of ["site/docs/start/quick-start/index.html", "site/llms.mdx/docs/content.md", "site/llms.mdx/docs/start/quick-start/content.md"]) {
+  const body = await readFile(join(output, file), "utf8");
+  assert.match(body, /UPSTREAM\.md|upstream materials/i);
+  assert.doesNotMatch(body, /argustask\.com|Ray-lea\/Argus|t\.me\/argustask|453803497|contact@argustask|security@argustask/i);
+}
+const allStaticFiles = await readdir(join(output, "site"), { recursive: true });
+for (const relative of allStaticFiles.filter((file) => /\.(?:html|json|txt|md|js)$/.test(file))) {
+  const body = await readFile(join(output, "site", relative), "utf8");
+  assert.doesNotMatch(body, /argustask\.com|Ray-lea\/Argus|t\.me\/argustask|453803497|contact@argustask|security@argustask/i, `unrelated upstream identity leaked into ${relative}`);
+}
+console.log("Verified Nexus preview content isolation, metadata, pages, and release-channel isolation.");

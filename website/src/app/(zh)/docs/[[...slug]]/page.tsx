@@ -25,7 +25,7 @@ import {
   resolveHref,
 } from "@/lib/docs";
 import { previewImage } from "@/lib/page";
-import { development, jsonLd, origin, repo, stable } from "@/lib/site";
+import { development, jsonLd, nexusPreview, origin, repo, stable } from "@/lib/site";
 import { pathOf, source } from "@/lib/source";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -72,6 +72,19 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   const edition = editionOf(page);
   const home = page.data.source === "docs/README.md";
+  if (nexusPreview) return (
+    <DocsPage>
+      <h1 className="text-[1.75em] font-semibold">上游文档与材料</h1>
+      <DocsBody className="docs-prose flex-1 text-fd-foreground/90">
+        <Callout title="文档来源说明">
+          此处原有的应用使用文档来自 Argus 上游项目，尚未完成 Nexus 适配审查，因此暂不在 Nexus 网站展示。原始材料保留在仓库中，来源、许可和第三方声明见
+          <a href="https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md"> UPSTREAM.md</a> 与
+          <a href="https://github.com/worlt/argus-nexus/blob/main/LICENSE"> LICENSE</a>。
+        </Callout>
+        <p>Argus Nexus 尚未发布应用。请勿将上游下载、文档中的联系方式或签名信息视为 Nexus 的发布与支持渠道。</p>
+      </DocsBody>
+    </DocsPage>
+  );
   // The documentation index renders chapter cards rather than the compiled MDX body.
   const loaded = home ? null : await page.data.load();
   const MDX = loaded?.body;
@@ -174,6 +187,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = source.getPage((await params).slug);
   if (!page) notFound();
+  if (nexusPreview) return {
+    title: "上游文档与材料 · Argus Nexus",
+    description: "上游材料暂不在 Nexus 网站展示。查看仓库中的来源与许可证说明。",
+    alternates: { canonical: origin + pathOf(page) },
+  };
   const title = pageTitle(page),
     description = pageDescription(page),
     home = page.data.source === "docs/README.md";

@@ -64,7 +64,7 @@ const next = spawnSync(
   {
     cwd: websiteRoot,
     stdio: "inherit",
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ARGUS_NEXT_DIR: "" },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ARGUS_NEXT_DIR: "", NEXT_PUBLIC_NEXUS_WEBSITE_PREVIEW: nexusPreview ? "1" : "0" },
   },
 );
 if (next.status !== 0) throw Error("next build failed");

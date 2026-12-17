@@ -70,8 +70,9 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
         ))}
       </nav>
       <p className="footer-fine">
-        © {nexusPreview ? "Argus Nexus contributors" : "Argus contributors"} ·
-        <a href={site.contact && !nexusPreview ? "mailto:contact@argustask.com" : repo + "/issues"}>{t.contact}</a>
+        {nexusPreview
+          ? <><a href={repo + "/blob/main/UPSTREAM.md"}>{localize(lang, en ? "Upstream source and license" : "上游来源与许可")}</a> · <a href={repo + "/issues"}>GitHub Issues</a></>
+          : <>© Argus contributors · <a href={site.contact ? "mailto:contact@argustask.com" : repo + "/issues"}>{t.contact}</a></>}
       </p>
     </footer>
   );

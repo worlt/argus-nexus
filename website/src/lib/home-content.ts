@@ -1,7 +1,7 @@
 import { copyFor, localize } from "@/lib/site-i18n";
 import runs from "../data/windows-interaction.json";
 import type { Latency } from "../components/home/LatencyBoard";
-import { development, localized, nativeStable, stable, type Language } from "./site";
+import { development, localized, nativeStable, nexusPreview, repo, stable, type Language } from "./site";
 
 const median = (values: number[]) => {
   const s = [...values].sort((a, b) => a - b),
@@ -77,7 +77,23 @@ export const differences = (lang: Language): Difference[] =>
 
 type Question = [string, string, string, string];
 export const questions = (lang: Language): Question[] =>
-  localize(lang, lang !== "zh"
+  nexusPreview
+    ? localize(lang, lang !== "zh"
+      ? [
+          ["status", "Is Argus Nexus available to download?", "No. This site is a preview and no Nexus installer or release has been published.", localized(lang, "/download/")],
+          ["demo-source", "Is the interface demo a Nexus release?", "No. It reproduces the inherited Argus interface for demonstration. Its source and license are documented in the repository.", repo + "/blob/main/UPSTREAM.md"],
+          ["license", "Where are the source and license notices?", "The Nexus source repository contains the project license and upstream attribution, including the notices for inherited code and documentation.", repo + "/blob/main/UPSTREAM.md"],
+          ["privacy", "What data does this website collect?", "The preview has no custom analytics or advertising. The hosting provider processes request data to deliver and protect the site. See the privacy page for details.", localized(lang, "/privacy/")],
+          ["contact", "How do I contact the project?", "Use GitHub Issues for questions and suggestions. Security reports should use the private reporting route when GitHub makes it available.", repo + "/issues"],
+        ]
+      : [
+          ["status", "Argus Nexus 可以下载了吗？", "还不能。当前是网站预览，Nexus 尚未发布安装包或发行版。", localized(lang, "/download/")],
+          ["demo-source", "界面演示是 Nexus 发行版吗？", "不是。演示复现了继承自 Argus 的应用界面，仅用于展示。来源和许可记录在项目仓库中。", repo + "/blob/main/UPSTREAM.md"],
+          ["license", "在哪里查看源码与许可声明？", "Nexus 源代码仓库包含项目许可证和上游来源说明，其中列出继承代码与文档的声明。", repo + "/blob/main/UPSTREAM.md"],
+          ["privacy", "网站会收集哪些数据？", "预览网站没有自建分析或广告代码。网站托管服务商会为提供和保护网站处理请求数据，详情见隐私说明。", localized(lang, "/privacy/")],
+          ["contact", "如何联系项目？", "一般问题与建议请通过 GitHub Issues 提交。安全问题请在 GitHub 提供私密报告入口时使用该入口。", repo + "/issues"],
+        ])
+    : localize(lang, lang !== "zh"
     ? [
         ["replace", "Can Argus replace the Windows Task Manager?", "Yes. Turn on the replacement in Settings → Permissions and Ctrl+Shift+Esc, the taskbar menu and taskmgr open Argus. It needs the optional privileged service and one administrator approval; turning it off restores Task Manager.", docs("docs/architecture/task-manager.md")],
         ["antivirus", "Why does security software flag the Task Manager replacement?", "The replacement hands taskmgr.exe launches to Argus through the IFEO Debugger value, a mechanism some malware also uses, so Kaspersky, Malwarebytes and others may report that registry value. Exclusions for files or folders do not cover this detection. Report a false positive to the vendor, or restore Task Manager in Settings → Permissions and open Argus with its global shortcut, Ctrl+Alt+Esc by default.", docs("docs/guide/settings/task-manager.md", "安全软件的拦截")],

@@ -547,7 +547,7 @@ const fromReadme = (readmeFile, href) =>
   /^([a-z][\w+.-]*:|#|\/)/i.test(href) ? href : posix.normalize(posix.join(posix.dirname(readmeFile), href));
 
 export async function prepareContent(release, { worktree = !process.env.ARGUS_DOCS_DEV_REF, nexusPreview = false } = {}) {
-  await prepareReplicaCatalogs();
+  await prepareReplicaCatalogs({ nexusPreview });
   const written = new Set();
   const assetsWritten = new Set();
   const putAsset = async (rel, data) => {
@@ -589,8 +589,8 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
           ? docs.routes[target] + (fragment ? "#" + fragment : "")
           : href;
       }),
-      privacy: labelTables(lang === "zh" ? render(section(privacy, "简体中文"), href => href.startsWith("docs/") ? repo + "/blob/main/" + href : href) : en ? privacyEnglish : translateHtml(privacyEnglish, messages)),
-      signing: render(section(readme, "code signing policy"), (link) => {
+      privacy: nexusPreview ? "" : labelTables(lang === "zh" ? render(section(privacy, "简体中文"), href => href.startsWith("docs/") ? repo + "/blob/main/" + href : href) : en ? privacyEnglish : translateHtml(privacyEnglish, messages)),
+      signing: nexusPreview ? "" : render(section(readme, "code signing policy"), (link) => {
         const href = fromReadme(readmeFile, link);
         return href.startsWith("PRIVACY.md") ? prefix + "/privacy/" : href;
       }),
@@ -603,13 +603,15 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     await putAsset(`logo-${size}.svg`, await readFile(join(root, `resources/icons/logo-${size}.svg`)));
   // Supporters' avatars and externalized signature SVGs for the thanks cards.
   const avatars = join(websiteRoot, "src/data/supporters");
-  for (const file of await readdir(avatars)) await putAsset("supporters/" + file, await readFile(join(avatars, file)));
-  const supportersList = JSON.parse(await readFile(join(websiteRoot, "src/data/supporters.json"), "utf8"));
-  for (const s of supportersList) {
-    if (!s.signature) continue;
-    const { left, top, right, bottom, d } = s.signature;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${-top} ${right - left} ${top + bottom}"><path fill="#000" d="${d}"/></svg>`;
-    await putAsset(`supporters/${s.id}-sig.svg`, svg);
+  if (!nexusPreview) {
+    for (const file of await readdir(avatars)) await putAsset("supporters/" + file, await readFile(join(avatars, file)));
+    const supportersList = JSON.parse(await readFile(join(websiteRoot, "src/data/supporters.json"), "utf8"));
+    for (const s of supportersList) {
+      if (!s.signature) continue;
+      const { left, top, right, bottom, d } = s.signature;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${-top} ${right - left} ${top + bottom}"><path fill="#000" d="${d}"/></svg>`;
+      await putAsset(`supporters/${s.id}-sig.svg`, svg);
+    }
   }
   // Browsers ask for /favicon.ico regardless of the declared icon.
   await putIfChanged(join(websiteRoot, "public"), "favicon.ico", await readFile(join(root, "resources/icons/icon.ico")));
@@ -643,7 +645,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
         softwareLanguages: nexusPreview ? (await readdir(join(root, "locales"))).filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)) : git(["ls-tree", "--name-only", release.tag + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
         translations,
         editions,
-        contact,
+        contact: nexusPreview ? false : contact,
         changelog,
         activity: activity(docs.ref),
         repository: await repository(nexusPreview),

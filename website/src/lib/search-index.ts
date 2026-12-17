@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Node, Root } from "fumadocs-core/page-tree";
 import GithubSlugger from "github-slugger";
-import { development, stable, type Edition as SiteEdition } from "@/lib/site";
+import { development, nexusPreview, stable, type Edition as SiteEdition } from "@/lib/site";
 
 export type Edition = "stable" | "dev";
 
@@ -219,6 +219,7 @@ function breadcrumbsMap(tree: Root): Map<string, string[]> {
 // indexed off the main thread in search.worker.ts.
 export function editionIndex(edition: Edition) {
   return async () => {
+    if (nexusPreview) return Response.json({ v: 1, edition, pages: [] } satisfies CompactSearchIndex);
     if (process.env.NODE_ENV !== "production") {
       const hit = devCache.get(edition);
       if (hit && Date.now() - hit.at < 5000) return Response.json(hit.payload);

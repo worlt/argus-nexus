@@ -64,6 +64,44 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
     [localize(lang, en ? "GitHub Issues" : "GitHub 问题"), localize(lang, en ? "Report a bug or suggest a feature" : "报告缺陷或提出功能建议"), repo + "/issues/new/choose"],
     [localize(lang, en ? "Security reports" : "安全报告"), localize(lang, en ? "Report a vulnerability privately" : "私下报告安全漏洞"), localized(lang, "/security/")],
   ]);
+  if (site.nexusPreview) {
+    const links: [string, string, string][] = localize(lang, [
+      ["GitHub Issues", en ? "Questions, bug reports and suggestions" : "问题反馈、缺陷报告与建议", repo + "/issues"],
+      [localize(lang, en ? "Security reports" : "安全报告"), localize(lang, en ? "Use the private reporting option when available" : "通过 GitHub 的私密漏洞报告入口提交安全问题"), localized(lang, "/security/")],
+    ]);
+    return (
+      <div className="oss-grid">
+        <article className="cell cell-repo" data-spotlight="" data-rise="">
+          <div className="repo-head">
+            <span className="repo-mark"><Icon name="github" size={22} /></span>
+            <div>
+              <a href={repo}>worlt / argus-nexus</a>
+              <small>{localize(lang, en ? "Argus Nexus source repository" : "Argus Nexus 源代码仓库")}</small>
+            </div>
+          </div>
+          <ul className="repo-stats figures"><li><Icon name="scale" size={15} />AGPL-3.0-or-later</li></ul>
+          <ul className="repo-tags">{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
+          <div className="repo-actions">
+            <a className="btn is-primary" href={repo}><Icon name="github" size={16} />{localize(lang, en ? "View source" : "查看源代码")}</a>
+            <a className="btn" href={repo + "/blob/main/UPSTREAM.md"}>{localize(lang, en ? "Source and license" : "来源与许可")}</a>
+          </div>
+        </article>
+        <article className="cell cell-build" data-spotlight="" data-rise="2">
+          <h3>{localize(lang, en ? "Build from source" : "从源码构建")}</h3>
+          <p>{localize(lang, en ? "Development instructions and the project's current status are maintained in the repository." : "开发说明和项目当前状态记录在仓库中。")}</p>
+          <SiteLink lang={lang} className="text-link" href={guide}>{localize(lang, en ? "Development documentation (Chinese)" : "开发文档") } <Icon name="arrow" size={14} /></SiteLink>
+        </article>
+        <article className="cell cell-community" data-spotlight="" data-rise="3">
+          <h3>{localize(lang, en ? "Contact and security" : "反馈与安全问题")}</h3>
+          <ul className="community">
+            {links.map(([title, note, href]) => (
+              <li key={title}><SiteLink lang={lang} href={href}><span><b>{title}</b><small>{note}</small></span><Icon name={href.startsWith("/") ? "arrow" : "external"} size={15} /></SiteLink></li>
+            ))}
+          </ul>
+        </article>
+      </div>
+    );
+  }
   return (
     <div className="oss-grid">
       <article className="cell cell-repo" data-spotlight="" data-rise="">

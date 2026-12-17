@@ -319,18 +319,22 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
         ) : null}
       </section>
 
-      <section className="site-wrap stats" aria-label={localize(lang, en ? "Project figures" : "项目数据")}>
+      {!nexusPreview && <section className="site-wrap stats" aria-label={localize(lang, en ? "Project figures" : "项目数据")}>
         <ProjectStats lang={lang} />
-      </section>
+      </section>}
 
       <section className="site-wrap intro">
         <p data-rise="">
-          {t.intro[0]}
-          <span>{t.intro[1]}</span>
+          {nexusPreview
+            ? (lang === "zh" ? "独立开发，来源清楚。" : "An independent project with clear attribution.")
+            : t.intro[0]}
+          <span>{nexusPreview
+            ? (lang === "zh" ? "网站展示项目状态、文档与上游界面演示。Nexus 发行版尚未发布。" : "This site presents project status, documentation and an upstream interface demo. No Nexus release is available yet.")
+            : t.intro[1]}</span>
         </p>
       </section>
 
-      <section className="site-wrap section" id="fast" aria-labelledby="fast-title">
+      {!nexusPreview && <section className="site-wrap section" id="fast" aria-labelledby="fast-title">
         <header className="section-head">
           <h2 id="fast-title" data-rise="">
             {t.fast[0]}
@@ -349,16 +353,18 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
             {t.raw}
           </a>
         </p>
-      </section>
+      </section>}
 
       <section className="site-wrap section" id="modern" aria-labelledby="modern-title">
         <header className="section-head">
           <h2 id="modern-title" data-rise="">
-            {t.modern[0]}
+            {nexusPreview ? (lang === "zh" ? "应用界面演示" : "Interface demonstration") : t.modern[0]}
           </h2>
           <p data-rise="2">
-            {t.modern[1]}
-            <span>{t.modern[2]}</span>
+            {nexusPreview
+              ? (lang === "zh" ? "演示内容沿用 Argus 上游应用界面，仅用于说明继承项目的原始行为。" : "The demo reproduces the Argus upstream interface to show inherited behavior.")
+              : t.modern[1]}
+            {!nexusPreview && <span>{t.modern[2]}</span>}
           </p>
         </header>
         <div className="feature-grid">
@@ -414,7 +420,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
         </div>
       </section>
 
-      <section className="site-wrap section" id="rich" aria-labelledby="rich-title">
+      {!nexusPreview && <section className="site-wrap section" id="rich" aria-labelledby="rich-title">
         <header className="section-head">
           <h2 id="rich-title" data-rise="">
             {t.rich[0]}
@@ -457,9 +463,9 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
             </aside>
           )}
         </div>
-      </section>
+      </section>}
 
-      <section className="site-wrap section" id="ai" aria-labelledby="ai-title">
+      {!nexusPreview && <section className="site-wrap section" id="ai" aria-labelledby="ai-title">
         <header className="section-head">
           <h2 id="ai-title" data-rise="">
             {t.ai[0]}
@@ -504,7 +510,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
             </p>
           </article>
         </div>
-      </section>
+      </section>}
 
       <section className="site-wrap section" id="changelog" aria-labelledby="changelog-title">
         <header className="section-head">

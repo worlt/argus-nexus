@@ -166,14 +166,14 @@ export const about = withLanguages({
   zh: {
     title: "Argus Nexus · Windows 系统监控项目",
     description:
-      "Argus Nexus 是基于 Argus 上游项目维护的 Windows 系统监控项目。此预览展示网站和应用界面演示，Nexus 自有安装包尚未发布。",
-    lead: "Argus Nexus 延续上游 Argus 的 Windows 应用与网站体验。这里展示项目介绍、界面演示和文档。Nexus 发布渠道准备完成前，请勿将上游安装包当作 Nexus 发行版。",
+      "Argus Nexus 是基于 Argus v0.8.0 开发的独立衍生项目。当前网站展示项目状态、文档和注明来源的应用界面演示，Nexus 安装包尚未发布。",
+    lead: "这里介绍 Argus Nexus 项目、文档与网站预览。应用界面演示和部分文档沿用 Argus 上游内容，并在相应页面注明来源。Nexus 尚无可供下载的发行版。",
   },
   en: {
     title: "Argus Nexus · Windows system monitoring project",
     description:
-      "Argus Nexus is a community-maintained project based on the Argus upstream Windows application. This preview shows the website and interface demo. Nexus installers have not been released.",
-    lead: "Argus Nexus continues the upstream Argus application and website experience. Explore the project overview, interface demo, and documentation. Upstream installers are not Nexus releases.",
+      "Argus Nexus is an independent derivative project based on Argus v0.8.0. This site presents project status, documentation and an attributed interface demo. No Nexus installer has been released.",
+    lead: "Explore the Argus Nexus project, documentation and website preview. The interface demo and some documentation are inherited from Argus and attributed on the relevant pages. No Nexus release is available to download.",
   },
 });
 export const jsonLd = (data: unknown) =>

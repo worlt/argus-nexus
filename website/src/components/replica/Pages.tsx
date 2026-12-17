@@ -41,6 +41,7 @@ import {
   type VisibilityRules,
 } from "./model";
 import { Button, FeatureCard, scaleOf, Segments, Select, Switch, useIsoLayoutEffect } from "./widgets";
+import { nexusPreview } from "@/lib/preview";
 
 export type ServiceFilter = "all" | "running" | "stopped";
 export type ServiceState = "running" | "stopped" | "startPending" | "stopPending";
@@ -2042,6 +2043,20 @@ export function About({
   onWelcome: () => void;
   onWhatsNew: () => void;
 }) {
+  const previewCopy = (zh: string, en: string) => (language() === "zh" || language() === "zh-TW" ? zh : en);
+  if (nexusPreview) return (
+    <div className="a-page a-about a-scroll"><div className="a-about-inner">
+      <div className="a-about-hero"><Hundred tick={tick} /><div className="a-about-text">
+        <div className="a-about-name"><strong>Argus Nexus</strong><small>{previewCopy("界面演示 · 非正式发行版", "Interface demo · not a release")}</small></div>
+        <p>{previewCopy("此演示复现自 Argus 上游应用界面，仅用于展示。Argus Nexus 尚未发布可下载的应用。", "This demo reproduces the Argus upstream interface for reference. Argus Nexus has no application available for download yet.")}</p>
+        <span>{previewCopy("来源、许可证与第三方声明请查看项目仓库。", "See the repository for source, license and third-party notices.")}</span>
+      </div><div className="a-setting-controls"><Button onClick={onWhatsNew}>{previewCopy("更新状态", "Release status")}</Button><Button onClick={onQuit}>{previewCopy("关闭演示", "Close demo")}</Button></div></div>
+      <div className="a-about-links"><LinkCard repo href="https://github.com/worlt/argus-nexus" mark={<span className="a-link-mark"><Icon name="github" size={24} /></span>} title={previewCopy("Argus Nexus 仓库", "Argus Nexus repository")} address="github.com/worlt/argus-nexus" pages={[["issue", previewCopy("问题反馈", "Questions and issues"), "https://github.com/worlt/argus-nexus/issues"], ["document", previewCopy("上游来源与许可", "Upstream source and license"), "https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md"]]} /></div>
+      <h2>{previewCopy("项目说明", "Project information")}</h2>
+      <Setting icon="document" title={previewCopy("许可证与来源", "License and source")} desc={previewCopy("本项目包含基于 Argus 上游的代码和材料，具体来源、许可证及第三方声明见仓库文件。", "This project includes code and materials based on Argus upstream. Source, license and third-party notices are documented in the repository.")}><a href="https://github.com/worlt/argus-nexus/blob/main/LICENSE">{previewCopy("查看许可证", "View license")}</a></Setting>
+      <Setting icon="document" title={previewCopy("安全问题", "Security issues")} desc={previewCopy("请勿在公开问题中提交密钥或个人信息。请先检查仓库是否提供私密漏洞报告入口。", "Do not post secrets or personal data in public issues. Check whether private vulnerability reporting is enabled for this repository.")}><a href="https://github.com/worlt/argus-nexus/security/advisories/new">{previewCopy("安全报告入口", "Security reporting")}</a></Setting>
+    </div></div>
+  );
   return (
     <div className="a-page a-about a-scroll">
       <div className="a-about-inner">

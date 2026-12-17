@@ -5,6 +5,7 @@ import { notesLanguage } from "@/lib/languages";
 import { language } from "./i18n";
 import { Icon, Logo } from "./icons";
 import { appVersion } from "./model";
+import { nexusPreview } from "@/lib/preview";
 
 // One release as the site's changelog reads it (scripts/content.mjs
 // `releaseNotes`, written per language as public/assets/release-notes-<id>.json).
@@ -15,7 +16,7 @@ interface Note {
   introHtml: string;
   groups: { title: string; kind: string; items: { label: string; html: string }[] }[];
 }
-const repo = "https://github.com/Ray-lea/Argus";
+const repo = nexusPreview ? "https://github.com/worlt/argus-nexus" : "https://github.com/Ray-lea/Argus";
 
 // This version's notes, in the site's language or else its source language,
 // as the changelog page shows them.
@@ -45,6 +46,7 @@ function useNotes() {
 // The parts come in one after another, 60 ms apart (the first eight), from
 // 16 px below over 560 ms (welcome.rs `rise`).
 const rise = (order: number) => ({ "--rise": Math.min(order, 8) } as CSSProperties);
+const nexusCopy = (zh: string, en: string) => (language() === "zh" || language() === "zh-TW" ? zh : en);
 
 // "Argus 0.5.0 的更新内容" (welcome.rs `update_dialog`, as the app shows the
 // version it runs): the release's notice, introduction and changes by kind,
@@ -65,14 +67,12 @@ export default function WhatsNew({ onClose }: { onClose: () => void }) {
         <header className="a-whatsnew-head" data-enter="" style={rise(0)}>
           <Logo size={40} />
           <div>
-            <h3 id="a-dialog-title">{`Argus ${appVersion} 的更新内容`}</h3>
+            <h3 id="a-dialog-title">{nexusPreview ? nexusCopy("Argus Nexus 更新状态", "Argus Nexus release status") : `Argus ${appVersion} update notes`}</h3>
             {note && <p>{`${note.date}发布`}</p>}
           </div>
         </header>
         {note === null && (
-          <p className="a-whatsnew-empty" data-enter="" style={rise(3)}>
-            暂无可显示的更新内容，可在 GitHub 上查看。
-          </p>
+          <p className="a-whatsnew-empty" data-enter="" style={rise(3)}>{nexusPreview ? nexusCopy("Nexus 尚未发布应用或更新内容。", "No Nexus application or updates have been released.") : "No update notes are available."}</p>
         )}
         {note && (
           <div className="a-whatsnew-notes" onClick={follow}>
@@ -116,10 +116,8 @@ export default function WhatsNew({ onClose }: { onClose: () => void }) {
         )}
       </div>
       <div className="a-dialog-foot">
-        <a className="a-btn is-ghost a-whatsnew-github" href={`${repo}/releases/tag/v${appVersion}`} target="_blank" rel="noopener">
-          <Icon name="external" />
-          在 GitHub 上查看
-        </a>
+        <a className="a-btn is-ghost a-whatsnew-github" href={nexusPreview ? `${repo}/releases` : `${repo}/releases/tag/v${appVersion}`} target="_blank" rel="noopener">
+          <Icon name="external" />{nexusPreview ? nexusCopy("查看 Nexus 发行页", "View Nexus releases") : "View on GitHub"}</a>
         <button type="button" className="a-btn is-accent is-wide" onClick={onClose} data-primary>
           关闭
         </button>
