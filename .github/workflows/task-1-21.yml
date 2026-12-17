@@ -493,7 +493,8 @@ jobs:
           $failed = @($results | Where-Object { $_.result -ne "passed" -or $_.cleanup -ne "passed" })
           if ($failed.Count -gt 0) { throw "$($failed.Count) restricted install target case(s) failed; see install-conflict/report.json" }
 
-      - name: Run privileged service, task manager and IFEO checks
+      - name: Install Nexus for privileged acceptance
+        id: install_nexus
         if: matrix.scenario == 'privileged'
         run: |
           $ErrorActionPreference = "Stop"
@@ -501,195 +502,25 @@ jobs:
           $setup = (Resolve-Path "target/task-1-21/packages/nexus-new-x64-setup.exe").Path
           $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Nexus installation failed with $($p.ExitCode)" }
-          node scripts/privileged-smoke.mjs (Join-Path $dir "argus.exe") --output target/task-1-21/privileged
 
-      - name: Verify explicit Nexus data cleanup preserves custom history and junction targets
+      - name: Verify Nexus data cleanup under a restricted token
         if: matrix.scenario == 'privileged'
         run: |
           $ErrorActionPreference = "Stop"
-          $reportDir = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21/privileged"
-          $reportPath = Join-Path $reportDir "data-cleanup.json"
           $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
-          if ($metadata.identityKind -ne "nexus" -or $metadata.identifier -ne "dev.worlt.argusnexus") { throw "Expected the formal Nexus product identity" }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = Join-Path (Join-Path $env:RUNNER_TEMP "nexus-privileged") "argus.exe"
-          $report = [ordered]@{
-            result = "failed"
-            method = "temporary standard account creates and removes its own Nexus data fixtures"
-            temporaryAccountCreated = $false
-          }
-          $user = $null
-          $accountCreated = $false
-          $securePassword = $null
-          $credential = $null
-          $scheduledTaskName = $null
-          $profilePath = $null
-          $failure = $null
-          $cleanupFailure = $null
-          try {
-            if (-not (Test-Path -LiteralPath $exe)) { throw "Installed Nexus executable is missing" }
-            $user = "nexus-clean-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
-            $password = "$([guid]::NewGuid().ToString('N'))!Aa7"
-            $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
-            $credential = [Management.Automation.PSCredential]::new($user, $securePassword)
-            New-LocalUser -Name $user -Password $securePassword -AccountNeverExpires -PasswordNeverExpires | Out-Null
-            $accountCreated = $true
-            $report.temporaryAccountCreated = $true
-            $sid = (Get-LocalUser -Name $user).SID.Value
-            $initialize = Start-Process -FilePath $env:ComSpec -ArgumentList "/c exit 0" `
-              -Credential $credential -LoadUserProfile -WorkingDirectory $env:GITHUB_WORKSPACE `
-              -WindowStyle Hidden -Wait -PassThru
-            if ($initialize.ExitCode -ne 0) { throw "Nexus data-root initialization exited with $($initialize.ExitCode)" }
-            $profile = Get-CimInstance Win32_UserProfile | Where-Object SID -eq $sid
-            if (-not $profile -or -not $profile.LocalPath) { throw "Temporary account profile was not initialized" }
-            $profilePath = $profile.LocalPath
-          $childReportPath = Join-Path $profilePath "data-cleanup-report.json"
-          $childScriptPath = Join-Path $profilePath "data-cleanup-fixture.ps1"
-          $childErrorPath = Join-Path $profilePath "data-cleanup-stderr.txt"
-            $childScript = @'
-          param([string]$Config64)
-          $ErrorActionPreference = "Stop"
-          $config = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Config64)) | ConvertFrom-Json
-          Add-Type -TypeDefinition @"
-          using System;
-          using System.Runtime.InteropServices;
-          public static class NexusKnownFolder {
-            [DllImport("shell32.dll")]
-            public static extern int SHGetKnownFolderPath(ref Guid id, uint flags, IntPtr token, out IntPtr path);
-          }
-          "@
-          function Get-NexusKnownFolder([string]$value) {
-            $id = [guid]$value; $pointer = [IntPtr]::Zero
-            $status = [NexusKnownFolder]::SHGetKnownFolderPath([ref]$id, 0, [IntPtr]::Zero, [ref]$pointer)
-            if ($status -ne 0) { throw "SHGetKnownFolderPath failed with $status" }
-            try { [Runtime.InteropServices.Marshal]::PtrToStringUni($pointer) }
-            finally { [Runtime.InteropServices.Marshal]::FreeCoTaskMem($pointer) }
-          }
-          $roamingBase = Get-NexusKnownFolder "3EB685DB-65F9-4CF6-A03A-E3EF65729F3D"
-          $localBase = Get-NexusKnownFolder "F1B32785-6FBA-4FCF-9D55-7B8E7F157091"
-          $report = [ordered]@{
-            result = "failed"; dataRootsWereAbsent = $false; cleanup = "failed"
-            account = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-            userProfileEnvironment = $env:USERPROFILE; roamingKnownFolder = $roamingBase; localKnownFolder = $localBase
-          }
-          $roamingRoot = Join-Path $roamingBase $config.identifier
-          $localRoot = Join-Path $localBase $config.identifier
-          $history = Join-Path $roamingRoot "custom-history"
-          $junction = Join-Path $roamingRoot "linked-outside"
-          $outsideRoot = Join-Path $config.profilePath "task-1-21-data-cleanup-$([guid]::NewGuid().ToString('N'))"
-          $roamingCreated = $false; $localCreated = $false; $outsideCreated = $false; $junctionCreated = $false
-          $failure = $null; $cleanupFailures = @()
-          try {
-            if ((Test-Path -LiteralPath $roamingRoot) -or (Test-Path -LiteralPath $localRoot) -or (Test-Path -LiteralPath $outsideRoot)) { throw "Refusing to use pre-existing fixture paths" }
-            $report.dataRootsWereAbsent = $true
-            New-Item -ItemType Directory -Path $history -Force | Out-Null; $roamingCreated = $true
-            New-Item -ItemType Directory -Path $localRoot -Force | Out-Null; $localCreated = $true
-            New-Item -ItemType Directory -Path $outsideRoot -Force | Out-Null; $outsideCreated = $true
-            Set-Content -LiteralPath (Join-Path $history "preserve.txt") -Value "custom history" -NoNewline
-            Set-Content -LiteralPath (Join-Path $localRoot "remove.txt") -Value "Nexus local fixture" -NoNewline
-            Set-Content -LiteralPath (Join-Path $outsideRoot "preserve.txt") -Value "external target" -NoNewline
-            $outsideHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $outsideRoot "preserve.txt")).Hash
-            $settings = @{ historyDir = $history } | ConvertTo-Json -Compress
-            [IO.File]::WriteAllText((Join-Path $roamingRoot "settings.json"), $settings, [Text.UTF8Encoding]::new($false))
-            Set-Content -LiteralPath (Join-Path $roamingRoot "remove.txt") -Value "Nexus roaming fixture" -NoNewline
-            New-Item -ItemType Junction -Path $junction -Target $outsideRoot | Out-Null; $junctionCreated = $true
-            $process = Start-Process -FilePath $config.executable -ArgumentList "--argus-nexus-data-remove" -WindowStyle Hidden -Wait -PassThru
-            $code = $process.ExitCode
-            if ($code -ne 0) { throw "Nexus data cleanup exited with $code" }
-            if (-not (Test-Path -LiteralPath (Join-Path $history "preserve.txt"))) { throw "Custom history was not preserved" }
-            if ((Test-Path -LiteralPath (Join-Path $roamingRoot "settings.json")) -or (Test-Path -LiteralPath (Join-Path $roamingRoot "remove.txt"))) { throw "Nexus roaming data was not removed" }
-            if (Test-Path -LiteralPath $localRoot) { throw "Nexus local data root was not removed" }
-            if (Test-Path -LiteralPath $junction) { throw "The Nexus-owned junction was not removed" }
-            if ((Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $outsideRoot "preserve.txt")).Hash -ne $outsideHash) { throw "Cleanup changed the external target" }
-            $report.result = "passed"; $report.nexusSettingsRemoved = $true; $report.otherNexusRoamingDataRemoved = $true
-            $report.nexusLocalDataRootRemoved = $true; $report.customHistoryPreserved = $true
-            $report.junctionRemovedWithoutFollowingIt = $true; $report.externalTargetPreserved = $true; $report.binaryExitCode = $code
-          } catch { $failure = $_.Exception.Message }
-          finally {
-            if ($junctionCreated -and (Test-Path -LiteralPath $junction)) { try { Remove-Item -LiteralPath $junction -Force } catch { $cleanupFailures += $_.Exception.Message } }
-            if ($roamingCreated -and (Test-Path -LiteralPath $roamingRoot)) { try { Remove-Item -LiteralPath $roamingRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message } }
-            if ($localCreated -and (Test-Path -LiteralPath $localRoot)) { try { Remove-Item -LiteralPath $localRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message } }
-            if ($outsideCreated -and (Test-Path -LiteralPath $outsideRoot)) { try { Remove-Item -LiteralPath $outsideRoot -Recurse -Force } catch { $cleanupFailures += $_.Exception.Message } }
-            if ($cleanupFailures.Count -eq 0 -and -not (Test-Path -LiteralPath $roamingRoot) -and -not (Test-Path -LiteralPath $localRoot) -and -not (Test-Path -LiteralPath $outsideRoot)) { $report.cleanup = "passed" }
-            elseif ($cleanupFailures.Count -gt 0) { $report.cleanupError = $cleanupFailures -join "; " }
-          }
-          if ($failure) { $report.error = $failure }
-          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $config.reportPath -Encoding utf8
-          if ($failure -or $report.cleanup -ne "passed") { exit 1 }
-          exit 0
-          '@
-            $payload = @{
-              identifier = $metadata.identifier
-              executable = $exe
-              profilePath = $profilePath
-              reportPath = $childReportPath
-            } | ConvertTo-Json -Compress
-            $payload64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
-            [IO.File]::WriteAllText($childScriptPath, $childScript, [Text.UTF8Encoding]::new($false))
-            $scheduledTaskName = "NexusDataCleanup-$([guid]::NewGuid().ToString('N'))"
-            $taskAction = New-ScheduledTaskAction -Execute (Join-Path $PSHOME "pwsh.exe") `
-              -Argument "-NoLogo -NoProfile -NonInteractive -File `"$childScriptPath`" -Config64 $payload64" `
-              -WorkingDirectory $env:GITHUB_WORKSPACE
-            Register-ScheduledTask -TaskName $scheduledTaskName -Action $taskAction `
-              -User "$env:COMPUTERNAME\$user" -Password $password -RunLevel Limited -Force | Out-Null
-            Start-ScheduledTask -TaskName $scheduledTaskName
-            $deadline = [DateTime]::UtcNow.AddMinutes(2)
-            $taskInfo = $null
-            while ([DateTime]::UtcNow -lt $deadline) {
-              $taskState = (Get-ScheduledTask -TaskName $scheduledTaskName).State
-              $taskInfo = Get-ScheduledTaskInfo -TaskName $scheduledTaskName
-              if ($taskState -ne "Running" -and (Test-Path -LiteralPath $childReportPath)) { break }
-              Start-Sleep -Milliseconds 500
-            }
-            if (-not (Test-Path -LiteralPath $childReportPath)) { throw "Scheduled standard-account cleanup did not produce a report. Last result $($taskInfo.LastTaskResult)" }
-            $report.scheduledTaskResult = $taskInfo.LastTaskResult
-            if (Test-Path -LiteralPath $childReportPath) {
-              $childReport = Get-Content -LiteralPath $childReportPath -Raw | ConvertFrom-Json
-              foreach ($property in $childReport.PSObject.Properties) { $report[$property.Name] = $property.Value }
-            }
-            if ($taskInfo.LastTaskResult -ne 0) {
-              $childError = $report.error
-              if (-not $childError -and (Test-Path -LiteralPath $childErrorPath)) { $childError = (Get-Content -LiteralPath $childErrorPath -Raw).Trim() }
-              if (-not $childError) { $childError = "Standard-account data cleanup scenario exited with $($taskInfo.LastTaskResult)" }
-              throw $childError
-            }
-          } catch {
-            $failure = $_.Exception.Message
-          } finally {
-            $cleanupFailures = @()
-            if ($scheduledTaskName) {
-              try { Unregister-ScheduledTask -TaskName $scheduledTaskName -Confirm:$false -ErrorAction Stop } catch { $cleanupFailures += $_.Exception.Message }
-            }
-            if ($accountCreated) {
-              try {
-                Remove-LocalUser -Name $user -ErrorAction Stop
-                if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { throw "Temporary account was not removed" }
-                $report.temporaryAccountRemoved = $true
-              } catch { $cleanupFailures += $_.Exception.Message }
-            }
-            if ($profilePath -and (Test-Path -LiteralPath $profilePath)) {
-              try {
-                $profile = Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -eq $profilePath }
-                if ($profile.Loaded) { throw "Temporary account profile is still loaded" }
-                if ($profile) { $profile | Remove-CimInstance -ErrorAction Stop }
-                if (Test-Path -LiteralPath $profilePath) { throw "Temporary account profile directory was not removed" }
-                $report.temporaryProfileRemoved = $true
-              } catch { $cleanupFailures += $_.Exception.Message }
-            }
-            if ($childReportPath -and (Test-Path -LiteralPath $childReportPath)) { Remove-Item -LiteralPath $childReportPath -Force }
-            if ($childErrorPath -and (Test-Path -LiteralPath $childErrorPath)) { Remove-Item -LiteralPath $childErrorPath -Force }
-            if ($securePassword) { $securePassword.Dispose() }
-            $password = $null
-            if ($cleanupFailures.Count -gt 0) {
-              $cleanupFailure = $cleanupFailures -join "; "
-              $report.cleanup = "failed"
-            } else { $report.cleanup = "passed" }
-          }
-          if ($failure) { $report.error = $failure }
-          if ($cleanupFailure) { $report.cleanupError = $cleanupFailure }
-          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $reportPath -Encoding utf8
-          if ($failure) { throw $failure }
-          if ($cleanupFailure) { throw $cleanupFailure }
+          & ./scripts/task-1-21-data-cleanup.ps1 `
+            -Executable $exe `
+            -Identifier $metadata.identifier `
+            -ReportPath "target/task-1-21/privileged/data-cleanup.json"
 
+      - name: Run privileged service, task manager and IFEO checks
+        if: ${{ always() && matrix.scenario == 'privileged' && steps.install_nexus.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = Join-Path $env:RUNNER_TEMP "nexus-privileged"
+          node scripts/privileged-smoke.mjs (Join-Path $dir "argus.exe") --output target/task-1-21/privileged
       - name: Upload actual scenario reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -854,7 +685,7 @@ jobs:
               "limitations": [
                   "The split-token test requires a logged-in administrator desktop with UAC enabled",
                   "Distinct-version downgrade refusal has no suitable Nexus package pair",
-                  "The installed Nexus data-cleanup command is tested against isolated account fixtures; clicking the explicit checkbox in the uninstaller UI is not exercised",
+                  "The data-cleanup command is tested under an effective restricted token against fixtures in the fresh ephemeral runner profile; the account remains an Administrators-group account and clicking the uninstaller checkbox is not exercised",
                   "Restricted install targets include Argus, protected service directories, user data roots, and directory junctions; installer failure recovery remains uncovered",
                   "Cross-account and multi-copy revocation is not fully covered",
                   "Foreign IFEO ownership checks run in the privileged scenario; system-level restore failure injection remains uncovered",
