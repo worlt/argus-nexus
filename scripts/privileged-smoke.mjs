@@ -264,7 +264,7 @@ try {
   // removed without deleting the service prematurely.
   referenceUser = `argus-ref-${randomUUID().replaceAll("-", "").slice(0, 12)}`;
   let accountPassword = `${randomBytes(32).toString("base64")}!aA9`;
-  const createAccount = run("powershell.exe", [
+  const createAccount = run("pwsh.exe", [
     "-NoProfile",
     "-NonInteractive",
     "-Command",
@@ -297,7 +297,7 @@ try {
 
   rmSync(referenceDirectory, { recursive: true, force: true });
   referenceDirectory = undefined;
-  const removeAccount = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `Remove-LocalUser -Name '${referenceUser}' -ErrorAction Stop`]);
+  const removeAccount = run("pwsh.exe", ["-NoProfile", "-NonInteractive", "-Command", `Remove-LocalUser -Name '${referenceUser}' -ErrorAction Stop`]);
   assert.equal(removeAccount.status, 0, `could not remove the temporary second account: ${removeAccount.stderr}`);
   referenceUser = undefined;
   const finalPrepare = helperResult(["--argus-nexus-uninstall-prepare"], "uninstall preparation completed after the last account reference was removed");
@@ -339,7 +339,7 @@ try {
   }
   if (caller && caller.exitCode === null) caller.kill();
   if (referenceDirectory && existsSync(referenceDirectory)) rmSync(referenceDirectory, { recursive: true, force: true });
-  if (referenceUser) run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `Remove-LocalUser -Name '${referenceUser}' -ErrorAction SilentlyContinue`]);
+  if (referenceUser) run("pwsh.exe", ["-NoProfile", "-NonInteractive", "-Command", `Remove-LocalUser -Name '${referenceUser}' -ErrorAction SilentlyContinue`]);
   // Logs of the interface and of each helper, for the artifact.
   const { local } = dataFolders();
   const logs = join(local, "logs", "diagnostics");
