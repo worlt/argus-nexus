@@ -1,5 +1,11 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 Vercel 无 Git 历史构建修复
+
+网站预览的稳定版文档已从 Argus v0.8.0 提交 `ce337336127e43fd410759c22668ac285636fa7d` 导出为 `website/upstream/v0.8.0/` 快照，附来源说明和 AGPL-3.0-or-later 许可证。Vercel 预览生成稳定文档时读取快照，不再查询 `v0.8.0` 标签或该历史提交；软件语言列表读取随仓库提交的目录。完整 `corepack pnpm --dir website build:vercel` 与 `check:vercel` 已在浅克隆（`git rev-parse --is-shallow-repository` 为 true，且无标签）中通过，生成 254 个页面。主工作树相同构建和定向检查也通过，网站语言测试 9 项通过。浅克隆中存在 Next.js 提示工作区文件位于嵌套仓库之外，此提示不影响构建或检查。
+
+代码和本交接记录尚待提交推送。Vercel 导入应选单项目并把 Root Directory 设为仓库根目录 `.`，使用根目录 `vercel.json`；不要导入多服务项目。G6 独立工作树保持原样。
+
 ## 2026-12-17 Vercel 构建修正
 
 Vercel 日志显示实际构建来源为 `worlt/argus-nexus-website`。该仓库由 Vercel 单次导入生成，没有 Git 历史中的 `v0.8.0` 标签。完整仓库 `worlt/argus-nexus` 保留对应上游文档提交 `ce337336127e43fd410759c22668ac285636fa7d`，但没有公开该版本标签，以免与 Nexus 版本发布混淆。预览构建已改用固定提交号，并在移除全部 Git 标签的完整历史克隆中通过构建和定向测试。仍需将 Vercel 项目 Git 来源切换到 `worlt/argus-nexus`，根目录使用仓库根目录。

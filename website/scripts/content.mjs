@@ -34,7 +34,9 @@ const icons = { stable: "BookMarked", dev: "GitBranch" };
 
 // Read a repository file from the working tree (development) or from the documented commit.
 const source = (docs, file) =>
-  docs.worktree ? readFile(join(root, file)) : fileAt(docs.ref, file);
+  docs.snapshotDir
+    ? readFile(join(docs.snapshotDir, file))
+    : docs.worktree ? readFile(join(root, file)) : fileAt(docs.ref, file);
 
 export function routeFor(file, base) {
   return (
@@ -174,8 +176,8 @@ export function imagesOf(text) {
   return [...images];
 }
 
-export async function workspaceDocuments() {
-  return (await Array.fromAsync(glob("docs/**/*.md", { cwd: root })))
+export async function workspaceDocuments(directory = root) {
+  return (await Array.fromAsync(glob("docs/**/*.md", { cwd: directory })))
     .map((name) => name.replaceAll("\\", "/"))
     .filter((name) => !name.endsWith("/AGENTS.md"))
     .sort();
@@ -259,14 +261,14 @@ export function editionMetas(edition) {
   return metas;
 }
 
-async function prepareEdition({ id, label, requested, worktree }, written) {
+async function prepareEdition({ id, label, requested, worktree, snapshotDir }, written) {
   const base = bases[id];
-  const ref = git(["rev-parse", "--verify", requested + "^{commit}"])
-    .toString()
-    .trim();
-  const docs = { ref, worktree };
+  const ref = snapshotDir ? "snapshot:v0.8.0" : git(["rev-parse", "--verify", requested + "^{commit}"]).toString().trim();
+  const docs = { ref, worktree, snapshotDir };
   const names = (
-    worktree
+    snapshotDir
+      ? await workspaceDocuments(snapshotDir)
+      : worktree
       ? await workspaceDocuments()
       : git(["ls-tree", "-r", "-z", "--name-only", ref, "--", "docs"])
           .toString()
@@ -282,9 +284,9 @@ async function prepareEdition({ id, label, requested, worktree }, written) {
   // One git call gives the date of the last commit that touched each document in this edition.
   const updated = {};
   let date = "";
-  for (const line of git(["log", "--format=%x00%cs", "--name-only", ref, "--", "docs"])
+  for (const line of (snapshotDir ? [] : git(["log", "--format=%x00%cs", "--name-only", ref, "--", "docs"])
     .toString()
-    .split("\n")) {
+    .split("\n"))) {
     if (line.startsWith("\0")) date = line.slice(1);
     else if (line && !updated[line]) updated[line] = date;
   }
@@ -329,7 +331,7 @@ export function prepareDevelopmentEdition(written, worktree = !process.env.ARGUS
 }
 export function prepareStableEdition(written, release) {
   return prepareEdition(
-    { id: "stable", label: "稳定版 " + release.tag, requested: release.sourceCommit ?? release.tag, worktree: false },
+    { id: "stable", label: "稳定版 " + release.tag, requested: release.sourceCommit ?? release.tag, worktree: false, snapshotDir: release.snapshotDocs ? join(websiteRoot, "upstream/v0.8.0") : undefined },
     written,
   );
 }
@@ -638,7 +640,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
       {
         format: siteFormat,
         release,
-        softwareLanguages: git(["ls-tree", "--name-only", (nexusPreview ? release.sourceCommit : release.tag) + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
+        softwareLanguages: nexusPreview ? (await readdir(join(root, "locales"))).filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)) : git(["ls-tree", "--name-only", release.tag + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
         translations,
         editions,
         contact,

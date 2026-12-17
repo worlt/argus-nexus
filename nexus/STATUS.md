@@ -1,5 +1,11 @@
 # Argus Nexus 当前状态
 
+## 2026-12-17 Vercel 浅克隆修复
+
+稳定版 Argus v0.8.0 文档已作为注明来源和 AGPL 许可证的静态快照提交到 `website/upstream/v0.8.0/`。Nexus 网站预览不再调用 Git 查找上游文档标签、提交或文件树；预览语言列表改从仓库文件目录读取。主工作树以及没有标签、只有单个提交的浅克隆中，`build:vercel` 均成功生成 254 个页面，`check:vercel`、TypeScript 和 9 项网站语言测试通过。实际检查确认克隆为 shallow repository。此改动尚待提交推送，不能视为 Vercel 云端部署已成功。
+
+Vercel 导入选择单项目并使用仓库根目录 `.`，由根目录 `vercel.json` 提供构建命令与静态输出路径。不要选择多服务配置。云端仍需触发一次新部署验证。
+
 ## 2026-12-17 Vercel 构建修正
 
 网站预览不再依赖未发布的 `v0.8.0` Git 标签，改用历史提交 `ce337336127e43fd410759c22668ac285636fa7d`。在无标签但保留完整提交历史的克隆中，254 页面构建、TypeScript、9 项网站语言测试和预览隔离检查全部通过。Vercel 当前连接的 `worlt/argus-nexus-website` 是 Vercel 生成的单提交副本，仍需改连完整仓库 `worlt/argus-nexus` 并使用仓库根目录。

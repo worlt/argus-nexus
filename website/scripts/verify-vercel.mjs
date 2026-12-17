@@ -8,7 +8,8 @@ const release = JSON.parse(await readFile(join(output, "release.json"), "utf8"))
 assert.equal(site.nexusPreview, true);
 assert.equal(release.available, false);
 assert.equal(release.nexusPreview, true);
-assert.equal(release.sourceCommit, "ce337336127e43fd410759c22668ac285636fa7d");
+assert.equal(release.snapshotDocs, true);
+assert.equal(release.sourceCommit, undefined);
 assert.equal(release.sourceTag, undefined);
 assert.deepEqual(release.downloads, []);
 assert.equal(site.repository, null);

@@ -47,9 +47,9 @@ const release = nexusPreview
         portable: { name: "", size: 0, sha256: "", url: "/download/" },
       },
       downloads: [],
-      // Pin the upstream documentation commit without publishing its v0.8.0 tag
-      // into Nexus, where version tags are reserved for Nexus releases.
-      sourceCommit: "ce337336127e43fd410759c22668ac285636fa7d",
+      // The licensed documentation snapshot is committed with the website so
+      // Vercel builds do not depend on upstream tags or Git history.
+      snapshotDocs: true,
     }
   : await buildRelease(root, join(work, "cache"), dir.downloads, dir.updates);
 if (!nexusPreview) await writeDistribution(root, dir, release);
