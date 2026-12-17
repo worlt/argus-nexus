@@ -1,29 +1,33 @@
+<div align="center">
+
+<img src="resources/logo.svg" width="112" height="112" alt="Argus Nexus 标志">
+
 # Argus Nexus
 
-<img src="resources/logo.svg" width="88" height="88" alt="Argus Nexus 标志">
+**快速、现代、信息丰富的 Windows 任务管理器**
 
-Argus Nexus 是基于 [Argus 0.8.0](https://github.com/Ray-lea/Argus/tree/v0.8.0) 开发的独立衍生项目，由 **worlt** 维护。项目保留上游提交历史、作者署名和 [AGPL-3.0-or-later](LICENSE) 许可。
+基于 Argus 0.8.0 的独立衍生项目，由 **worlt** 维护
 
-当前程序仍基于 Argus 0.8.0，Nexus 尚未发布独立安装包或自动更新渠道。下方介绍的是继承自 Argus 的现有能力，不代表 Nexus 已发布独立产品。
+<sub>Windows 10 / 11 · x64 / ARM64 · Rust 原生界面 · AGPL-3.0-or-later</sub>
 
-**简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
+[功能预览](#功能预览) · [从源码构建](#从源码构建) · [文档](#文档) · [上游阅读](#上游阅读) · [反馈与贡献](.github/CONTRIBUTING.md)
 
-上游 Argus 的官方网站与在线演示
+</div>
 
-<a href="https://argustask.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/website/zh-CN-dark.svg"><img src="docs/images/website/zh-CN-light.svg" alt="官网与在线体验"></picture></a>
+<br>
 
-## 项目入口
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+  <img src="docs/images/screenshot-light.png" width="100%" alt="上游 Argus 0.8.0 进程页预览，展示应用列表与 CPU、内存、磁盘和网络读数">
+</picture>
 
-- [Argus 0.8.0 原版完整 README](README.argus-v0.8.0.md)：本仓库保存的上游完整版，配套保留原版 logo。
-- [来源与修改声明](NOTICE.md)：项目来源、基线版本和维护信息。
-- [开发指南](docs/development/README.md)：开发环境、构建和检查命令。
-- [快速入门](docs/start/quick-start.md)与[使用指南](docs/guide/README.md)：上游基线的安装、界面与操作说明。
-- [架构文档](docs/architecture/README.md)与[设计文档](docs/design/README.md)：代码分层和界面实现说明。
-- [问题反馈](.github/CONTRIBUTING.md)与[安全问题报告](.github/SECURITY.md)。
+<p align="center"><sub>Argus 0.8.0 上游界面预览 · 支持浅色与深色主题</sub></p>
 
-## Argus 基线功能
+> **开发中** · Nexus 尚未发布独立安装包或自动更新渠道。以下预览展示继承自 Argus 0.8.0 的基线能力。
 
-以下能力来自上游 Argus 0.8.0。完整功能说明、使用限制和原版项目信息见[原版完整 README](README.argus-v0.8.0.md)。
+## 功能预览
+
+进程管理、硬件监控与历史回溯，集中在一个原生窗口中。
 
 <table>
 <tr>
@@ -43,24 +47,29 @@ Argus Nexus 是基于 [Argus 0.8.0](https://github.com/Ray-lea/Argus/tree/v0.8.0
 </tr>
 </table>
 
-## 系统要求
-
-Argus 0.8.0 基线支持 Windows 10 22H2 及以上版本、x64 与 ARM64 设备，并需要支持 DirectX 11 的图形设备和驱动。详细兼容范围见[硬件与系统支持](docs/guide/hardware-data.md#系统兼容范围)。
-
 ## 从源码构建
 
-准备 Rust MSVC 工具链、Node.js 和 pnpm，以及 Visual Studio Build Tools 的“使用 C++ 的桌面开发”组件。版本要求和环境配置见[开发指南](docs/development/README.md)。
+准备 Rust MSVC 工具链、Node.js、pnpm，以及 Visual Studio Build Tools 的“使用 C++ 的桌面开发”组件。具体版本和配置见[开发指南](docs/development/README.md)。
 
-在仓库根目录的 PowerShell 中运行：
+在仓库根目录的 PowerShell 中运行以下命令。
 
 ```powershell
 .\start.bat       # 启动开发版本
 .\start.bat build # 构建程序
 ```
 
-当前构建基于 Argus 0.8.0。构建成功不代表 Nexus 已提供独立发行版本。
+支持 Windows 10 22H2 及以上版本，x64 / ARM64 设备，并需要支持 DirectX 11 的图形设备和驱动。详细要求见[硬件与系统支持](docs/guide/hardware-data.md)。
 
-## 常用快捷键
+## 文档
+
+| 开始使用 | 参与开发 | 项目信息 |
+| --- | --- | --- |
+| [快速入门](docs/start/quick-start.md) | [构建与检查](docs/development/README.md) | [来源与修改声明](NOTICE.md) |
+| [使用指南](docs/guide/README.md) | [架构文档](docs/architecture/README.md) | [已知问题](docs/known-issues.md) |
+| [硬件与系统支持](docs/guide/hardware-data.md) | [设计文档](docs/design/README.md) | [隐私策略](PRIVACY.md) |
+
+<details>
+<summary><b>常用快捷键</b></summary>
 
 | 操作 | 按键 |
 | --- | --- |
@@ -68,29 +77,38 @@ Argus 0.8.0 基线支持 Windows 10 22H2 及以上版本、x64 与 ARM64 设备�
 | 搜索进程 | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
 | 显示或隐藏窗口 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Esc</kbd> |
 
-更多操作见[使用指南](docs/guide/README.md)。
+</details>
 
-## 文档
+## 上游阅读
 
-- [快速入门](docs/start/quick-start.md)
-- [使用指南](docs/guide/README.md)
-- [开发指南](docs/development/README.md)
-- [架构](docs/architecture/README.md)
-- [设计](docs/design/README.md)
-- [已知问题](docs/known-issues.md)
+本项目基于 [Ray-lea/Argus v0.8.0](https://github.com/Ray-lea/Argus/tree/v0.8.0) 开发，保留上游提交历史、作者署名与许可。
 
-## 贡献与隐私
+**[阅读原作完整 README](README.argus-v0.8.0.md)** · 本仓库保存的完整原文，保留原作 logo。
 
-欢迎通过[贡献指南](.github/CONTRIBUTING.md)反馈问题或提交改进。安全问题请按[安全策略](.github/SECURITY.md)私下报告。联网行为及数据处理方式见[隐私策略](PRIVACY.md#简体中文)。
+<details>
+<summary>原作多语言 README 与官网演示</summary>
+
+[简体中文](README.argus-v0.8.0.md) · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
+
+以下为上游 Argus 的官网与在线演示。
+
+<a href="https://argustask.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/website/zh-CN-dark.svg"><img src="docs/images/website/zh-CN-light.svg" alt="官网与在线体验"></picture></a>
+
+</details>
 
 <a id="code-signing-policy"></a>
 
-## 上游代码签名说明
+<details>
+<summary>上游代码签名说明</summary>
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 以上签名安排属于上游 Argus。上游 v0.8.0 正式版本使用未签署 Windows Authenticode 的文件，代码签名服务、审批人员和证书不属于 Nexus。上游代码维护与签名审批由 [@Ray-lea](https://github.com/Ray-lea) 负责。
 
-## 许可
+</details>
 
-Argus Nexus 依据 [AGPL-3.0-or-later](LICENSE) 发布。上游来源、版权和衍生项目说明见 [NOTICE.md](NOTICE.md)，第三方组件许可见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
+## 许可与贡献
+
+Argus Nexus 依据 [AGPL-3.0-or-later](LICENSE) 发布。项目来源与版权见 [NOTICE.md](NOTICE.md)，第三方组件许可见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
+
+欢迎按[贡献指南](.github/CONTRIBUTING.md)反馈问题或提交改进。安全问题请按[安全策略](.github/SECURITY.md)私下报告。

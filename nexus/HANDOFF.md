@@ -1,5 +1,11 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 README 视觉整理
+
+按用户给出的 GitHub 展示截图，恢复原版的居中品牌头部、简短标语和横向导航，并以适配明暗主题的上游应用截图作为首页主视觉。将原有基线功能预览前置，合并重复文档入口，将快捷键、上游多语言入口、官网徽章和签名细节收进折叠区，保留原版 README 与 logo 文件及签名锚点。项目说明仍明确标注预览来自 Argus 0.8.0，Nexus 尚无独立安装包。
+
+README 定向 markdownlint、AutoCorrect、docs 引用检查，以及 README 功能演示、官网徽章和 fixture 定向测试通过（8 项）。全量 `node scripts/docs-lint.mjs` 发现 `nexus/HANDOFF.md`、`nexus/STATUS.md` 各有一处既存重复标题，与本次 README 修改无关；未整理全仓文档。未做浏览器截图实测、提交或推送。
+
 ## 2026-12-17 简体中文 README 精简与上游完整版归档
 
 按用户要求，将仓库首页 README 从嵌入大段 Argus 原版介绍调整为简洁的 Nexus 项目说明，列出项目状态、入口、基线功能、系统要求、构建方式、常用快捷键、文档、贡献与许可。保留网站演示所需的 7 个功能卡片、各语言导航、官网徽章和 `code-signing-policy` 锚点及上游签名/责任人/隐私信息。
