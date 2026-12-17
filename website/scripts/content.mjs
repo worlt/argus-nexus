@@ -329,7 +329,7 @@ export function prepareDevelopmentEdition(written, worktree = !process.env.ARGUS
 }
 export function prepareStableEdition(written, release) {
   return prepareEdition(
-    { id: "stable", label: "稳定版 " + release.tag, requested: release.tag, worktree: false },
+    { id: "stable", label: "稳定版 " + release.tag, requested: release.sourceCommit ?? release.tag, worktree: false },
     written,
   );
 }
@@ -553,7 +553,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     assetsWritten.add(join(assetsDir, rel));
   };
   const editions = [
-    await prepareStableEdition(written, nexusPreview ? { ...release, tag: release.sourceTag } : release),
+    await prepareStableEdition(written, release),
     await prepareDevelopmentEdition(written, worktree),
   ];
   if (nexusPreview) editions[0].label = "Argus upstream docs v0.8.0";
@@ -638,7 +638,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
       {
         format: siteFormat,
         release,
-        softwareLanguages: git(["ls-tree", "--name-only", (nexusPreview ? release.sourceTag : release.tag) + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
+        softwareLanguages: git(["ls-tree", "--name-only", (nexusPreview ? release.sourceCommit : release.tag) + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
         translations,
         editions,
         contact,
