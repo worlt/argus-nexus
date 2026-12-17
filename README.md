@@ -8,7 +8,14 @@
 
 基于 Argus 0.8.0 的独立衍生项目，由 **worlt** 维护
 
-<sub>Windows 10 / 11 · x64 / ARM64 · Rust 原生界面 · AGPL-3.0-or-later</sub>
+<a href="https://github.com/worlt/argus-nexus"><img src="https://img.shields.io/badge/%E5%9F%BA%E7%BA%BF-Argus%200.8.0-2676d2" alt="上游基线 Argus 0.8.0"></a>
+<a href="#上游阅读"><img src="https://img.shields.io/badge/%E5%8F%91%E8%A1%8C%E7%8A%B6%E6%80%81-%E5%BC%80%E5%8F%91%E4%B8%AD-e67e22" alt="发行状态：开发中"></a>
+<a href="docs/guide/hardware-data.md"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%2F%2011%20%28x64%20%2F%20ARM64%29-0078D4" alt="支持 Windows 10 和 11，x64 与 ARM64"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white" alt="AGPL-3.0-or-later 许可证"></a>
+
+<br>
+
+**简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
 
 [功能预览](#功能预览) · [从源码构建](#从源码构建) · [文档](#文档) · [上游阅读](#上游阅读) · [反馈与贡献](.github/CONTRIBUTING.md)
 
