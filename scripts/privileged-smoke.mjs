@@ -268,11 +268,11 @@ try {
     "-NoProfile",
     "-NonInteractive",
     "-Command",
-    `$secure = ConvertTo-SecureString $env:NEXUS_TEMP_ACCOUNT_PASSWORD -AsPlainText -Force; $user = New-LocalUser -Name '${referenceUser}' -Password $secure -AccountNeverExpires -ErrorAction Stop; $env:NEXUS_TEMP_ACCOUNT_PASSWORD = $null; $secure.Dispose(); $user.SID.Value`,
+    `$ErrorActionPreference = 'Stop'; try { $secure = ConvertTo-SecureString $env:NEXUS_TEMP_ACCOUNT_PASSWORD -AsPlainText -Force; New-LocalUser -Name '${referenceUser}' -Password $secure -AccountNeverExpires -ErrorAction Stop | Out-Null; $env:NEXUS_TEMP_ACCOUNT_PASSWORD = $null; $secure.Dispose(); $sid = (Get-LocalUser -Name '${referenceUser}' -ErrorAction Stop).SID; Write-Output ('NEXUS_SID=' + $sid); exit 0 } catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }`,
   ], { env: { ...process.env, NEXUS_TEMP_ACCOUNT_PASSWORD: accountPassword } });
   accountPassword = null;
-  assert.equal(createAccount.status, 0, `could not create a disposable second account: ${createAccount.stderr}`);
-  const referenceSid = createAccount.stdout.trim().split(/\r?\n/).at(-1);
+  assert.equal(createAccount.status, 0, `could not create a disposable second account: ${createAccount.stderr}${createAccount.stdout}`);
+  const referenceSid = /NEXUS_SID=(S-1-5-21-(?:\d+-){3}\d+)/.exec(createAccount.stdout)?.[1];
   assert(/^S-1-5-21-(\d+-){3}\d+$/.test(referenceSid), `invalid temporary account SID ${referenceSid}`);
   const runtimeRoot = join(process.env.ProgramFiles, protectedDirectory, "runtime", IDENTIFIER);
   referenceDirectory = join(runtimeRoot, referenceSid);
