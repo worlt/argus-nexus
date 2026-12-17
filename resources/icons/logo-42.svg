@@ -1,46 +1,68 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" width="42" height="42">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#3b4857"/>
+      <stop offset="0.32" stop-color="#222e3b"/>
+      <stop offset="0.7" stop-color="#121a25"/>
+      <stop offset="1" stop-color="#090e16"/>
+    </linearGradient>
+    <radialGradient id="surface" cx="0.16" cy="0" r="0.95" gradientTransform="translate(0 0.0) scale(1 0.7)">
+      <stop offset="0" stop-color="#dceaf7" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#b8cde3" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#b8cde3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#b2c3d3" stop-opacity="0.72"/>
+      <stop offset="0.28" stop-color="#7c8e9f" stop-opacity="0.38"/>
+      <stop offset="0.68" stop-color="#253140" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#69798c" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
   <!-- Argus at 42 px: whole pixels, 6 × 5 dots. -->
-  <rect x="1" y="1" width="40" height="40" rx="9.5" fill="#1f2228"/>
-  <rect x="1.5" y="1.5" width="39" height="39" rx="9" fill="none" stroke="#fff" stroke-opacity="0.2"/>
+  <g fill="url(#tile)">
+    <rect x="1" y="1" width="40" height="40" rx="9.5" id="tile-body"/>
+  </g>
+  <use href="#tile-body" fill="url(#surface)"/>
+  <rect x="1.5" y="1.5" width="39" height="39" rx="9" fill="none" stroke="url(#edge)"/>
   <g fill="#4cc2ff">
     <rect x="4" y="4" width="3" height="3" rx="0.75"/>
-    <rect x="34" y="16" width="4" height="4" rx="1.6"/>
-    <rect x="34" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="34" y="28" width="4" height="4" rx="1.6"/>
-    <rect x="34" y="34" width="4" height="4" rx="1.6"/>
+    <rect x="4" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="4" y="22" width="4" height="4" rx="1.6"/>
+    <rect x="4" y="28" width="4" height="4" rx="1.6"/>
+    <rect x="4" y="34" width="4" height="4" rx="1.6"/>
   </g>
   <g fill="#dfe1e5" fill-opacity=".7">
     <rect x="9" y="4" width="3" height="3" rx="0.75"/>
     <rect x="14" y="4" width="3" height="3" rx="0.75"/>
   </g>
   <g fill="#dfe1e5">
-    <rect x="4" y="34" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="28" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="34" width="4" height="4" rx="1.6"/>
-    <rect x="16" y="34" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="28" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="34" width="4" height="4" rx="1.6"/>
+    <rect x="34" y="34" width="4" height="4" rx="1.6"/>
     <rect x="28" y="28" width="4" height="4" rx="1.6"/>
     <rect x="28" y="34" width="4" height="4" rx="1.6"/>
-  </g>
-  <g fill="#dfe1e5" fill-opacity="0.12">
-    <rect x="4" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="4" y="16" width="4" height="4" rx="1.6"/>
-    <rect x="4" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="4" y="28" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="16" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="16" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="16" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="22" y="34" width="4" height="4" rx="1.6"/>
     <rect x="16" y="22" width="4" height="4" rx="1.6"/>
     <rect x="16" y="28" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="16" y="34" width="4" height="4" rx="1.6"/>
+    <rect x="10" y="28" width="4" height="4" rx="1.6"/>
+    <rect x="10" y="34" width="4" height="4" rx="1.6"/>
+  </g>
+  <g fill="#dfe1e5" fill-opacity="0.12">
+    <rect x="34" y="10" width="4" height="4" rx="1.6"/>
+    <rect x="34" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="34" y="22" width="4" height="4" rx="1.6"/>
+    <rect x="34" y="28" width="4" height="4" rx="1.6"/>
     <rect x="28" y="10" width="4" height="4" rx="1.6"/>
     <rect x="28" y="16" width="4" height="4" rx="1.6"/>
     <rect x="28" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="34" y="10" width="4" height="4" rx="1.6"/>
+    <rect x="22" y="10" width="4" height="4" rx="1.6"/>
+    <rect x="22" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="22" y="22" width="4" height="4" rx="1.6"/>
+    <rect x="22" y="28" width="4" height="4" rx="1.6"/>
+    <rect x="16" y="10" width="4" height="4" rx="1.6"/>
+    <rect x="16" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="10" y="10" width="4" height="4" rx="1.6"/>
+    <rect x="10" y="16" width="4" height="4" rx="1.6"/>
+    <rect x="10" y="22" width="4" height="4" rx="1.6"/>
+    <rect x="4" y="10" width="4" height="4" rx="1.6"/>
   </g>
 </svg>
