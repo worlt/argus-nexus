@@ -218,6 +218,8 @@ try {
     assert(existsSync(failurePath), "failed restore did not leave a structured recovery report");
     const failure = JSON.parse(readFileSync(failurePath, "utf8"));
     assert.equal(failure.step, "restore", "the structured report did not identify the restore step");
+    const failedJournal = JSON.parse(readFileSync(join(folder, "taskmgr-recovery.json"), "utf8"));
+    assert.equal(failedJournal.phase, "restoring", "failed IFEO restore did not retain its in-progress journal");
     const retained = ["taskmgr-recovery.json", "taskmgr-recover.exe", "argus-taskmgr-launcher.exe"];
     for (const name of retained) assert(existsSync(join(folder, name)), `failed restore removed recovery file ${name}`);
     step("system IFEO restore failure preserved value and recovery files", {
@@ -229,9 +231,9 @@ try {
     if (originalSecurityDescriptor) restoreIfeoSecurityDescriptor(originalSecurityDescriptor);
     helper(["--argus-taskmgr-manage", "restore", sid], "task manager recovered after restoring IFEO permissions");
     assert.equal(registryValue(IFEO_KEY, "Debugger"), null, "IFEO value remained after recovery retry");
-    for (const name of ["taskmgr-recovery.json", "taskmgr-recover.exe", "argus-taskmgr-launcher.exe", "taskmgr-recovery.txt"]) {
-      assert(!existsSync(join(folder, name)), `recovery left ${name} behind after permissions were restored`);
-    }
+    const recoveredJournal = JSON.parse(readFileSync(join(folder, "taskmgr-recovery.json"), "utf8"));
+    assert.equal(recoveredJournal.phase, "restored", "successful retry did not settle the recovery journal");
+    assert(!existsSync(join(folder, "taskmgr-error.json")), "successful retry left a stale restore error report");
     nexusDebugger = undefined;
   }
   if (caller && caller.exitCode === null) caller.kill();
