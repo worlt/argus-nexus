@@ -1,5 +1,9 @@
 # Argus Nexus 当前状态
 
+## 2026-12-17 Vercel 构建修正
+
+网站预览不再依赖未发布的 `v0.8.0` Git 标签，改用历史提交 `ce337336127e43fd410759c22668ac285636fa7d`。在无标签但保留完整提交历史的克隆中，254 页面构建、TypeScript、9 项网站语言测试和预览隔离检查全部通过。Vercel 当前连接的 `worlt/argus-nexus-website` 是 Vercel 生成的单提交副本，仍需改连完整仓库 `worlt/argus-nexus` 并使用仓库根目录。
+
 ## Task 1.22 当前结论（2026-12-17）
 
 Nexus 独立更新信任根与发布身份适配已完成，Node 定向测试 42 项、Rust 信任根隔离 1 项、更新清单测试 2 项通过。适配已由 `c7c71e0d` 推送，当前交接文档状态更新随后另行提交。仓库 `worlt/argus-nexus` 已公开，远端唯一分发变量 `NEXUS_DISTRIBUTION_ENABLED=false`，Actions secrets 为空。Secret Scanning 已启用且开放告警 0，non-provider pattern scanning 关闭。

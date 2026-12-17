@@ -1,5 +1,10 @@
 ﻿# Argus Nexus 当前任务
 
+### Vercel 网站预览构建修正
+
+- [x] 预览文档固定到上游 v0.8.0 对应提交，不依赖 Git 标签；无标签完整历史克隆中的构建和定向检查通过。
+- [ ] Vercel 项目仍需连接 `worlt/argus-nexus` 根目录。当前 `worlt/argus-nexus-website` 是单提交导入副本，缺少原始提交历史。
+
 ## 2026-12-17 Task 1.22 收尾状态
 
 - [x] Nexus 发布配置声明独立 `Argus Nexus` 产物前缀和 `nexus` 更新说明命名空间，签名验证仅读独立 Nexus 信任配置。

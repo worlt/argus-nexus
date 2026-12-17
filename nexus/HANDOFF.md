@@ -1,5 +1,9 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 Vercel 构建修正
+
+Vercel 日志显示实际构建来源为 `worlt/argus-nexus-website`。该仓库由 Vercel 单次导入生成，没有 Git 历史中的 `v0.8.0` 标签。完整仓库 `worlt/argus-nexus` 保留对应上游文档提交 `ce337336127e43fd410759c22668ac285636fa7d`，但没有公开该版本标签，以免与 Nexus 版本发布混淆。预览构建已改用固定提交号，并在移除全部 Git 标签的完整历史克隆中通过构建和定向测试。仍需将 Vercel 项目 Git 来源切换到 `worlt/argus-nexus`，根目录使用仓库根目录。
+
 ## 2026-12-17 Task 1.22 当前结论
 
 Task 1.22 的 Nexus 更新信任根与发布身份适配已完成，Node 定向测试 42 项、Rust 信任根隔离 1 项及更新清单测试 2 项通过。提交 `c7c71e0d` 已推送至 `origin/main`。公开仓库 `worlt/argus-nexus` 为 PUBLIC，主分支应保持与远端同步。公开历史、当前文件和本次差异的常见私钥头、GitHub/AWS/Stripe/Google/Slack/Azure 凭据扫描未发现匹配。GitHub Secret Scanning 已启用、开放告警 0；non-provider pattern scanning 关闭，故扫描并非所有凭据格式的穷尽证明。
