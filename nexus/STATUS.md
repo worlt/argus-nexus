@@ -1,5 +1,12 @@
 # Argus Nexus 当前状态
 
+## 2026-12-17 x64 测试安装包与免安装包
+
+- 提交 `4eb2d57d` 放开 `package.yml` 的手动测试打包入口。Nexus 正式发行开关仍为 `false`，正式 Release 工作流未改变。
+- GitHub Actions `50049473889` 对该提交的 x64 作业全部成功：构建主程序与 NSIS 安装包、临时 Windows 环境静默安装和卸载、生成 SHA-256 清单并上传制品。
+- 测试制品 `Argus-x64-4eb2d57d43268baf732e16de1eba558420edd18c` 含安装版、免安装 EXE 和 `SHA256SUMS.txt`，14 天后于 2026-12-31 12:22 UTC 到期。制品 SHA-256 `0484778e4e51577eba00313e24abe63b1e2b78eb1be05aa945df41a8a5b36c85`。它是未签名测试包，不是正式 Release。
+- 本地没有 NSIS，未在开发机运行安装器；签名、正式 Release、ARM64 测试包均未做。
+
 ## 2026-12-17 官网文档恢复
 
 - 官网品牌继续使用 Nexus logo 与 favicon。恢复稳定/开发文档页正文、站内搜索、单页 Markdown 和完整 Markdown 文档索引，并标注 Argus v0.8.0 原版存档及 Nexus 当前开发文档的来源。

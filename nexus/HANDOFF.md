@@ -1,5 +1,9 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 x64 测试安装包与免安装包
+
+按用户要求生成可供本人试用的 x64 测试包，并推送构建入口。提交 `4eb2d57d` 允许 `workflow_dispatch` 手动生成未签名测试包，Nexus 正式发行开关仍关闭，`release.yml` 正式发布门禁未改。GitHub Actions `50049473889` 全绿，包含 x64 构建、临时运行器静默安装/卸载、SHA-256 清单和 Artifact 上传。制品名为 `Argus-x64-4eb2d57d43268baf732e16de1eba558420edd18c`，内含安装程序、免安装 EXE 和校验清单，保留至 2026-12-31 12:22 UTC。制品 SHA-256 为 `0484778e4e51577eba00313e24abe63b1e2b78eb1be05aa945df41a8a5b36c85`。这是未签名试用包，不是 Release；没有在开发机运行安装程序，也未做签名、正式 Release 或 ARM64 构建。下载入口为 Actions 运行 `50049473889` 的 Artifacts 区域。新会话无需重跑构建，可直接用 GitHub CLI 下载该 run 的 Artifact。
+
 ## 2026-12-17 官网恢复 Nexus 品牌与文档内容
 
 按用户要求恢复官网中被 Task 1.22 清空的文档正文、搜索索引、Markdown 页面接口和完整 `llms-full.txt`。网站显示 `resources/logo.svg` 与 `resources/icons/icon.ico` 中的 Nexus 标志；文档入口清楚区分 Argus v0.8.0 原版存档与当前仓库的 Nexus 开发文档，并在正文及 Markdown 输出中说明来源和发行状态。精简根 README 后，系统要求摘要改从本地保存的上游完整 README 提取。修复预览构建隔离缓存时静态导出目录未随 `ARGUS_NEXT_DIR` 调整的问题。
