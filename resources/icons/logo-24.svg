@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#3b4857"/>
-      <stop offset="0.32" stop-color="#222e3b"/>
-      <stop offset="0.7" stop-color="#121a25"/>
-      <stop offset="1" stop-color="#090e16"/>
+      <stop offset="0" stop-color="#25292e"/>
+      <stop offset="0.32" stop-color="#171a1f"/>
+      <stop offset="0.7" stop-color="#0d0f13"/>
+      <stop offset="1" stop-color="#050608"/>
     </linearGradient>
     <radialGradient id="surface" cx="0.16" cy="0" r="0.95" gradientTransform="translate(0 0.0) scale(1 0.7)">
-      <stop offset="0" stop-color="#dceaf7" stop-opacity="0.16"/>
-      <stop offset="0.5" stop-color="#b8cde3" stop-opacity="0.04"/>
-      <stop offset="1" stop-color="#b8cde3" stop-opacity="0"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.07"/>
+      <stop offset="0.5" stop-color="#e6e9ed" stop-opacity="0.018"/>
+      <stop offset="1" stop-color="#e6e9ed" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="edge" x1="0" y1="0" x2="0.65" y2="1">
-      <stop offset="0" stop-color="#b2c3d3" stop-opacity="0.72"/>
-      <stop offset="0.28" stop-color="#7c8e9f" stop-opacity="0.38"/>
-      <stop offset="0.68" stop-color="#253140" stop-opacity="0.25"/>
-      <stop offset="1" stop-color="#69798c" stop-opacity="0.5"/>
+      <stop offset="0" stop-color="#aeb4bc" stop-opacity="0.48"/>
+      <stop offset="0.28" stop-color="#777e87" stop-opacity="0.22"/>
+      <stop offset="0.68" stop-color="#20242a" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#626871" stop-opacity="0.32"/>
     </linearGradient>
   </defs>
   <!-- Argus at 24 px: whole pixels, 4 × 3 dots. -->
