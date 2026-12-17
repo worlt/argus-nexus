@@ -3,7 +3,7 @@
 
 <div align="center">
 
-<img src="../resources/logo.svg" width="112" height="112" alt="Argus 標誌">
+<img src="upstream-argus-v0.8.0/logo.svg" width="112" height="112" alt="Argus 標誌">
 
 # Argus
 

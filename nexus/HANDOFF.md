@@ -1,5 +1,13 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 简体中文 README 精简与上游完整版归档
+
+按用户要求，将仓库首页 README 从嵌入大段 Argus 原版介绍调整为简洁的 Nexus 项目说明，列出项目状态、入口、基线功能、系统要求、构建方式、常用快捷键、文档、贡献与许可。保留网站演示所需的 7 个功能卡片、各语言导航、官网徽章和 `code-signing-policy` 锚点及上游签名/责任人/隐私信息。
+
+将用户本地 `Argus-0.8.0/README.md` 的完整原文副本加入 `README.argus-v0.8.0.md`，配套的 `readme/upstream-argus-v0.8.0/logo.svg` 与上游 v0.8.0 原始 blob 完全一致。完整 README 正文与本地原文件逐字比对一致，仅把 logo 图片路径指向配套原版 logo。八份完整上游译文也改为引用该原版 logo；简体中文 Nexus 首页继续使用 Nexus 标志。
+
+`pnpm docs:lint` 检查 10 份 README 通过，1701 个 docs 引用通过；README 演示、徽章及数据 fixture 定向测试 8 项通过。本轮仅做本地提交，未推送。
+
 ## 2026-12-17 Logo 修改已推送
 
 用户确认深黑版本并要求推送。Logo 修改提交 `495965c0`（点阵镜像）与 `3fc0d97b`（底色加深）已推送至 `origin/main`。推送前核实远端没有新增提交，推送后本地 `HEAD` 与 `origin/main` 均为 `3fc0d97b75b81436ac4d5462d025ffd2a8bfa574`，工作区干净。此次只推送代码，未手动触发网站部署，也未验证线上页面或 Windows 外壳缓存。
