@@ -83,7 +83,7 @@ function injectIfeoRestoreFailure() {
     "$rule = [System.Security.AccessControl.RegistryAccessRule]::new($sid, [System.Security.AccessControl.RegistryRights]::SetValue, [System.Security.AccessControl.AccessControlType]::Deny)",
     "$original = $key.GetAccessControl($sections).GetSecurityDescriptorSddlForm($sections)",
     "$restoreExitCode = -1",
-    "try { $acl = $key.GetAccessControl($sections); [void]$acl.AddAccessRule($rule); $key.SetAccessControl($acl); $key.Flush(); & '${executable}' '--argus-taskmgr-manage' 'restore' '${sid}'; $restoreExitCode = $LASTEXITCODE } finally { $acl = $key.GetAccessControl($sections); $acl.SetSecurityDescriptorSddlForm($original, $sections); $key.SetAccessControl($acl); $key.Flush(); $key.Close() }",
+    `try { $acl = $key.GetAccessControl($sections); [void]$acl.AddAccessRule($rule); $key.SetAccessControl($acl); $key.Flush(); & '${executable}' '--argus-taskmgr-manage' 'restore' '${sid}'; $restoreExitCode = $LASTEXITCODE } finally { $acl = $key.GetAccessControl($sections); $acl.SetSecurityDescriptorSddlForm($original, $sections); $key.SetAccessControl($acl); $key.Flush(); $key.Close() }`,
     "Write-Output \"NEXUS_RESTORE_EXIT=$restoreExitCode\"",
     "exit 0",
   ].join("; ");
