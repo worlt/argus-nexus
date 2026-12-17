@@ -70,6 +70,51 @@ function setDebugger(value) {
   assert.equal(result.status, 0, `could not set the disposable runner's IFEO test value: ${result.stderr}`);
 }
 
+function getIfeoSecurityDescriptor() {
+  const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    `$path = '${key}'`,
+    "$acl = Get-Acl -LiteralPath $path",
+    "$original = $acl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access)",
+    "Write-Output $original",
+  ].join("; ");
+  const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+  assert.equal(result.status, 0, `could not read the disposable IFEO test key permissions: ${result.stderr}`);
+  const descriptor = result.stdout.trim();
+  assert(descriptor.startsWith("D:"), "PowerShell did not return the original IFEO DACL");
+  return descriptor;
+}
+
+function setIfeoWriteDenied() {
+  const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    `$path = '${key}'`,
+    `$sid = '${sid}'`,
+    "$acl = Get-Acl -LiteralPath $path",
+    "$rule = [System.Security.AccessControl.RegistryAccessRule]::new($sid, [System.Security.AccessControl.RegistryRights]::SetValue, [System.Security.AccessControl.AccessControlType]::Deny)",
+    "$acl.AddAccessRule($rule)",
+    "Set-Acl -LiteralPath $path -AclObject $acl",
+  ].join("; ");
+  const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+  assert.equal(result.status, 0, `could not deny writes to the disposable IFEO test key: ${result.stderr}`);
+}
+
+function restoreIfeoSecurityDescriptor(descriptor) {
+  const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    `$path = '${key}'`,
+    `$descriptor = '${descriptor}'`,
+    "$acl = Get-Acl -LiteralPath $path",
+    "$acl.SetSecurityDescriptorSddlForm($descriptor, [System.Security.AccessControl.AccessControlSections]::Access)",
+    "Set-Acl -LiteralPath $path -AclObject $acl",
+  ].join("; ");
+  const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+  assert.equal(result.status, 0, `could not restore the disposable IFEO test key permissions: ${result.stderr}`);
+}
+
 const running = () => serviceState(SERVICE) === "RUNNING";
 let caller;
 let nexusDebugger;
@@ -152,6 +197,45 @@ try {
   const restored = registryValue(IFEO_KEY, "Debugger");
   step("taskmgr.exe no longer redirected", { debugger: restored });
   assert(restored === null || !restored.toLowerCase().includes("argus"), `IFEO Debugger is still ${restored}`);
+
+  // Deny only this disposable runner account's SetValue access to the one IFEO
+  // test key. Recovery must retain its journal and helpers until access returns.
+  caller = spawn(exe, ["--hidden", "--stop-after", "240"], { windowsHide: true, stdio: "ignore" });
+  await sleep(3000);
+  const recoveryCreated = run("powershell.exe", ["-NoProfile", "-Command", `(Get-Process -Id ${caller.pid}).StartTime.ToFileTimeUtc()`]).stdout.trim();
+  assert(/^\d+$/.test(recoveryCreated), `no start time for the recovery test caller (${recoveryCreated})`);
+  helper(["--argus-taskmgr-manage", "enable", sid, String(caller.pid), recoveryCreated], "task manager enabled for system restore failure test");
+  nexusDebugger = registryValue(IFEO_KEY, "Debugger");
+  assert(nexusDebugger?.toLowerCase().includes("argus-taskmgr-launcher.exe"), "the recovery test did not install the Nexus IFEO value");
+  let originalSecurityDescriptor;
+  try {
+    originalSecurityDescriptor = getIfeoSecurityDescriptor();
+    setIfeoWriteDenied();
+    const failedRestore = helperResult(["--argus-taskmgr-manage", "restore", sid], "system IFEO restore denied by registry ACL");
+    assert.notEqual(failedRestore.status, 0, "restore unexpectedly succeeded while IFEO writes were denied");
+    assert.equal(registryValue(IFEO_KEY, "Debugger"), nexusDebugger, "failed restore changed the live IFEO value");
+    const failurePath = join(folder, "taskmgr-error.json");
+    assert(existsSync(failurePath), "failed restore did not leave a structured recovery report");
+    const failure = JSON.parse(readFileSync(failurePath, "utf8"));
+    assert.equal(failure.step, "restore", "the structured report did not identify the restore step");
+    const retained = ["taskmgr-recovery.json", "taskmgr-recover.exe", "argus-taskmgr-launcher.exe"];
+    for (const name of retained) assert(existsSync(join(folder, name)), `failed restore removed recovery file ${name}`);
+    step("system IFEO restore failure preserved value and recovery files", {
+      preservedValue: true,
+      structuredFailure: true,
+      recoveryFilesRetained: retained,
+    });
+  } finally {
+    if (originalSecurityDescriptor) restoreIfeoSecurityDescriptor(originalSecurityDescriptor);
+    helper(["--argus-taskmgr-manage", "restore", sid], "task manager recovered after restoring IFEO permissions");
+    assert.equal(registryValue(IFEO_KEY, "Debugger"), null, "IFEO value remained after recovery retry");
+    for (const name of ["taskmgr-recovery.json", "taskmgr-recover.exe", "argus-taskmgr-launcher.exe", "taskmgr-recovery.txt"]) {
+      assert(!existsSync(join(folder, name)), `recovery left ${name} behind after permissions were restored`);
+    }
+    nexusDebugger = undefined;
+  }
+  if (caller && caller.exitCode === null) caller.kill();
+  caller = undefined;
 
   // What the NSIS uninstaller runs once the user agrees to remove the service.
   helper(["--argus-service-remove"], "service removed");
