@@ -262,7 +262,7 @@ try {
   // Keep a second account's valid Nexus runtime reference through the real
   // uninstall-preparation entry point, then prove the final reference can be
   // removed without deleting the service prematurely.
-  referenceUser = `argus-ref-${randomUUID().replaceAll("-", "").slice(0, 12)}`;
+  referenceUser = `argus-ref-${randomUUID().replaceAll("-", "").slice(0, 8)}`;
   let accountPassword = `${randomBytes(32).toString("base64")}!aA9`;
   const createAccount = run("pwsh.exe", [
     "-NoProfile",
