@@ -7,6 +7,7 @@
 //
 //   node scripts/privileged-smoke.mjs <installed argus.exe> [--output <folder>]
 import assert from "node:assert/strict";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
   copyFileSync,
@@ -15,11 +16,13 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   IFEO_KEY,
+  IDENTIFIER,
   currentSid,
   dataFolders,
   elevated,
@@ -98,6 +101,8 @@ const running = () => serviceState(SERVICE) === "RUNNING";
 let caller;
 let nexusDebugger;
 let injectedDebugger;
+let referenceUser;
+let referenceDirectory;
 
 try {
   assert.equal(serviceState(SERVICE), null, "the service is already installed: start from a clean machine");
@@ -110,6 +115,45 @@ try {
 
   helper(["--argus-service-manage", "update", sid], "service updated");
   assert(await waitFor(running, 30000), `service state ${serviceState(SERVICE)} after update`);
+
+  // Force a real SCM start failure during an in-place service update. The
+  // disposable runner's service is disabled only while the transaction runs.
+  const serviceImage = join(folder, "argus-service.exe");
+  const originalImageHash = createHash("sha256").update(readFileSync(serviceImage)).digest("hex");
+  const originalImageFileId = statSync(serviceImage).ino;
+  assert(originalImageFileId, "the service image has no file identity for rollback verification");
+  const serviceInfo = run("powershell.exe", [
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    `(Get-CimInstance Win32_Service -Filter \"Name='${SERVICE}'\").StartMode`,
+  ]);
+  assert.equal(serviceInfo.status, 0, `could not read the disposable service start mode: ${serviceInfo.stderr}`);
+  const originalStartMode = serviceInfo.stdout.trim().toLowerCase();
+  const startModeArgument = { auto: "auto", manual: "demand", disabled: "disabled" }[originalStartMode];
+  assert(startModeArgument && originalStartMode !== "disabled", `unexpected original service start mode ${originalStartMode}`);
+  const disableService = run("sc.exe", ["config", SERVICE, "start=", "disabled"]);
+  assert.equal(disableService.status, 0, `could not inject a service-start failure: ${disableService.stderr}`);
+  let failedUpdate;
+  try {
+    failedUpdate = helperResult(["--argus-service-manage", "update", sid], "service update rejected after injected SCM start failure");
+    assert.notEqual(failedUpdate.status, 0, "service update unexpectedly succeeded while the service was disabled");
+    assert.equal(serviceState(SERVICE), "STOPPED", "failed update left the service in an unexpected state");
+    assert.equal(createHash("sha256").update(readFileSync(serviceImage)).digest("hex"), originalImageHash, "failed update did not restore the previous service image");
+    assert.equal(statSync(serviceImage).ino, originalImageFileId, "failed update replaced the original service image instead of restoring it");
+    assert(existsSync(join(folder, "owner.sid")), "failed update removed the service authorization record");
+  } finally {
+    const restoreMode = run("sc.exe", ["config", SERVICE, "start=", startModeArgument]);
+    assert.equal(restoreMode.status, 0, `could not restore the service start mode: ${restoreMode.stderr}`);
+    const start = run("sc.exe", ["start", SERVICE]);
+    assert(start.status === 0 || /already running/i.test(start.stdout + start.stderr), `could not restart the service after failure injection: ${start.stderr}`);
+  }
+  assert(await waitFor(running, 30000), `service did not recover after failed update (${serviceState(SERVICE)})`);
+  step("service update failure restored the previous image and recovered", {
+    updateExitCode: failedUpdate.status,
+    previousImageRestored: true,
+    recoveredState: serviceState(SERVICE),
+  });
 
   // A lost authorization record makes the service "broken"; repair writes it again.
   rmSync(join(folder, "owner.sid"));
@@ -215,6 +259,52 @@ try {
   if (caller && caller.exitCode === null) caller.kill();
   caller = undefined;
 
+  // Keep a second account's valid Nexus runtime reference through the real
+  // uninstall-preparation entry point, then prove the final reference can be
+  // removed without deleting the service prematurely.
+  referenceUser = `argus-ref-${randomUUID().replaceAll("-", "").slice(0, 12)}`;
+  let accountPassword = `${randomBytes(32).toString("base64")}!aA9`;
+  const createAccount = run("powershell.exe", [
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    `$secure = ConvertTo-SecureString $env:NEXUS_TEMP_ACCOUNT_PASSWORD -AsPlainText -Force; $user = New-LocalUser -Name '${referenceUser}' -Password $secure -AccountNeverExpires -ErrorAction Stop; $env:NEXUS_TEMP_ACCOUNT_PASSWORD = $null; $secure.Dispose(); $user.SID.Value`,
+  ], { env: { ...process.env, NEXUS_TEMP_ACCOUNT_PASSWORD: accountPassword } });
+  accountPassword = null;
+  assert.equal(createAccount.status, 0, `could not create a disposable second account: ${createAccount.stderr}`);
+  const referenceSid = createAccount.stdout.trim().split(/\r?\n/).at(-1);
+  assert(/^S-1-5-21-(\d+-){3}\d+$/.test(referenceSid), `invalid temporary account SID ${referenceSid}`);
+  const runtimeRoot = join(process.env.ProgramFiles, protectedDirectory, "runtime", IDENTIFIER);
+  referenceDirectory = join(runtimeRoot, referenceSid);
+  assert(!existsSync(referenceDirectory), `temporary account runtime already exists at ${referenceDirectory}`);
+  mkdirSync(referenceDirectory, { recursive: true });
+  const accountRecord = JSON.stringify({
+    owner: { identifier: IDENTIFIER, sid: referenceSid },
+    image: "argus-admin.exe",
+    source: exe,
+  });
+  writeFileSync(join(referenceDirectory, "grant.json"), accountRecord);
+  writeFileSync(join(referenceDirectory, "launch.json"), accountRecord);
+  const otherAccountMarker = join(referenceDirectory, "argus-admin.exe");
+  writeFileSync(otherAccountMarker, "second account runtime fixture");
+
+  const firstPrepare = helperResult(["--argus-nexus-uninstall-prepare"], "uninstall preparation preserved another account reference");
+  assert.equal(firstPrepare.status, 0x20000021, `uninstall preparation returned unexpected shared-reference result ${firstPrepare.status}`);
+  assert(existsSync(join(referenceDirectory, "grant.json")), "uninstall preparation deleted the other account grant");
+  assert(existsSync(otherAccountMarker), "uninstall preparation deleted the other account runtime");
+  assert.notEqual(serviceState(SERVICE), null, "uninstall preparation removed the shared privileged service");
+  step("other account grant retained and shared service kept", { otherAccountSid: referenceSid, serviceState: serviceState(SERVICE) });
+
+  rmSync(referenceDirectory, { recursive: true, force: true });
+  referenceDirectory = undefined;
+  const removeAccount = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `Remove-LocalUser -Name '${referenceUser}' -ErrorAction Stop`]);
+  assert.equal(removeAccount.status, 0, `could not remove the temporary second account: ${removeAccount.stderr}`);
+  referenceUser = undefined;
+  const finalPrepare = helperResult(["--argus-nexus-uninstall-prepare"], "uninstall preparation completed after the last account reference was removed");
+  assert.equal(finalPrepare.status, 0, `uninstall preparation still reported a shared reference (${finalPrepare.status})`);
+  assert.notEqual(serviceState(SERVICE), null, "uninstall preparation unexpectedly removed the service before the uninstaller step");
+  step("uninstall preparation released the final account reference", { result: "no other account references" });
+
   // What the NSIS uninstaller runs once the user agrees to remove the service.
   helper(["--argus-service-remove"], "service removed");
   const gone = await waitFor(() => serviceState(SERVICE) === null, 30000);
@@ -248,6 +338,8 @@ try {
     }
   }
   if (caller && caller.exitCode === null) caller.kill();
+  if (referenceDirectory && existsSync(referenceDirectory)) rmSync(referenceDirectory, { recursive: true, force: true });
+  if (referenceUser) run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `Remove-LocalUser -Name '${referenceUser}' -ErrorAction SilentlyContinue`]);
   // Logs of the interface and of each helper, for the artifact.
   const { local } = dataFolders();
   const logs = join(local, "logs", "diagnostics");

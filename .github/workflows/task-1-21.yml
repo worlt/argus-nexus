@@ -682,8 +682,8 @@ jobs:
               "The split-token test requires a logged-in administrator desktop with UAC enabled",
               "Distinct-version downgrade refusal has no suitable Nexus package pair",
               "The data-cleanup command is tested under an effective restricted token against fixtures in the fresh ephemeral runner profile; the account remains an Administrators-group account and clicking the uninstaller checkbox is not exercised",
-              "Restricted install targets include Argus, protected service directories, user data roots, and directory junctions; installer failure recovery remains uncovered",
-              "Cross-account and multi-copy revocation is not fully covered",
+              "Restricted install targets include Argus, protected service directories, user data roots, and directory junctions; NSIS installer failure recovery remains uncovered",
+              "Cross-account admin-task grant and revocation, plus multi-copy revocation, are not fully covered",
               "Dual-product PawnIO sensor conflicts require suitable hardware and service conditions"
           ]
           if json.loads(os.environ["JOB_OUTCOMES"]).get("smoke", {}).get("result") != "success":
