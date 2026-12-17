@@ -38,7 +38,9 @@ env:
 
 jobs:
   package:
-    if: ${{ vars.NEXUS_DISTRIBUTION_ENABLED == 'true' }}
+    # Manual unsigned builds are for user testing and remain available while
+    # public distribution is disabled. Scheduled/called builds stay gated.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.NEXUS_DISTRIBUTION_ENABLED == 'true' }}
     name: Build and smoke-test (${{ matrix.arch }})
     strategy:
       fail-fast: false
