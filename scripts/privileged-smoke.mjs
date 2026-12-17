@@ -197,7 +197,7 @@ try {
     assert.equal(failure.step, "restore", "the structured report did not identify the restore step");
     const failedJournal = JSON.parse(readFileSync(join(folder, "taskmgr-recovery.json"), "utf8"));
     assert.equal(failedJournal.phase, "restoring", "failed IFEO restore did not retain its in-progress journal");
-    const retained = ["taskmgr-recovery.json", "taskmgr-recover.exe", "argus-taskmgr-launcher.exe"];
+    const retained = ["taskmgr-recovery.json", "argus-taskmgr-recover.exe", "argus-taskmgr-launcher.exe"];
     for (const name of retained) assert(existsSync(join(folder, name)), `failed restore removed recovery file ${name}`);
     step("system IFEO restore failure preserved value and recovery files", {
       preservedValue: true,
