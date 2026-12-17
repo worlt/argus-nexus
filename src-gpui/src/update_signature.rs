@@ -40,7 +40,17 @@ impl TrustedKeys {
             argus_app::nexus_identity::ActiveIdentitySource::UpstreamManifest => {
                 Self::from_config(&upstream_updater())
             }
-            argus_app::nexus_identity::ActiveIdentitySource::Nexus => Self::default(),
+            argus_app::nexus_identity::ActiveIdentitySource::Nexus => {
+                let nexus: Value =
+                    serde_json::from_str(include_str!("../../resources/nexus-update.json"))
+                        .expect("Nexus update trust configuration");
+                if nexus["schemaVersion"] != 1
+                    || nexus["product"] != argus_app::nexus_identity::formal_identifier()
+                {
+                    return Self::default();
+                }
+                Self::from_config(&nexus["updater"])
+            }
         }
     }
 
@@ -294,7 +304,7 @@ pub(crate) mod tests {
         let embedded = TrustedKeys::embedded();
         assert!(embedded.minisign.is_empty());
         assert!(embedded.pq.is_empty());
-        assert!(!embedded.pq_required);
+        assert!(embedded.pq_required);
         let keys = TrustedKeys::for_identity(
             argus_app::nexus_identity::ActiveIdentitySource::Nexus,
             || {
@@ -308,7 +318,7 @@ pub(crate) mod tests {
 
         assert!(keys.minisign.is_empty());
         assert!(keys.pq.is_empty());
-        assert!(!keys.pq_required);
+        assert!(keys.pq_required);
         assert_eq!(check(&keys, None), Err(SIGNATURE));
     }
 

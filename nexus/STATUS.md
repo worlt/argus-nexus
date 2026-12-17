@@ -1,5 +1,13 @@
 # Argus Nexus 当前状态
 
+## Task 1.22 最新续办进展
+
+已建立独立 Nexus 更新信任配置资源 `resources/nexus-update.json`。Nexus 更新验签路径现在只读取该资源，并校验 schema 与 Nexus 产品标识，不再从 Argus 的 `resources/app.json` 获取信任键。密钥字段目前为空，且 ML-DSA 签名设为必需，故更新保持拒绝状态。没有生成或复用生产密钥。
+
+定向测试通过：Rust Nexus 上游密钥隔离测试 1 项；Node 发布/更新验签测试 19 项；资源 Biome 检查、改动文件 rustfmt 和 `git diff --check` 通过。全仓库 `cargo fmt --all --check` 被多处已有差异阻断，未修改无关文件。
+
+发布身份适配与完整敏感信息审计仍待完成。发布脚本/工作流仍有 Argus 产物命名和上游 secrets 引用，网站仍有 Argus 域名与 Worker 配置。Distribution 变量保持 false，仓库仍私有。本轮对 Nexus 后续提交补丁运行的常见凭据模式扫描未命中，但未完成覆盖全部历史的凭据审计，因此不公开仓库、不启用发布或部署。
+
 ## 2026-12-17 Task 1.21 范围收尾与 Task 1.22 发布准备
 
 用户已明确授权代理自主执行公开仓库、签名、GitHub Release 与网站部署，不需要逐项再次确认。Task 1.21 按用户接受的范围收尾，可由现有托管 Windows 运行器安全执行且能增加证据的验收已完成。拆分令牌交互桌面、不同版本降级和 PawnIO 硬件等环境专属项继续如实列为未覆盖，不阻塞进入后续任务。原 coverage 的 `fullTaskAccepted=false` 保持不变，Task 1.21 不宣称全矩阵通过。具体证据和限制见 [Task 1.21 验收矩阵](ACCEPTANCE-1.21.md)。

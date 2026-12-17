@@ -1,5 +1,15 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 Task 1.22 续办记录
+
+已新增 `resources/nexus-update.json`，为 Nexus 更新签名配置建立独立资源入口；`src-gpui/src/update_signature.rs` 的 Nexus 身份只读取该文件，并核对 schema 与 Nexus 产品标识。当前 minisign 公钥为空、ML-DSA 公钥列表为空且 `pqRequired=true`，因此所有 Nexus 更新验签均失败关闭，不会信任 `resources/app.json` 中的 Argus 上游密钥。没有生成或复用生产私钥。
+
+定向验证：`cargo test -p argus nexus_identity_does_not_trust_upstream_update_keys` 通过（1 项）；Node 发布/更新验签测试 19 项通过；变更 Rust 文件由 `rustfmt --edition 2024` 格式化；资源 Biome 检查通过；`git diff --check` 通过。`cargo fmt --all --check` 因仓库多处既有无关差异失败，未全库改格式。
+
+未完成发布身份适配。当前 `scripts/lib/update-acceptance.mjs`、发布工作流及发布说明仍硬编码 Argus 产物名，`.github/workflows/release.yml` 仍映射 Argus 命名的签名 secrets，网站工作流/内容仍绑定 Argus 域名和 Cloudflare Worker。Actions 变量 `NEXUS_DISTRIBUTION_ENABLED=false`，未设置可用 secrets。不得启用这些工作流或复用上游凭据。公开仓库前还需完成发布身份/产物适配，并进行完整历史与敏感内容审查。
+
+本轮未公开仓库。工作区仅有上述代码与资源改动，G6 工作树保持原样。当前历史共 1,837 个提交；对 `v0.8.0..HEAD` 补丁中常见私钥头、GitHub token、AWS key 和 Stripe live key 模式的扫描未命中。该正则扫描不等于完整凭据审计，尚未完成整库历史扫描。
+
 ## 2026-12-17 Task 1.22 接续
 
 用户已明确授权代理自主推进，包括公开仓库、签名、GitHub Release 和网站部署，不再要求每项发布动作单独确认。此授权已记录，后续只在真实技术/账户条件缺失或会误发上游时暂停相应步骤。

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "product": "dev.worlt.argusnexus",
+  "updater": {
+    "pubkey": "",
+    "pqPubkeys": [],
+    "pqRequired": true
+  }
+}
