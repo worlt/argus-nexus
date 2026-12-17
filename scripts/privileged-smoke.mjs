@@ -71,14 +71,12 @@ function setDebugger(value) {
 }
 
 function getIfeoSecurityDescriptor() {
-  const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
+  const subKey = IFEO_KEY.slice("HKLM\\".length);
   const script = [
     "$ErrorActionPreference = 'Stop'",
-    "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop",
-    `$path = '${key}'`,
-    "$acl = Get-Acl -LiteralPath $path",
-    "$original = $acl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access)",
-    "Write-Output $original",
+    `$key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('${subKey}', [System.Security.AccessControl.RegistryRights]::ReadPermissions)`,
+    "if (-not $key) { throw 'The disposable IFEO key could not be opened for its DACL' }",
+    "try { $acl = $key.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access); Write-Output $acl.GetSecurityDescriptorSddlForm([System.Security.AccessControl.AccessControlSections]::Access) } finally { $key.Close() }",
   ].join("; ");
   const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
   assert.equal(result.status, 0, `could not read the disposable IFEO test key permissions: ${result.stderr}`);
@@ -88,31 +86,27 @@ function getIfeoSecurityDescriptor() {
 }
 
 function setIfeoWriteDenied() {
-  const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
+  const subKey = IFEO_KEY.slice("HKLM\\".length);
   const script = [
     "$ErrorActionPreference = 'Stop'",
-    "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop",
-    `$path = '${key}'`,
-    `$sid = '${sid}'`,
-    "$acl = Get-Acl -LiteralPath $path",
+    `$key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('${subKey}', ([System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions))`,
+    "if (-not $key) { throw 'The disposable IFEO key could not be opened to set its DACL' }",
+    `$sid = [System.Security.Principal.SecurityIdentifier]::new('${sid}')`,
     "$rule = [System.Security.AccessControl.RegistryAccessRule]::new($sid, [System.Security.AccessControl.RegistryRights]::SetValue, [System.Security.AccessControl.AccessControlType]::Deny)",
-    "$acl.AddAccessRule($rule)",
-    "Set-Acl -LiteralPath $path -AclObject $acl",
+    "try { $acl = $key.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access); [void]$acl.AddAccessRule($rule); $key.SetAccessControl($acl); $key.Flush() } finally { $key.Close() }",
   ].join("; ");
   const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
   assert.equal(result.status, 0, `could not deny writes to the disposable IFEO test key: ${result.stderr}`);
 }
 
 function restoreIfeoSecurityDescriptor(descriptor) {
-  const key = `Registry::HKEY_LOCAL_MACHINE\\${IFEO_KEY}`;
+  const subKey = IFEO_KEY.slice("HKLM\\".length);
   const script = [
     "$ErrorActionPreference = 'Stop'",
-    "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop",
-    `$path = '${key}'`,
+    `$key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('${subKey}', ([System.Security.AccessControl.RegistryRights]::ReadPermissions -bor [System.Security.AccessControl.RegistryRights]::ChangePermissions))`,
+    "if (-not $key) { throw 'The disposable IFEO key could not be opened to restore its DACL' }",
     `$descriptor = '${descriptor}'`,
-    "$acl = Get-Acl -LiteralPath $path",
-    "$acl.SetSecurityDescriptorSddlForm($descriptor, [System.Security.AccessControl.AccessControlSections]::Access)",
-    "Set-Acl -LiteralPath $path -AclObject $acl",
+    "try { $acl = $key.GetAccessControl([System.Security.AccessControl.AccessControlSections]::Access); $acl.SetSecurityDescriptorSddlForm($descriptor, [System.Security.AccessControl.AccessControlSections]::Access); $key.SetAccessControl($acl); $key.Flush() } finally { $key.Close() }",
   ].join("; ");
   const result = run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
   assert.equal(result.status, 0, `could not restore the disposable IFEO test key permissions: ${result.stderr}`);
