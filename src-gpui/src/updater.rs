@@ -5,7 +5,7 @@
 //! installing exits Argus. Each channel has a manifest attached to the latest
 //! stable release (`latest.json`, `beta.json`, written by the release
 //! workflow), fetched from GitHub, the official mirror, or a GitHub proxy. The
-//! installer must carry a signature from the key in resources/app.json that also
+//! installer must carry a signature from the key in the identity-specific trust config that also
 //! covers its version (the trusted comment's `version:`), so a proxy can
 //! withhold an update but not alter or downgrade one. Builds that list
 //! post-quantum keys also check the ML-DSA signature beside it
@@ -97,7 +97,7 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 const MAX_NOTES_BYTES: usize = 512 * 1024;
 const MAX_RELEASES: usize = 50;
 
-/// Release notes as a manifest carries them (`argus` in latest.json): the
+/// Release notes as a manifest carries them (`argus` upstream, `nexus` here): the
 /// exact text that was signed, and its signatures.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -704,7 +704,18 @@ fn signature_error(e: &Error) -> bool {
 /// (`PlatformEntry::read`): the keys decide whether the notes may show
 /// without one.
 pub(crate) fn signed_notes(raw: &serde_json::Value) -> Option<SignedNotes> {
-    let mut notes = raw.get("argus")?.clone();
+    signed_notes_for_identity(raw, active_source())
+}
+
+pub(crate) fn signed_notes_for_identity(
+    raw: &serde_json::Value,
+    identity: ActiveIdentitySource,
+) -> Option<SignedNotes> {
+    let key = match identity {
+        ActiveIdentitySource::UpstreamManifest => "argus",
+        ActiveIdentitySource::Nexus => "nexus",
+    };
+    let mut notes = raw.get(key)?.clone();
     if let Some(fields) = notes.as_object_mut()
         && let Some(kind) = fields.get("pqSignature").and_then(not_text)
     {
@@ -2177,11 +2188,25 @@ mod tests {
 
         let manifest = serde_json::json!({
             "version": "1.2.3",
-            "argus": { "releaseNotes": NOTES, "signature": NOTES_SIG },
+            "nexus": { "releaseNotes": NOTES, "signature": NOTES_SIG },
         });
         let found = signed_notes(&manifest).unwrap();
         assert_eq!(found.release_notes, NOTES);
         assert_eq!(found.pq_signature, None);
+        assert!(
+            signed_notes_for_identity(&manifest, ActiveIdentitySource::UpstreamManifest).is_none()
+        );
+        let upstream_manifest = serde_json::json!({
+            "version": "1.2.3",
+            "argus": { "releaseNotes": NOTES, "signature": NOTES_SIG },
+        });
+        assert!(
+            signed_notes_for_identity(&upstream_manifest, ActiveIdentitySource::UpstreamManifest)
+                .is_some()
+        );
+        assert!(
+            signed_notes_for_identity(&upstream_manifest, ActiveIdentitySource::Nexus).is_none()
+        );
         assert!(signed_notes(&serde_json::json!({ "version": "1.2.3" })).is_none());
     }
 
@@ -2194,7 +2219,7 @@ mod tests {
             .unwrap();
         let manifest = serde_json::json!({
             "version": "1.2.3",
-            "argus": { "releaseNotes": NOTES, "signature": NOTES_SIG, "pqSignature": signature },
+            "nexus": { "releaseNotes": NOTES, "signature": NOTES_SIG, "pqSignature": signature },
         });
         let found = signed_notes(&manifest).unwrap();
         assert!(open_notes(&found, &required, "1.2.3").is_ok());
@@ -2217,7 +2242,7 @@ mod tests {
         for wrong in [json!(true), json!(1), json!(["x"]), json!({}), json!(null)] {
             let manifest = json!({
                 "version": "1.2.3",
-                "argus": { "releaseNotes": NOTES, "signature": NOTES_SIG, "pqSignature": wrong },
+                "nexus": { "releaseNotes": NOTES, "signature": NOTES_SIG, "pqSignature": wrong },
             });
             let found = signed_notes(&manifest);
             assert!(
@@ -2235,7 +2260,7 @@ mod tests {
             json!({ "releaseNotes": NOTES }),
             json!("notes"),
         ] {
-            let manifest = json!({ "version": "1.2.3", "argus": argus });
+            let manifest = json!({ "version": "1.2.3", "nexus": argus });
             assert!(signed_notes(&manifest).is_none(), "{argus}");
         }
     }

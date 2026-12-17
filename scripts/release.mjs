@@ -102,10 +102,10 @@ const HELP_ZH = `用法：node scripts/release.mjs <命令>
                            写出应用内更新对话框显示的更新内容：该版本及之前最近 ${NOTES_RELEASES} 个
                            版本的条目，附各语言译文（JSON，发布工作流签名后放进清单）
   manifest <版本> <安装包> <签名文件> [<更新内容> <更新内容的签名文件>]
-                           打印应用内更新读取的清单 JSON（发布工作流使用）；resources/app.json 列有
+                           打印应用内更新读取的清单 JSON（发布工作流使用）；resources/nexus-update.json 列有
                            后量子公钥时，还放入各文件旁 <文件>.pqsig 中的 ML-DSA 签名，缺少即失败
   check-signature <版本> <文件> <签名文件> [--pq-optional]
-                           用 resources/app.json 中的公钥校验更新签名及其中的版本号；列有后量子公钥时，
+                           用 resources/nexus-update.json 中的公钥校验更新签名及其中的版本号；
                            还校验 <文件>.pqsig 中的 ML-DSA 签名（--pq-optional：没有该文件时跳过）
                            （发布工作流使用）`;
 
@@ -133,17 +133,17 @@ const HELP_EN = `Usage: node scripts/release.mjs <command>
                            the release workflow signs it and puts it into the manifest)
   manifest <version> <installer> <signature file> [<notes> <notes signature file>]
                            Prints the manifest JSON the in-app updater reads (used by the release workflow);
-                           when resources/app.json lists post-quantum keys, it also carries the ML-DSA
+                           when resources/nexus-update.json lists post-quantum keys, it also carries the ML-DSA
                            signature in <file>.pqsig beside each file, and a missing one is an error
   check-signature <version> <file> <signature file> [--pq-optional]
                            Verifies an update signature and its signed version with the public key in
-                           resources/app.json; when it lists post-quantum keys, also the ML-DSA signature
+                           resources/nexus-update.json; when it lists post-quantum keys, also the ML-DSA signature
                            in <file>.pqsig (--pq-optional: skipped when there is no such file)
                            (used by the release workflow)`;
 
 const HELP = t(HELP_ZH, HELP_EN);
 
-const APP_CONF = "resources/app.json";
+const UPDATE_CONF = "resources/nexus-update.json";
 
 function fail(message) {
   console.error(`${t("[错误]", "[error]")} ${message}`);
@@ -663,6 +663,7 @@ function needsEditing(file, problems) {
 function cmdVerify([tag]) {
   if (!tag?.startsWith("v") || !parseVersion(tag.slice(1)))
     fail(t(`标签「${tag ?? ""}」不是 v<语义化版本号>`, `Tag "${tag ?? ""}" is not v<semantic version>`));
+  requirePubkey();
   const version = readVersion();
   if (version !== tag.slice(1)) fail(t(`标签 ${tag} 与版本号 ${version} 不一致`, `Tag ${tag} does not match version ${version}`));
   const text = readChangelog(SOURCE);
@@ -736,21 +737,36 @@ function cmdVerify([tag]) {
 const missing = (file) => t(`没有 ${file}`, `${file} is missing`);
 const noEntry = (version) =>
   t(`${CHANGELOG} 里没有 ${version ?? "（未指定版本）"} 的条目`, `${CHANGELOG} has no entry for ${version ?? "(no version given)"}`);
-const noPubkey = () => t(`${APP_CONF} 没有配置更新签名公钥`, `${APP_CONF} has no update signing public key`);
+function releaseConfig() {
+  const config = JSON.parse(read(UPDATE_CONF));
+  const identity = JSON.parse(read("resources/nexus-identity.json"));
+  if (
+    config.schemaVersion !== 1 ||
+    config.product !== identity.formalIdentifier ||
+    config.artifactPrefix !== identity.productName ||
+    config.manifestKey !== "nexus"
+  ) {
+    fail(t(`${UPDATE_CONF} 与活动 Nexus 身份不匹配`, `${UPDATE_CONF} does not match the active Nexus identity`));
+  }
+  return config;
+}
+
+const noPubkey = () => t(`${UPDATE_CONF} 没有配置更新签名公钥`, `${UPDATE_CONF} has no update signing public key`);
 const notSemver = (version) => t(`「${version}」不是有效的语义化版本号`, `"${version}" is not a valid semantic version`);
 
 /** Without it the released app can verify, and therefore install, no update. */
 function requirePubkey() {
-  if (!JSON.parse(read(APP_CONF)).updater?.pubkey) fail(noPubkey());
+  const config = releaseConfig();
+  if (typeof config.updater?.pubkey !== "string" || !config.updater.pubkey.trim()) fail(noPubkey());
   pqConfig();
 }
 
 /** The post-quantum keys the app is built with (none before they are set up). */
 function pqConfig() {
   try {
-    return readPqConfig(JSON.parse(read(APP_CONF)).updater);
+    return readPqConfig(releaseConfig().updater);
   } catch (e) {
-    fail(t(`${APP_CONF} 中的后量子公钥配置有误：${e.message}`, `The post-quantum key settings in ${APP_CONF} are wrong: ${e.message}`));
+    fail(t(`${UPDATE_CONF} 中的后量子公钥配置有误：${e.message}`, `The post-quantum key settings in ${UPDATE_CONF} are wrong: ${e.message}`));
   }
 }
 
@@ -760,8 +776,8 @@ function pqSignatureOf(file) {
   if (!existsSync(path))
     fail(
       t(
-        `缺少 ${path}：${APP_CONF} 列有后量子公钥，发布文件须同时有 ML-DSA 签名（发布作业是否设置了 ARGUS_PQ_SIGNING_KEY？）`,
-        `${path} is missing: ${APP_CONF} lists post-quantum keys, so release files need an ML-DSA signature too (is ARGUS_PQ_SIGNING_KEY set for the release job?)`,
+        `缺少 ${path}：${UPDATE_CONF} 列有后量子公钥，发布文件须同时有 ML-DSA 签名（发布作业是否设置了 NEXUS_PQ_SIGNING_KEY？）`,
+        `${path} is missing: ${UPDATE_CONF} lists post-quantum keys, so release files need an ML-DSA signature too (is NEXUS_PQ_SIGNING_KEY set for the release job?)`,
       ),
     );
   return readFileSync(path, "utf8").trim();
@@ -920,7 +936,7 @@ function cmdManifest(rawArgs) {
     const text = readFileSync(releaseNotes, "utf8");
     if (JSON.parse(text).version !== version)
       fail(t(`${releaseNotes} 不是 ${version} 的更新内容`, `${releaseNotes} is not the notes for ${version}`));
-    manifest.argus = {
+    manifest[releaseConfig().manifestKey] = {
       releaseNotes: text,
       signature: readFileSync(releaseNotesSignature, "utf8").trim(),
       ...(pq && { pqSignature: pqSignatureOf(releaseNotes) }),
@@ -946,7 +962,7 @@ function cmdCheckSignature(rawArgs) {
     );
   // Tauri stores both as base64 of the minisign text files.
   const lines = (base64) => Buffer.from(base64.trim(), "base64").toString("utf8").split("\n");
-  const pubkey = JSON.parse(read(APP_CONF)).updater?.pubkey || fail(noPubkey());
+  const pubkey = releaseConfig().updater?.pubkey || fail(noPubkey());
   // Public key: algorithm (2) + key id (8) + Ed25519 key (32).
   const pk = Buffer.from(lines(pubkey)[1], "base64");
   // Signature: algorithm (2) + key id (8) + Ed25519 signature (64), then the
@@ -959,7 +975,7 @@ function cmdCheckSignature(rawArgs) {
     format: "jwk",
   });
   if (sig.length !== 74 || !sig.subarray(2, 10).equals(pk.subarray(2, 10))) {
-    fail(t(`签名使用的密钥与 ${APP_CONF} 中的公钥不同`, `The signing key differs from the public key in ${APP_CONF}`));
+    fail(t(`签名使用的密钥与 ${UPDATE_CONF} 中的公钥不同`, `The signing key differs from the public key in ${UPDATE_CONF}`));
   }
   const data = readFileSync(file);
   // "ED" signs the BLAKE2b-512 hash of the file, legacy "Ed" the file itself.
@@ -973,7 +989,7 @@ function cmdCheckSignature(rawArgs) {
   if (!comment.split("\t").includes(`version:${version}`))
     fail(t(`签名中的版本不是 ${version}：${comment}`, `The signed version is not ${version}: ${comment}`));
   console.log(
-    t(`[通过] 签名来自 ${APP_CONF} 中的公钥，版本为 ${version}`, `[pass] Signed with the public key in ${APP_CONF}, version ${version}`),
+    t(`[通过] 签名来自 ${UPDATE_CONF} 中的公钥，版本为 ${version}`, `[pass] Signed with the public key in ${UPDATE_CONF}, version ${version}`),
   );
   checkPqSignature(version, file, data, pqOptional);
 }
@@ -984,7 +1000,7 @@ function checkPqSignature(version, file, data, optional) {
   if (!keys.length) {
     if (existsSync(path))
       console.log(
-        t(`[跳过] ${APP_CONF} 未列后量子公钥，不校验 ${path}`, `[skip] ${APP_CONF} lists no post-quantum keys; ${path} not checked`),
+        t(`[跳过] ${UPDATE_CONF} 未列后量子公钥，不校验 ${path}`, `[skip] ${UPDATE_CONF} lists no post-quantum keys; ${path} not checked`),
       );
     return;
   }
@@ -1002,7 +1018,7 @@ function checkPqSignature(version, file, data, optional) {
     fail(t(`后量子签名没有通过校验：${e.message}`, `The post-quantum signature failed verification: ${e.message}`));
   }
   console.log(
-    t(`[通过] 后量子签名来自 ${APP_CONF} 中的密钥 ${key}（${artifact}）`, `[pass] Post-quantum signature by key ${key} in ${APP_CONF} (${artifact})`),
+    t(`[通过] 后量子签名来自 ${UPDATE_CONF} 中的密钥 ${key}（${artifact}）`, `[pass] Post-quantum signature by key ${key} in ${UPDATE_CONF} (${artifact})`),
   );
 }
 

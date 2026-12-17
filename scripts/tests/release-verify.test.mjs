@@ -12,13 +12,21 @@ const tag = `v${version}`;
 const tagRef = `refs/tags/${tag}^{commit}`;
 
 // A complete release in memory lets the CLI reach Git without a checkout,
-// a tag, an executable or a real signing configuration.
+// a tag, an executable or a production signing configuration.
 const files = {
   "Cargo.toml": `[workspace]\nmembers = ["app"]\n[workspace.package]\nversion = "${version}"\n`,
   "app/Cargo.toml": '[package]\nname = "app"\nversion.workspace = true\n',
   "Cargo.lock": `[[package]]\nname = "app"\nversion = "${version}"\n`,
   "package.json": JSON.stringify({ version }, null, 2),
   "resources/app.json": JSON.stringify({ version, updater: { pubkey: "fixture" } }, null, 2),
+  "resources/nexus-identity.json": JSON.stringify({ formalIdentifier: "dev.worlt.argusnexus", productName: "Argus Nexus" }),
+  "resources/nexus-update.json": JSON.stringify({
+    schemaVersion: 1,
+    product: "dev.worlt.argusnexus",
+    artifactPrefix: "Argus Nexus",
+    manifestKey: "nexus",
+    updater: { pubkey: "fixture", pqPubkeys: [], pqRequired: false },
+  }),
   "resources/changelog.json": JSON.stringify({ languages: [{ locale: "en-US" }] }),
   "changelog/en-US.md": `## ${version} - 2026-01-10\n\n### Fixes\n\n- Example change.\n`,
 };

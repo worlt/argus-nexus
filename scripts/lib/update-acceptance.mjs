@@ -5,6 +5,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { t } from "./console-language.mjs";
 import { verifyPeArchitecture } from "./windows-target.mjs";
+import { installerMetadata } from "./nexus-identity.mjs";
 
 const CHANNELS = ["latest.json", "beta.json"];
 const FULL_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
@@ -91,7 +92,7 @@ export function publishedVersions(manifests, releasing) {
 }
 
 /** The portable executable a release publishes for an architecture (x64, arm64). */
-export const portableName = (version, arch) => `Argus_${version}_${arch}.exe`;
+export const portableName = (version, arch) => `${installerMetadata().artifactPrefix}_${version}_${arch}.exe`;
 
 /** The last release without the check. Its prereleases come before it and lack it too. */
 export const LAST_WITHOUT_CHECK = "0.7.0";
@@ -121,7 +122,7 @@ export function checksumOf(sums, name) {
 }
 
 /** The installer a release publishes for an architecture (x64, arm64). */
-export const installerName = (version, arch) => `Argus_${version}_${arch}-setup.exe`;
+export const installerName = (version, arch) => `${installerMetadata().artifactPrefix}_${version}_${arch}-setup.exe`;
 
 /** The installer's copy of the program it installs (packaging/windows/installer-template.nsi). */
 export const INSTALLED_PROGRAM = "$PLUGINSDIR\\argus-installer.exe";
@@ -146,7 +147,7 @@ export function installerEntry(manifests, version, arch) {
  * check to run, once it is known to be the program that release shipped.
  * SHA256SUMS.txt comes from the same place as the executable and cannot vouch
  * for it alone: the same version's installer must also pass `checkSignature`
- * (the update signature by the keys in resources/app.json, bound to the
+ * (the update signature by the keys in resources/nexus-update.json, bound to the
  * version), and `extract` must find this very program in it. Returns the
  * executable's path; throws why not.
  */

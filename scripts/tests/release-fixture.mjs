@@ -1,4 +1,4 @@
-// A disposable copy of scripts/release.mjs with its own resources/app.json and
+// A disposable copy of scripts/release.mjs with its own Nexus trust config and
 // minisign key, never a release key: script tests sign and check update files
 // the way the release workflow does.
 import assert from "node:assert/strict";
@@ -25,6 +25,9 @@ export async function releaseFixture(t) {
     "scripts/lib/console-language.mjs",
     "scripts/lib/update-signature.mjs",
     "resources/changelog.json",
+    "resources/app.json",
+    "resources/nexus-update.json",
+    "resources/nexus-identity.json",
   ])
     await copyFile(join(repository, file), join(root, file));
   await writeFile(join(root, "changelog/zh-CN.md"), "# 更新日志\n\n## 1.2.3 - 2026-11-10\n\n### 修复\n\n- 版本变更示例。\n");
@@ -41,7 +44,10 @@ export async function releaseFixture(t) {
     const global = sign(null, Buffer.concat([signed, Buffer.from(comment)]), privateKey).toString("base64");
     return Buffer.from(`untrusted comment: fixture\n${Buffer.concat([prefix, signed]).toString("base64")}\ntrusted comment: ${comment}\n${global}\n`).toString("base64");
   };
-  const configure = (updater) => writeFile(join(root, "resources/app.json"), JSON.stringify({ updater: { pubkey, ...updater } }));
+  const configure = (updater) => writeFile(
+    join(root, "resources/nexus-update.json"),
+    JSON.stringify({ schemaVersion: 1, product: "dev.worlt.argusnexus", artifactPrefix: "Argus Nexus", manifestKey: "nexus", updater: { pubkey, ...updater } }),
+  );
   const run = (...args) =>
     execFileSync(process.execPath, [join(root, "scripts/release.mjs"), ...args], {
       cwd: root,

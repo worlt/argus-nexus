@@ -1,5 +1,5 @@
 //! The signatures an update must carry, checked against the keys this build
-//! trusts (`updater` in resources/app.json).
+//! trusts (`updater` in the identity-specific trust configuration).
 //!
 //! Every installer and the release notes carry a minisign (Ed25519) signature
 //! whose trusted comment names the version. A build that lists post-quantum
@@ -54,7 +54,7 @@ impl TrustedKeys {
         }
     }
 
-    /// From the `updater` section of resources/app.json.
+    /// From the `updater` section of the selected trust configuration.
     pub(crate) fn from_config(updater: &Value) -> Self {
         let pq = updater["pqPubkeys"]
             .as_array()
@@ -290,7 +290,7 @@ pub(crate) mod tests {
                 key.as_str()
                     .and_then(argus_update_signature::PublicKey::decode)
                     .is_some(),
-                "unreadable post-quantum key in resources/app.json"
+                "unreadable post-quantum key in the identity trust configuration"
             );
         }
         assert!(

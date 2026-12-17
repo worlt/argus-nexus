@@ -1,5 +1,21 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 Task 1.22 当前结论
+
+Task 1.22 的 Nexus 更新信任根与发布身份适配已完成本地实现，Node 定向测试 42 项、Rust 信任根隔离 1 项及更新清单测试 2 项通过。当前改动尚未提交。公开仓库 `worlt/argus-nexus` 已为 PUBLIC，`main` 与 `origin/main` 基线一致；当前工作区包含待提交适配和本交接文档更新。公开历史及当前文件的常见私钥头、GitHub/AWS/Stripe/Google 凭据扫描未发现匹配。GitHub Secret Scanning 已启用、开放告警 0；non-provider pattern scanning 关闭，故扫描并非所有凭据格式的穷尽证明。
+
+发布身份通过独立 `resources/nexus-update.json` 与 Nexus 产品身份绑定，更新验签不会回退到 Argus 上游公钥。发布工作流使用 Nexus 专属 Secret 名称、产物名和网站门禁。当前没有 Nexus 签名密钥或 Cloudflare Nexus 项目条件，`NEXUS_DISTRIBUTION_ENABLED=false`，无 Actions secrets，未签名、未推标签、未发 Release、未部署网站。不得复用 Argus 上游密钥、域名、SignPath 或 Cloudflare 项目。
+
+G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 保持独立，含其原有未提交改动，严禁清理或覆盖。全量 `pnpm test` 的 4 个 Windows `uninstall-smoke` 子进程返回 101，未通过；与本次发布适配文件无关。Rust 定向验证已使用 `Use-ArgusBuildEnvironment.ps1` 加载项目工具链。
+
+## 2026-12-17 Task 1.22 发布身份适配进展
+
+当前工作树正完成 Task 1.22 的发布身份隔离。`resources/nexus-update.json` 已包含 Nexus 专属的产物前缀和更新说明命名空间。发布脚本与验收逻辑改为从 Nexus 身份读取 `Argus Nexus` 文件名，并从独立更新配置读取密钥；空 Nexus 公钥不会回退到 `resources/app.json`。运行时按活动身份分别读取 Argus 的 `argus` 或 Nexus 的 `nexus` 更新说明。
+
+`.github/workflows/release.yml` 已改为 `NEXUS_SIGNING_PRIVATE_KEY`、`NEXUS_SIGNING_PRIVATE_KEY_PASSWORD`、`NEXUS_PQ_SIGNING_KEY` 和 Nexus 产物命名，签名环境仍只传给运行预构建签名器的步骤。发布门禁保持 `NEXUS_DISTRIBUTION_ENABLED=false`。GitHub 当前没有 Actions secrets，也没有 Nexus 代码签名密钥，因此没有推版本标签、签名产物或创建 Release。网站部署继续未启用，当前网站脚本仍含 Argus 域名和 Worker 配置，Cloudflare Nexus 项目条件未具备。
+
+发布/更新相关 Node 定向测试 42 项通过。Rust 更新信任隔离、Nexus 更新说明键和带空格产物路径定向测试通过。完整 `pnpm test` 在 4 个 Windows 卸载器冒烟用例处未通过，子进程均返回 101，失败来自 `uninstall-smoke` 测试流程，与本次发布适配文件无关。GitHub 仓库仍为 PUBLIC，Secret Scanning 已启用且开放告警为 0，non-provider patterns 仍关闭。G6 工作树必须保留原样。
+
 ## 2026-12-17 Task 1.22 公开仓库进展
 
 用户确认“开手机信”指现在公开 GitHub 仓库。提交 `9496f8ab` 已推送到 `origin/main`，仓库 `worlt/argus-nexus` 已设为 PUBLIC。公开前扫描全部 Git 历史补丁及当前跟踪文件中的常见私钥头、GitHub/AWS/Stripe/Google 凭据模式，未命中。公开后启用 GitHub Secret Scanning，当前告警数为 0。GitHub 的 non-provider pattern scanning 仍显示 disabled，因此本次审查不等于所有可能凭据格式的穷尽证明。

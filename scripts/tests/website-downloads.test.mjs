@@ -44,7 +44,7 @@ test("release building retains both channels through serialization and verifies 
   await mkdir(join(root, "scripts/lib"), { recursive: true });
   await mkdir(join(root, "resources"));
   const repoRoot = resolve(import.meta.dirname, "../..");
-  for (const file of ["scripts/release.mjs", "scripts/lib/release-notes.ts", "scripts/lib/console-language.mjs", "scripts/lib/update-signature.mjs", "resources/changelog.json"])
+  for (const file of ["scripts/release.mjs", "scripts/lib/release-notes.ts", "scripts/lib/console-language.mjs", "scripts/lib/update-signature.mjs", "resources/changelog.json", "resources/nexus-identity.json"])
     await copyFile(join(repoRoot, file), join(root, file));
   // A disposable minisign key exercises the real signature verifier without
   // reading a release secret or changing the installed application's public key.
@@ -62,6 +62,13 @@ test("release building retains both channels through serialization and verifies 
   // the stable release, signed before, has no such signature.
   for (const [beta, hasArm64, pq] of [["1.1.0-beta.1", false, false], ["1.0.0", false, false], ["1.1.0-beta.1", true, false], ["1.1.0-beta.1", true, true]]) {
     await writeFile(join(root, "resources/app.json"), JSON.stringify({ updater: { pubkey, ...(pq && { pqPubkeys: [pqFixture.publicKey] }) } }));
+    await writeFile(join(root, "resources/nexus-update.json"), JSON.stringify({
+      schemaVersion: 1,
+      product: "dev.worlt.argusnexus",
+      artifactPrefix: "Argus Nexus",
+      manifestKey: "nexus",
+      updater: { pubkey, ...(pq && { pqPubkeys: [pqFixture.publicKey] }), pqRequired: false },
+    }));
     const pqSigned = (version, artifact, body) => (pq && version === beta ? { pqSignature: pqSign(artifact, version, body) } : {});
     const f = fixture(beta, hasArm64), upstream = new Map();
     upstream.set("https://api.github.com/repos/Ray-lea/Argus/releases/latest", JSON.stringify({ tag_name: "v1.0.0", published_at: "2026-01-01T00:00:00Z" }));

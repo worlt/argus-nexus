@@ -87,16 +87,17 @@ fn check_manifest(
             .url
             .path_segments()
             .and_then(|mut segments| segments.next_back())
+            .map(|name| name.replace("%20", " "))
             .filter(|name| {
                 name.chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+' | '_'))
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '.' | '-' | '+' | '_'))
             })
             .ok_or_else(|| format!("{key}: no plain file name in its address"))?;
         let artifact = Artifact::Installer(arch);
-        if Artifact::of_file_name(name) != Some(artifact) {
+        if Artifact::of_file_name(&name) != Some(artifact) {
             return Err(format!("{key}: {name} is not its installer"));
         }
-        let data = read(name)?;
+        let data = read(&name)?;
         let signatures = Signatures {
             minisign: &entry.signature,
             pq: entry.pq_signature.as_deref(),
@@ -105,7 +106,11 @@ fn check_manifest(
             .map_err(|_| format!("{key}: {name} fails its signatures"))?;
         checked.push(key.clone());
     }
-    match (raw.get("argus"), crate::updater::signed_notes(raw)) {
+    let notes_key = match argus_app::nexus_identity::active_source() {
+        argus_app::nexus_identity::ActiveIdentitySource::UpstreamManifest => "argus",
+        argus_app::nexus_identity::ActiveIdentitySource::Nexus => "nexus",
+    };
+    match (raw.get(notes_key), crate::updater::signed_notes(raw)) {
         (_, Some(notes)) => {
             crate::updater::open_notes(&notes, keys, version)
                 .map_err(|e| format!("release notes: {e}"))?;
@@ -129,7 +134,7 @@ mod tests {
         let entry = |arch: &str| {
             let mut fields = json!({
                 "signature": DATA_SIG,
-                "url": format!("https://example.invalid/v1.2.3/Argus_1.2.3_{arch}-setup.exe"),
+                "url": format!("https://example.invalid/v1.2.3/Argus Nexus_1.2.3_{arch}-setup.exe"),
             });
             if let Some(pq) = pq {
                 fields["pqSignature"] = json!(pq);
@@ -149,7 +154,7 @@ mod tests {
     }
 
     fn read(name: &str) -> Result<Vec<u8>, String> {
-        assert!(name.starts_with("Argus_1.2.3_"), "{name}");
+        assert!(name.starts_with("Argus Nexus_1.2.3_"), "{name}");
         Ok(DATA.to_vec())
     }
 
@@ -171,7 +176,8 @@ mod tests {
     fn entries_must_name_their_own_installer() {
         let mut raw = manifest(None);
         let [platform, _] = crate::platform::update_targets();
-        raw["platforms"][&platform]["url"] = json!("https://example.invalid/Argus_1.2.3_x64.exe");
+        raw["platforms"][&platform]["url"] =
+            json!("https://example.invalid/Argus Nexus_1.2.3_x64.exe");
         assert!(check_manifest(&raw, read, &keys(None, false)).is_err());
         let mut other = manifest(None);
         other["platforms"]
@@ -181,7 +187,7 @@ mod tests {
         assert!(check_manifest(&other, read, &keys(None, false)).is_err());
         // Notes that do not pass fail the release, too.
         let mut notes = manifest(None);
-        notes["argus"] = json!({ "releaseNotes": "{}", "signature": DATA_SIG });
+        notes["nexus"] = json!({ "releaseNotes": "{}", "signature": DATA_SIG });
         assert!(check_manifest(&notes, read, &keys(None, false)).is_err());
     }
 }

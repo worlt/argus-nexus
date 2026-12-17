@@ -1,5 +1,25 @@
 # Argus Nexus 当前状态
 
+## Task 1.22 当前结论（2026-12-17）
+
+Nexus 独立更新信任根与发布身份适配已完成本地实现，Node 定向测试 42 项、Rust 信任根隔离 1 项、更新清单测试 2 项通过。待提交改动仍在工作区。仓库 `worlt/argus-nexus` 已公开，远端唯一分发变量 `NEXUS_DISTRIBUTION_ENABLED=false`，Actions secrets 为空。Secret Scanning 已启用且开放告警 0，non-provider pattern scanning 关闭。
+
+公开历史补丁、当前跟踪文件及工作区差异的常见私钥头和 GitHub/AWS/Stripe/Google 凭据格式扫描未命中。宽泛的密钥赋值扫描会把工作流中 Nexus Secret 到签名器环境变量的映射识别为误报，故不将其计为泄漏。上述扫描有明确模式范围，不构成所有凭据格式的穷尽证明。
+
+发布和更新配置只使用 Nexus 信任根，不回退信任 Argus 上游密钥。尚无 Nexus 专属签名密钥、公钥或 Cloudflare 项目/凭据，因此保持发布门禁关闭，不签名、不推版本标签、不发 Release、不部署网站。绝不复用 Argus 上游密钥、域名、SignPath 或 Cloudflare 项目。G6 工作树保留其独立未提交改动，未修改。
+
+完整 `pnpm test` 曾有 4 个 Windows `uninstall-smoke` 用例子进程返回 101，整体未通过；本轮发布适配定向测试通过，未重跑全量套件。提交前完成定向测试、差异检查与凭据模式复扫。
+
+## 2026-12-17 Task 1.22 发布身份适配进展
+
+已将 Nexus 更新配置扩展为独立发布身份来源，声明 `Argus Nexus` 产物前缀与 `nexus` 更新说明键。发布脚本、产物验收、发布工作流和下载说明现使用 Nexus 文件名。签名工作流只引用 Nexus 专属 Secret 名称，并仅将签名变量注入预构建签名器步骤。更新验收脚本读取 Nexus PQ 策略，运行时更新说明解析按活动身份在 `argus` 与 `nexus` 命名空间间隔离。
+
+发布配置在缺少 Nexus minisign 公钥时明确拒绝签名检查和发布验证，且不读取 Argus 上游公钥作为回退。配置仍为空 minisign 公钥、空 ML-DSA 公钥列表并要求 PQ 签名，因此发布不可用。发布/更新相关 Node 定向测试 42 项通过；Rust 信任根、`nexus` 更新说明键和带空格产物路径测试通过。全量 `pnpm test` 有 4 个 Windows 卸载器冒烟用例未通过，子进程返回 101；本次改动未涉及这些卸载器文件。完整发布构建和 Windows 安装验收尚未运行。
+
+GitHub `worlt/argus-nexus` 当前为 PUBLIC，唯一仓库变量 `NEXUS_DISTRIBUTION_ENABLED=false`，没有 Actions secrets。Secret Scanning 为 enabled，开放告警 0；non-provider pattern scanning 为 disabled。代码签名条件仍缺少 Nexus 专属私钥与对应公钥。网站工作流脚本仍引用 Argus 域名/Cloudflare Worker，未发现 Nexus 专属 Cloudflare 项目或令牌，因此不得启用部署。
+
+G6 独立工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 继续保留，不覆盖或修改。
+
 ## 2026-12-17 Task 1.22 仓库已公开
 
 按用户明确要求，`worlt/argus-nexus` 已于本日切换为 PUBLIC。提交 `9496f8ab` 已推送，当前 `main` 与 `origin/main` 同步。公开前对完整 Git 历史补丁和当前跟踪文件进行常见凭据正则扫描，未发现匹配。GitHub Secret Scanning 已启用，当前告警为 0；平台 non-provider patterns 状态仍为 disabled，扫描结论有此限制。

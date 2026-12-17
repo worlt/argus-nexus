@@ -25,7 +25,7 @@ test("builds without the check are told apart by version, without running them",
   for (const version of ["0.7.1", "0.7.1-beta.1", "0.8.0-rc.1", "1.0.0", "0.10.0"]) assert(hasCheck(version), version);
   // An unreadable version is run, so a broken channel fails instead of passing unchecked.
   assert(hasCheck("latest"));
-  assert.equal(portableName("1.2.0", "arm64"), "Argus_1.2.0_arm64.exe");
+  assert.equal(portableName("1.2.0", "arm64"), "Argus Nexus_1.2.0_arm64.exe");
 });
 
 test("both channels require a complete version, including valid prerelease and build identifiers", () => {
@@ -106,10 +106,10 @@ test("a stable build on a later release-list page still requires both manifests"
 });
 
 test("downloads are held to the release's checksums", () => {
-  const sums = `${"a".repeat(64)}  Argus_1.2.0_x64.exe\n${"B".repeat(64)} *Argus_1.2.0_arm64.exe\n`;
-  assert.equal(checksumOf(sums, "Argus_1.2.0_x64.exe"), "a".repeat(64));
-  assert.equal(checksumOf(sums, "Argus_1.2.0_arm64.exe"), "b".repeat(64));
-  assert.equal(checksumOf(sums, "Argus_1.2.0_x64-setup.exe"), null);
+  const sums = `${"a".repeat(64)}  Argus Nexus_1.2.0_x64.exe\n${"B".repeat(64)} *Argus Nexus_1.2.0_arm64.exe\n`;
+  assert.equal(checksumOf(sums, "Argus Nexus_1.2.0_x64.exe"), "a".repeat(64));
+  assert.equal(checksumOf(sums, "Argus Nexus_1.2.0_arm64.exe"), "b".repeat(64));
+  assert.equal(checksumOf(sums, "Argus Nexus_1.2.0_x64-setup.exe"), null);
 });
 
 test("only a report that says so counts as passing", () => {
@@ -138,10 +138,10 @@ async function publication(t, { pq = false } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "argus-acceptance-test-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const genuine = program(0x8664, "the published 1.2.3");
-  const files = { "Argus_1.2.3_x64.exe": genuine, "Argus_1.2.3_x64-setup.exe": installer(genuine) };
+  const files = { "Argus Nexus_1.2.3_x64.exe": genuine, "Argus Nexus_1.2.3_x64-setup.exe": installer(genuine) };
   files["SHA256SUMS.txt"] = Buffer.from(sums(files));
-  const entry = { signature: f.minisign(files["Argus_1.2.3_x64-setup.exe"], "1.2.3"), url: "https://example.com/Argus_1.2.3_x64-setup.exe" };
-  if (pq) entry.pqSignature = pqSign("windows-x86_64-installer", "1.2.3", files["Argus_1.2.3_x64-setup.exe"]);
+  const entry = { signature: f.minisign(files["Argus Nexus_1.2.3_x64-setup.exe"], "1.2.3"), url: "https://example.com/Argus Nexus_1.2.3_x64-setup.exe" };
+  if (pq) entry.pqSignature = pqSign("windows-x86_64-installer", "1.2.3", files["Argus Nexus_1.2.3_x64-setup.exe"]);
   const manifests = [{ version: "1.2.3", platforms: { "windows-x86_64": entry } }];
   const downloads = [];
   const options = {
@@ -159,24 +159,24 @@ async function publication(t, { pq = false } = {}) {
       return inside;
     },
   };
-  const ran = () => readdirSync(folder).includes("Argus_1.2.3_x64.exe");
+  const ran = () => readdirSync(folder).includes("Argus Nexus_1.2.3_x64.exe");
   return { f, files, entry, manifests, options, genuine, downloads, ran, folder };
 }
 
 test("a published portable build runs only as the program its signed installer holds", async (t) => {
   const p = await publication(t);
   const exe = await fetchPublished("1.2.3", "x64", p.options);
-  assert.equal(exe, join(p.folder, "Argus_1.2.3_x64.exe"));
+  assert.equal(exe, join(p.folder, "Argus Nexus_1.2.3_x64.exe"));
   assert.deepEqual(readFileSync(exe), p.genuine);
-  assert.deepEqual(p.downloads.sort(), ["Argus_1.2.3_x64-setup.exe", "Argus_1.2.3_x64.exe", "SHA256SUMS.txt"]);
+  assert.deepEqual(p.downloads.sort(), ["Argus Nexus_1.2.3_x64-setup.exe", "Argus Nexus_1.2.3_x64.exe", "SHA256SUMS.txt"]);
 });
 
 test("a portable build replaced together with SHA256SUMS.txt is refused before it runs", async (t) => {
   const p = await publication(t);
   // Whoever can replace release files can replace the checksums beside them,
   // but cannot sign an installer. Of the same size, so the bytes are compared.
-  p.files["Argus_1.2.3_x64.exe"] = program(0x8664, "the replaced 1.2.3!");
-  p.files["SHA256SUMS.txt"] = Buffer.from(sums({ "Argus_1.2.3_x64.exe": p.files["Argus_1.2.3_x64.exe"], "Argus_1.2.3_x64-setup.exe": p.files["Argus_1.2.3_x64-setup.exe"] }));
+  p.files["Argus Nexus_1.2.3_x64.exe"] = program(0x8664, "the replaced 1.2.3!");
+  p.files["SHA256SUMS.txt"] = Buffer.from(sums({ "Argus Nexus_1.2.3_x64.exe": p.files["Argus Nexus_1.2.3_x64.exe"], "Argus Nexus_1.2.3_x64-setup.exe": p.files["Argus Nexus_1.2.3_x64-setup.exe"] }));
   const extract = p.options.extract;
   let compared = 0;
   p.options.extract = (...args) => (compared++, extract(...args));
@@ -186,7 +186,7 @@ test("a portable build replaced together with SHA256SUMS.txt is refused before i
   assert(!p.ran());
   p.options.extract = extract;
   // So is an installer that holds the replacement but not a signature for it.
-  p.files["Argus_1.2.3_x64-setup.exe"] = installer(p.files["Argus_1.2.3_x64.exe"]);
+  p.files["Argus Nexus_1.2.3_x64-setup.exe"] = installer(p.files["Argus Nexus_1.2.3_x64.exe"]);
   await assert.rejects(fetchPublished("1.2.3", "x64", p.options), /check-signature/);
   assert(!p.ran());
 });
@@ -194,15 +194,15 @@ test("a portable build replaced together with SHA256SUMS.txt is refused before i
 test("the installer's signature must be for the published version and the program for the architecture", async (t) => {
   const p = await publication(t);
   // An older installer, signed for its own version, served as this one.
-  p.entry.signature = p.f.minisign(p.files["Argus_1.2.3_x64-setup.exe"], "1.2.2");
+  p.entry.signature = p.f.minisign(p.files["Argus Nexus_1.2.3_x64-setup.exe"], "1.2.2");
   await assert.rejects(fetchPublished("1.2.3", "x64", p.options), /check-signature/);
   assert(!p.ran());
   // A genuine ARM64 build where the x64 one belongs.
   const arm64 = program(0xaa64, "the published 1.2.3 for ARM64");
-  p.files["Argus_1.2.3_x64.exe"] = arm64;
-  p.files["Argus_1.2.3_x64-setup.exe"] = installer(arm64);
-  p.files["SHA256SUMS.txt"] = Buffer.from(sums({ "Argus_1.2.3_x64.exe": arm64 }));
-  p.entry.signature = p.f.minisign(p.files["Argus_1.2.3_x64-setup.exe"], "1.2.3");
+  p.files["Argus Nexus_1.2.3_x64.exe"] = arm64;
+  p.files["Argus Nexus_1.2.3_x64-setup.exe"] = installer(arm64);
+  p.files["SHA256SUMS.txt"] = Buffer.from(sums({ "Argus Nexus_1.2.3_x64.exe": arm64 }));
+  p.entry.signature = p.f.minisign(p.files["Argus Nexus_1.2.3_x64-setup.exe"], "1.2.3");
   await assert.rejects(fetchPublished("1.2.3", "x64", p.options), /PE machine/);
   assert(!p.ran());
   // No channel offers a signature for it.
@@ -214,8 +214,8 @@ test("the installer's signature must be for the published version and the progra
 test("a published installer's post-quantum signature is checked when the channel carries one", async (t) => {
   const p = await publication(t, { pq: true });
   assert(existsSync(await fetchPublished("1.2.3", "x64", p.options)));
-  rmSync(join(p.folder, "Argus_1.2.3_x64.exe"));
-  p.entry.pqSignature = pqSign("windows-aarch64-installer", "1.2.3", p.files["Argus_1.2.3_x64-setup.exe"]);
+  rmSync(join(p.folder, "Argus Nexus_1.2.3_x64.exe"));
+  p.entry.pqSignature = pqSign("windows-aarch64-installer", "1.2.3", p.files["Argus Nexus_1.2.3_x64-setup.exe"]);
   await assert.rejects(fetchPublished("1.2.3", "x64", p.options), /check-signature/);
   assert(!p.ran());
 });

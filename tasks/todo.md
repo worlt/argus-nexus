@@ -1,6 +1,17 @@
-# Argus Nexus 当前任务
+﻿# Argus Nexus 当前任务
 
-## 2026-12-17 Task 1.22 续办进度
+## 2026-12-17 Task 1.22 收尾状态
+
+- [x] Nexus 发布配置声明独立 `Argus Nexus` 产物前缀和 `nexus` 更新说明命名空间，签名验证仅读独立 Nexus 信任配置。
+- [x] 发布/更新脚本、工作流、下载说明使用 Nexus 身份和专属 Secret 映射，更新说明按身份隔离。
+- [x] Node 定向测试 42 项、Rust 信任根隔离 1 项和更新清单测试 2 项通过。
+- [x] `worlt/argus-nexus` 已为 PUBLIC；公开历史补丁、当前文件和工作区差异的常见凭据格式扫描未命中。non-provider pattern scanning 关闭，审计范围受此限制。
+- [ ] 提交并推送本地适配改动；G6 工作树独立保留且含未提交内容。
+- [ ] Nexus 签名密钥和对应公钥尚缺，发布门禁保持 `NEXUS_DISTRIBUTION_ENABLED=false`，不签名、不推标签、不发 Release。
+- [ ] Nexus Cloudflare 项目条件尚缺，网站保持未部署，不复用 Argus 域名或 Cloudflare 项目。
+- [ ] 全量 `pnpm test` 未通过，4 个 Windows `uninstall-smoke` 子进程返回 101；本轮没有重跑全量测试。
+
+## 2026-12-17 Task 1.22 早期续办记录（已由上方当前结论更新）
 
 - [x] 增加独立 Nexus 更新信任配置入口，Nexus 验签不再继承 Argus 上游公钥；空公钥与必需的 ML-DSA 策略保持 fail-closed。
 - [x] 定向 Rust 测试 1 项、Node 发布/验签测试 19 项、资源 Biome、改动文件 rustfmt 与 `git diff --check` 通过。
@@ -363,19 +374,20 @@ Task 1.21 部分通过但完整验收仍有真实环境覆盖缺口。最新补�
 
 ### Task 1.22：准备并验收独立发布渠道
 
-**授权与当前状态（2026-12-17）：** 用户已授权公开仓库、签名、GitHub Release 和网站部署，无需重复询问。检查到 Nexus 仓库目前私有、无发布、`NEXUS_DISTRIBUTION_ENABLED=false` 且无 Actions secrets；Nexus updater 没有信任根，公开链接为空。发布和网站工作流仍含 Argus 专属密钥名/文案、上游 SignPath 与 `argustask.com` Cloudflare 配置。先完成独立发布链实现、测试和公开历史审查，再按已给授权公开。可用的 Nexus Authenticode/SignPath 证书及 Cloudflare 项目/账户当前未发现，须盘点到真实资源后才能完成对应签名/部署步骤。发布开关继续关闭，避免错误制品被公开。
+**授权与当前状态（2026-12-17）：** 用户已授权公开仓库、签名、GitHub Release 和网站部署，无需重复确认。`worlt/argus-nexus` 已公开，当前适配改动尚未提交。Nexus 独立更新信任根、产物命名、更新说明命名空间和发布 Secret 映射已完成本地适配，定向验证见本节上方。Nexus minisign/ML-DSA 生产密钥与公钥、独立 Cloudflare 项目和网站身份配置均未具备。保持 `NEXUS_DISTRIBUTION_ENABLED=false`，无签名、版本标签、Release 或网站部署。
 
-**目标：** 建立独立 Nexus 更新与分发链，并按用户已授予的范围完成公开、签名和部署。只有真实凭据、域名或第三方账户条件缺失时，才保留相应外部步骤。
+**目标：** 建立不依赖 Argus 上游信任、密钥、域名或第三方项目的 Nexus 更新与分发渠道，并在真实托管条件具备时按已授权范围发布。
 
 **验收条件：**
 
-- [ ] 独立 Nexus 发布身份、下载源及签名链适配完成；用隔离测试密钥验证产品/架构/渠道/版本与签名覆盖
-- [ ] 独立信任根和发布产物一致，所有拒绝路径及缓存恢复验证通过，Windows 代码签名条件分别说明
-- [ ] 正式密钥按要求保存在 Git 外；在公开审查通过后，按用户已给出的授权启用渠道、推送、标签、Release、网站和包索引
+- [x] Nexus 发布身份与独立信任根适配完成；使用隔离测试签名覆盖发布/验收路径，Node 42 项及 Rust 3 项定向测试通过
+- [x] 更新说明命名空间与产物名按 Nexus 身份隔离；空 Nexus 公钥、PQ 策略和工作流 Secret 映射有定向拒绝/结构测试
+- [x] 公开 GitHub 仓库；公开历史与当前跟踪文件常见凭据模式扫描未命中。Secret Scanning 开启、开放告警 0；non-provider pattern scanning 关闭，扫描范围有限
+- [ ] 提交并推送本次适配改动。全量 `pnpm test` 仍有 4 个 Windows `uninstall-smoke` 子进程返回 101，整体未通过
+- [ ] 取得并核验 Nexus 专属 minisign/ML-DSA 生产密钥与公钥后再启用签名/Release；私钥只存 Git 外
+- [ ] 完成 Nexus 专属网站身份和独立 Cloudflare 项目配置后再部署；不沿用 Argus 上游域名、密钥或项目
 
-**依赖：** Task 1.21 约定范围收尾、真实独立签名/托管资源。用户已授权发布动作；不复用上游 Argus 密钥、域名或 Cloudflare/SignPath 项目。
-
-## 实施检查点
+**依赖：** 真实 Nexus 签名与托管资源。用户已授权发布动作；不得复用上游 Argus 密钥、域名或 Cloudflare/SignPath 项目。`r`n`r`n## 实施检查点
 
 - [x] Task 1.3—Task 1.10：更新、身份、测试、服务、目录、自动化和诊断隔离完成；活动身份尚未切换
 - [x] Task 1.9—Task 1.11：授权、自动化与 IFEO 归属逻辑按工作包完成

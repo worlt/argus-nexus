@@ -6,7 +6,7 @@ const workflow = readFileSync(new URL("../../.github/workflows/release.yml", imp
 
 // The update signing secrets, as GitHub expressions name them: `secrets.NAME`
 // or `secrets['NAME']`, in any case.
-const SECRETS = ["TAURI_SIGNING_PRIVATE_KEY", "TAURI_SIGNING_PRIVATE_KEY_PASSWORD", "ARGUS_PQ_SIGNING_KEY"];
+const SECRETS = ["NEXUS_SIGNING_PRIVATE_KEY", "NEXUS_SIGNING_PRIVATE_KEY_PASSWORD", "NEXUS_PQ_SIGNING_KEY"];
 const keys = (text) =>
   [...text.matchAll(/\bsecrets\s*(?:\.\s*(\w+)|\[\s*['"]([^'"]+)['"]\s*\])/g)]
     .map((match) => (match[1] ?? match[2]).toUpperCase())
@@ -99,4 +99,10 @@ test("the release signing keys reach only the step that runs the prebuilt signer
   }
   const checks = build.flatMap((step, at) => (step.run.some((line) => /\brelease\.mjs\s+check-signature\b/.test(line)) ? [at] : []));
   assert(checks.length && checks.every((at) => at > signing), "the signature checks must come after the signing step");
+});
+
+test("the release workflow derives product artifacts and credentials from Nexus identity", () => {
+  assert.match(workflow, /ARGUS_SIGNING_PRIVATE_KEY:\s*\$\{\{\s*secrets\.NEXUS_SIGNING_PRIVATE_KEY\s*\}\}/);
+  assert.match(workflow, /ARTIFACT_PREFIX/);
+  assert.doesNotMatch(workflow, /Argus_\$\{VERSION\}|secrets\.(?:TAURI_SIGNING_PRIVATE_KEY|ARGUS_PQ_SIGNING_KEY)/);
 });

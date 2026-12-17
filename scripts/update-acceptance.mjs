@@ -69,10 +69,9 @@ async function fetchBytes(url) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-// A published build's installer is checked as the release checked it, with
-// the keys in resources/app.json; its post-quantum signature is required once
-// the updater requires one.
-const { pqRequired } = JSON.parse(readFileSync(new URL("../resources/app.json", import.meta.url), "utf8")).updater ?? {};
+// A published Nexus installer is checked with the same independent trust root
+// as the build. Its post-quantum signature is mandatory for this identity.
+const { pqRequired } = JSON.parse(readFileSync(new URL("../resources/nexus-update.json", import.meta.url), "utf8")).updater ?? {};
 const release = fileURLToPath(new URL("./release.mjs", import.meta.url));
 const checkSignature = (published, setup) =>
   execFileSync(process.execPath, [release, "check-signature", published, setup, `${setup}.sig`, ...(pqRequired === true ? [] : ["--pq-optional"])], {

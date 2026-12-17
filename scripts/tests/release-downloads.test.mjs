@@ -14,7 +14,7 @@ async function fixture(t, version, translated = true, others = {}) {
   });
   const repository = resolve(import.meta.dirname, "../..");
   for (const dir of ["scripts/lib", "resources", "changelog"]) await mkdir(join(root, dir), { recursive: true });
-  for (const file of ["scripts/release.mjs", "scripts/lib/release-notes.ts", "scripts/lib/release-downloads.md", "scripts/lib/console-language.mjs", "scripts/lib/update-signature.mjs", "resources/changelog.json"])
+  for (const file of ["scripts/release.mjs", "scripts/lib/release-notes.ts", "scripts/lib/release-downloads.md", "scripts/lib/console-language.mjs", "scripts/lib/update-signature.mjs", "resources/changelog.json", "resources/nexus-identity.json"])
     await copyFile(join(repository, file), join(root, file));
   // Without the post-quantum keys, which would also ask for .pqsig files
   // (release-pq.test.mjs covers them).
@@ -22,6 +22,13 @@ async function fixture(t, version, translated = true, others = {}) {
   delete app.updater.pqPubkeys;
   delete app.updater.pqRequired;
   await writeFile(join(root, "resources/app.json"), JSON.stringify(app, null, 2));
+  await writeFile(join(root, "resources/nexus-update.json"), JSON.stringify({
+    schemaVersion: 1,
+    product: "dev.worlt.argusnexus",
+    artifactPrefix: "Argus Nexus",
+    manifestKey: "nexus",
+    updater: { pubkey: "fixture", pqPubkeys: [], pqRequired: false },
+  }));
   const zh = `# 更新日志\n\n## ${version} - 2026-11-10\n\n### 修复\n\n- 版本变更示例。\n`;
   const en = translated ? `# Changelog\n\n## ${version} - 2026-11-10\n\n### Fixes\n\n- Example release change.\n` : "# Changelog\n";
   await writeFile(join(root, "changelog/zh-CN.md"), zh);
@@ -42,10 +49,10 @@ test("stable and prerelease GitHub notes include both artifact names and the bil
     assert(body.includes("- Example release change."));
     assert.equal(body.split("## 下载文件说明 / Download files").length - 1, 1);
     for (const file of [
-      `Argus_${version}_x64-setup.exe`,
-      `Argus_${version}_arm64-setup.exe`,
-      `Argus_${version}_x64.exe`,
-      `Argus_${version}_arm64.exe`,
+      `Argus Nexus_${version}_x64-setup.exe`,
+      `Argus Nexus_${version}_arm64-setup.exe`,
+      `Argus Nexus_${version}_x64.exe`,
+      `Argus Nexus_${version}_arm64.exe`,
     ])
       assert.equal(body.split(file).length - 1, 2, file);
     assert(body.includes("安装版（推荐）"));
@@ -70,7 +77,7 @@ test("the guide stays bilingual when an older release has no translated changes"
   const body = f.run("notes", "0.1.0");
   assert(body.includes("### 简体中文"));
   assert(body.includes("### English"));
-  assert(body.includes("Argus_0.1.0_x64-setup.exe"));
+    assert(body.includes("Argus Nexus_0.1.0_x64-setup.exe"));
 });
 
 test("the GitHub download guide does not enter signed in-app release notes", async t => {

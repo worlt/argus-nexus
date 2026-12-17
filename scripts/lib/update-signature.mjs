@@ -31,7 +31,7 @@ const decode = (text) => (BASE64.test(text) ? Buffer.from(text, "base64") : Buff
 const keyIdOf = (raw) => createHash("sha256").update(raw).digest().subarray(0, KEY_ID_BYTES).toString("hex");
 
 /**
- * The post-quantum keys in the `updater` section of resources/app.json:
+ * The post-quantum keys in the `updater` section of the identity's trust config:
  * `pqPubkeys` (base64 public keys) and `pqRequired`. Throws on a key that is
  * not an ML-DSA-65 public key, a key listed twice, or `pqRequired` without keys.
  */
