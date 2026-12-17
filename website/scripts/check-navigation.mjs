@@ -186,7 +186,7 @@ try {
       await openSidebar();
       await page.eval(() =>
         [...document.querySelectorAll("#nd-sidebar button, #nd-sidebar-mobile button")]
-          .find((b) => b.getClientRects().length && /稳定版|开发版/.test(b.textContent))
+          .find((b) => b.getClientRects().length && /稳定版|开发版|原版文档|Nexus 开发文档/.test(b.textContent))
           .click(),
       );
       await page.waitFor(
@@ -209,7 +209,7 @@ try {
     assert(await page.eval(() => window.argusSamePage === true), "Edition switch without reloading");
     await page.key("k", { code: "KeyK", keyCode: 75, modifiers: 2 });
     await page.waitFor(() => !!document.querySelector('[role="dialog"] input'));
-    await page.type("特权服务");
+    await page.type("进程");
     await page.waitFor(() => document.querySelectorAll('[role="dialog"] [role="option"]').length > 0, undefined, 20000);
     const hits = await page.eval(() => document.querySelectorAll('[role="dialog"] [role="option"]').length);
     await page.screenshot(shot("search"));

@@ -16,7 +16,7 @@ export async function GET() {
   const parts = [
     `# Argus Nexus documentation (${stable.label})\n\n> ${about.en.description}\n\nThe documentation is written in Chinese. ${nexusPreview ? "以下为 Argus 上游文档全文。" : "以下为 Argus 稳定版文档全文。"}`,
   ];
-  if (!nexusPreview) {
+  {
     for (const item of stable.nav.flatMap((group) => chapterPages(group.items))) {
       const page = pages.get(item.file);
       if (page) parts.push(`# ${page.data.heading}\n\n${origin + pathOf(page)}\n\n${(await markdownBody(page)).trim()}`);

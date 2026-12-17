@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { repoRoot } from "./paths.mjs";
 
 const output = join(process.cwd(), "..", "target", "official-web", "dist");
 const site = JSON.parse(await readFile(join(process.cwd(), "content", "site.json"), "utf8"));
@@ -34,8 +35,9 @@ for (const file of ["llms.txt"]) {
   assert.doesNotMatch(body, /argustask\.com|Ray-lea\/Argus|dl\.argustask\.com/);
 }
 const modelIndex = await readFile(join(output, "site", "llms-full.txt"), "utf8");
-assert.doesNotMatch(modelIndex, /argustask\.com|Ray-lea\/Argus|dl\.argustask\.com/);
-assert.match(modelIndex, /interface demo and documentation are based on the Argus upstream project|Argus 上游文档全文/);
+assert.match(modelIndex, /Argus Nexus documentation/);
+assert.match(modelIndex, /进程页列出正在运行的进程/);
+assert.match(modelIndex, /原版文档存档/);
 const logPage = await readFile(join(output, "site", "changelog/index.html"), "utf8");
 assert.match(logPage, /Nexus has no published releases|Nexus 尚无已发布版本/);
 assert.doesNotMatch(logPage, /releases\.atom|Ray-lea\/Argus/);
@@ -45,16 +47,33 @@ assert.doesNotMatch(sitemap, /argustask\.com/);
 
 for (const edition of ["stable", "dev"]) {
   const index = JSON.parse(await readFile(join(output, `site/docs-search/${edition}.json`), "utf8"));
-  assert.deepEqual(index.pages, [], `${edition} upstream documentation must not be indexed as Nexus guidance`);
+  assert(index.pages.length > 0, `${edition} documentation must be searchable`);
+  assert(index.pages.some((page) => page[1].includes("进程")), `${edition} process documentation must be searchable`);
 }
-for (const file of ["site/docs/start/quick-start/index.html", "site/llms.mdx/docs/content.md", "site/llms.mdx/docs/start/quick-start/content.md"]) {
+const stableGuide = await readFile(join(output, "site/docs/guide/processes/index.html"), "utf8");
+const developmentGuide = await readFile(join(output, "site/docs/dev/guide/processes/index.html"), "utf8");
+assert.match(stableGuide, /进程页列出正在运行的进程/);
+assert.match(developmentGuide, /进程页列出正在运行的进程/);
+assert.match(stableGuide, /Argus Nexus|Argus v0\.8\.0 原版文档存档/);
+assert.match(developmentGuide, /Argus Nexus 当前开发文档/);
+for (const file of ["site/docs/guide/processes/index.md", "site/docs/dev/guide/processes/index.md", "site/llms.mdx/docs/guide/processes/content.md"]) {
   const body = await readFile(join(output, file), "utf8");
-  assert.match(body, /UPSTREAM\.md|upstream materials/i);
-  assert.doesNotMatch(body, /argustask\.com|Ray-lea\/Argus|t\.me\/argustask|453803497|contact@argustask|security@argustask/i);
+  assert.match(body, /进程页列出正在运行的进程/);
 }
+assert.equal(
+  await readFile(join(output, "site/assets/argus.svg"), "utf8"),
+  await readFile(join(repoRoot, "resources/logo.svg"), "utf8"),
+  "Website branding must use the Nexus logo",
+);
+assert.deepEqual(
+  await readFile(join(output, "site/favicon.ico")),
+  await readFile(join(repoRoot, "resources/icons/icon.ico")),
+  "Website favicon must use the Nexus icon",
+);
 const allStaticFiles = await readdir(join(output, "site"), { recursive: true });
 for (const relative of allStaticFiles.filter((file) => /\.(?:html|json|txt|md|js)$/.test(file))) {
+  if (/^(?:docs\/|docs-search\/|llms\.mdx\/docs\/|llms-full\.txt$)/.test(relative.replaceAll("\\", "/"))) continue;
   const body = await readFile(join(output, "site", relative), "utf8");
   assert.doesNotMatch(body, /argustask\.com|Ray-lea\/Argus|t\.me\/argustask|453803497|contact@argustask|security@argustask/i, `unrelated upstream identity leaked into ${relative}`);
 }
-console.log("Verified Nexus preview content isolation, metadata, pages, and release-channel isolation.");
+console.log("Verified Nexus website branding, documentation, search, source labels, and release-channel isolation.");

@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { pathOf, type DocsPage } from "./source";
-import { development, origin, repo, stable, type Edition } from "./site";
+import { development, nexusPreview, origin, repo, stable, type Edition } from "./site";
 
 export const editionOf = (page: DocsPage): Edition =>
   page.slugs[0] === "dev" ? development : stable;
@@ -25,7 +25,7 @@ export const markdownUrl = (page: DocsPage) => "/llms.mdx" + pathOf(page) + "con
 // at the stable one, which describes the released version; pages only in
 // development stand on their own until the next release.
 export const canonicalPath = (page: DocsPage) =>
-  (editionOf(page) === development && stable.routes[page.data.source]) || pathOf(page);
+  (!nexusPreview && editionOf(page) === development && stable.routes[page.data.source]) || pathOf(page);
 
 // The description of an edition's home, as its subtitle reads.
 export const editionSummary = (edition: Edition) =>
@@ -41,7 +41,13 @@ export const pageDescription = (page: DocsPage) =>
 // and a <picture> (an image for each theme) as its light image.
 export async function markdownBody(page: DocsPage) {
   const edition = editionOf(page);
-  return (await page.data.getText("processed"))
+  const notice = nexusPreview
+    ? "> " + (edition === development
+      ? "Argus Nexus 当前开发文档，来自当前仓库，可能包含尚未发布的改动。"
+      : "Argus v0.8.0 原版文档存档，用于查阅上游软件的原始说明。") +
+      " Nexus 尚无独立发行版。来源与许可见 " + repo + "/blob/main/UPSTREAM.md。\n\n"
+    : "";
+  return notice + (await page.data.getText("processed"))
     .replace(/^(#{1,6} .*?) \[#[^\]\n]+\]$/gm, "$1")
     .replace(/<picture>\s*<source [^>]*>\s*<img src="([^"]+)" alt="([^"]*)">\s*<\/picture>/g, "![$2]($1)")
     .replace(/(!\[[^\]\n]*)?(\]\()([^)\s]+)(\))/g, (_, image = "", open, href: string, close) => {
@@ -71,6 +77,10 @@ export function articleSchema(page: DocsPage) {
 
 export function pageTitle(page: DocsPage) {
   const edition = editionOf(page);
+  if (nexusPreview) {
+    const brand = edition === development ? "Argus Nexus 开发文档" : "Argus v0.8.0 原版文档";
+    return page.data.source === "docs/README.md" ? brand : page.data.heading + " · " + brand;
+  }
   const name = page.data.source === "docs/README.md" ? "Argus 文档" : page.data.heading;
   return name + (edition === development ? " · 开发版" : "") + (name === "Argus 文档" ? "" : " · Argus 文档");
 }
@@ -78,7 +88,7 @@ export function pageTitle(page: DocsPage) {
 export function breadcrumbSchema(page: DocsPage) {
   const edition = editionOf(page);
   const items = [
-    { name: "Argus", item: origin + "/" },
+    { name: nexusPreview ? "Argus Nexus" : "Argus", item: origin + "/" },
     { name: edition.label, item: origin + edition.base },
   ];
   if (page.data.source !== "docs/README.md")

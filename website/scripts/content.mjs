@@ -318,20 +318,20 @@ async function prepareEdition({ id, label, requested, worktree, snapshotDir }, w
 }
 
 // The development edition follows the working tree locally and the deployed main commit in CI.
-export function prepareDevelopmentEdition(written, worktree = !process.env.ARGUS_DOCS_DEV_REF) {
+export function prepareDevelopmentEdition(written, worktree = !process.env.ARGUS_DOCS_DEV_REF, nexusPreview = false) {
   return prepareEdition(
     {
       id: "dev",
-      label: "开发版",
+      label: nexusPreview ? "Argus Nexus 开发文档" : "开发版",
       requested: worktree ? "HEAD" : process.env.ARGUS_DOCS_DEV_REF,
       worktree,
     },
     written,
   );
 }
-export function prepareStableEdition(written, release) {
+export function prepareStableEdition(written, release, nexusPreview = false) {
   return prepareEdition(
-    { id: "stable", label: "稳定版 " + release.tag, requested: release.sourceCommit ?? release.tag, worktree: false, snapshotDir: release.snapshotDocs ? join(websiteRoot, "upstream/v0.8.0") : undefined },
+    { id: "stable", label: nexusPreview ? "Argus 原版文档 v0.8.0" : "稳定版 " + release.tag, requested: release.sourceCommit ?? release.tag, worktree: false, snapshotDir: release.snapshotDocs ? join(websiteRoot, "upstream/v0.8.0") : undefined },
     written,
   );
 }
@@ -555,10 +555,9 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     assetsWritten.add(join(assetsDir, rel));
   };
   const editions = [
-    await prepareStableEdition(written, release),
-    await prepareDevelopmentEdition(written, worktree),
+    await prepareStableEdition(written, release, nexusPreview),
+    await prepareDevelopmentEdition(written, worktree, nexusPreview),
   ];
-  if (nexusPreview) editions[0].label = "Argus upstream docs v0.8.0";
   const docs = editions[1];
   // The download page and the English capture describe the build about to ship, as main does.
   const at = { ref: docs.ref, worktree };
@@ -569,7 +568,12 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     const en = lang === "en";
     const prefix = lang === "zh" ? "" : "/" + lang;
     const readme = (await source(at, readmeFile)).toString();
-    const requirements = section(readme, heading);
+    // The Nexus landing README is concise. Keep the inherited system
+    // requirements in its complete, attributed local archive.
+    const requirementsReadme = nexusPreview && lang === "zh"
+      ? (await source(at, "README.argus-v0.8.0.md")).toString()
+      : readme;
+    const requirements = section(requirementsReadme, heading);
     if (!requirements.trim()) throw Error("Missing system requirements: " + readmeFile);
     const messages = ["zh", "en"].includes(lang) ? {} : JSON.parse(await readFile(join(websiteRoot, "src/locales", lang + ".json"), "utf8"));
     const features = featureDemos(readme, readmeFile);

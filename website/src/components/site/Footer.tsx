@@ -17,8 +17,8 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
     {
       title: localize(lang, en ? "Documentation (Chinese)" : "文档"),
       links: [
-        [stable.base, nexusPreview ? "Argus upstream docs · v0.8.0" : localize(lang, en ? "Stable" : "稳定版") + " " + site.release.tag],
-        [development.base, localize(lang, en ? "Development" : "开发版")],
+        [stable.base, nexusPreview ? "Argus 原版文档 · v0.8.0" : localize(lang, en ? "Stable" : "稳定版") + " " + site.release.tag],
+        [development.base, nexusPreview ? "Nexus 开发文档" : localize(lang, en ? "Development" : "开发版")],
         [
           (stable.nav.find((group) => group.label === "使用指南") ?? stable.nav[0])?.items[0]?.path ?? stable.base,
           localize(lang, en ? "User guide" : "使用指南"),
@@ -51,8 +51,8 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
         </SiteLink>
         <p>
           {nexusPreview ? (en
-            ? "Website preview. The interface demo and inherited documentation are based on the Argus upstream project."
-            : "网站预览。界面演示和沿用的文档基于 Argus 上游项目。") : localize(lang, en
+            ? "Argus Nexus website preview. Read the upstream v0.8.0 documentation archive or current repository development docs."
+            : "Argus Nexus 网站预览。可查阅 Argus v0.8.0 原版文档存档与当前仓库的开发文档。") : localize(lang, en
             ? "A fast, modern, information-rich task manager for Windows."
             : "快速、现代、信息丰富的 Windows 任务管理器。")}
         </p>

@@ -57,18 +57,18 @@ await prepareContent(release, { nexusPreview });
 await put(stage, "release.json", JSON.stringify(release, null, 2) + "\n");
 await put(dir.input, "site.json", await readFile(join(contentDir, "site.json")));
 
-// Next.js exports the static pages into website/out.
+// With static export, a custom distDir is also the export destination.
 const next = spawnSync(
   process.execPath,
   [join(websiteRoot, "node_modules/next/dist/bin/next"), "build"],
   {
     cwd: websiteRoot,
     stdio: "inherit",
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ARGUS_NEXT_DIR: "", NEXT_PUBLIC_NEXUS_WEBSITE_PREVIEW: nexusPreview ? "1" : "0" },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ARGUS_NEXT_DIR: process.env.ARGUS_NEXT_DIR || "", NEXT_PUBLIC_NEXUS_WEBSITE_PREVIEW: nexusPreview ? "1" : "0" },
   },
 );
 if (next.status !== 0) throw Error("next build failed");
-await cp(join(websiteRoot, "out"), dir.site, { recursive: true });
+await cp(join(websiteRoot, process.env.ARGUS_NEXT_DIR || "out"), dir.site, { recursive: true });
 await secureHtml(dir.site);
 const { contact } = JSON.parse(await readFile(join(contentDir, "site.json"), "utf8"));
 const expires = new Date(Date.now() + 350 * 86400000)

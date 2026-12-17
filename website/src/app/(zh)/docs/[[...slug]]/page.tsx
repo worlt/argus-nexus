@@ -72,19 +72,6 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   const edition = editionOf(page);
   const home = page.data.source === "docs/README.md";
-  if (nexusPreview) return (
-    <DocsPage>
-      <h1 className="text-[1.75em] font-semibold">上游文档与材料</h1>
-      <DocsBody className="docs-prose flex-1 text-fd-foreground/90">
-        <Callout title="文档来源说明">
-          此处原有的应用使用文档来自 Argus 上游项目，尚未完成 Nexus 适配审查，因此暂不在 Nexus 网站展示。原始材料保留在仓库中，来源、许可和第三方声明见
-          <a href="https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md"> UPSTREAM.md</a> 与
-          <a href="https://github.com/worlt/argus-nexus/blob/main/LICENSE"> LICENSE</a>。
-        </Callout>
-        <p>Argus Nexus 尚未发布应用。请勿将上游下载、文档中的联系方式或签名信息视为 Nexus 的发布与支持渠道。</p>
-      </DocsBody>
-    </DocsPage>
-  );
   // The documentation index renders chapter cards rather than the compiled MDX body.
   const loaded = home ? null : await page.data.load();
   const MDX = loaded?.body;
@@ -101,8 +88,16 @@ export default async function Page({ params }: Props) {
       )}
       {/* Earlier links to the page used GitHub's fragment for the title. */}
       <span id={page.data.anchor} />
-      <h1 className="text-[1.75em] font-semibold">{page.data.heading}</h1>
-      {home && <p className="mb-2 text-lg text-fd-muted-foreground">{editionSummary(edition)}</p>}
+      <h1 className="text-[1.75em] font-semibold">
+        {nexusPreview && home ? "Argus Nexus 文档" : page.data.heading}
+      </h1>
+      {home && (
+        <p className="mb-2 text-lg text-fd-muted-foreground">
+          {nexusPreview
+            ? "查阅 Nexus 当前仓库中的开发文档，或阅读 Argus v0.8.0 原版文档存档。原版说明继承软件的行为，不代表 Nexus 已发布独立版本。"
+            : editionSummary(edition)}
+        </p>
+      )}
       {!home && (
         <div className="mb-6 flex flex-row flex-wrap items-center gap-2 border-b pb-6">
           <MarkdownCopyButton markdownUrl={markdownUrl(page)} />
@@ -114,6 +109,17 @@ export default async function Page({ params }: Props) {
         </div>
       )}
       <DocsBody className="docs-prose flex-1 text-fd-foreground/90">
+        {nexusPreview && !home && (
+          <Callout title={edition === development ? "Argus Nexus 当前开发文档" : "Argus v0.8.0 原版文档存档"}>
+            {edition === development
+              ? "内容来自当前仓库，可能包含尚未发布的改动。"
+              : "内容保留自 Argus v0.8.0，用于查阅上游软件的原始说明。"}
+            Nexus 尚无独立发行版。可切换至
+            <Link href={edition === development ? stable.base : development.base}>
+              {edition === development ? "原版文档存档" : "Nexus 开发文档"}
+            </Link>，或查看<Link href="https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md">来源与许可</Link>。
+          </Callout>
+        )}
         {/* The home's introduction only names the chapters the cards show. */}
         {!home && MDX && (
           <MDX
@@ -144,8 +150,24 @@ export default async function Page({ params }: Props) {
                   );
                 })}
             </Cards>
-            <Callout title={edition === development ? "正在阅读开发版文档" : "正在阅读" + edition.label + "文档"}>
-              {edition === development ? (
+            <Callout title={nexusPreview
+              ? edition === development ? "Argus Nexus 当前开发文档" : "Argus v0.8.0 原版文档存档"
+              : edition === development ? "正在阅读开发版文档" : "正在阅读" + edition.label + "文档"}>
+              {nexusPreview ? (
+                edition === development ? (
+                  <>
+                    内容来自 Nexus 当前仓库，可能包含尚未发布的改动。Argus v0.8.0 原版文档见
+                    <Link href={stable.base}>原版文档存档</Link>。来源与许可证见
+                    <Link href="https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md">项目来源说明</Link>。
+                  </>
+                ) : (
+                  <>
+                    此版本保留 Argus 上游 v0.8.0 的文档，用于查阅原版软件的说明。Nexus 的当前文档见
+                    <Link href={development.base}>开发文档</Link>。内容来源和许可见
+                    <Link href="https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md">项目来源说明</Link>。
+                  </>
+                )
+              ) : edition === development ? (
                 <>
                   开发版跟随 main 分支更新，包含尚未发布的改动。已安装的版本请参阅
                   <Link href={stable.base}>稳定版文档</Link>。
@@ -187,14 +209,11 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = source.getPage((await params).slug);
   if (!page) notFound();
-  if (nexusPreview) return {
-    title: "上游文档与材料 · Argus Nexus",
-    description: "上游材料暂不在 Nexus 网站展示。查看仓库中的来源与许可证说明。",
-    alternates: { canonical: origin + pathOf(page) },
-  };
-  const title = pageTitle(page),
-    description = pageDescription(page),
-    home = page.data.source === "docs/README.md";
+  const home = page.data.source === "docs/README.md";
+  const title = nexusPreview && home ? "Argus Nexus 文档" : pageTitle(page);
+  const description = nexusPreview && home
+    ? "查阅 Argus Nexus 当前仓库中的开发文档，或阅读 Argus v0.8.0 原版文档存档。"
+    : pageDescription(page);
   return {
     title: { absolute: title },
     description,
@@ -206,7 +225,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // A page's openGraph replaces the layout's, so the shared fields repeat here.
     openGraph: {
       type: home ? "website" : "article",
-      siteName: "Argus",
+      siteName: nexusPreview ? "Argus Nexus" : "Argus",
       title,
       description,
       url: origin + pathOf(page),

@@ -1,5 +1,11 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 官网恢复 Nexus 品牌与文档内容
+
+按用户要求恢复官网中被 Task 1.22 清空的文档正文、搜索索引、Markdown 页面接口和完整 `llms-full.txt`。网站显示 `resources/logo.svg` 与 `resources/icons/icon.ico` 中的 Nexus 标志；文档入口清楚区分 Argus v0.8.0 原版存档与当前仓库的 Nexus 开发文档，并在正文及 Markdown 输出中说明来源和发行状态。精简根 README 后，系统要求摘要改从本地保存的上游完整 README 提取。修复预览构建隔离缓存时静态导出目录未随 `ARGUS_NEXT_DIR` 调整的问题。
+
+Vercel 预览构建、文档/品牌/索引验证、TypeScript 检查、网站语言测试 9 项，以及浏览器检查均通过。浏览器在 1440、768、390 px 检查首页、文档导航、版本切换和搜索，每种宽度搜索到 48 条结果；截图在 `target/official-web/review/nexus-docs-20261217-final/`。构建产物里的 SVG 与 ICO 分别和 Nexus 源资源逐字节一致。用户已授权本轮提交并推送，未手动部署网站。浏览器额外输出目录 `website/target/` 已加入网站 gitignore。
+
 ## 2026-12-17 README 视觉整理
 
 按用户给出的 GitHub 展示截图，恢复原版的居中品牌头部、简短标语和横向导航，并以适配明暗主题的上游应用截图作为首页主视觉。将原有基线功能预览前置，合并重复文档入口，将快捷键、上游多语言入口、官网徽章和签名细节收进折叠区，保留原版 README 与 logo 文件及签名锚点。项目说明仍明确标注预览来自 Argus 0.8.0，Nexus 尚无独立安装包。
