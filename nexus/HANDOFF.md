@@ -8,7 +8,7 @@ Task 1.21 按用户确认的范围结束：可由托管 Windows 运行器真实�
 
 Task 1.22 发布链尚未就绪。核对时 `origin` 是 `worlt/argus-nexus`，仓库为私有且没有 Nexus Release；`NEXUS_DISTRIBUTION_ENABLED=false`。没有 GitHub Actions secrets，且该仓库唯一可见变量为上述关闭开关。Nexus 更新器运行时无信任根，`resources/nexus-public-links.json` 所有链接为空；`resources/app.json` 和发布/网站工作流仍有 Argus 上游密钥、公示文案、发布者、官网及 Cloudflare 项目配置。不得开启当前发布工作流或将上游凭据用于 Nexus。优先完成独立签名信任根与发布产物适配、定向测试、公开历史泄漏审查；然后用已获授权的范围公开仓库并配置/验证可用的签名与部署渠道。AuthentiCode/SignPath 和 Cloudflare 还需可用的 Nexus 项目/账户条件，检查时未发现。
 
-当前本地 `main` 为 `6cb23901`，比 `origin/main` 超前 1 个 Task 1.21 记录提交；工作区干净。独立 G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 保持原样，不覆盖其未提交实验改动。Actions 必须显式使用 `-R worlt/argus-nexus`，否则多远端环境会默认选中上游 Argus。最近 Nexus Task 1.21 补测为 `49987134175`，成功。
+当前本地 `main` 与 `origin/main` 同步，最新提交 `5e154f87` 记录 Task 1.21 范围收尾及发布授权；工作区干净。独立 G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 保持原样，不覆盖其未提交实验改动。Actions 必须显式使用 `-R worlt/argus-nexus`，否则多远端环境会默认选中上游 Argus。最近 Nexus Task 1.21 补测为 `49987134175`，成功。
 
 ## 2026-12-17 Task 1.21 当前状态
 
