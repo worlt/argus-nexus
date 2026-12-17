@@ -1,5 +1,5 @@
 import { ViewTransition } from "react";
-import { localized, repo, site, text, type Language } from "@/lib/site";
+import { localized, nexusPreview, repo, site, text, type Language } from "@/lib/site";
 import { compact } from "@/components/home/OpenSource";
 import { DownloadButton } from "./DownloadButton";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -31,7 +31,7 @@ export function Header({ lang, path, alternate = true, wide = false }: Props) {
       <div className="mast-inner">
         <SiteLink lang={lang} className="brand" href={localized(lang)}>
           <img src="/assets/argus.svg" width="22" height="22" alt="" />
-          Argus
+          {nexusPreview ? "Argus Nexus" : "Argus"}
         </SiteLink>
         <nav className="mast-nav" aria-label={localize(lang, en ? "Main" : "主导航")}>
           {links.map((link) => (
@@ -91,12 +91,12 @@ export function Header({ lang, path, alternate = true, wide = false }: Props) {
             primary
             quiet
             className="is-small mast-get"
-            href={site.release.files.installer.url}
-            arm64={site.release.files.installerArm64?.url}
+            href={nexusPreview ? localized(lang, "/download/") : site.release.files.installer.url}
+            arm64={nexusPreview ? undefined : site.release.files.installerArm64?.url}
             page={localized(lang, "/download/")}
             started={t.started}
           >
-            {t.download}
+            {nexusPreview ? (lang === "zh" ? "下载状态" : "Download status") : t.download}
           </DownloadButton>
           <MastMenu label={menu}>
             <SearchButton label={t.search}><Icon name="search" size={16} />{t.search}</SearchButton>

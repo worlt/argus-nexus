@@ -22,7 +22,7 @@ import { SiteFrame } from "@/components/site/SiteFrame";
 import { SiteLink } from "@/components/site/SiteLink";
 import { differences, docs, fastest, latency, questions } from "@/lib/home-content";
 import { pageMetadata } from "@/lib/page";
-import { about, localized, mebibytes, origin, releases, site, softwareSchema, stable, text, type Language } from "@/lib/site";
+import { about, localized, mebibytes, nexusPreview, origin, releases, site, softwareSchema, stable, text, type Language } from "@/lib/site";
 
 const r = site.release,
   installer = r.files.installer,
@@ -206,7 +206,12 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
   // On a phone the comparison's cells stack, and Task Manager's is labelled
   // with its column's heading and the language's colon.
   const nativeLabel = t.head[2] + (["zh", "zh-TW", "ja"].includes(lang) ? "：" : lang === "fr" ? "\u202f: " : ": ");
-  const releaseSummary = lang === "zh" ? t.changelog[1] : localize(lang, `${releases(lang).length} releases since the first on ${longDate(releases(lang).at(-1)?.date ?? "", lang)}.`);
+  const releaseSummary = nexusPreview
+    ? (lang === "zh" ? "Nexus 安装包尚未发布" : "Nexus installers have not been released")
+    : lang === "zh" ? t.changelog[1] : localize(lang, `${releases(lang).length} releases since the first on ${longDate(releases(lang).at(-1)?.date ?? "", lang)}.`);
+  const heroFacts = nexusPreview
+    ? (lang === "zh" ? ["Nexus 网站预览", "暂无 Nexus 安装包", "上游应用演示"] : ["Nexus website preview", "No Nexus installer yet", "Upstream app demo"])
+    : t.facts;
   const chats: AskChat[] = (t.chats as [string, string, string[], string][]).map(([chip, question, found, answer], i) => ({
     chip,
     question,
@@ -232,7 +237,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
           {/* The two parts are inline blocks: the title takes one line where it
               fits and breaks between them where it does not. */}
           <h1 id="hero-title">
-            <span>{t.h1[0]}</span> <span>{t.h1[1]}</span>
+            {nexusPreview ? <span>{lang === "zh" ? "Argus Nexus 网站预览" : "Argus Nexus website preview"}</span> : <><span>{t.h1[0]}</span> <span>{t.h1[1]}</span></>}
           </h1>
           <p className="hero-replace">
             <span className="hero-replace-what">
@@ -249,7 +254,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
           <p className="lead">{about[lang].lead}</p>
           <div className="button-row">
             <DownloadButton primary href={installer.url} arm64={installerArm64} page={localized(lang, "/download/")} started={text[lang].started}>
-              {t.download}
+              {nexusPreview ? (lang === "zh" ? "查看预览状态" : "Preview status") : t.download}
             </DownloadButton>
             <SiteLink lang={lang} className="btn" href={localized(lang, "/download/")}>
               {t.other}
@@ -257,7 +262,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
             {/* The latest release and what it needs, beside the buttons (under
                 them on a narrow screen). A separator never starts a line. */}
             <div className="hero-meta">
-              <a href="#changelog">
+              {nexusPreview ? <p>{releaseSummary}</p> : <a href="#changelog">
                 <b className="figures">{r.tag}</b>
                 <span>
                   {t.pill[0]}
@@ -268,9 +273,9 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
                   {t.pill[1]}
                   <Icon name="arrow" size={12} />
                 </span>
-              </a>
+              </a>}
               <p>
-                {t.facts.map((fact, i) => (
+                {heroFacts.map((fact, i) => (
                   <Fragment key={fact}>
                     {i ? " · " : null}
                     <span>{fact}</span>
@@ -556,11 +561,11 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
           <div className="cta-mark" aria-hidden="true">
             <img src="/assets/argus.svg" width="64" height="64" alt="" />
           </div>
-          <h2 id="cta-title">{t.cta[0]}</h2>
-          <p>{t.cta[1]}</p>
+          <h2 id="cta-title">{nexusPreview ? (lang === "zh" ? "Argus Nexus 网站预览" : "Argus Nexus website preview") : t.cta[0]}</h2>
+          <p>{nexusPreview ? releaseSummary : t.cta[1]}</p>
           <div className="button-row">
             <DownloadButton primary href={installer.url} arm64={installerArm64} page={localized(lang, "/download/")} started={text[lang].started}>
-              {t.install}
+              {nexusPreview ? (lang === "zh" ? "查看下载状态" : "View download status") : t.install}
             </DownloadButton>
             <SiteLink lang={lang} className="btn" href={localized(lang, "/download/")}>
               {t.other}
@@ -568,7 +573,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
           </div>
           <p className="fine">
             {/* "Windows 11" stays on one line. */}
-            {r.tag} · {site.translations[lang].operatingSystem.replace(/Windows (\d)/g, "Windows $1")} ·{" "}
+            {nexusPreview ? (lang === "zh" ? "应用演示源自 Argus 上游" : "App demo based on Argus upstream") : `${r.tag} · ${site.translations[lang].operatingSystem.replace(/Windows (\d)/g, "Windows $1")}`} ·{" "}
             <SiteLink lang={lang} href={stable.base}>
               {localize(lang, en ? "Documentation (Chinese)" : "使用文档")}
             </SiteLink>

@@ -28,14 +28,30 @@ const dir = Object.fromEntries(
 await Promise.all(
   Object.values(dir).map((path) => mkdir(path, { recursive: true })),
 );
-const release = await buildRelease(
-  root,
-  join(work, "cache"),
-  dir.downloads,
-  dir.updates,
-);
-await writeDistribution(root, dir, release);
-await prepareContent(release);
+const nexusPreview = process.env.NEXUS_WEBSITE_PREVIEW === "1";
+if (nexusPreview && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  process.env.NEXUS_WEBSITE_ORIGIN = "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL;
+} else if (nexusPreview && process.env.VERCEL_URL) {
+  process.env.NEXUS_WEBSITE_ORIGIN = "https://" + process.env.VERCEL_URL;
+}
+const release = nexusPreview
+  ? {
+      available: false,
+      nexusPreview: true,
+      version: "0.0.0",
+      tag: "Nexus upstream docs v0.8.0",
+      published: new Date().toISOString(),
+      beta: "0.0.0",
+      files: {
+        installer: { name: "", size: 0, sha256: "", url: "/download/" },
+        portable: { name: "", size: 0, sha256: "", url: "/download/" },
+      },
+      downloads: [],
+      sourceTag: "v0.8.0",
+    }
+  : await buildRelease(root, join(work, "cache"), dir.downloads, dir.updates);
+if (!nexusPreview) await writeDistribution(root, dir, release);
+await prepareContent(release, { nexusPreview });
 await put(stage, "release.json", JSON.stringify(release, null, 2) + "\n");
 await put(dir.input, "site.json", await readFile(join(contentDir, "site.json")));
 
@@ -62,7 +78,6 @@ await put(
   "Contact: " +
     repo +
     "/security/advisories/new\n" +
-    (contact ? "Contact: mailto:security@argustask.com\n" : "") +
     "Expires: " +
     expires +
     "\nCanonical: " +
@@ -120,5 +135,7 @@ try {
 }
 if (saved) await rm(previous, { recursive: true, force: true });
 console.log(
-  `Built the Argus website and both verified update channels for ${release.tag} in ${output}`,
+  nexusPreview
+    ? `Built the Nexus website preview in ${output}`
+    : `Built the Argus website and both verified update channels for ${release.tag} in ${output}`,
 );

@@ -1,5 +1,5 @@
 import { markdownBody } from "@/lib/docs";
-import { about, chapterPages, origin, stable } from "@/lib/site";
+import { about, chapterPages, nexusPreview, origin, stable } from "@/lib/site";
 import { pathOf, source } from "@/lib/source";
 
 export const dynamic = "force-static";
@@ -14,11 +14,13 @@ export async function GET() {
       .map((page) => [page.data.source, page]),
   );
   const parts = [
-    `# Argus documentation (${stable.label})\n\n> ${about.en.description}\n\nThe documentation is written in Chinese. 以下为 Argus 稳定版文档全文。`,
+    `# Argus Nexus documentation (${stable.label})\n\n> ${about.en.description}\n\nThe documentation is written in Chinese. ${nexusPreview ? "以下为 Argus 上游文档全文。" : "以下为 Argus 稳定版文档全文。"}`,
   ];
-  for (const item of stable.nav.flatMap((group) => chapterPages(group.items))) {
-    const page = pages.get(item.file);
-    if (page) parts.push(`# ${page.data.heading}\n\n${origin + pathOf(page)}\n\n${(await markdownBody(page)).trim()}`);
+  if (!nexusPreview) {
+    for (const item of stable.nav.flatMap((group) => chapterPages(group.items))) {
+      const page = pages.get(item.file);
+      if (page) parts.push(`# ${page.data.heading}\n\n${origin + pathOf(page)}\n\n${(await markdownBody(page)).trim()}`);
+    }
   }
   return new Response(parts.join("\n\n---\n\n") + "\n", {
     headers: { "Content-Type": "text/plain; charset=utf-8" },

@@ -8,10 +8,20 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
-export const repo = "https://github.com/Ray-lea/Argus";
-export const origin = "https://argustask.com";
-export const downloadOrigin = "https://dl.argustask.com";
-export const feedOrigin = "https://update.argustask.com";
+export const repo = process.env.NEXUS_WEBSITE_PREVIEW
+  ? "https://github.com/worlt/argus-nexus"
+  : "https://github.com/Ray-lea/Argus";
+export const origin = process.env.NEXUS_WEBSITE_PREVIEW
+  ? (process.env.NEXUS_WEBSITE_ORIGIN
+      ? process.env.NEXUS_WEBSITE_ORIGIN
+      : "http://localhost:4321")
+  : "https://argustask.com";
+export const downloadOrigin = process.env.NEXUS_WEBSITE_PREVIEW
+  ? ""
+  : "https://dl.argustask.com";
+export const feedOrigin = process.env.NEXUS_WEBSITE_PREVIEW
+  ? ""
+  : "https://update.argustask.com";
 export const assetLimit = 25 * 1024 * 1024;
 const transferLimit = 256 * 1024 * 1024;
 const versionPattern =

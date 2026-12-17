@@ -28,6 +28,7 @@ export interface DocLink {
 /** A chapter's pages in reading order, each followed by its own pages. */
 export const chapterPages = (items: DocLink[]) => items.flatMap((item) => [item, ...(item.children ?? [])]);
 interface Snapshot {
+  nexusPreview?: boolean;
   softwareLanguages: string[];
   release: {
     version: string;
@@ -109,9 +110,10 @@ export const changelogLanguage = (lang: Language): Language =>
   snapshot.changelog[lang]?.length ? lang : notesLanguage(lang);
 export const site = {
   ...snapshot,
-  changelog: Object.fromEntries(languages.map(({ id }) => [id, snapshot.changelog[changelogLanguage(id)]])) as Record<Language, ReleaseNote[]>,
+  changelog: Object.fromEntries(languages.map(({ id }) => [id, snapshot.changelog[changelogLanguage(id)] ?? []])) as Record<Language, ReleaseNote[]>,
   translations: Object.fromEntries(languages.map(({ id }) => [id, snapshot.translations[id] ?? snapshot.translations[notesLanguage(id)]])) as Snapshot["translations"],
 };
+export const nexusPreview = snapshot.nexusPreview === true;
 export const [stable, development] = site.editions;
 // The first native release documents the interface demonstrated on the home page.
 const [releaseMajor, releaseMinor] = site.release.version.split(".").map(Number);
@@ -162,16 +164,16 @@ export const text = withLanguages({
 // What Argus is: the home page's head tags and lead, the structured data and llms.txt.
 export const about = withLanguages({
   zh: {
-    title: "Argus · 快速、现代、信息丰富的 Windows 任务管理器",
+    title: "Argus Nexus · Windows 系统监控项目",
     description:
-      "Argus 是开源的 Windows 任务管理器：原生 GPU 绘制界面，曲线随刷新率流动，可查端口、文件占用、每进程磁盘读写、磁盘健康和最近 30 天的历史。",
-    lead: "Argus 用 Rust 直接读取 Windows 原生接口，界面由 GPU 绘制。进程、性能、服务、启动项、网络连接与文件占用，集中在一个流畅的窗口里。",
+      "Argus Nexus 是基于 Argus 上游项目维护的 Windows 系统监控项目。此预览展示网站和应用界面演示，Nexus 自有安装包尚未发布。",
+    lead: "Argus Nexus 延续上游 Argus 的 Windows 应用与网站体验。这里展示项目介绍、界面演示和文档。Nexus 发布渠道准备完成前，请勿将上游安装包当作 Nexus 发行版。",
   },
   en: {
-    title: "Argus · A fast, modern, information-rich Windows task manager",
+    title: "Argus Nexus · Windows system monitoring project",
     description:
-      "Argus is an open-source task manager for Windows: a native GPU-drawn interface, curves at the display's refresh rate, ports, file locks, per-process disk I/O, disk health and 30 days of history.",
-    lead: "Argus reads Windows directly in Rust and draws its window on the GPU. Processes, performance, services, startup apps, network connections and file locks share one fluid window.",
+      "Argus Nexus is a community-maintained project based on the Argus upstream Windows application. This preview shows the website and interface demo. Nexus installers have not been released.",
+    lead: "Argus Nexus continues the upstream Argus application and website experience. Explore the project overview, interface demo, and documentation. Upstream installers are not Nexus releases.",
   },
 });
 export const jsonLd = (data: unknown) =>
@@ -183,11 +185,20 @@ export const releases = (lang: Language) => site.changelog[lang].filter((note) =
 // The same entity on every page that describes it; the home page adds its features.
 export function softwareSchema(lang: Language, features?: string[]) {
   const { release } = site;
+  if (nexusPreview) return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Argus Nexus preview",
+    url: origin + localized(lang),
+    description: about[lang].description,
+    inLanguage: site.softwareLanguages,
+    sameAs: [repo],
+  };
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "@id": origin + "/#software",
-    name: "Argus",
+    name: nexusPreview ? "Argus Nexus preview" : "Argus",
     url: origin + localized(lang),
     description: about[lang].description,
     image: origin + "/assets/argus.svg",
@@ -195,16 +206,20 @@ export function softwareSchema(lang: Language, features?: string[]) {
     applicationCategory: "UtilitiesApplication",
     operatingSystem: site.translations[lang].operatingSystem,
     inLanguage: site.softwareLanguages,
+    ...(nexusPreview ? {} : {
     softwareVersion: release.version,
     datePublished: releases(lang).at(-1)?.date,
     dateModified: release.published.slice(0, 10),
     downloadUrl: release.files.installer.url,
+    }),
     installUrl: origin + localized(lang, "/download/"),
-    fileSize: mebibytes(release.files.installer.size) + " MiB",
+    ...(nexusPreview ? {} : { fileSize: mebibytes(release.files.installer.size) + " MiB" }),
+    ...(nexusPreview ? {} : {
     releaseNotes: origin + localized(lang, "/changelog/"),
     softwareHelp: { "@type": "CreativeWork", url: origin + stable.base },
     featureList: features,
     license: repo + "/blob/" + release.tag + "/LICENSE",
+    }),
     isAccessibleForFree: true,
     sameAs: [repo],
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },

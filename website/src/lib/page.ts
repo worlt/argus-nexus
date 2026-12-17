@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { localized, origin, type Language } from "./site";
+import { localized, nexusPreview, origin, type Language } from "./site";
 import { languages, languageInfo, notesLanguage } from "./languages";
 import { localize } from "./site-i18n";
 
@@ -17,7 +17,7 @@ export interface PageInfo {
 // The link preview: the process page of the documented build.
 export const previewImage = (lang: Language) => ({
   url: origin + "/assets/preview-" + notesLanguage(lang) + "-dark.png",
-  alt: localize(lang, lang === "zh" ? "Argus 窗口中的进程列表" : "The Argus window showing the process list"),
+  alt: localize(lang, lang === "zh" ? "基于 Argus 上游的应用界面演示" : "App interface demo based on Argus upstream"),
 });
 
 // Head tags of the site's own pages: canonical and language alternates,
@@ -45,7 +45,7 @@ export function pageMetadata({
     // A page's openGraph replaces the layout's, so the shared fields repeat here.
     openGraph: {
       type: "website",
-      siteName: "Argus",
+      siteName: nexusPreview ? "Argus Nexus" : "Argus",
       title,
       description,
       url,
@@ -74,7 +74,7 @@ export function pageGraph({
           {
             "@type": "ListItem",
             position: 1,
-            name: "Argus",
+            name: "Argus Nexus",
             item: origin + localized(lang),
           },
           { "@type": "ListItem", position: 2, name: title, item: url },

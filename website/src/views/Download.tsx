@@ -8,20 +8,20 @@ import { SiteFrame } from "@/components/site/SiteFrame";
 import { SiteLink } from "@/components/site/SiteLink";
 import { pageMetadata } from "@/lib/page";
 import { languageInfo } from "@/lib/languages";
-import { changelogLanguage, downloadOrigin, localized, mebibytes, repo, site, softwareSchema, text, type Language } from "@/lib/site";
+import { changelogLanguage, downloadOrigin, localized, mebibytes, nexusPreview, origin, repo, site, softwareSchema, text, type Language } from "@/lib/site";
 
-const title = (lang: Language) => (localize(lang, lang !== "zh" ? "Download Argus for Windows" : "下载 Argus Windows 版"));
+const title = (lang: Language) => localize(lang, lang !== "zh" ? "Download Argus Nexus" : "下载 Argus Nexus");
 const description = (lang: Language) =>
   localize(lang, lang !== "zh"
-    ? "Download the Argus Windows x64 or ARM64 installer or portable executable, and view the system requirements, release notes and SHA-256 checksums."
-    : "下载 Argus 的 Windows x64 或 ARM64 安装版或免安装版，查看系统要求、发布说明和 SHA-256 校验值。");
+    ? "Preview the Argus Nexus project website. Nexus installers have not been released yet."
+    : "浏览 Argus Nexus 项目网站预览。Nexus 安装包尚未发布。");
 
 export const downloadMetadata = (lang: Language) =>
   pageMetadata({ lang, path: "/download/", title: title(lang), description: description(lang) });
 
 const copy = {
   zh: {
-    h1: "下载 Argus",
+    h1: "下载 Argus Nexus",
     lead: "免费开源的 Windows 任务管理器。安装版与免安装版共用设置和历史数据。",
     released: "发布",
     system: "Windows 10 / 11 · x64 · ARM64",
@@ -44,7 +44,7 @@ const copy = {
     source: "GitHub 源代码",
   },
   en: {
-    h1: "Download Argus",
+    h1: "Download Argus Nexus",
     lead: "A free, open-source task manager for Windows. The installer and the portable edition share settings and history.",
     released: "Released",
     system: "Windows 10 / 11 · x64 · ARM64",
@@ -111,29 +111,27 @@ export function Download({ lang }: { lang: Language }) {
           <div className="cta-mark" aria-hidden="true">
             <img src="/assets/argus.svg" width="64" height="64" alt="" />
           </div>
-          <h1>{t.h1}</h1>
+          <h1>{nexusPreview ? (en ? "Argus Nexus website preview" : "Argus Nexus 网站预览") : t.h1}</h1>
           <p className="dl-lead">
             {t.lead}
           </p>
           <ul className="dl-meta">
             <li>
-              <a href={repo + "/releases/tag/" + r.tag}>
+              {nexusPreview ? <span><Icon name="tag" size={15} />Nexus preview</span> : <a href={repo + "/releases/tag/" + r.tag}>
                 <Icon name="tag" size={15} />
                 <span className="figures">{r.tag}</span>
-              </a>
+              </a>}
             </li>
             <li>
               <Icon name="clock" size={15} />
-              <time dateTime={current?.date ?? r.published}>
-                {localize(lang, en ? t.released + " " : "")}
-                {longDate(current?.date ?? r.published.slice(0, 10), lang)}
-                {localize(lang, en ? "" : t.released)}
+              <time dateTime={nexusPreview ? undefined : current?.date ?? r.published}>
+                {nexusPreview ? (en ? "Preview · no Nexus release" : "网站预览 · 尚无 Nexus 发行版") : <>{localize(lang, en ? t.released + " " : "")}{longDate(current?.date ?? r.published.slice(0, 10), lang)}{localize(lang, en ? "" : t.released)}</>}
               </time>
             </li>
-            <li>
+            {!nexusPreview && <li>
               <Icon name="monitor" size={15} />
               {t.system}
-            </li>
+            </li>}
             <li>
               <Icon name="scale" size={15} />
               AGPL-3.0
@@ -141,7 +139,16 @@ export function Download({ lang }: { lang: Language }) {
           </ul>
         </header>
 
-        <div className="packages">
+        {nexusPreview ? (
+          <section className="panel" aria-live="polite">
+            <h2>{en ? "Nexus installers are not available yet" : "Nexus 安装包尚未发布"}</h2>
+            <p>{en
+              ? "This site preview contains the project pages and interface demo. Argus upstream releases are separate and are not offered as Nexus downloads."
+              : "当前网站预览包含项目页面和应用界面演示。Argus 上游发行版与 Nexus 相互独立，此处不会提供上游安装包作为 Nexus 下载。"}</p>
+            <a className="btn" href={repo}>{en ? "View the Nexus source code" : "查看 Nexus 源代码"}</a>
+            <p>{en ? "Installers will appear here after the independent Nexus release and signing channels are ready." : "待 Nexus 独立发行与签名渠道准备完成后，安装包会显示在这里。"}</p>
+          </section>
+        ) : <div className="packages">
           {packages.map((pkg, i) => (
             <article key={pkg.file.name} className={i === 0 ? "package is-primary" : "package"} data-spotlight="" data-rise={i ? "2" : ""}>
               <div className="package-head">
@@ -202,9 +209,9 @@ export function Download({ lang }: { lang: Language }) {
               )}
             </article>
           ))}
-        </div>
+        </div>}
 
-        <section className="dl-steps" aria-labelledby="after-title">
+        {!nexusPreview && <section className="dl-steps" aria-labelledby="after-title">
           <header>
             <h2 id="after-title" data-rise="">
               {t.after[0]}
@@ -221,7 +228,7 @@ export function Download({ lang }: { lang: Language }) {
               </li>
             ))}
           </ol>
-        </section>
+        </section>}
 
         <div className="dl-more">
           {current && (
@@ -256,18 +263,18 @@ export function Download({ lang }: { lang: Language }) {
             </section>
           )}
           <div className="dl-side">
-            <section className="panel site-prose" data-rise="2">
+            {!nexusPreview && <section className="panel site-prose" data-rise="2">
               <h2>{t.requirements}</h2>
               <div dangerouslySetInnerHTML={{ __html: site.translations[lang].requirements }} />
-            </section>
-            <p className="dl-fine">
+            </section>}
+            {!nexusPreview && <p className="dl-fine">
               {t.checks}
               <a href={downloadOrigin + "/" + r.tag + "/SHA256SUMS.txt"}>{t.sums}</a>
               <SiteLink lang={lang} href={localized(lang, "/signing/")}>
                 {text[lang].signing}
               </SiteLink>
               <a href={repo}>{t.source}</a>
-            </p>
+            </p>}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Provider } from "@/components/provider";
-import { origin } from "./site";
+import { nexusPreview, origin } from "./site";
 import { windowWait } from "@/components/home/windowWait";
 import { choiceKeys, languageInfo, languages, localized, offerMark, type Language } from "./languages";
 import { clientMessagesFor } from "./site-i18n";
@@ -9,7 +9,7 @@ import { clientMessagesFor } from "./site-i18n";
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
   icons: { icon: { url: "/assets/argus.svg", type: "image/svg+xml" } },
-  openGraph: { type: "website", siteName: "Argus" },
+  openGraph: { type: "website", siteName: nexusPreview ? "Argus Nexus" : "Argus" },
   twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = {

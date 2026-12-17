@@ -480,7 +480,8 @@ function activity(ref) {
 // GitHub's figures for the repository, fetched at most hourly; without the
 // network the last ones fetched stand in, and the pages leave them out when
 // there are none.
-async function repository() {
+async function repository(nexusPreview = false) {
+  if (nexusPreview) return null;
   const cache = join(workDir, "cache");
   let cached = null;
   try {
@@ -543,7 +544,7 @@ async function previews(at, assetsWritten) {
 const fromReadme = (readmeFile, href) =>
   /^([a-z][\w+.-]*:|#|\/)/i.test(href) ? href : posix.normalize(posix.join(posix.dirname(readmeFile), href));
 
-export async function prepareContent(release, { worktree = !process.env.ARGUS_DOCS_DEV_REF } = {}) {
+export async function prepareContent(release, { worktree = !process.env.ARGUS_DOCS_DEV_REF, nexusPreview = false } = {}) {
   await prepareReplicaCatalogs();
   const written = new Set();
   const assetsWritten = new Set();
@@ -552,9 +553,10 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     assetsWritten.add(join(assetsDir, rel));
   };
   const editions = [
-    await prepareStableEdition(written, release),
+    await prepareStableEdition(written, nexusPreview ? { ...release, tag: release.sourceTag } : release),
     await prepareDevelopmentEdition(written, worktree),
   ];
+  if (nexusPreview) editions[0].label = "Argus upstream docs v0.8.0";
   const docs = editions[1];
   // The download page and the English capture describe the build about to ship, as main does.
   const at = { ref: docs.ref, worktree };
@@ -621,7 +623,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
   await putIfChanged(contentDir, "docs/meta.json", JSON.stringify({ title: "文档", pages: editions.map((e) => e.folder) }, null, 2));
   written.add(join(contentDir, "docs/meta.json"));
   await prune(join(contentDir, "docs"), written);
-  const changelog = await changelogs(release, at);
+  const changelog = nexusPreview ? {} : await changelogs(release, at);
   // The released version's notes in each language that has them, read by the
   // demo window's What's new dialog when it opens.
   for (const [id, notes] of Object.entries(changelog)) {
@@ -636,13 +638,14 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
       {
         format: siteFormat,
         release,
-        softwareLanguages: git(["ls-tree", "--name-only", release.tag + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
+        softwareLanguages: git(["ls-tree", "--name-only", (nexusPreview ? release.sourceTag : release.tag) + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
         translations,
         editions,
         contact,
         changelog,
         activity: activity(docs.ref),
-        repository: await repository(),
+        repository: await repository(nexusPreview),
+        nexusPreview,
       },
       null,
       2,

@@ -269,12 +269,19 @@ function frontMatter(document, url) {
 export function pageMarkdown(html, path, documentMarkdown) {
   const document = parse(html);
   const url = origin + "/" + path;
+  const preview = process.env.NEXUS_WEBSITE_PREVIEW === "1";
   const lang = attr(find(document, (node) => node.tagName === "html"), "lang") ?? "en";
   let body = documentMarkdown;
   if (body === undefined) {
     const main = find(document, (node) => node.tagName === "main");
     if (!main) throw Error(path + ": no <main>");
     body = converter(url, lang)(main);
+  }
+  if (preview) {
+    body = body
+      .replaceAll("https://argustask.com", origin)
+      .replaceAll("http://localhost:4321", origin)
+      .replaceAll("https://github.com/Ray-lea/Argus", "https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md");
   }
   return frontMatter(document, url) + body.trim() + "\n";
 }
@@ -286,7 +293,7 @@ export async function writeMarkdown(dir) {
     const path = file.replace(/\\/g, "/").replace(/index\.html$/, "");
     if (skippedPages.has(path)) continue;
     const html = await readFile(join(dir, file), "utf8");
-    const document = path.startsWith("docs/")
+    const document = path.startsWith("docs/") && !(process.env.NEXUS_WEBSITE_PREVIEW === "1" && path !== "docs/dev/")
       ? await readFile(join(dir, "llms.mdx", path, "content.md"), "utf8")
       : undefined;
     await writeFile(join(dir, dirname(file), "index.md"), pageMarkdown(html, path, document));

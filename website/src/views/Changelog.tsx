@@ -7,7 +7,7 @@ import { KindFilter } from "@/components/site/KindFilter";
 import { SiteFrame } from "@/components/site/SiteFrame";
 import { VersionNav } from "@/components/site/VersionNav";
 import { pageMetadata } from "@/lib/page";
-import { changelogLanguage, localized, origin, repo, site, text, type Language, type ReleaseNote } from "@/lib/site";
+import { changelogLanguage, localized, nexusPreview, origin, repo, site, text, type Language, type ReleaseNote } from "@/lib/site";
 import { languageInfo } from "@/lib/languages";
 
 // A release's notice, intro and groups of entries; new features as cards.
@@ -45,10 +45,10 @@ function ReleaseBody({ note, lang }: { note: ReleaseNote; lang: Language }) {
 // the side, each release with its intro and its groups of entries.
 const copy = {
   zh: {
-    title: "Argus 更新日志",
-    description: "Argus 各版本的新功能、修复、性能改进与升级提示，取自项目的更新日志。",
+    title: nexusPreview ? "Argus Nexus 更新状态" : "Argus 更新日志",
+    description: nexusPreview ? "Argus Nexus 预览状态。Nexus 尚未发布安装包或更新日志。" : "Argus 各版本的新功能、修复、性能改进与升级提示，取自项目的更新日志。",
     h1: "更新日志",
-    download: "下载",
+    download: nexusPreview ? "查看下载状态" : "下载",
     rss: "订阅发布",
     releases: "GitHub Releases",
     index: "版本",
@@ -63,10 +63,10 @@ const copy = {
     facts: (count: number, first: string) => [`${count} 个版本`, `首个版本发布于 ${first}`],
   },
   en: {
-    title: "Argus changelog",
-    description: "New features, fixes, performance work and upgrade notes in each Argus release, from the project's changelog.",
-    h1: "Changelog",
-    download: "Download",
+    title: nexusPreview ? "Argus Nexus release status" : "Argus changelog",
+    description: nexusPreview ? "Argus Nexus preview status. Nexus installers and release notes have not been published." : "New features, fixes, performance work and upgrade notes in each Argus release, from the project's changelog.",
+    h1: nexusPreview ? "Nexus release status" : "Changelog",
+    download: nexusPreview ? "View download status" : "Download",
     rss: "Subscribe",
     releases: "GitHub Releases",
     index: "Versions",
@@ -109,13 +109,14 @@ export function Changelog({ lang }: { lang: Language }) {
         <header className="cl-head">
           <h1>{t.h1}</h1>
           {lang !== changelogLanguage(lang) && <p className="release-language">{localize(lang, changelogLanguage(lang) === "zh" ? "Release notes are shown in Simplified Chinese." : "Release notes are shown in English.")}</p>}
-          <ul className="cl-facts figures">
+          {nexusPreview && <p>{lang === "zh" ? "Nexus 尚无已发布版本或更新日志。界面资料取自 Argus 上游。" : "Nexus has no published releases or release notes yet. Interface information is based on Argus upstream."}</p>}
+          {!nexusPreview && <ul className="cl-facts figures">
             {t.facts(notes.length, first ? longDate(first.date, lang) : "").map((fact) => (
               <li key={fact}>{fact}</li>
             ))}
-          </ul>
+          </ul>}
           <div className="cl-actions">
-            <DownloadButton
+            {!nexusPreview && <DownloadButton
               primary
               href={r.files.installer.url}
               arm64={r.files.installerArm64?.url}
@@ -123,12 +124,12 @@ export function Changelog({ lang }: { lang: Language }) {
               started={text[lang].started}
             >
               {t.download} {r.tag}
-            </DownloadButton>
-            <a className="btn" href={repo + "/releases.atom"}>
+            </DownloadButton>}
+            {!nexusPreview && <a className="btn" href={repo + "/releases.atom"}>
               <Icon name="rss" size={16} />
               {t.rss}
-            </a>
-            <a className="btn" href={repo + "/releases"}>
+            </a>}
+            <a className="btn" href={nexusPreview ? repo : repo + "/releases"}>
               <Icon name="github" size={16} />
               {t.releases}
             </a>
@@ -136,7 +137,7 @@ export function Changelog({ lang }: { lang: Language }) {
         </header>
 
         <div className="cl-body">
-          <VersionNav
+          {!nexusPreview && <VersionNav
             label={t.index}
             versions={notes.map((note) => ({
               id: "v" + note.version,
@@ -145,10 +146,10 @@ export function Changelog({ lang }: { lang: Language }) {
               note: note.withdrawn ? t.withdrawn : undefined,
               kinds: kindsOf(note),
             }))}
-          />
+          />}
           <div className="cl-main">
-          <KindFilter label={t.filter} options={[{ kind: "", title: t.all, count: total }, ...options]} />
-          <div className="cl-list">
+          {!nexusPreview && <KindFilter label={t.filter} options={[{ kind: "", title: t.all, count: total }, ...options]} />}
+          {!nexusPreview && <div className="cl-list">
             {notes.map((note, i) => (
               <article
                 key={note.version}
@@ -186,7 +187,7 @@ export function Changelog({ lang }: { lang: Language }) {
                 <ReleaseBody note={note} lang={lang} />
               </article>
             ))}
-          </div>
+          </div>}
           </div>
         </div>
       </div>

@@ -75,7 +75,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             {
               type: "icon",
               text: "下载",
-              label: "下载 Argus " + site.release.tag,
+              label: site.nexusPreview ? "Nexus 下载状态" : "下载 Argus " + site.release.tag,
               url: "/download/",
               icon: <DocIcon name="Download" />,
             },
@@ -95,6 +95,11 @@ export default function Layout({ children }: { children: ReactNode }) {
           sidebar={{ defaultOpenLevel: 0 }}
           themeSwitch={{ mode: "light-dark-system" }}
         >
+          {site.nexusPreview && (
+            <aside className="mx-auto my-3 max-w-3xl rounded-lg border border-fd-border bg-fd-muted p-3 text-sm">
+              此处为 Argus 上游 v0.8.0 文档存档，用于说明继承项目的原始行为，不代表 Nexus 已发布相应功能或发行版。来源与许可见 <a className="underline" href="https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md">UPSTREAM.md</a>。
+            </aside>
+          )}
           <SidebarFollow />
           {children}
         </DocsLayout>

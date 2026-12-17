@@ -21,6 +21,7 @@
     "bundle": "node scripts/build.mjs --installer",
     "site:dev": "pnpm --dir website run dev",
     "site:build": "pnpm --filter @argus/website run build",
+    "site:vercel": "pnpm --filter @argus/website run build:vercel",
     "site:check": "pnpm --filter @argus/website run check",
     "lint": "biome check locales resources",
     "docs:lint": "node scripts/docs-lint.mjs",

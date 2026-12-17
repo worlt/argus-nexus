@@ -7,7 +7,9 @@ export const revalidate = false;
 // The Markdown of each document, for "Copy Markdown" and "View as Markdown".
 export async function GET(_request: Request, { params }: { params: Promise<{ slug?: string[] }> }) {
   // The last segment is the appended "content.md".
-  const page = source.getPage((await params).slug?.slice(0, -1));
+  const slug = (await params).slug?.slice(0, -1);
+  if (process.env.NEXUS_WEBSITE_PREVIEW === "1" && slug?.[0] !== "dev") notFound();
+  const page = source.getPage(slug);
   if (!page) notFound();
   return new Response("# " + page.data.heading + "\n\n" + (await markdownBody(page)), {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
@@ -15,5 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
 }
 
 export function generateStaticParams() {
-  return source.getPages().map((page) => ({ slug: [...page.slugs, "content.md"] }));
+  return source.getPages()
+    .filter((page) => !(process.env.NEXUS_WEBSITE_PREVIEW === "1" && page.slugs[0] !== "dev"))
+    .map((page) => ({ slug: [...page.slugs, "content.md"] }));
 }

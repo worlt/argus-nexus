@@ -72,8 +72,8 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
             <Icon name="github" size={22} />
           </span>
           <div>
-            <a href={repo}>Ray-lea / Argus</a>
-            <small>{localize(lang, en ? "A fast, modern, information-rich Windows task manager" : "快速、现代、信息丰富的 Windows 任务管理器")}</small>
+            <a href={repo}>{site.nexusPreview ? "worlt / argus-nexus" : "Ray-lea / Argus"}</a>
+            <small>{site.nexusPreview ? (en ? "Nexus preview based on the Argus upstream project" : "基于 Argus 上游项目的 Nexus 网站预览") : localize(lang, en ? "A fast, modern, information-rich Windows task manager" : "快速、现代、信息丰富的 Windows 任务管理器")}</small>
           </div>
         </div>
         <ul className="repo-stats figures">
@@ -113,7 +113,7 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
       <article className="cell cell-activity" data-spotlight="" data-rise="2">
         <h3>{localize(lang, en ? "Built in the open" : "持续开发")}</h3>
         <p>
-          {localize(lang, recent === total
+          {site.nexusPreview ? (en ? "Nexus development is tracked in this repository. The application interface demo follows the Argus upstream project." : "Nexus 开发记录在本仓库中。应用界面演示沿用 Argus 上游项目。") : localize(lang, recent === total
             ? en
               ? `${number(total)} commits since development began on ${shortDate(days[0][0], lang)}.`
               : `自 ${shortDate(days[0][0], lang)}开始开发以来提交 ${number(total)} 次。`
@@ -141,7 +141,7 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
         <pre className="terminal">
           <code>
             <span className="term-line">git clone {repo}.git</span>
-            <span className="term-line">cd Argus</span>
+            <span className="term-line">cd {site.nexusPreview ? "argus-nexus" : "Argus"}</span>
             <span className="term-line">rustup override set stable-x86_64-pc-windows-msvc</span>
             <span className="term-line">pnpm install</span>
             <span className="term-line">start.bat build</span>

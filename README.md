@@ -265,3 +265,6 @@ Argus 是自由软件，依据 [GNU Affero General Public License](LICENSE) 第 
 <br>
 <sub>Argus · Windows 任务管理器 · © 2026 Argus contributors</sub>
 </div>
+# Vercel 网站预览
+
+Vercel 导入步骤和预览说明见 [VERCEL.md](VERCEL.md)。

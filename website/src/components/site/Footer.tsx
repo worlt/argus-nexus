@@ -1,5 +1,5 @@
 import { copyFor, localize } from "@/lib/site-i18n";
-import { development, localized, repo, site, stable, text, type Language } from "@/lib/site";
+import { development, localized, nexusPreview, repo, site, stable, text, type Language } from "@/lib/site";
 import { SiteLink } from "./SiteLink";
 
 export function Footer({ lang = "zh" }: { lang?: Language }) {
@@ -17,7 +17,7 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
     {
       title: localize(lang, en ? "Documentation (Chinese)" : "文档"),
       links: [
-        [stable.base, localize(lang, en ? "Stable" : "稳定版") + " " + site.release.tag],
+        [stable.base, nexusPreview ? "Argus upstream docs · v0.8.0" : localize(lang, en ? "Stable" : "稳定版") + " " + site.release.tag],
         [development.base, localize(lang, en ? "Development" : "开发版")],
         [
           (stable.nav.find((group) => group.label === "使用指南") ?? stable.nav[0])?.items[0]?.path ?? stable.base,
@@ -47,10 +47,12 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
       <div className="footer-brand">
         <SiteLink lang={lang} className="brand" href={localized(lang)}>
           <img src="/assets/argus.svg" width="22" height="22" alt="" />
-          Argus
+          {nexusPreview ? "Argus Nexus" : "Argus"}
         </SiteLink>
         <p>
-          {localize(lang, en
+          {nexusPreview ? (en
+            ? "Website preview. The interface demo and inherited documentation are based on the Argus upstream project."
+            : "网站预览。界面演示和沿用的文档基于 Argus 上游项目。") : localize(lang, en
             ? "A fast, modern, information-rich task manager for Windows."
             : "快速、现代、信息丰富的 Windows 任务管理器。")}
         </p>
@@ -68,8 +70,8 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
         ))}
       </nav>
       <p className="footer-fine">
-        © Argus contributors ·
-        <a href={site.contact ? "mailto:contact@argustask.com" : repo + "/issues"}>{t.contact}</a>
+        © {nexusPreview ? "Argus Nexus contributors" : "Argus contributors"} ·
+        <a href={site.contact && !nexusPreview ? "mailto:contact@argustask.com" : repo + "/issues"}>{t.contact}</a>
       </p>
     </footer>
   );
