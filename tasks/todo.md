@@ -4,10 +4,12 @@
 
 - [x] 增加独立 Nexus 更新信任配置入口，Nexus 验签不再继承 Argus 上游公钥；空公钥与必需的 ML-DSA 策略保持 fail-closed。
 - [x] 定向 Rust 测试 1 项、Node 发布/验签测试 19 项、资源 Biome、改动文件 rustfmt 与 `git diff --check` 通过。
+- [x] 按用户确认公开 `worlt/argus-nexus`；推送提交 `9496f8ab`，启用 GitHub Secret Scanning，公开后当前告警为 0。
+- [x] 全历史补丁及当前跟踪文件常见凭据模式扫描未命中。GitHub non-provider pattern scanning 仍关闭，记录为扫描限制。
 - [ ] 完成 Nexus 专属发布身份适配，替换发布脚本/工作流里的 Argus 产物名与签名 secrets 映射，并保持发布门禁关闭直到专属配置就绪。
 - [ ] 完成可验证的独立签名公私钥配置，私钥只存 Git 外。当前工具入口可用但没有生成生产密钥。
 - [ ] 完成全部待公开历史与当前文件的凭据审查。常见凭据模式对 `v0.8.0..HEAD` 补丁扫描未命中，但尚非完整审计。
-- [ ] 上述项目通过后，按授权公开 `worlt/argus-nexus`。Cloudflare 与代码签名项目只在找到真实 Nexus 专属账户条件后启用。
+- [ ] 获取并验证真实 Nexus 专属签名和 Cloudflare 项目/账户条件后，才启用代码签名、Release 和网站部署。
 
 ## 2026-12-17 Task 1.21 补测进展（部分通过）
 

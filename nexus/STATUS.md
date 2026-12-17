@@ -1,5 +1,11 @@
 # Argus Nexus 当前状态
 
+## 2026-12-17 Task 1.22 仓库已公开
+
+按用户明确要求，`worlt/argus-nexus` 已于本日切换为 PUBLIC。提交 `9496f8ab` 已推送，当前 `main` 与 `origin/main` 同步。公开前对完整 Git 历史补丁和当前跟踪文件进行常见凭据正则扫描，未发现匹配。GitHub Secret Scanning 已启用，当前告警为 0；平台 non-provider patterns 状态仍为 disabled，扫描结论有此限制。
+
+公开仓库仅发布源码与历史，不表示 Nexus 发布渠道可用。分发门禁 `NEXUS_DISTRIBUTION_ENABLED=false`，无 Actions secrets；网站门禁未开启且无 Cloudflare 凭据。更新信任配置保持 fail-closed。发布产物身份、工作流 secret 映射、Argus 域名/Cloudflare 引用尚未完成 Nexus 专属适配。尚未签名、发 Release 或部署网站，不应推版本标签来触发发布。
+
 ## Task 1.22 最新续办进展
 
 已建立独立 Nexus 更新信任配置资源 `resources/nexus-update.json`。Nexus 更新验签路径现在只读取该资源，并校验 schema 与 Nexus 产品标识，不再从 Argus 的 `resources/app.json` 获取信任键。密钥字段目前为空，且 ML-DSA 签名设为必需，故更新保持拒绝状态。没有生成或复用生产密钥。

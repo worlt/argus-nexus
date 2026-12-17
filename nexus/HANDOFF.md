@@ -1,5 +1,13 @@
 # Argus Nexus 会话交接
 
+## 2026-12-17 Task 1.22 公开仓库进展
+
+用户确认“开手机信”指现在公开 GitHub 仓库。提交 `9496f8ab` 已推送到 `origin/main`，仓库 `worlt/argus-nexus` 已设为 PUBLIC。公开前扫描全部 Git 历史补丁及当前跟踪文件中的常见私钥头、GitHub/AWS/Stripe/Google 凭据模式，未命中。公开后启用 GitHub Secret Scanning，当前告警数为 0。GitHub 的 non-provider pattern scanning 仍显示 disabled，因此本次审查不等于所有可能凭据格式的穷尽证明。
+
+当前 `main` 与 `origin/main` 同步，工作区干净。Nexus 更新信任隔离改动为 `9496f8ab`；更新信任配置仍没有生产公钥并要求 ML-DSA 签名，故更新渠道保持失败关闭。G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 未修改。
+
+公开仓库不代表发布渠道已就绪。`NEXUS_DISTRIBUTION_ENABLED=false`，Actions secrets 为空；网站的 `NEXUS_WEBSITE_ENABLED` 未开启，Cloudflare token/account 未配置。发布脚本、产物命名、签名 secret 映射和网站内容仍有上游 Argus 身份/域名引用，未完成 Nexus 专属发布适配。不要推版本标签、创建 Release、签名产物或部署网站，直到独立渠道实现并验证。代码签名与 Cloudflare 项目条件仍缺失。
+
 ## 2026-12-17 Task 1.22 续办记录
 
 已新增 `resources/nexus-update.json`，为 Nexus 更新签名配置建立独立资源入口；`src-gpui/src/update_signature.rs` 的 Nexus 身份只读取该文件，并核对 schema 与 Nexus 产品标识。当前 minisign 公钥为空、ML-DSA 公钥列表为空且 `pqRequired=true`，因此所有 Nexus 更新验签均失败关闭，不会信任 `resources/app.json` 中的 Argus 上游密钥。没有生成或复用生产私钥。
