@@ -2,9 +2,9 @@
 
 ## Task 1.22 当前结论（2026-12-17）
 
-Nexus 独立更新信任根与发布身份适配已完成本地实现，Node 定向测试 42 项、Rust 信任根隔离 1 项、更新清单测试 2 项通过。待提交改动仍在工作区。仓库 `worlt/argus-nexus` 已公开，远端唯一分发变量 `NEXUS_DISTRIBUTION_ENABLED=false`，Actions secrets 为空。Secret Scanning 已启用且开放告警 0，non-provider pattern scanning 关闭。
+Nexus 独立更新信任根与发布身份适配已完成，Node 定向测试 42 项、Rust 信任根隔离 1 项、更新清单测试 2 项通过。适配已由 `c7c71e0d` 推送，当前交接文档状态更新随后另行提交。仓库 `worlt/argus-nexus` 已公开，远端唯一分发变量 `NEXUS_DISTRIBUTION_ENABLED=false`，Actions secrets 为空。Secret Scanning 已启用且开放告警 0，non-provider pattern scanning 关闭。
 
-公开历史补丁、当前跟踪文件及工作区差异的常见私钥头和 GitHub/AWS/Stripe/Google 凭据格式扫描未命中。宽泛的密钥赋值扫描会把工作流中 Nexus Secret 到签名器环境变量的映射识别为误报，故不将其计为泄漏。上述扫描有明确模式范围，不构成所有凭据格式的穷尽证明。
+公开历史补丁、当前跟踪文件及工作区差异的常见私钥头和 GitHub/AWS/Stripe/Google/Slack/Azure 凭据格式扫描未命中。宽泛的密钥赋值扫描会把工作流中 Nexus Secret 到签名器环境变量的映射识别为误报，故不将其计为泄漏。上述扫描有明确模式范围，不构成所有凭据格式的穷尽证明。
 
 发布和更新配置只使用 Nexus 信任根，不回退信任 Argus 上游密钥。尚无 Nexus 专属签名密钥、公钥或 Cloudflare 项目/凭据，因此保持发布门禁关闭，不签名、不推版本标签、不发 Release、不部署网站。绝不复用 Argus 上游密钥、域名、SignPath 或 Cloudflare 项目。G6 工作树保留其独立未提交改动，未修改。
 

@@ -2,11 +2,11 @@
 
 ## 2026-12-17 Task 1.22 当前结论
 
-Task 1.22 的 Nexus 更新信任根与发布身份适配已完成本地实现，Node 定向测试 42 项、Rust 信任根隔离 1 项及更新清单测试 2 项通过。当前改动尚未提交。公开仓库 `worlt/argus-nexus` 已为 PUBLIC，`main` 与 `origin/main` 基线一致；当前工作区包含待提交适配和本交接文档更新。公开历史及当前文件的常见私钥头、GitHub/AWS/Stripe/Google 凭据扫描未发现匹配。GitHub Secret Scanning 已启用、开放告警 0；non-provider pattern scanning 关闭，故扫描并非所有凭据格式的穷尽证明。
+Task 1.22 的 Nexus 更新信任根与发布身份适配已完成，Node 定向测试 42 项、Rust 信任根隔离 1 项及更新清单测试 2 项通过。提交 `c7c71e0d` 已推送至 `origin/main`。公开仓库 `worlt/argus-nexus` 为 PUBLIC，主分支应保持与远端同步。公开历史、当前文件和本次差异的常见私钥头、GitHub/AWS/Stripe/Google/Slack/Azure 凭据扫描未发现匹配。GitHub Secret Scanning 已启用、开放告警 0；non-provider pattern scanning 关闭，故扫描并非所有凭据格式的穷尽证明。
 
 发布身份通过独立 `resources/nexus-update.json` 与 Nexus 产品身份绑定，更新验签不会回退到 Argus 上游公钥。发布工作流使用 Nexus 专属 Secret 名称、产物名和网站门禁。当前没有 Nexus 签名密钥或 Cloudflare Nexus 项目条件，`NEXUS_DISTRIBUTION_ENABLED=false`，无 Actions secrets，未签名、未推标签、未发 Release、未部署网站。不得复用 Argus 上游密钥、域名、SignPath 或 Cloudflare 项目。
 
-G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 保持独立，含其原有未提交改动，严禁清理或覆盖。全量 `pnpm test` 的 4 个 Windows `uninstall-smoke` 子进程返回 101，未通过；与本次发布适配文件无关。Rust 定向验证已使用 `Use-ArgusBuildEnvironment.ps1` 加载项目工具链。
+G6 工作树 `target/worktrees/g6-nexus-20261212-bcc19ba4` 保持独立，含其原有未提交改动，严禁清理或覆盖。全量 `pnpm test` 的 4 个 Windows `uninstall-smoke` 子进程返回 101，未通过；与本次发布适配文件无关。Rust 定向验证已使用 `Use-ArgusBuildEnvironment.ps1` 加载项目工具链。提交后文档状态更新还需提交推送。
 
 ## 2026-12-17 Task 1.22 发布身份适配进展
 
