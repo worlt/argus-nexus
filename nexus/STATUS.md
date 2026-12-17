@@ -2,13 +2,13 @@
 
 ## 2026-12-17 Vercel 浅克隆修复
 
-## 2026-12-17 Nexus 网站身份与内容清理（待推送）
+## 2026-12-17 Nexus 网站身份与内容清理（已推送并部署）
 
 Nexus 网站文案、页脚、隐私/安全/签名说明、应用演示“关于”页和更新弹窗已按 Nexus 实际状态调整，删除原作者联系方式、原官网/发行页、QQ群、Telegram、赞助者和不适用的原产品宣传。来源、AGPL、第三方声明及未发布状态继续保留。
 
 上游稳定/开发文档正文不再出现在 Nexus 网站文档页、搜索索引或 Markdown/语言模型接口中，改为显示来源与许可证说明。文档原材料仍保留在仓库。Vercel 构建生成 318 个静态路由；TypeScript、9 项语言测试和 `check:vercel` 通过。新增静态产物扫描覆盖 HTML、JS、JSON、TXT 和 Markdown，针对原域名、邮箱、QQ群、Telegram 与上游仓库路径未命中。
 
-本轮改动尚未提交推送。推送后如果 Vercel 已连接 `worlt/argus-nexus` 会自动尝试构建；没有验证云端部署完成。本轮未发布应用、未签名、未启用 Cloudflare，也未修改独立 G6 工作树。
+提交 `a72789438c1e996969eea48515e0b98df32a363c` 已推送至 `main`，GitHub 上的 Vercel 检查状态为 success（Deployment has completed）。本轮只发布网站预览，未发布应用、未签名、未启用 Cloudflare，也未修改独立 G6 工作树。
 
 ## 2026-12-17 Vercel 浅克隆修复
 

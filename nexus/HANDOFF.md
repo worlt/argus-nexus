@@ -2,7 +2,7 @@
 
 ## 2026-12-17 Vercel 无 Git 历史构建修复
 
-## 2026-12-17 Nexus 网站身份与内容清理（待推送）
+## 2026-12-17 Nexus 网站身份与内容清理（已推送并部署）
 
 本轮将 Nexus 网站的首页、联系入口、应用演示“关于”页、更新弹窗和隐私/安全说明调整为 Nexus 自身状态；移除原作者官网、邮箱、QQ群、Telegram、赞助者、上游发行入口和不适用的性能/AI 宣传。保留 Argus 上游来源说明、AGPL 许可证、第三方声明与 Nexus 未发布提示。
 
@@ -10,7 +10,7 @@
 
 Vercel 专用构建生成 318 个静态路由，TypeScript、9 项网站语言测试及 `check:vercel` 通过。新增发布产物扫描覆盖 HTML、JS、JSON、TXT 和 Markdown，未发现原域名、邮箱、QQ群号、Telegram 或上游 GitHub 仓库路径。G6 独立工作树未修改。
 
-完成后提交并推送至 `worlt/argus-nexus` 的 `main`。此操作只发布网站代码，不创建 Nexus Release、不签名、不部署到 Cloudflare 或 Vercel。Vercel 若已连接该仓库会自行触发构建，云端部署结果需以 Actions/Vercel 实际状态为准。
+提交 `a72789438c1e996969eea48515e0b98df32a363c` 已推送至 `worlt/argus-nexus` 的 `main`。GitHub 的 Vercel 检查状态为 success（Deployment has completed）。本次只部署网站预览，没有创建 Nexus Release、签名应用或启用 Cloudflare。
 
 ## 2026-12-17 Vercel 无 Git 历史构建修复
 
