@@ -116,7 +116,7 @@ jobs:
           $out = Join-Path $env:GITHUB_WORKSPACE "target/task-1-21/packages"
           New-Item -ItemType Directory -Path $out -Force | Out-Null
           Copy-Item -LiteralPath $setup.FullName -Destination (Join-Path $out "nexus-new-x64-setup.exe")
-          Copy-Item -LiteralPath "target/release/argus.exe" -Destination (Join-Path $out "nexus-new-x64.exe")
+          Copy-Item -LiteralPath (Join-Path "target/release" $metadata.mainBinaryName) -Destination (Join-Path $out "nexus-new-x64.exe")
 
       - name: Fetch the actual previous Nexus package
         env:
@@ -249,7 +249,8 @@ jobs:
             $setup = (Resolve-Path "target/task-1-21/packages/nexus-new-x64-setup.exe").Path
             $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "Nexus first installation failed with $($p.ExitCode)" }
-            if (-not (Test-Path -LiteralPath (Join-Path $dir "argus.exe"))) { throw "Installed application is missing" }
+            if (-not (Test-Path -LiteralPath (Join-Path $dir $metadata.mainBinaryName))) { throw "Installed application is missing" }
+            if (-not (Test-Path -LiteralPath (Join-Path $dir $metadata.legacyBinaryName))) { throw "Legacy compatibility executable is missing" }
             if (-not (Test-Path -LiteralPath (Join-Path $dir "uninstall.exe"))) { throw "Uninstaller is missing" }
             if (-not (Test-Path -LiteralPath $uninstallKey)) { throw "Nexus uninstall entry is missing" }
             $serviceAfter = [bool](Get-Service -Name $serviceName -ErrorAction SilentlyContinue)
@@ -312,7 +313,7 @@ jobs:
             if (Test-Path -LiteralPath $dir) { throw "Test installation directory is not clean" }
             $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "Installer failed with $($p.ExitCode): $setup" }
-            if (-not (Test-Path -LiteralPath (Join-Path $dir "argus.exe"))) { throw "Installed executable missing: $dir" }
+            if (-not (Test-Path -LiteralPath (Join-Path $dir $metadata.mainBinaryName))) { throw "Installed executable missing: $dir" }
           }
           function Remove-TestProduct($dir, $key) {
             $uninstaller = Join-Path $dir "uninstall.exe"
@@ -326,7 +327,7 @@ jobs:
               Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
             }
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
-            while ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath (Join-Path $dir "argus.exe"))) {
+            while ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath (Join-Path $dir $metadata.mainBinaryName)) -or (Test-Path -LiteralPath (Join-Path $dir $metadata.legacyBinaryName))) {
               if ([DateTime]::UtcNow -ge $deadline) { throw "Uninstall did not remove $dir or $key" }
               Start-Sleep -Milliseconds 250
             }
@@ -509,7 +510,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $exe = Join-Path (Join-Path $env:RUNNER_TEMP "nexus-privileged") "argus.exe"
+          $exe = Join-Path (Join-Path $env:RUNNER_TEMP "nexus-privileged") $metadata.mainBinaryName
           & ./scripts/task-1-21-data-cleanup.ps1 `
             -Executable $exe `
             -Identifier $metadata.identifier `
@@ -519,8 +520,9 @@ jobs:
         if: ${{ always() && matrix.scenario == 'privileged' && steps.install_nexus.outcome == 'success' }}
         run: |
           $ErrorActionPreference = "Stop"
+          $metadata = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           $dir = Join-Path $env:RUNNER_TEMP "nexus-privileged"
-          node scripts/privileged-smoke.mjs (Join-Path $dir "argus.exe") --output target/task-1-21/privileged
+          node scripts/privileged-smoke.mjs (Join-Path $dir $metadata.mainBinaryName) --output target/task-1-21/privileged
       - name: Upload actual scenario reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -6,16 +6,19 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFi
 import { dirname, join, resolve } from "node:path";
 import { findNsis } from "./bundle.mjs";
 import { parseArchFlag, resolveWindowsTarget, verifyPeArchitecture } from "./lib/windows-target.mjs";
+import { installerMetadata } from "./lib/nexus-identity.mjs";
 import { pathToFileURL } from "node:url";
 
 const root = resolve(import.meta.dirname, "..");
 const { arch: requestedArch, rest: cliArgs } = parseArchFlag(process.argv.slice(2));
 const target = resolveWindowsTarget(requestedArch);
+const metadata = installerMetadata(root);
+const mainBinaryName = metadata.mainBinaryName;
 const stage = join(root, "target", "signpath");
 const release = target.cross ? join(root, "target", target.rustTarget, "release") : join(root, "target", "release");
 const helpers = ["argus-taskmgr-launcher.exe", "argus-taskmgr-recover.exe"];
 const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
-const installer = `Argus_${version}_${target.arch}-setup.exe`;
+const installer = `${metadata.artifactPrefix}_${version}_${target.arch}-setup.exe`;
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const bytes = (file) => readFileSync(file);
 const directory = (name) => {
@@ -149,7 +152,7 @@ function prepareApplication() {
   verifyPeArchitecture(main, target.arch);
   embeddedHelpers(main);
   if (peHeaders(main).certificateSize !== 0) throw new Error("Expected an unsigned main executable");
-  copy(join(release, "argus.exe"), join(directory("application-unsigned"), "argus.exe"));
+  copy(join(release, "argus.exe"), join(directory("application-unsigned"), mainBinaryName));
   nsis("capture", join(stage, "staging-setup.exe"));
   if (!existsSync(join(stage, "application-unsigned", "uninstall.exe"))) {
     throw new Error("NSIS did not produce an uninstaller");
@@ -157,17 +160,17 @@ function prepareApplication() {
 }
 
 function buildInstaller() {
-  applySigned("application", ["argus.exe", "uninstall.exe"]);
-  embeddedHelpers(bytes(join(stage, "application-signed", "argus.exe")));
-  copy(join(stage, "application-signed", "argus.exe"), join(release, "argus.exe"));
+  applySigned("application", [mainBinaryName, "uninstall.exe"]);
+  embeddedHelpers(bytes(join(stage, "application-signed", mainBinaryName)));
+  copy(join(stage, "application-signed", mainBinaryName), join(release, "argus.exe"));
   writeFileSync(join(stage, "uninstaller-applied.json"), "");
   // Reuse the rendered script directly: another build would replace
-  // argus.exe and invalidate its signature.
+  // the main executable and invalidate its signature.
   nsis("apply", join(directory("installer-unsigned"), installer));
   if (readJson("uninstaller-applied.json").sha256 !== hash(bytes(join(stage, "application-signed", "uninstall.exe")))) {
     throw new Error("The signed uninstaller was not embedded");
   }
-  if (!bytes(join(release, "argus.exe")).equals(bytes(join(stage, "application-signed", "argus.exe")))) {
+  if (!bytes(join(release, "argus.exe")).equals(bytes(join(stage, "application-signed", mainBinaryName)))) {
     throw new Error("Bundling changed the signed executable");
   }
 }
@@ -178,7 +181,7 @@ function collect() {
   const commit = process.env.GITHUB_SHA;
   if (!/^[a-f0-9]{40}$/.test(commit ?? "")) throw new Error("A complete GitHub commit ID is required");
   const prefix = `Argus_${version}_signpath-test_${commit.slice(0, 7)}_${target.arch}`;
-  copy(join(stage, "application-signed", "argus.exe"), join(out, `${prefix}.exe`));
+  copy(join(stage, "application-signed", mainBinaryName), join(out, `${prefix}.exe`));
   copy(join(stage, "installer-signed", installer), join(out, `${prefix}-setup.exe`));
   const sums = readdirSync(out).filter((name) => name.endsWith(".exe"))
     .sort().map((name) => `${hash(bytes(join(out, name)))}  ${name}`).join("\n");

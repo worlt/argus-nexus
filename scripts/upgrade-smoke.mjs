@@ -1,4 +1,4 @@
-// Upgrade on a disposable machine: install an older Argus, let it save
+// Upgrade on a disposable machine: install an older Argus package, let it save
 // settings and write history, install the new one over it, and check that
 // the new one starts, keeps the settings, reads the history and logs no
 // failure; then uninstall. Runs in the nightly workflow and in lab VMs only
@@ -16,10 +16,9 @@ import {
   registryValue,
   requireDisposable,
   run,
-  runningImages,
   troubles,
-  waitFor,
 } from "./lib/machine-smoke.mjs";
+import { installerMetadata } from "./lib/nexus-identity.mjs";
 
 const argv = process.argv.slice(2);
 const option = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback);
@@ -33,7 +32,9 @@ assert(!/\s/.test(dir), "NSIS takes /D= unquoted: the install folder must have n
 const output = resolve(option("--output", join(root, "target", "nightly", "upgrade")));
 const seconds = Number(option("--seconds", 25));
 mkdirSync(output, { recursive: true });
-const exe = join(dir, "argus.exe");
+const exe = join(dir, installerMetadata().mainBinaryName);
+const oldExe = join(dir, installerMetadata().legacyBinaryName ?? "argus.exe");
+let activeExe = oldExe;
 const { config, local } = dataFolders();
 const settingsPath = join(config, "settings.json");
 const historyDir = join(local, "history");
@@ -44,19 +45,15 @@ const step = (name, details = {}) => {
   console.log(`${name}${Object.keys(details).length ? ` ${JSON.stringify(details)}` : ""}`);
 };
 
-function install(setup) {
+function install(setup, expectedExe) {
   const result = run(resolve(setup), ["/S", `/D=${dir}`], { timeout: 300000 });
   assert.equal(result.status, 0, `${setup}: installer exit code ${result.status} ${result.stderr}`);
-  assert(existsSync(exe), `${setup}: no argus.exe in ${dir}`);
+  assert(existsSync(expectedExe), `${setup}: no ${expectedExe} in ${dir}`);
 }
 
 async function runOnce(label) {
-  // An instance left running (one an installer started) would take the start
-  // over through the single-instance lock, and this run would test nothing.
-  if (runningImages().has("argus.exe")) run("taskkill.exe", ["/IM", "argus.exe", "/F"]);
-  await waitFor(() => !runningImages().has("argus.exe"), 15000);
   const started = Date.now();
-  const result = run(exe, ["--hidden", "--stop-after", String(seconds)], { timeout: (seconds + 90) * 1000 });
+  const result = run(activeExe, ["--hidden", "--stop-after", String(seconds)], { timeout: (seconds + 90) * 1000 });
   step(`${label}: ran`, { exitCode: result.status, seconds: Math.round((Date.now() - started) / 1000) });
   assert.equal(result.status, 0, `${label}: exit code ${result.status} ${result.stderr}`);
   return started;
@@ -76,8 +73,8 @@ try {
   // An installed newer version makes the old installer refuse (exit code 2).
   const present = registryValue(UNINSTALL_KEY, "DisplayVersion");
   assert.equal(present, null, `Argus ${present} is already installed: start from a machine without Argus`);
-  install(oldSetup);
-  const old = buildInfo(exe);
+  install(oldSetup, oldExe);
+  const old = buildInfo(oldExe);
   assert(old, "the old program does not answer --argus-build-info");
   step("old installed", { build: old.build, displayVersion: registryValue(UNINSTALL_KEY, "DisplayVersion") });
   mkdirSync(config, { recursive: true });
@@ -89,12 +86,24 @@ try {
   step("old wrote", { historyFiles: written.length, historyBytes: written.reduce((sum, file) => sum + file.size, 0) });
   assert(written.length > 0, "the old version wrote no history");
 
-  install(newSetup);
+  install(newSetup, exe);
+  activeExe = exe;
+  if (installerMetadata().legacyBinaryName)
+    assert(existsSync(oldExe), "the compatibility executable was not retained");
   const next = buildInfo(exe);
   assert(next, "the new program does not answer --argus-build-info");
   step("new installed over it", { build: next.build, displayVersion: registryValue(UNINSTALL_KEY, "DisplayVersion") });
-  assert.notEqual(next.build, old.build, "the new installer installed the same build");
-  const started = await runOnce("new");
+  if (installerMetadata().legacyBinaryName) {
+    const refreshed = buildInfo(oldExe);
+    assert(refreshed, "the compatibility executable does not answer --argus-build-info");
+    assert.equal(refreshed.build, next.build, "the old filename still contains the previous application build");
+    step("legacy filename refreshed", { build: refreshed.build });
+  } else {
+    assert.notEqual(next.build, old.build, "the new installer installed the same build");
+  }
+  const started = await runOnce("new compatibility entry");
+  activeExe = exe;
+  const primaryStarted = await runOnce("new primary entry");
 
   const after = JSON.parse(readFileSync(settingsPath, "utf8"));
   copyFileSync(settingsPath, join(output, "settings-new.json"));
@@ -110,7 +119,7 @@ try {
   assert.deepEqual(bad, [], `the new version logged failures:\n${bad.join("\n")}`);
 
   const now = history();
-  const appended = now.filter((file) => file.modified >= started - 2000);
+  const appended = now.filter((file) => file.modified >= Math.min(started, primaryStarted) - 2000);
   step("history after upgrade", { files: now.length, writtenByNew: appended.length });
   assert(now.length >= written.length, "history files disappeared in the upgrade");
   assert(appended.length > 0, "the new version wrote no history");

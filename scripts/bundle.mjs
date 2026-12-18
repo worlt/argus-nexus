@@ -72,7 +72,10 @@ export function renderInstaller(metadata, paths) {
     sidebar_image: "",
     header_image: "",
     uninstaller_header_image: "",
-    main_binary_name: "argus",
+    main_binary_name: paths.legacyNexusName
+      ? "argus"
+      : metadata.identityKind === "nexus" ? "ArgusNexus" : "argus",
+    legacy_binary_name: metadata.identityKind === "nexus" && !paths.legacyNexusName ? "argus.exe" : "",
     main_binary_path: paths.binary,
     bundle_id: metadata.identifier,
     nexus_identity: metadata.identityKind === "nexus" ? "true" : "false",
@@ -116,8 +119,11 @@ export function bundle(argv = process.argv.slice(2)) {
   if (process.platform !== "win32")
     throw Error("Native installer packaging currently supports Windows.");
   const { arch: requestedArch } = parseArchFlag(argv);
+  const legacyNexusName = argv.includes("--legacy-nexus-name");
   const target = resolveWindowsTarget(requestedArch);
   const metadata = installerMetadata(root);
+  if (legacyNexusName && metadata.identityKind !== "nexus")
+    throw Error("--legacy-nexus-name is only for Nexus migration testing");
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
   if (version !== metadata.version) throw Error("Application version metadata differs");
   const profileDir = target.cross ? join(root, "target", target.rustTarget, "release") : join(root, "target/release");
@@ -126,7 +132,7 @@ export function bundle(argv = process.argv.slice(2)) {
   verifyPeArchitecture(image, target.arch);
   verifyComctl32Imports(image, readFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "comctl32.dll")));
   const build = target.cross ? readCrossVersionInfo(binary, version) : readBuildInfo(binary, version);
-  const output = join(profileDir, `bundle/nsis/${metadata.artifactPrefix}_${build.build}_${target.arch}-setup.exe`);
+  const output = join(profileDir, `bundle/nsis/${metadata.artifactPrefix}_${build.build}_${target.arch}${legacyNexusName ? "-legacy-name" : ""}-setup.exe`);
   const directory = join(profileDir, `nsis/${target.arch}`);
   mkdirSync(directory, { recursive: true });
   mkdirSync(dirname(output), { recursive: true });
@@ -145,6 +151,7 @@ export function bundle(argv = process.argv.slice(2)) {
         icon: join(root, "resources/icons/icon.ico"),
         hooks: join(root, "packaging/windows/installer-hooks.nsh"),
         sizeKiB: Math.ceil(statSync(binary).size / 1024),
+        legacyNexusName,
       }),
   );
   const result = spawnSync(findNsis(), ["/V2", script], {

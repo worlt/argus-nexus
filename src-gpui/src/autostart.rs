@@ -106,15 +106,35 @@ fn command(program: &Path, args: &str) -> String {
 /// The argus.exe the installer put in place: per machine, so recorded under
 /// HKLM, which only administrators can change.
 pub(crate) fn installed(product: &str) -> Option<PathBuf> {
+    installed_images(product).into_iter().next()
+}
+
+/// Main executable followed by any supported compatibility entry point.
+pub(crate) fn installed_images(product: &str) -> Vec<PathBuf> {
     let key = wide(&format!(
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{product}"
     ));
     let key = PCWSTR(key.as_ptr());
-    let path = install_path(
-        &read(HKEY_LOCAL_MACHINE, key, "InstallLocation")?,
-        &read(HKEY_LOCAL_MACHINE, key, "MainBinaryName")?,
-    )?;
-    path.is_file().then_some(path)
+    let Some(location) = read(HKEY_LOCAL_MACHINE, key, "InstallLocation") else {
+        return Vec::new();
+    };
+    let Some(binary) = read(HKEY_LOCAL_MACHINE, key, "MainBinaryName") else {
+        return Vec::new();
+    };
+    let Some(main) = install_path(&location, &binary) else {
+        return Vec::new();
+    };
+    if !main.is_file() {
+        return Vec::new();
+    }
+    let mut images = vec![main.clone()];
+    if let Some(legacy) = argus_app::config::legacy_installed_binary_name()
+        && let Some(path) = install_path(&location, legacy)
+        && path.is_file()
+    {
+        images.push(path);
+    }
+    images
 }
 
 /// The executable an uninstall entry's InstallLocation (the installer writes

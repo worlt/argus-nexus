@@ -77,6 +77,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build application and NSIS installer
         run: node scripts/build.mjs --installer --arch ${{ matrix.arch }}
+      - name: Build previous Nexus filename layout for migration test
+        run: node scripts/bundle.mjs --arch ${{ matrix.arch }} --legacy-nexus-name
+      - name: Upgrade the previous argus.exe layout to ArgusNexus.exe
+        run: |
+          $meta = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          $old = Get-ChildItem "target/release/bundle/nsis/$($meta.artifactPrefix)_*_${{ matrix.arch }}-legacy-name-setup.exe" | Select-Object -First 1
+          $new = Get-ChildItem "target/release/bundle/nsis/$($meta.artifactPrefix)_*_${{ matrix.arch }}-setup.exe" | Select-Object -First 1
+          if (-not $old -or -not $new) { throw "Missing one of the migration installers" }
+          node scripts/upgrade-smoke.mjs $old.FullName $new.FullName --dir (Join-Path $env:RUNNER_TEMP "nexus-name-migration") --seconds 3 --output target/package/name-migration
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install and uninstall silently
         run: |
           $ErrorActionPreference = "Stop"
@@ -89,7 +99,7 @@ jobs:
           $key = "HKLM:\$($meta.uninstallKey)"
           $p = Start-Process $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "安装程序退出码 $($p.ExitCode)" }
-          foreach ($file in "argus.exe", "uninstall.exe") {
+          foreach ($file in (@($meta.mainBinaryName, $meta.legacyBinaryName, "uninstall.exe") | Where-Object { $_ })) {
             if (-not (Test-Path (Join-Path $dir $file))) { throw "安装后缺少 $file" }
           }
           $entry = Get-ItemProperty $key
@@ -100,14 +110,15 @@ jobs:
             if (-not $probe.WaitForExit(30000)) { $probe.Kill(); throw "更新安装类型检查超时：$exe" }
             if ($probe.ExitCode -ne $expected) { throw "更新安装类型错误：$exe（$($probe.ExitCode)）" }
           }
-          Assert-UpdateKind (Join-Path $dir "argus.exe") 0
+          Assert-UpdateKind (Join-Path $dir $meta.mainBinaryName) 0
+          if ($meta.legacyBinaryName) { Assert-UpdateKind (Join-Path $dir $meta.legacyBinaryName) 0 }
           $copies = Join-Path $env:RUNNER_TEMP "argus-update-copies"
           New-Item -ItemType Directory -Path $copies -Force | Out-Null
           $copy = Join-Path $copies "argus-admin-$([guid]::NewGuid()).exe"
-          Copy-Item (Join-Path $dir "argus.exe") $copy
+          Copy-Item (Join-Path $dir $meta.mainBinaryName) $copy
           Assert-UpdateKind $copy 1
           $portable = Join-Path $copies "argus-portable.exe"
-          Copy-Item "target/release/argus.exe" $portable
+          Copy-Item (Join-Path "target/release" $meta.mainBinaryName) $portable
           Assert-UpdateKind $portable 1
           Copy-Item (Join-Path $dir "uninstall.exe") (Join-Path $copies "uninstall.exe")
           Assert-UpdateKind $portable 1
@@ -121,7 +132,7 @@ jobs:
           $setupItem = Get-ChildItem "target/release/bundle/nsis/$($meta.artifactPrefix)_*_${{ matrix.arch }}-setup.exe" | Select-Object -First 1
           $portableName = $setupItem.Name -replace '-setup\.exe$', '.exe'
           Copy-Item -LiteralPath $setupItem.FullName -Destination (Join-Path "staged" $setupItem.Name)
-          Copy-Item -LiteralPath "target/release/argus.exe" -Destination (Join-Path "staged" $portableName)
+          Copy-Item -LiteralPath (Join-Path "target/release" $meta.mainBinaryName) -Destination (Join-Path "staged" $portableName)
           $sums = Get-ChildItem staged/*.exe | Sort-Object Name | ForEach-Object {
             "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
           }

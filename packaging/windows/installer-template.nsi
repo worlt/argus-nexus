@@ -41,6 +41,7 @@ ManifestDPIAwareness PerMonitorV2
 !define UNINSTALLERICON "{{uninstaller_icon}}"
 !define UNINSTALLERHEADERIMAGE "{{uninstaller_header_image}}"
 !define MAINBINARYNAME "{{main_binary_name}}"
+!define LEGACYBINARYNAME "{{legacy_binary_name}}"
 !define MAINBINARYSRCPATH "{{main_binary_path}}"
 !define BUNDLEID "{{bundle_id}}"
 !define NEXUSIDENTITY "{{nexus_identity}}"
@@ -321,6 +322,31 @@ Function .onInit
 FunctionEnd
 
 
+!macro ARGUS_COPY_BINARY TARGET RETRY_LABEL QUIT_LABEL
+  ${RETRY_LABEL}:
+    SetDetailsPrint none
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\argus-installer.exe" --argus-installer-copy "$INSTDIR\${TARGET}" $HWNDPARENT $LANGUAGE $1' $0
+    ${If} ${Errors}
+      System::Call 'kernel32::GetLastError() i .r0'
+      ${If} $0 = 0
+        StrCpy $0 1
+      ${EndIf}
+    ${EndIf}
+    SetDetailsPrint both
+    ${If} $0 != 0
+      ${If} $0 != 1223
+        !insertmacro ARGUS_TEXT $2 ArgusCopyFailed
+        DetailPrint "$2"
+        IfSilent ${QUIT_LABEL} 0
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$2" IDRETRY ${RETRY_LABEL}
+      ${EndIf}
+      ${QUIT_LABEL}:
+      SetErrorLevel $0
+      Quit
+    ${EndIf}
+!macroend
+
 Section Install
   ; Argus: before anything creates or writes $INSTDIR. The helper makes a
   ; folder outside Program Files as only administrators may change it (or an
@@ -336,28 +362,12 @@ Section Install
   StrCpy $1 "interactive"
   IfSilent 0 +2
     StrCpy $1 "silent"
-  argus_prepare_retry:
-    SetDetailsPrint none
-    ClearErrors
-    ExecWait '"$PLUGINSDIR\argus-installer.exe" --argus-installer-copy "$INSTDIR\${MAINBINARYNAME}.exe" $HWNDPARENT $LANGUAGE $1' $0
-    ${If} ${Errors}
-      System::Call 'kernel32::GetLastError() i .r0'
-      ${If} $0 = 0
-        StrCpy $0 1
-      ${EndIf}
-    ${EndIf}
-    SetDetailsPrint both
-    ${If} $0 != 0
-      ${If} $0 != 1223
-        !insertmacro ARGUS_TEXT $2 ArgusCopyFailed
-        DetailPrint "$2"
-        IfSilent argus_prepare_quit 0
-        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$2" IDRETRY argus_prepare_retry
-      ${EndIf}
-      argus_prepare_quit:
-      SetErrorLevel $0
-      Quit
-    ${EndIf}
+  !if "${LEGACYBINARYNAME}" != ""
+    ; Replace an old-name executable first. Its identity-aware preflight closes
+    ; the running legacy main process and preserves existing shortcut targets.
+    !insertmacro ARGUS_COPY_BINARY "${LEGACYBINARYNAME}" argus_legacy_retry argus_legacy_quit
+  !endif
+  !insertmacro ARGUS_COPY_BINARY "${MAINBINARYNAME}.exe" argus_prepare_retry argus_prepare_quit
 
   ; Argus: the installer helper has copied the executable, with retry and native error logging.
   SetOutPath $INSTDIR
@@ -382,7 +392,12 @@ Section Install
   ReadRegStr $OldMainBinaryName SHCTX "${UNINSTKEY}" "MainBinaryName"
   ${If} $OldMainBinaryName != ""
   ${AndIf} $OldMainBinaryName != "${MAINBINARYNAME}.exe"
+  !if "${LEGACYBINARYNAME}" == ""
     Delete "$INSTDIR\$OldMainBinaryName"
+  !else
+    ${AndIf} $OldMainBinaryName != "${LEGACYBINARYNAME}"
+    Delete "$INSTDIR\$OldMainBinaryName"
+  !endif
   ${EndIf}
 
   ; Save current MAINBINARYNAME for future updates
@@ -471,6 +486,9 @@ Section Uninstall
   !endif
 
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !if "${LEGACYBINARYNAME}" != ""
+    !insertmacro CheckIfAppIsRunning "$INSTDIR\${LEGACYBINARYNAME}" "${PRODUCTNAME}"
+  !endif
 
   ; Close verified task manager interface copies before removing their files.
   ${If} $DeleteAppDataCheckboxState = 1
@@ -482,6 +500,10 @@ Section Uninstall
   Delete "$INSTDIR\${MAINBINARYNAME}.exe"
   ; Argus: a new program the installer helper was still writing when it stopped.
   Delete "$INSTDIR\${MAINBINARYNAME}.exe.partial"
+  !if "${LEGACYBINARYNAME}" != ""
+    Delete "$INSTDIR\${LEGACYBINARYNAME}"
+    Delete "$INSTDIR\${LEGACYBINARYNAME}.partial"
+  !endif
 
   ; Delete uninstaller
   Delete "$INSTDIR\uninstall.exe"

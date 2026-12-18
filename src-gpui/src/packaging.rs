@@ -52,7 +52,7 @@ pub fn run_mode() -> Option<i32> {
 }
 
 /// Makes the shell show the icons of files an install replaced under the same
-/// names (argus.exe, and argus.ico for administrator startup). Explorer caches
+/// names (the installed executable and argus.ico for administrator startup). Explorer caches
 /// icons by path and index, so shortcuts on the desktop and pinned to the
 /// taskbar would keep the previous version's icon until it restarts.
 /// SHCNE_ASSOCCHANGED drops that cache only when it comes from a process of

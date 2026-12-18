@@ -93,7 +93,7 @@ if (mode === "dev") {
       const name = `run-${Date.now()}`;
       const directory = resolve(runs, name);
       mkdirSync(directory, { recursive: true });
-      const image = resolve(directory, "argus.exe");
+      const image = resolve(directory, "ArgusNexus.exe");
       copyFileSync(executable, image);
       // The previous instance has exited; older copies are no longer used.
       pruneRuns(runs, name);

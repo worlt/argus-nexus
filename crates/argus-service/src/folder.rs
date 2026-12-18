@@ -29,7 +29,7 @@ use crate::util::{Handle, UNSAFE_PATH, wide, win};
 /// What an installation keeps in its folder. A folder that holds only these,
 /// or nothing, can be replaced by a new one. In place, remove the main
 /// program last so it stays available if removing the uninstaller fails.
-const OURS: [&str; 2] = ["uninstall.exe", "argus.exe"];
+const OURS: [&str; 3] = ["uninstall.exe", "argus.exe", "ArgusNexus.exe"];
 
 /// More entries than an installation folder ever holds: not looked through.
 const MAX_ENTRIES: usize = 256;
@@ -730,7 +730,7 @@ mod tests {
 
         std::fs::remove_dir_all(&root).unwrap();
         assert_eq!(plain, Ok(()));
-        assert_eq!(plain_left, [None, None]);
+        assert_eq!(plain_left, OURS.map(|_| None));
         assert_eq!(unpinned.map_err(|failure| failure.code), Err(32));
         assert_eq!(unpinned_left, OURS.map(|_| Some(b"old".to_vec())));
         for (result, files) in blocked {

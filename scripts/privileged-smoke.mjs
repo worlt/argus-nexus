@@ -19,7 +19,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import {
   IFEO_KEY,
   IDENTIFIER,
@@ -188,7 +188,7 @@ try {
   // With the caller still open, the replacement would hand the request over to it.
   caller.kill();
   await waitFor(() => caller.exitCode !== null || caller.signalCode !== null, 15000);
-  await waitFor(() => !runningImages().has("argus.exe"), 15000);
+  await waitFor(() => !runningImages().has(basename(exe).toLowerCase()), 15000);
   const { local } = dataFolders();
   const taskmgrLog = join(local, "logs", "diagnostics", "taskmgr.log");
   const logOffset = existsSync(taskmgrLog) ? readFileSync(taskmgrLog, "utf8").length : 0;

@@ -14,7 +14,8 @@ $directory = $env:ARGUS_SMOKE_DIRECTORY
 $key = $env:ARGUS_SMOKE_UNINSTALL_KEY
 $uninstaller = Join-Path $PSScriptRoot "uninstall.exe"
 $timeout = [int]$env:ARGUS_SMOKE_TIMEOUT_MS
-$files = @("argus.exe", "uninstall.exe") | ForEach-Object { Join-Path $directory $_ }
+$mainFiles = $env:ARGUS_SMOKE_MAIN_FILES -split '\|'
+$files = @($mainFiles + "uninstall.exe") | ForEach-Object { Join-Path $directory $_ }
 if (-not (Test-Path -LiteralPath $key)) { throw "Uninstall entry missing before uninstall: $key" }
 foreach ($file in $files) {
   if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Installed file missing before uninstall: $file" }
@@ -73,6 +74,10 @@ export function uninstallSmoke(directory, {
         ARGUS_SMOKE_DIRECTORY: target,
         ARGUS_SMOKE_UNINSTALL_KEY: uninstallKey,
         ARGUS_SMOKE_TIMEOUT_MS: String(timeoutMs),
+        ARGUS_SMOKE_MAIN_FILES: [
+          installerMetadata().mainBinaryName,
+          installerMetadata().legacyBinaryName,
+        ].filter(Boolean).join("|"),
       },
     };
     let result = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", file], options);

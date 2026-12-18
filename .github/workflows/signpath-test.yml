@@ -83,6 +83,11 @@ jobs:
       - name: Prepare NSIS bundle metadata
         # Render the native installer before the main executable is signed.
         run: node scripts/build.mjs --bundle-only
+      - name: Read installer executable identity
+        run: |
+          $meta = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          "MAIN_BINARY_NAME=$($meta.mainBinaryName)" >> $env:GITHUB_ENV
+          "LEGACY_BINARY_NAME=$($meta.legacyBinaryName)" >> $env:GITHUB_ENV
       - name: Capture application and uninstaller
         run: node scripts/signpath.mjs prepare-application
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -140,9 +145,10 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP "argus-signpath-smoke"
           $process = Start-Process $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
-          foreach ($name in "argus.exe", "uninstall.exe") {
+          foreach ($name in (@($env:MAIN_BINARY_NAME, $env:LEGACY_BINARY_NAME, "uninstall.exe") | Where-Object { $_ })) {
             $installed = Join-Path $dir $name
-            $expected = Join-Path "target/signpath/application-signed" $name
+            $expectedName = if ($name -eq $env:LEGACY_BINARY_NAME) { $env:MAIN_BINARY_NAME } else { $name }
+            $expected = Join-Path "target/signpath/application-signed" $expectedName
             if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $expected).Hash) {
               throw "Installed file differs from signed input: $name"
             }

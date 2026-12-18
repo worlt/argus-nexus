@@ -4,6 +4,8 @@ import test from "node:test";
 
 const packageWorkflow = readFileSync(new URL("../../.github/workflows/package.yml", import.meta.url), "utf8");
 const releaseWorkflow = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+const signPathWorkflow = readFileSync(new URL("../../.github/workflows/signpath-test.yml", import.meta.url), "utf8");
+const nightlyWorkflow = readFileSync(new URL("../../.github/workflows/nightly.yml", import.meta.url), "utf8");
 
 test("manual unsigned packages can be built for testing without enabling distribution", () => {
   assert.match(
@@ -13,8 +15,23 @@ test("manual unsigned packages can be built for testing without enabling distrib
   assert.match(packageWorkflow, /Install and uninstall silently/);
   assert.match(packageWorkflow, /argus-portable\.exe/);
   assert.match(packageWorkflow, /upload-artifact/);
+  assert.match(packageWorkflow, /Build previous Nexus filename layout for migration test/);
+  assert.match(packageWorkflow, /Upgrade the previous argus\.exe layout to ArgusNexus\.exe/);
+  assert.match(packageWorkflow, /legacy-name-setup/);
+  assert.match(packageWorkflow, /installerMetadata\(\)/);
+  assert.match(packageWorkflow, /\$meta\.mainBinaryName/);
+  assert.match(packageWorkflow, /\$meta\.legacyBinaryName/);
 });
 
 test("public Release remains disabled until Nexus distribution is enabled", () => {
   assert.match(releaseWorkflow, /if:\s*\$\{\{\s*vars\.NEXUS_DISTRIBUTION_ENABLED\s*==\s*'true'\s*\}\}/);
+  assert.match(releaseWorkflow, /MAIN_BINARY_NAME/);
+  assert.match(releaseWorkflow, /LEGACY_BINARY_NAME/);
+});
+
+test("service and signing workflows follow the active installed executable name", () => {
+  assert.match(nightlyWorkflow, /\$meta\.mainBinaryName/);
+  assert.match(signPathWorkflow, /MAIN_BINARY_NAME/);
+  assert.match(signPathWorkflow, /LEGACY_BINARY_NAME/);
+  assert.match(signPathWorkflow, /expectedName = if/);
 });

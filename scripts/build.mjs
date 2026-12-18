@@ -3,8 +3,10 @@
 //   node scripts/build.mjs [--arch x64|arm64] [--installer | --bundle-only] [--skip-helpers]
 //   node scripts/build.mjs [--arch x64|arm64] --quick   target/[<triple>/]quick/argus.exe
 import { spawnSync } from "node:child_process";
+import { copyFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArchFlag, resolveWindowsTarget } from "./lib/windows-target.mjs";
+import { installerMetadata } from "./lib/nexus-identity.mjs";
 const root = resolve(import.meta.dirname, "..");
 const { arch: requestedArch, rest } = parseArchFlag(process.argv.slice(2));
 const target = resolveWindowsTarget(requestedArch);
@@ -24,3 +26,8 @@ if (!args.has("--bundle-only")) {
 }
 if (args.has("--installer") || args.has("--bundle-only"))
   run(process.execPath, ["scripts/bundle.mjs", "--arch", target.arch]);
+const profileDirectory = target.cross
+  ? resolve("target", target.rustTarget, quick ? "quick" : "release")
+  : resolve("target", quick ? "quick" : "release");
+if (installerMetadata().identityKind === "nexus")
+  copyFileSync(resolve(profileDirectory, "argus.exe"), resolve(profileDirectory, "ArgusNexus.exe"));

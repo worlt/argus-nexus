@@ -149,13 +149,13 @@ fn is_portable(id: &str) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return true;
     };
-    let installed = crate::autostart::installed(argus_app::config::product_name());
+    let installed = crate::autostart::installed_images(argus_app::config::product_name());
     let admin_source = argus_service::admin::is_copy(&exe, id)
         .then(|| argus_service::admin::source(id))
         .flatten();
     !installed_image(
         &exe,
-        installed.as_deref(),
+        &installed,
         admin_source.as_deref(),
         argus_service::taskmgr::is_interface_copy(&exe),
     )
@@ -174,7 +174,7 @@ fn portable_for_identity(id: &str, installed_state: impl FnOnce() -> bool) -> bo
 /// installed image.
 fn installed_image(
     exe: &Path,
-    installed: Option<&Path>,
+    installed: &[PathBuf],
     admin_source: Option<&Path>,
     task_manager_copy: bool,
 ) -> bool {
@@ -185,7 +185,7 @@ fn installed_image(
             .eq_ignore_ascii_case(&full(b).to_string_lossy())
     };
     task_manager_copy
-        || installed.is_some_and(|installed| {
+        || installed.iter().any(|installed| {
             same(exe, installed) || admin_source.is_some_and(|source| same(source, installed))
         })
 }
@@ -1798,31 +1798,33 @@ mod tests {
 
     #[test]
     fn copies_of_the_installation_update_through_the_installer() {
-        let installed = Path::new(r"C:Program FilesArgusargus.exe");
+        let installed = Path::new(r"C:Program FilesArgus NexusArgusNexus.exe");
+        let compatibility = Path::new(r"C:Program FilesArgus Nexusargus.exe");
         let portable = Path::new(r"C:Downloadsargus.exe");
         let copy = Path::new(r"C:UsersaAppDataLocaladminargus-admin-1.exe");
-        assert!(installed_image(installed, Some(installed), None, false));
+        assert!(installed_image(installed, &[installed.to_path_buf()], None, false));
         assert!(installed_image(
-            Path::new(r"c:program filesargusARGUS.EXE"),
-            Some(installed),
+            Path::new(r"c:program filesargus nexusARGUSNEXUS.EXE"),
+            &[installed.to_path_buf()],
             None,
             false
         ));
-        assert!(!installed_image(portable, Some(installed), None, false));
-        assert!(!installed_image(portable, None, None, false));
+        assert!(!installed_image(portable, &[installed.to_path_buf()], None, false));
+        assert!(!installed_image(portable, &[], None, false));
+        assert!(installed_image(compatibility, &[compatibility.to_path_buf()], None, false));
         assert!(installed_image(
             copy,
-            Some(installed),
+            &[installed.to_path_buf()],
             Some(installed),
             false
         ));
         assert!(!installed_image(
             copy,
-            Some(installed),
+            &[installed.to_path_buf()],
             Some(portable),
             false
         ));
-        assert!(installed_image(copy, None, None, true));
+        assert!(installed_image(copy, &[], None, true));
     }
 
     /// Settings that could not be read at start keep a release build from

@@ -40,6 +40,8 @@ export function installerMetadata(root = workspace) {
   const contract = readIdentityContract(root);
   const manifest = JSON.parse(readFileSync(join(root, "resources", "app.json"), "utf8"));
   const active = activeIdentity(root);
+  const mainBinaryName = active.kind === "nexus" ? "ArgusNexus.exe" : "argus.exe";
+  const legacyBinaryName = active.kind === "nexus" ? "argus.exe" : null;
   if (active.kind === "nexus") {
     return {
       ...manifest,
@@ -52,6 +54,8 @@ export function installerMetadata(root = workspace) {
       manufacturerRootKey: "Software\\" + contract.publisher,
       manufacturerKey: "Software\\" + contract.publisher + "\\" + contract.productName,
       artifactPrefix: contract.productName,
+      mainBinaryName,
+      legacyBinaryName,
     };
   }
   return {
@@ -62,6 +66,8 @@ export function installerMetadata(root = workspace) {
     manufacturerRootKey: "Software\\" + manifest.publisher,
     manufacturerKey: "Software\\" + manifest.publisher + "\\" + manifest.productName,
     artifactPrefix: manifest.productName,
+    mainBinaryName,
+    legacyBinaryName,
   };
 }
 

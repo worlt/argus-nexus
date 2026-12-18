@@ -64,6 +64,24 @@ pub fn product_name() -> &'static str {
     }
 }
 
+/// File installed by this product's installer. The Nexus name is part of its
+/// on-disk identity, while the upstream product keeps its original filename.
+pub fn installed_binary_name() -> &'static str {
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => "argus.exe",
+        crate::nexus_identity::ActiveIdentitySource::Nexus => "ArgusNexus.exe",
+    }
+}
+
+/// Older Nexus installers and existing shortcuts use this compatibility name.
+pub fn legacy_installed_binary_name() -> Option<&'static str> {
+    matches!(
+        crate::nexus_identity::active_source(),
+        crate::nexus_identity::ActiveIdentitySource::Nexus
+    )
+    .then_some("argus.exe")
+}
+
 pub fn identifier() -> &'static str {
     match crate::nexus_identity::active_source() {
         crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => manifest()["identifier"]
@@ -153,6 +171,8 @@ mod tests {
             .find(|product| product["identifier"].as_str() == Some(super::identifier()))
             .unwrap();
         assert_eq!(active["productName"].as_str(), Some(super::product_name()));
+        assert_eq!(super::installed_binary_name(), "ArgusNexus.exe");
+        assert_eq!(super::legacy_installed_binary_name(), Some("argus.exe"));
         let modes = [(false, false), (false, true), (true, false), (true, true)];
         for product in fixture["products"].as_array().unwrap() {
             for profile in fixture["profiles"].as_array().unwrap() {

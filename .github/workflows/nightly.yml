@@ -188,7 +188,8 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP "argus"
           $p = Start-Process $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "安装程序退出码 $($p.ExitCode)" }
-          "ARGUS_EXE=$(Join-Path $dir 'argus.exe')" >> $env:GITHUB_ENV
+          $meta = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
+          "ARGUS_EXE=$(Join-Path $dir $meta.mainBinaryName)" >> $env:GITHUB_ENV
       - name: Install, update, repair and remove the service; replace and restore Task Manager
         run: node scripts/privileged-smoke.mjs $env:ARGUS_EXE --output target/nightly/privileged
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

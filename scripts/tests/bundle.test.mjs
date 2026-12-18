@@ -33,6 +33,9 @@ test("installer escapes paths and carries native updater restart flags", () => {
   assert.ok(text.includes("--argus-launch-installed $R0"));
   assert.ok(!text.includes("WebView"));
   assert.ok(!text.includes("{{"));
+  const nexus = renderInstaller({ productName: "Argus Nexus", publisher: "Nexus", installationDirectory: "Argus Nexus", uninstallKey: "Software\\Nexus", manufacturerRootKey: "Software\\Nexus", manufacturerKey: "Software\\Nexus\\Argus Nexus", version: "1.2.3", homepage: "", identifier: "dev.worlt.argusnexus", identityKind: "nexus", copyright: "Test" }, { binary: "C:/app/argus.exe", output: "C:/setup.exe", icon: "C:/app.ico", hooks: "C:/hooks.nsh", sizeKiB: 10 });
+  assert.ok(nexus.includes('!define MAINBINARYNAME "ArgusNexus"'));
+  assert.ok(nexus.includes('!define LEGACYBINARYNAME "argus.exe"'));
 });
 
 test("installer keeps artifact metadata visible and package precedence separate", () => {
@@ -76,17 +79,30 @@ test("Nexus installer runs identity-scoped maintenance and reports deferred repa
     sizeKiB: 10,
   });
   const hooks = fs.readFileSync(path.resolve(import.meta.dirname, "../../packaging/windows/installer-hooks.nsh"), "utf8");
+  const template = fs.readFileSync(path.resolve(import.meta.dirname, "../../packaging/windows/installer-template.nsi"), "utf8");
   const maintenanceStart = hooks.indexOf('!if "${NEXUSIDENTITY}" == "true"');
   const maintenanceEnd = hooks.indexOf("!endif", maintenanceStart);
   const maintenance = hooks.slice(maintenanceStart, maintenanceEnd);
 
   assert.ok(text.includes('!define NEXUSIDENTITY "true"'));
+  assert.ok(text.includes('!define MAINBINARYNAME "ArgusNexus"'));
+  assert.ok(text.includes('!define LEGACYBINARYNAME "argus.exe"'));
+  assert.ok(template.includes('!insertmacro ARGUS_COPY_BINARY "${LEGACYBINARYNAME}"'));
+  assert.ok(template.includes('!insertmacro ARGUS_COPY_BINARY "${MAINBINARYNAME}.exe"'));
+  assert.ok(template.includes('CheckIfAppIsRunning "$INSTDIR\\${LEGACYBINARYNAME}"'));
+  assert.ok(text.includes('Delete "$INSTDIR\\${LEGACYBINARYNAME}"'));
   assert.notEqual(maintenanceStart, -1);
   assert.notEqual(maintenanceEnd, -1);
   assert.ok(maintenance.includes("--argus-admin-refresh"));
   assert.ok(maintenance.includes("--argus-service-refresh"));
   assert.ok(maintenance.includes("ArgusMaintenancePending"));
   assert.ok(!maintenance.includes("ReadRegStr"));
+  const legacyName = renderInstaller(metadata, {
+    binary: "C:/test/argus.exe", output: "C:/test/legacy.exe", icon: "C:/test/icon.ico",
+    hooks: "C:/test/hooks.nsh", sizeKiB: 10, legacyNexusName: true,
+  });
+  assert.ok(legacyName.includes('!define MAINBINARYNAME "argus"'));
+  assert.ok(legacyName.includes('!define LEGACYBINARYNAME ""'));
   assert.throws(() => renderInstaller({ ...metadata, identityKind: undefined }, {}), /active product source/);
 });
 

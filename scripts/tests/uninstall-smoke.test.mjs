@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { uninstallSmoke } from "../uninstall-smoke.mjs";
+import { installerMetadata } from "../lib/nexus-identity.mjs";
 
 const windows = process.platform === "win32";
 let root;
@@ -27,7 +28,7 @@ fn main() {
         while *ptr.add(len) != 0 { len += 1; }
         String::from_utf16_lossy(std::slice::from_raw_parts(ptr, len))
     };
-    let directory = PathBuf::from(command.split_once("_?=").expect("NSIS install argument").1);
+    let directory = PathBuf::from(command.split_once("_?=").expect("NSIS install argument").1.trim().trim_matches('"'));
     let executable = std::env::current_exe().unwrap();
     assert_ne!(executable.parent(), Some(directory.as_path()));
     fs::write(directory.join("executed-copy.txt"), executable.to_str().unwrap()).unwrap();
@@ -37,7 +38,12 @@ fn main() {
     fs::remove_file(directory.join("entry.txt")).unwrap();
     // The registry marker can disappear before file cleanup is complete.
     thread::sleep(Duration::from_millis(400));
-    if mode != "residue" { fs::remove_file(directory.join("argus.exe")).unwrap(); }
+    if mode != "residue" {
+        for name in ["argus.exe", "ArgusNexus.exe"] {
+            let path = directory.join(name);
+            if path.exists() { fs::remove_file(path).unwrap(); }
+        }
+    }
     fs::remove_file(directory.join("uninstall.exe")).unwrap();
 }
 `);
@@ -55,7 +61,8 @@ function installation(mode) {
   const directory = join(root, `installed ${mode} 测试`);
   mkdirSync(directory);
   copyFileSync(fixture, join(directory, "uninstall.exe"));
-  writeFileSync(join(directory, "argus.exe"), "marker, not an executable");
+  for (const name of [installerMetadata().mainBinaryName, installerMetadata().legacyBinaryName].filter(Boolean))
+    writeFileSync(join(directory, name), "marker, not an executable");
   writeFileSync(join(directory, "mode.txt"), mode);
   const uninstallKey = join(directory, "entry.txt");
   writeFileSync(uninstallKey, "registry entry marker");
@@ -66,7 +73,8 @@ test("uninstall waits for the external copy and preserves paths containing space
   const { directory, options } = installation("success");
   assert.match(uninstallSmoke(directory, options), /Uninstaller exit code: 0/);
   assert.equal(existsSync(options.uninstallKey), false);
-  assert.equal(existsSync(join(directory, "argus.exe")), false);
+  for (const name of [installerMetadata().mainBinaryName, installerMetadata().legacyBinaryName].filter(Boolean))
+    assert.equal(existsSync(join(directory, name)), false);
   assert.equal(existsSync(join(directory, "uninstall.exe")), false);
   const executed = readFileSync(join(directory, "executed-copy.txt"), "utf8");
   assert.ok(executed.includes("argus-uninstall-smoke-"));
@@ -77,7 +85,7 @@ test("a failed uninstall reports the real process exit code", { skip: !windows }
   const { directory, options } = installation("failure");
   assert.throws(() => uninstallSmoke(directory, options), /Uninstaller failed with exit code 23/);
   assert.ok(existsSync(options.uninstallKey));
-  assert.ok(existsSync(join(directory, "argus.exe")));
+  assert.ok(existsSync(join(directory, installerMetadata().mainBinaryName)));
 });
 
 test("a removed entry does not hide a remaining application executable", { skip: !windows }, () => {
@@ -85,7 +93,7 @@ test("a removed entry does not hide a remaining application executable", { skip:
   assert.throws(() => uninstallSmoke(directory, options), (error) => {
     assert.match(error.message, /Uninstall incomplete/);
     assert.match(error.message, /registry entry remains=False/);
-    assert.ok(error.message.includes(join(directory, "argus.exe")), error.message);
+    assert.ok(error.message.includes(join(directory, installerMetadata().mainBinaryName)), error.message);
     return true;
   });
 });

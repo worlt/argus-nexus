@@ -445,10 +445,13 @@ mod native {
     }
 
     fn may_close(info: &RM_PROCESS_INFO, image: Option<&Path>, target: &Path) -> bool {
+        let is_installed_binary = target.file_name().is_some_and(|name| {
+            name.eq_ignore_ascii_case(crate::config::installed_binary_name())
+                || crate::config::legacy_installed_binary_name()
+                    .is_some_and(|legacy| name.eq_ignore_ascii_case(legacy))
+        });
         info.Process.dwProcessId != std::process::id()
-            && target
-                .file_name()
-                .is_some_and(|name| name.eq_ignore_ascii_case("argus.exe"))
+            && is_installed_binary
             && info.Process.ProcessStartTime != FILETIME::default()
             && ![RmService, RmCritical, RmExplorer].contains(&info.ApplicationType)
             && image.is_some_and(|path| same_path(path, target))
@@ -1142,11 +1145,12 @@ mod native {
             Some("interactive") => false,
             _ => return Some(87),
         };
-        if !target.is_absolute()
-            || !target
-                .file_name()
-                .is_some_and(|name| name.eq_ignore_ascii_case("argus.exe"))
-        {
+        let accepted_name = target.file_name().is_some_and(|name| {
+            name.eq_ignore_ascii_case(crate::config::installed_binary_name())
+                || crate::config::legacy_installed_binary_name()
+                    .is_some_and(|legacy| name.eq_ignore_ascii_case(legacy))
+        });
+        if !target.is_absolute() || !accepted_name {
             return Some(87);
         }
         argus_core::i18n::set_locale(language);
@@ -1544,6 +1548,12 @@ mod native {
                 Some(Path::new(r"\\?\C:\PROGRAM FILES\Argus\argus.exe")),
                 target
             ));
+        let nexus_target = Path::new(r"C:\Program Files\Argus Nexus\ArgusNexus.exe");
+        assert!(may_close(
+            &info,
+            Some(Path::new(r"C:\Program Files\Argus Nexus\ArgusNexus.exe")),
+            nexus_target
+        ));
             for image in [
                 None,
                 Some(Path::new(r"C:\Other\argus.exe")),
