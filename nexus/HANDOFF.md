@@ -1,5 +1,12 @@
 # Argus Nexus 会话交接
 
+## 2026-12-20 v0.8.1 发布等待跨平台 Clippy 修正
+
+- `main` 与 `v0.8.1` 目前指向 `3b0580b6`。上个 CI Rust 版本夹具和 Windows 字符串比较问题均已修复，之后完整 workspace 测试通过。
+- Release run `50499229204` 的第一次 CI 因 `g6-evidence` 锁测试超时失败。重跑后 Node 测试、rustfmt、常规 Clippy、全量 Rust 测试及 ARM64 Clippy 均通过，最后的 `Clippy (portable crates, macOS target)` 报告 `crates/argus-core/src/history/directory.rs` 中 `OwnedDirectory.marker` 在该目标未读取。
+- 已将字段改名 `_marker`，Windows `AsRawHandle` 仍返回该句柄。本机未装 macOS Rust target，尝试下载长时间无响应后停止。需要运行 Windows 全量复验，然后提交并原子推送 `main` 与更新后的 `v0.8.1` 标签，再监控 Release run 到资产验收完成。
+- 不触碰仓库外签名私钥。远端 `v0.8.1` 尚未发布 Release，可以按 `.github/AGENTS.md` 允许的方式更新此标签。
+
 ## 2026-12-19 v0.8.1 已推送，Release 工作流运行中
 
 - 已将所有功能与 README 改动提交为 `3ede9eae`，快进合入 `main`。版本提交 `593431f6` 创建并推送 `v0.8.1` 标签。

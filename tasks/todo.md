@@ -1,5 +1,13 @@
 # Argus Nexus 当前任务
 
+## 2026-12-20 v0.8.1 跨平台 Clippy 与发布收尾
+
+- [x] 修复首轮 CI 中 `g6-evidence` 临时锁等待超时后，重跑确认 Node 脚本测试全部通过。
+- [x] 修复 CI macOS 目标 Clippy 报出的 `OwnedDirectory.marker` dead-code 警告，保留文件句柄锁定用途。
+- [x] 本地完整 Rust workspace 测试、Clippy、格式、Biome、文档、国际化、Node 292 项、第三方声明与 `v0.8.1` 发布校验通过。
+- [ ] 本地验证字段修复后，提交并推送 `main`，同时更新 `v0.8.1` 标签，等待 CI 完成跨平台 Clippy、双架构构建与签名发布。
+- [ ] 核对 Release 页面、x64/ARM64 下载包及双签名文件。
+
 ## 2026-12-19 本地 x64 Release 预览包与极轻量模式实机内存截图
 
 - [x] 修复 `nexus/{HANDOFF,STATUS,UPDATE-GATE}.md` 与 `tasks/todo.md` 既有 markdownlint 排版问题，`corepack pnpm docs:lint` 与 `node scripts/notices.mjs --check` 通过。

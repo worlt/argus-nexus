@@ -1,5 +1,12 @@
 # Argus Nexus 当前状态
 
+## 2026-12-20 v0.8.1 发布检查与跨平台 Clippy 修复
+
+- 完成对首发 CI 失败的全量复核。首次失败是 Windows runner 临时文件锁测试超时，重跑后该测试通过。随后 macOS 目标 Clippy 揭示 `OwnedDirectory.marker` 在非 Windows 目标上只用于持有文件锁、因而触发 dead-code 警告。
+- 已将 `crates/argus-core/src/history/directory.rs` 的字段改为 `_marker`，Windows 原始句柄实现同步使用该字段，文件锁生命周期保持不变。
+- 当前本地 `main` 与 `v0.8.1` 已推送至 `3b0580b6`。该提交已通过完整本地 Rust workspace 测试、Clippy、格式、Biome、文档、国际化、292 项 Node 测试、第三方声明与发布校验。GitHub 重跑通过 Script tests、rustfmt、Clippy、workspace tests、ARM64 Clippy；macOS 目标 Clippy 报出上述字段警告。
+- 修复后本机尝试安装 `aarch64-apple-darwin` Rust 标准库时下载长时间无进展，已停止安装；没有修改全局工具链配置。需要将此字段修复提交并重新推送 `main` 与 `v0.8.1`，由 CI 确认 macOS Clippy 后继续监控正式构建、签名和 Release 资产。
+
 ## 2026-12-19 v0.8.1 推送状态
 
 - `main` 与带签名更新说明的 `v0.8.1` 标签已原子推送。功能提交为 `3ede9eae`，版本提交为 `593431f6`。

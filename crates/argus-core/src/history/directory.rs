@@ -3,7 +3,7 @@ use super::*;
 pub(super) const MARKER: &str = ".argus-history";
 
 pub(crate) struct OwnedDirectory {
-    marker: fs::File,
+    _marker: fs::File,
     _owner: Option<fs::File>,
     _directory: Option<fs::File>,
 }
@@ -11,7 +11,7 @@ pub(crate) struct OwnedDirectory {
 #[cfg(windows)]
 impl std::os::windows::io::AsRawHandle for OwnedDirectory {
     fn as_raw_handle(&self) -> std::os::windows::io::RawHandle {
-        self.marker.as_raw_handle()
+        self._marker.as_raw_handle()
     }
 }
 
@@ -356,7 +356,7 @@ fn owned_directory_with_policy(
         return Err(invalid());
     }
     Ok(OwnedDirectory {
-        marker,
+        _marker: marker,
         _owner: owner_file,
         _directory: directory,
     })
