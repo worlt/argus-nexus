@@ -361,8 +361,9 @@ impl Desktop {
                     "settings.startup.autostart.desc",
                     vec![autostart],
                 ));
+                cards.push(self.ultra_lightweight_setting(window, cx));
                 cards.push(self.start_page_setting(cx));
-                // The tray's settings are on the Components page.
+                // The tray's appearance and menu settings are on the Components page.
                 cards.push(self.components_link(cx));
             }
             "hotkey" => {

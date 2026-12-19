@@ -79,6 +79,28 @@ pub fn serve(name: &str, owner: String, stop: Arc<Handle>, ready: impl FnOnce())
     )
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum ConnectAction {
+    Connected,
+    Stop,
+    Continue,
+    DisconnectAndContinue,
+    Fail(u32),
+}
+
+fn classify_connect_wait(result: Result<u32>, stop_signaled: bool) -> ConnectAction {
+    match result {
+        Ok(_) => ConnectAction::Connected,
+        // Only treat ERROR_OPERATION_ABORTED as a clean shutdown when the SCM
+        // stop event is actually signaled; a spurious I/O abort must reuse the
+        // listener instead of stopping the service with exit code 0.
+        Err(995) if stop_signaled => ConnectAction::Stop,
+        Err(995 | 109 | 232 | 233) => ConnectAction::DisconnectAndContinue,
+        Err(1460) => ConnectAction::Continue,
+        Err(e) => ConnectAction::Fail(e),
+    }
+}
+
 fn serve_with_descriptor(
     name: &str,
     owner: String,
@@ -114,24 +136,28 @@ fn serve_with_descriptor(
             .as_ref()
             .is_err_and(|e| e.code() == ERROR_PIPE_CONNECTED.to_hresult())
         {
-            match wait_io(
-                listener.0,
-                &mut ov,
-                r,
-                Some(stop.0),
-                Instant::now() + Duration::from_secs(86400),
+            match classify_connect_wait(
+                wait_io(
+                    listener.0,
+                    &mut ov,
+                    r,
+                    Some(stop.0),
+                    Instant::now() + Duration::from_secs(86400),
+                ),
+                unsafe { WaitForSingleObject(stop.0, 0) } == WAIT_OBJECT_0,
             ) {
-                Err(995) => return Ok(()),
-                Err(1460) => continue,
-                Err(109 | 232 | 233) => {
-                    // A client can close between CreateNamedPipe and accept.
+                ConnectAction::Stop => return Ok(()),
+                ConnectAction::Continue => continue,
+                ConnectAction::DisconnectAndContinue => {
+                    // A client can close between CreateNamedPipe and accept, or
+                    // an I/O call can abort without a service stop request.
                     // Reuse this instance to keep the pipe name claimed and
                     // avoid consuming another slot in the bounded instance pool.
                     disconnect(listener.0)?;
                     continue;
                 }
-                Err(e) => return Err(e),
-                Ok(_) => {}
+                ConnectAction::Fail(e) => return Err(e),
+                ConnectAction::Connected => {}
             }
         }
         // Past the limit none is taken, and the client is not asked about;
@@ -236,6 +262,28 @@ pub(crate) mod tests {
     use windows::Win32::System::Threading::SetEvent;
 
     static NEXT: AtomicU32 = AtomicU32::new(0);
+
+    #[test]
+    fn connect_abort_only_stops_service_when_stop_event_is_signaled() {
+        assert_eq!(
+            classify_connect_wait(Ok(0), false),
+            ConnectAction::Connected
+        );
+        assert_eq!(classify_connect_wait(Err(995), true), ConnectAction::Stop);
+        assert_eq!(
+            classify_connect_wait(Err(995), false),
+            ConnectAction::DisconnectAndContinue
+        );
+        assert_eq!(
+            classify_connect_wait(Err(232), false),
+            ConnectAction::DisconnectAndContinue
+        );
+        assert_eq!(
+            classify_connect_wait(Err(1460), false),
+            ConnectAction::Continue
+        );
+        assert_eq!(classify_connect_wait(Err(5), false), ConnectAction::Fail(5));
+    }
 
     #[test]
     fn persistent_workers_defer_thread_local_cleanup_until_shutdown() {

@@ -1,0 +1,38 @@
+{
+    "about":  "Checks the real onboarding import button opens the settings import dialog over onboarding. It uses an isolated fixture profile and does not commit imported data.",
+    "window":  [
+                   1000,
+                   700
+               ],
+    "steps":  [
+                  {
+                      "control":  {
+                                      "dialog":  "onboarding",
+                                      "args":  {
+                                                   "step":  0
+                                               }
+                                  },
+                      "wait":  500,
+                      "inspect":  "layout",
+                      "label":  "welcome",
+                      "expect":  {
+                                     "dialog.kind":  "onboarding",
+                                     "dialog.ready":  true
+                                 },
+                      "capture":  "welcome"
+                  },
+                  {
+                      "control":  {
+                                      "clickAnchor":  "onboarding-import-open"
+                                  },
+                      "wait":  1800,
+                      "inspect":  "layout",
+                      "label":  "settings-import",
+                      "expect":  {
+                                     "dialog.kind":  "settingsImport",
+                                     "dialog.ready":  true
+                                 },
+                      "capture":  "settings-import"
+                  }
+              ]
+}

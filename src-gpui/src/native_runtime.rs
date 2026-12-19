@@ -111,6 +111,7 @@ pub enum WindowPickOutcome {
 #[derive(Clone, Debug)]
 pub enum HostEvent {
     UpdateStatus(UpdateStatus),
+    PrivilegedServiceStatus(argus_service::ServiceStatus),
     ThemeChanged {
         dark: bool,
     },
@@ -119,6 +120,7 @@ pub enum HostEvent {
     Restored(RestoredInfo),
     HotkeyChanged,
     ShowUpdate,
+    SetUltraLightweight(bool),
     CloseToTray,
     TrayPanel(crate::tray_anchor::Anchor),
     TrayCard {
@@ -157,12 +159,14 @@ impl HostEvent {
     pub fn trace_name(&self) -> &'static str {
         match self {
             Self::UpdateStatus(_) => "update-status",
+            Self::PrivilegedServiceStatus(_) => "argus-privileged-service-status",
             Self::ThemeChanged { .. } => "argus-theme",
             Self::LanguageChanged => "argus-language",
             Self::Blur => "argus-blur",
             Self::Restored(_) => "argus-restored",
             Self::HotkeyChanged => "argus-hotkey-changed",
             Self::ShowUpdate => "argus-show-update",
+            Self::SetUltraLightweight(_) => "argus-set-ultra-lightweight",
             Self::CloseToTray => "argus-close-to-tray",
             Self::TrayPanel(_) => "argus-tray-panel",
             Self::TrayCard { .. } => "argus-tray-card",
@@ -185,6 +189,10 @@ impl HostEvent {
         matches!(
             (self, other),
             (Self::UpdateStatus(_), Self::UpdateStatus(_))
+                | (
+                    Self::PrivilegedServiceStatus(_),
+                    Self::PrivilegedServiceStatus(_)
+                )
                 | (Self::ThemeChanged { .. }, Self::ThemeChanged { .. })
                 | (Self::LanguageChanged, Self::LanguageChanged)
                 | (Self::TaskbarCut, Self::TaskbarCut)
@@ -387,6 +395,7 @@ impl HostServices {
                     | HostEvent::TaskbarCard(true)
                     | HostEvent::TaskManagerReady
                     | HostEvent::ShowUpdate
+                    | HostEvent::SetUltraLightweight(_)
             )
         })
     }

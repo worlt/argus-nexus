@@ -789,10 +789,21 @@ impl Desktop {
                             }
                             this.prefetch(window, cx);
                             // The privilege badge follows the service: it may start after Argus.
-                            // An administrator needs no service, but reads its state once:
+                            // An administrator needs no service, but reads its state once (and
+                            // continues polling while a transition is still pending):
                             // a damaged registration is reported whoever runs Argus.
+                            let privilege_pending =
+                                this.held.privilege.get().is_some_and(|status| {
+                                    matches!(
+                                        status.state,
+                                        argus_service::ServiceState::StartPending
+                                            | argus_service::ServiceState::StopPending
+                                    )
+                                });
                             if this.last_privilege.elapsed() >= Duration::from_secs(30)
-                                && (!this.held.info.elevated || !this.held.privilege.came())
+                                && (!this.held.info.elevated
+                                    || !this.held.privilege.came()
+                                    || privilege_pending)
                             {
                                 this.last_privilege = Instant::now();
                                 this.request(

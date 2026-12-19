@@ -104,7 +104,8 @@
     "holdHint": "プロセス ページとパフォーマンス ページでは Ctrl を押している間、更新を一時停止します",
     "interval": "{seconds} 秒ごとに更新",
     "version": "v{version}",
-    "versionHint": "{product} {version} · {build}\nクリックすると、このバージョンの新機能が表示されます。右クリックしてバージョン番号をコピーします"
+    "versionHint": "{product} {version} · {build}\nクリックすると、このバージョンの新機能が表示されます。右クリックしてバージョン番号をコピーします",
+    "versionHintNexus": "{product} {version} ? {build}"
   },
   "star": {
     "title": "GitHub で {product} にスターを付ける",

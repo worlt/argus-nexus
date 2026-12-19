@@ -1,0 +1,13 @@
+{
+  "about": "检查启动与后台设置中的极轻量模式开关，并从托盘快捷面板切换后确认设置状态同步。",
+  "window": [1000, 680],
+  "run": {"settings":{"ultraLightweight":false}},
+  "steps": [
+    {"control":{"page":"settings","settingsSection":"startup"},"capture":"settings-off"},
+    {"control":{"clickAnchor":"ultraLightweight"},"wait":1800,"capture":"settings-on"},
+    {"control":{"trayFlyout":"panel"},"wait":900,"captureFlyout":"panel-on"},
+    {"control":{"clickAnchor":"tray-ultra-lightweight"},"wait":1800,"captureFlyout":"panel-off"},
+    {"control":{"trayFlyout":"close"}},
+    {"control":{"page":"settings","settingsSection":"startup"},"wait":400,"capture":"settings-off-again"}
+  ]
+}

@@ -10,9 +10,7 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.options.fixture.is_some()
-            && let Some(fields) = control["formValues"].as_object()
-        {
+        if let Some(fields) = control["formValues"].as_object() {
             // A dialog's fields, or the page's own boxes (`historyReadingSearch`).
             for (key, value) in fields {
                 let input = self
@@ -21,7 +19,11 @@ impl Desktop {
                     .get(key)
                     .or_else(|| self.overlay.inputs.get(key))
                     .cloned();
-                if let (Some(input), Some(value)) = (input, value.as_str()) {
+                let fixture = self.options.fixture.is_some();
+                let live_import_source = !fixture && key == "importSource";
+                if (fixture || live_import_source)
+                    && let (Some(input), Some(value)) = (input, value.as_str())
+                {
                     input.update(cx, |state, cx| state.set_value(value, window, cx));
                 }
             }

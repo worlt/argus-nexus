@@ -162,10 +162,10 @@ pub(crate) fn read_bounded_readonly(path: &Path) -> Result<(Vec<u8>, String), Im
     Ok((buf, hash))
 }
 
+pub(crate) type OptionalTarget = Option<(Vec<u8>, String, Map<String, Value>)>;
+
 /// Reads an optional target file (missing file => `Ok(None)`).
-pub(crate) fn read_optional_target(
-    path: &Path,
-) -> Result<Option<(Vec<u8>, String, Map<String, Value>)>, ImportError> {
+pub(crate) fn read_optional_target(path: &Path) -> Result<OptionalTarget, ImportError> {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),

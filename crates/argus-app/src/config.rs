@@ -7,23 +7,28 @@ pub const PROXY_PRESETS: [&str; 3] = [
 static MANIFEST: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
 
 /// Distribution is a build capability, never a saved preference or a CI flag.
-/// A configured variant needs a complete Nexus source and trust policy before
-/// it can be introduced; the upstream manifest alone cannot enable updates.
+/// Nexus enables GitHub Releases + proxy distribution only when its own
+/// repository link and update trust configuration are built in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Distribution {
+    Configured,
     Unconfigured,
 }
 
 impl Distribution {
     pub const fn update_disabled_key(self) -> Option<&'static str> {
         match self {
+            Self::Configured => None,
             Self::Unconfigured => Some("updater.channelUnconfigured"),
         }
     }
 }
 
-pub const fn distribution() -> Distribution {
-    Distribution::Unconfigured
+pub fn distribution() -> Distribution {
+    match crate::nexus_identity::active_source() {
+        crate::nexus_identity::ActiveIdentitySource::UpstreamManifest => Distribution::Unconfigured,
+        crate::nexus_identity::ActiveIdentitySource::Nexus => Distribution::Configured,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -203,9 +208,9 @@ mod tests {
     }
 
     #[test]
-    fn upstream_metadata_does_not_configure_nexus_distribution() {
-        assert_eq!(super::distribution(), super::Distribution::Unconfigured);
-        assert!(super::distribution().update_disabled_key().is_some());
+    fn nexus_distribution_is_configured_for_active_nexus_identity() {
+        assert_eq!(super::distribution(), super::Distribution::Configured);
+        assert!(super::distribution().update_disabled_key().is_none());
         assert!(super::manifest()["updater"]["pubkey"].as_str().is_some());
     }
 

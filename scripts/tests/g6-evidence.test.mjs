@@ -17,11 +17,11 @@ function scratch(run) {
   finally { rmSync(parent, { recursive: true, force: true }); }
 }
 
-test("active identity contract is Nexus and distribution remains unconfigured", () => {
+test("active identity contract is Nexus and distribution capability is configured", () => {
   const contract = readIdentityContract();
   assert.equal(contract.activeIdentitySource, "nexus");
   assert.equal(contract.formalIdentifier, "dev.worlt.argusnexus");
-  assert(readFileSync("crates/argus-app/src/config.rs", "utf8").includes("Distribution::Unconfigured"));
+  assert(readFileSync("crates/argus-app/src/config.rs", "utf8").includes("Distribution::Configured"));
 });
 
 test("evidence exports profile bytes, owner and hashes before exact cleanup", () => scratch(({ parent, root, environment }) => {

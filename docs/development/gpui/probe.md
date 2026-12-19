@@ -10,7 +10,11 @@
 
 `run` 仅接受带 `--test` 或 `--fixture` 和当前活动产品完整测试标识的启动参数。探针会在创建子进程前校验参数；时钟钩子再逐个解析参数，并核对探针传入的标识。默认超时为 10 分钟。指定 `--stop-after` 时，探针在实例退出期限后再等 30 秒，两者合计最长 3 小时，可用于同一进程的两小时内存对照。
 
-步骤的 `probe` 向探针发送一行命令，写法见[步骤的键](verification.md#步骤的键)。除 `app`、`mark`、`observe`、`commit-limit` 和 `clock` 外，命令在主窗口出现后才生效。`app {"inspectLayout":"标签"}` 的 `ui-layout.trayObservation` 可只读核对本进程实际托盘通知的 GUID 与结果，字段见[布局检查的字段](test-controls.md#布局检查的字段)，无需单击通知区。
+步骤的 `probe` 向探针发送一行命令，写法见[步骤的键](verification.md#步骤的键)。除 `app`、`mark`、`observe`、`commit-limit` 和 `clock` 外，命令在主窗口出现后才生效。`app {"inspectLayout":"标签"}` 的 `ui-layout.trayObservation` 可只读核对本进程实际托盘通知的 GUID 与结果，字段见[布局检查的字段](test-controls.md#布局检查的字段)，无需操作通知区。
+
+实时测试实例只开放设置导入弹窗中只读的 `import-preview` 单击；实时 `formValues` 只接受 `importSource`。导入提交、撤销及其他单击仍须在 fixture 模式下验证，不能由实时测试控制触发。
+
+### 窗口命令
 
 | 命令 | 作用 |
 | --- | --- |

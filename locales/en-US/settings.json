@@ -569,7 +569,6 @@
     "admin": "Running as administrator.",
     "service": "Running as a standard user. The privileged service is connected and carries out actions that need administrator rights.",
     "standard": "Running as a standard user. Information and actions for some system processes are limited.",
-    "credits": "{product} maintainer · {maintainer}\nUpstream copyright · {copyright}",
     "whatsNew": "What's new",
     "quit": "Exit {product}",
     "support": "Project and support",
@@ -602,20 +601,6 @@
       "desc": "Go through the essential settings and tips again.",
       "open": "Open guide"
     },
-    "community": {
-      "title": "Argus upstream QQ group",
-      "desc": "Join the QQ group {group} to report problems, suggest features or share experiences with other users (in Chinese).",
-      "join": "Open Argus upstream QQ group",
-      "copy": "Copy group number",
-      "number": "group number"
-    },
-    "channel": {
-      "title": "Argus upstream Telegram channel",
-      "desc": "Join the Telegram channel {channel} for release updates and project news.",
-      "join": "Open Argus upstream channel",
-      "copy": "Copy link",
-      "link": "channel link"
-    },
     "license": {
       "title": "License",
       "desc": "{product} is free software, released under the GNU Affero General Public License, version 3 or any later version (AGPL-3.0-or-later). It can be redistributed and modified under the terms of that license. {product} comes with no warranty.",
@@ -629,7 +614,7 @@
     },
     "log": {
       "title": "Log",
-      "desc": "The button below opens this instance's argus.log and diagnostic records. Logs stay on this PC and omit command lines, credentials and file contents. Attach argus.log when reporting a problem. Check paths for user names before sharing a log publicly.",
+      "desc": "The button below opens this instance's diagnostic logs. Logs stay on this PC and omit command lines, credentials and file contents. Attach the logs when reporting a problem. Check paths for user names before sharing them publicly.",
       "open": "Open log folder"
     },
     "diagnostics": {

@@ -29,21 +29,30 @@ struct Comparison {
     source: Stamp,
     different: bool,
 }
+const CACHE_CAPACITY: usize = 4;
+
 #[derive(Default)]
-struct Cache(Option<Comparison>);
+struct Cache(Vec<Comparison>);
 impl Cache {
     fn changed(&mut self, image: &Path, source: &Path) -> std::io::Result<bool> {
         let image = Stamp::read(image)?;
         let source = Stamp::read(source)?;
-        if let Some(cached) = &self.0
-            && cached.image == image
-            && cached.source == source
+        if let Some(cached) = self
+            .0
+            .iter()
+            .find(|cached| cached.image == image && cached.source == source)
         {
             return Ok(cached.different);
         }
         let different =
             image.length != source.length || digest(&image.path)? != digest(&source.path)?;
-        self.0 = Some(Comparison {
+        self.0.retain(|cached| {
+            !(cached.image.path == image.path && cached.source.path == source.path)
+        });
+        if self.0.len() >= CACHE_CAPACITY {
+            self.0.remove(0);
+        }
+        self.0.push(Comparison {
             image,
             source,
             different,
@@ -65,7 +74,7 @@ fn digest(path: &Path) -> std::io::Result<[u8; 32]> {
     Ok(hash.finalize().into())
 }
 pub(super) fn changed(image: &Path, source: &Path) -> bool {
-    static CACHE: Mutex<Cache> = Mutex::new(Cache(None));
+    static CACHE: Mutex<Cache> = Mutex::new(Cache(Vec::new()));
     // A missing portable source leaves the already authorized copy usable.
     CACHE
         .lock()
@@ -119,5 +128,32 @@ mod tests {
         assert!(cache.changed(&image, &source).is_err());
         std::fs::remove_file(image).unwrap();
         std::fs::remove_dir(root).unwrap();
+    }
+
+    #[test]
+    fn cache_tracks_multiple_sources_without_evicting_prior_pair() {
+        let root = std::env::temp_dir().join(format!(
+            "argus-build-multi-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let image = root.join("authorized.exe");
+        let original = root.join("original.exe");
+        let portable = root.join("portable.exe");
+        std::fs::write(&image, b"first build").unwrap();
+        std::fs::write(&original, b"first build").unwrap();
+        std::fs::write(&portable, b"second build").unwrap();
+        let mut cache = Cache::default();
+        assert!(!cache.changed(&image, &original).unwrap());
+        assert!(cache.changed(&image, &portable).unwrap());
+        assert_eq!(cache.0.len(), 2);
+        assert!(!cache.changed(&image, &original).unwrap());
+        assert!(cache.changed(&image, &portable).unwrap());
+        assert_eq!(cache.0.len(), 2);
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

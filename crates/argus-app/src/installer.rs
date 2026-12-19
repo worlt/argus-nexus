@@ -1548,12 +1548,12 @@ mod native {
                 Some(Path::new(r"\\?\C:\PROGRAM FILES\Argus\argus.exe")),
                 target
             ));
-        let nexus_target = Path::new(r"C:\Program Files\Argus Nexus\ArgusNexus.exe");
-        assert!(may_close(
-            &info,
-            Some(Path::new(r"C:\Program Files\Argus Nexus\ArgusNexus.exe")),
-            nexus_target
-        ));
+            let nexus_target = Path::new(r"C:\Program Files\Argus Nexus\ArgusNexus.exe");
+            assert!(may_close(
+                &info,
+                Some(Path::new(r"C:\Program Files\Argus Nexus\ArgusNexus.exe")),
+                nexus_target
+            ));
             for image in [
                 None,
                 Some(Path::new(r"C:\Other\argus.exe")),

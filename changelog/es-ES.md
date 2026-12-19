@@ -4,6 +4,31 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
+## [0.8.1] - 2026-12-19
+
+Primera versión oficial de Argus Nexus, mantenida de forma independiente a partir de Argus 0.8.0, con identidad de instalación, canal de actualización y cadena de confianza propios. Se conservan la autoría y la licencia del proyecto original.
+
+### Nuevas funciones
+
+- **Modo en segundo plano ultraligero**: libera recursos de la interfaz al ocultar la ventana principal y mantiene la supervisión activada. Se cambia en Configuración, el panel rápido o el menú de la bandeja.
+- **Importación de datos de Argus**: permite previsualizar y elegir ajustes y preferencias de interfaz, y deshacer la operación. Los archivos de origen no cambian y el historial no se importa por defecto.
+- **Instantáneas del historial**: importa el historial como instantánea de solo lectura para consultarlo sin modificar los registros originales.
+- **Actualizaciones independientes de Nexus**: ofrece instaladores y versiones portátiles x64 y ARM64 en GitHub Releases. La aplicación verifica las firmas Ed25519 y ML-DSA-65 antes de aplicar actualizaciones.
+- **Identidad de instalación de Nexus**: usa `ArgusNexus.exe` y un servicio propios, mantiene la compatibilidad con las entradas de inicio y separa la gestión de Nexus de Argus.
+
+### Correcciones
+
+- **Inicio del servicio privilegiado**: corrige que los servicios autorizados no se iniciaran al abrir por primera vez y la demora al actualizar su estado. Mejora la recuperación y el cierre de tuberías.
+- **Límites de datos**: corrige las comprobaciones de importación, instantáneas, mantenimiento y limpieza para evitar cambios involuntarios en archivos de origen o datos de Argus.
+
+### Rendimiento
+
+- **Memoria del modo ultraligero**: en una medición del Administrador de tareas en un PC, los dos procesos pasaron de unos 101,9 MB a 12,5 MB combinados, una reducción de unos 89,4 MB. El uso real depende del equipo, los controladores, la supervisión y el tiempo de ejecución.
+
+### Notas de actualización
+
+- Nexus tiene identidad propia y no importa automáticamente los ajustes ni el historial de Argus. Use la importación para los ajustes e importe el historial aparte como instantánea de solo lectura.
+
 ## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07
 
 La versión v0.8.0 incorpora el acceso de IA, desactivado de forma predeterminada. Al activarlo, los clientes de IA locales pueden consultar mediante MCP, en modo de solo lectura, los datos de procesos, rendimiento, historial, servicios y elementos de inicio que recoge Argus para investigar ralentizaciones, consumos elevados y calentamiento. Las actualizaciones desde la aplicación añaden una firma poscuántica ML-DSA-65 a la firma Ed25519 para verificar el origen y la integridad de los instaladores y las notas de la versión. En esta versión, la instalación sigue dependiendo de la firma Ed25519. El resultado de verificar la firma poscuántica se guarda en el registro de diagnóstico. Las versiones posteriores exigirán que se verifiquen ambas firmas, por lo que, aunque un ordenador cuántico logre romper Ed25519, esa firma por sí sola no bastará para falsificar una actualización.

@@ -106,7 +106,8 @@
     "holdHint": "Mantenga pulsada Ctrl en las páginas Procesos y Rendimiento para pausar brevemente",
     "interval": "Actualiza cada {seconds} s",
     "version": "v{version}",
-    "versionHint": "{product} {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión"
+    "versionHint": "{product} {version} · {build}\nHaga clic para ver las novedades de esta versión; haga clic derecho para copiar el número de versión",
+    "versionHintNexus": "{product} {version} ? {build}"
   },
   "star": {
     "title": "Dar una estrella a {product} en GitHub",

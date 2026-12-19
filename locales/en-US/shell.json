@@ -105,7 +105,8 @@
     "holdHint": "Hold Ctrl on the Processes or Performance page to pause briefly",
     "interval": "Updates every {seconds} s",
     "version": "v{version}",
-    "versionHint": "{product} {version} · {build}\nClick to see what’s new in this version; right-click to copy the version number"
+    "versionHint": "{product} {version} · {build}\nClick to see what’s new in this version; right-click to copy the version number",
+    "versionHintNexus": "{product} {version} ? {build}"
   },
   "star": {
     "title": "Star {product} on GitHub",

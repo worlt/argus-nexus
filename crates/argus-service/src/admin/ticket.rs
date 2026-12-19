@@ -162,7 +162,7 @@ fn prepare_inner(id: &str, args: &[String], elevated: bool) -> Result<Prepared> 
     let token = request.encode()?;
     let _child = if elevated {
         let (dir, record) = grant(id, &sid)?.ok_or(2u32)?;
-        if outdated(&dir, &record) {
+        if outdated_for_current(id, &dir, &record) {
             return Err(util::ADMIN_OUTDATED);
         }
         task::run(id, &sid, &dir.join(record.image), &token)?;

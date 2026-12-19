@@ -551,7 +551,6 @@
     "admin": "正在以管理员身份运行。",
     "service": "正在以标准权限运行；特权服务已连接，可代为执行需要管理员权限的操作。",
     "standard": "正在以标准权限运行，部分系统进程的信息与操作受限。",
-    "credits": "{product} 维护者 · {maintainer}\n上游版权 · {copyright}",
     "whatsNew": "更新内容",
     "quit": "退出 {product}",
     "support": "项目与支持",
@@ -584,20 +583,6 @@
       "desc": "重新查看常用设置与使用提示。",
       "open": "打开引导"
     },
-    "community": {
-      "title": "Argus 上游 QQ 群",
-      "desc": "加入 QQ 群 {group}，反馈问题、提出建议或交流使用心得。",
-      "join": "打开 Argus 上游 QQ 群",
-      "copy": "复制群号",
-      "number": "群号"
-    },
-    "channel": {
-      "title": "Argus 上游 Telegram 频道",
-      "desc": "加入 Telegram 频道 {channel}，获取版本更新与项目动态。",
-      "join": "打开 Argus 上游频道",
-      "copy": "复制链接",
-      "link": "频道链接"
-    },
     "license": {
       "title": "许可证",
       "desc": "{product} 是自由软件，依据 GNU Affero General Public License 第 3 版或任何更高版本（AGPL-3.0-or-later）发布，可按该许可证的条款再分发和修改。{product} 不提供任何担保。",
@@ -611,7 +596,7 @@
     },
     "log": {
       "title": "日志",
-      "desc": "下方按钮会打开当前实例的 argus.log 和诊断记录。日志仅保存在本机，不记录命令行、凭据或文件内容。反馈问题时可附上 argus.log。公开分享日志前，请检查路径中的用户名。",
+      "desc": "下方按钮会打开当前实例的诊断日志。日志仅保存在本机，不记录命令行、凭据或文件内容。反馈问题时可附上日志。公开分享前，请检查路径中的用户名。",
       "open": "打开日志文件夹"
     },
     "diagnostics": {

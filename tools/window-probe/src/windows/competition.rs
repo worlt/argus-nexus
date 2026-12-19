@@ -207,9 +207,7 @@ pub fn competition(args: &[String]) -> Result<()> {
                 "--test".into(),
                 "--identifier".into(),
                 id.clone()
-            ])
-            .as_deref()
-                == Some(id.as_str()),
+            ]) == Some(id.as_str()),
             "complete active test identifier required"
         );
         for area in ["APPDATA", "LOCALAPPDATA"] {

@@ -985,12 +985,7 @@ pub(crate) mod tests {
             (r"D:\Tools\Argus", None),
         ] {
             assert_eq!(
-                classify_protected_path_in(
-                    Path::new(path),
-                    root,
-                    Some(legacy),
-                    root.parent(),
-                ),
+                classify_protected_path_in(Path::new(path), root, Some(legacy), root.parent(),),
                 expected,
                 "{path}"
             );

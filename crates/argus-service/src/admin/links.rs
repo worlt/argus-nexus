@@ -215,9 +215,8 @@ pub(super) fn remove_owned(id: &str, launchers: &[PathBuf]) -> Result<()> {
             known(&FOLDERID_Desktop)?,
             known(&FOLDERID_Programs)?,
             known(&FOLDERID_Startup)?,
-            known(&FOLDERID_RoamingAppData)?.join(
-                r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar",
-            ),
+            known(&FOLDERID_RoamingAppData)?
+                .join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"),
         ];
         for root in roots {
             remove_owned_walk(&root, 0, id, launchers)?;
@@ -377,19 +376,20 @@ fn remove_owned_shortcut(path: &Path, id: &str, launchers: &[PathBuf]) -> Result
     if !same_path(&seen.0, &current.0) || seen.1 != current.1 {
         return Ok(());
     }
-    let name = path.file_name().and_then(|name| name.to_str()).ok_or(87u32)?;
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or(87u32)?;
     directory.remove_file(name)
 }
 
 fn read_shortcut(path: &Path) -> Result<(PathBuf, String)> {
     unsafe {
-        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(win)?;
+        let link: IShellLinkW =
+            CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(win)?;
         let file: IPersistFile = link.cast().map_err(win)?;
-        file.Load(
-            PCWSTR(wide(&path.to_string_lossy()).as_ptr()),
-            STGM_READ,
-        )
-        .map_err(win)?;
+        file.Load(PCWSTR(wide(&path.to_string_lossy()).as_ptr()), STGM_READ)
+            .map_err(win)?;
         read_link(&link)
     }
 }
@@ -742,9 +742,15 @@ mod tests {
         for command in [
             format!("\"{}\" --argus-launch {id} --hidden", current.display()),
             format!("\"{}\" --argus-launch other", current.display()),
-            format!("\"{}\" --argus-launch {id}", current.with_file_name("other.exe").display()),
+            format!(
+                "\"{}\" --argus-launch {id}",
+                current.with_file_name("other.exe").display()
+            ),
         ] {
-            assert!(!owned_launcher_command(&command, id, &launchers), "{command}");
+            assert!(
+                !owned_launcher_command(&command, id, &launchers),
+                "{command}"
+            );
         }
     }
 }

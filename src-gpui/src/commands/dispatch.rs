@@ -387,14 +387,6 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
             commands::open_channel()?;
             Ok(AppReply::Unit)
         }
-        AppCommand::OpenUpstreamCommunity => {
-            commands::open_upstream_community()?;
-            Ok(AppReply::Unit)
-        }
-        AppCommand::OpenUpstreamChannel => {
-            commands::open_upstream_channel()?;
-            Ok(AppReply::Unit)
-        }
         AppCommand::OpenLogDir => {
             commands::open_log_dir(host)?;
             Ok(AppReply::Unit)
@@ -627,8 +619,6 @@ fn test_forbidden(command: &AppCommand) -> bool {
             | AppCommand::OpenLatestRelease
             | AppCommand::OpenCommunity
             | AppCommand::OpenChannel
-            | AppCommand::OpenUpstreamCommunity
-            | AppCommand::OpenUpstreamChannel
             | AppCommand::OpenLogDir
             | AppCommand::CloseConnection { .. }
             | AppCommand::ProcessBatch(_)

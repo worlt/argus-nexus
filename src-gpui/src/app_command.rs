@@ -692,8 +692,6 @@ pub enum AppCommand {
     OpenLatestRelease,
     OpenCommunity,
     OpenChannel,
-    OpenUpstreamCommunity,
-    OpenUpstreamChannel,
     OpenLogDir,
     ListServices,
     ControlService {
@@ -1268,8 +1266,6 @@ impl AppCommand {
             Self::OpenLatestRelease => "open_latest_release",
             Self::OpenCommunity => "open_community",
             Self::OpenChannel => "open_channel",
-            Self::OpenUpstreamCommunity => "open_upstream_community",
-            Self::OpenUpstreamChannel => "open_upstream_channel",
             Self::OpenLogDir => "open_log_dir",
             Self::ListServices => "list_services",
             Self::ControlService { .. } => "control_service",
@@ -1363,6 +1359,9 @@ pub enum UiCommand {
     OpenUserAccounts,
     SetTheme {
         theme: Theme,
+    },
+    SetUltraLightweight {
+        enabled: bool,
     },
     SetTray {
         icon: Option<TrayIcon>,
@@ -1461,6 +1460,10 @@ impl UiCommand {
             ),
             Self::OpenUserAccounts => (AppCommand::OpenUserAccounts, RequestMeta::default()),
             Self::SetTheme { theme } => (AppCommand::SetTheme { theme }, RequestMeta::default()),
+            Self::SetUltraLightweight { enabled } => (
+                AppCommand::SetUltraLightweight { enabled },
+                RequestMeta::default(),
+            ),
             Self::SetTray { icon, card, menu } => (
                 AppCommand::SetTray { icon, card, menu },
                 RequestMeta::default(),

@@ -9,21 +9,21 @@
 基于 Argus 0.8.0 的独立衍生项目，由 **worlt** 维护
 
 <a href="https://github.com/worlt/argus-nexus"><img src="https://img.shields.io/badge/%E5%9F%BA%E7%BA%BF-Argus%200.8.0-2676d2" alt="上游基线 Argus 0.8.0"></a>
-<a href="#上游阅读"><img src="https://img.shields.io/badge/%E5%8F%91%E8%A1%8C%E7%8A%B6%E6%80%81-%E5%BC%80%E5%8F%91%E4%B8%AD-e67e22" alt="发行状态：开发中"></a>
+<a href="https://github.com/worlt/argus-nexus/releases/latest"><img src="https://img.shields.io/github/v/release/worlt/argus-nexus?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=2ea44f" alt="Argus Nexus 最新版本"></a>
 <a href="docs/guide/hardware-data.md"><img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%20%2F%2011%20%28x64%20%2F%20ARM64%29-0078D4" alt="支持 Windows 10 和 11，x64 与 ARM64"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white" alt="AGPL-3.0-or-later 许可证"></a>
 
 <br>
 
-**简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
+**简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README-Nexus-en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
 
-[Nexus 新增功能](#argus-nexus-新增功能) · [Argus 上游基线](#argus-v080-上游基线) · [下载试用版](#下载试用版) · [文档](#文档) · [上游阅读](#上游阅读)
+[Nexus 新增功能](#argus-nexus-新增功能) · [极轻量模式实测](#极轻量模式内存实测) · [Argus 上游基线](#argus-v080-上游基线) · [下载](#下载) · [文档](#文档)
 
 </div>
 
 <br>
 
-> **开发中** · Nexus 以 Argus 0.8.0 为基础继续开发。本页把 Nexus 新增与改造内容单独列出，并将继承的上游功能明确标注。当前提供未签名的 Windows 测试包，尚无正式发行版或自动更新渠道。
+> Argus Nexus 是基于 Argus 0.8.0 开发的独立项目。下文分别说明 Nexus 新增内容与继承的上游功能。Windows 正式版可从 [GitHub Releases](https://github.com/worlt/argus-nexus/releases/latest) 下载。
 
 ## Argus Nexus 新增功能
 
@@ -46,6 +46,16 @@
 </tr>
 </table>
 
+### 极轻量模式内存实测
+
+以下截图来自同一台 Windows 电脑上的任务管理器。普通模式下两项 Argus Nexus 进程合计约 **101.9 MB**；启用极轻量模式后约 **12.5 MB**，本次测量减少约 **89.4 MB（87.7%）**。
+
+| 普通模式 | 极轻量模式 |
+| --- | --- |
+| <img src="docs/images/nexus/memory-normal-mode.png" width="100%" alt="Windows 任务管理器显示 Argus Nexus 普通模式进程内存分别为 99.5 MB 和 2.4 MB"> | <img src="docs/images/nexus/memory-ultra-lightweight.png" width="100%" alt="Windows 任务管理器显示 Argus Nexus 极轻量模式进程内存分别为 10.1 MB 和 2.4 MB"> |
+
+这是单台电脑、单次测试的结果，用于展示模式切换前后的差异。实际占用会受硬件、Windows 版本、显卡驱动、开启的监控项目和运行时长影响。比较时应在同一台电脑、相同监控设置下等待读数稳定后测量。极轻量模式会回收主窗口的界面资源，后台监控仍按已启用项目运行。
+
 详见[极轻量模式设置](docs/guide/settings/startup.md)与[来源和许可说明](NOTICE.md)。
 
 ## Argus v0.8.0 上游基线
@@ -57,16 +67,11 @@
 - **进程规则与连接管理**：调整进程优先级和效率模式，按端口查找网络连接及所属进程。
 - **AI 只读访问**：本机 AI 客户端可通过 MCP 查询进程、性能、历史记录、服务与启动项，默认关闭（[使用说明](docs/guide/settings/ai-access.md)）。
 
-## 下载试用版
+## 下载
 
-目前可下载 x64 与 ARM64 的未签名测试包，每个制品均包含安装版和免安装单文件。它们由 Windows runner 构建并通过安装、卸载及文件名迁移冒烟检查，不属于正式发行版。
+从 [GitHub Releases](https://github.com/worlt/argus-nexus/releases/latest) 下载最新版。发行包提供 x64 与 ARM64 架构的安装版和免安装版，并附 SHA-256 校验值及应用内更新所需的签名文件。
 
-| 架构 | 下载与验证记录 |
-| --- | --- |
-| x64 | [Package run 50231044238](https://github.com/worlt/argus-nexus/actions/runs/50231044238) |
-| ARM64 | [Package run 50234624466](https://github.com/worlt/argus-nexus/actions/runs/50234624466) |
-
-打开对应页面后，在 **Artifacts** 区下载压缩包。文件名带 `-setup.exe` 的是安装版，其他 `.exe` 是免安装版。当前制品基于提交 `1a3673a`，保留至 **2027 年 1 月 1 日**；GitHub 之后会自动删除。测试包不包含当前工作区尚未提交的改动。
+文件名带 `-setup.exe` 的是安装版，其他 `.exe` 是免安装版。应用内更新会校验发行签名后再安装更新。
 
 ## 从源码构建
 
@@ -109,7 +114,7 @@
 <details>
 <summary>原作多语言 README 与官网演示</summary>
 
-[简体中文](README.argus-v0.8.0.md) · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
+[简体中文](README.argus-v0.8.0.md) · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.argus-v0.8.0.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
 
 以下为上游 Argus 的官网与在线演示。
 
@@ -118,6 +123,10 @@
 </details>
 
 <a id="code-signing-policy"></a>
+
+## Nexus 更新包签名
+
+Nexus 的更新安装包和更新说明使用 Ed25519 与 ML-DSA-65 双签名校验。该更新签名机制与 Windows Authenticode 代码签名不同。下方说明仅介绍上游 Argus 的 Authenticode 签名安排。
 
 <details>
 <summary>上游代码签名说明</summary>

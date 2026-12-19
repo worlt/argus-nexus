@@ -166,7 +166,7 @@ impl Desktop {
         }
         if state == Some(UpdatePhase::Available) && !version.is_empty() {
             let release_configured = argus_app::public_links::configured()
-                .release_page(&version)
+                .release_page(version)
                 .is_some();
             let version = version.to_owned();
             controls.push(

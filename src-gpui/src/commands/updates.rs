@@ -103,11 +103,3 @@ pub fn open_community() -> Result<(), String> {
 pub fn open_channel() -> Result<(), String> {
     app_commands::open_channel(&HostShellPort(None), argus_app::public_links::configured())
 }
-
-pub fn open_upstream_community() -> Result<(), String> {
-    app_commands::open_upstream_community(&HostShellPort(None))
-}
-
-pub fn open_upstream_channel() -> Result<(), String> {
-    app_commands::open_upstream_channel(&HostShellPort(None))
-}

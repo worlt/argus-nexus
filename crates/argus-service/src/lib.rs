@@ -9,8 +9,8 @@ mod disk;
 pub mod driver;
 pub mod folder;
 mod handles;
-mod install;
 mod identity;
+mod install;
 mod layout;
 mod network;
 mod operations;
@@ -20,11 +20,11 @@ mod pipe;
 mod pipe_server;
 mod poller;
 mod protocol;
-mod service_conflict;
 mod registration;
 mod security;
 mod sensors;
 mod server;
+mod service_conflict;
 mod snapshot;
 pub mod taskmgr;
 mod uac;
@@ -37,6 +37,7 @@ pub use background::{NetworkClient, RuleRunner};
 pub use diagnostics::ServiceDiagnostics;
 pub use disk::DiskClient;
 pub use driver::DriverError;
+pub use identity::IdentityConfigError;
 pub use install::{
     Damage, ManageServiceAction, RepairAction, ServiceState, ServiceStatus, manage, status,
 };
@@ -44,7 +45,6 @@ pub use network::NetworkFrame;
 pub use protocol::{Operation, Reply, RpcOperation};
 pub use sensors::{MAX_SENSOR_POLL, SensorClient};
 pub use util::{ServiceIssue, UnsafeReason, issue_for_path};
-pub use identity::IdentityConfigError;
 
 /// Whether `name` is the privileged service of either build, which only
 /// its own install and uninstall change.
@@ -82,12 +82,7 @@ pub fn configure_nexus_service_identity(
     pipe_name: &str,
     protected_root: &[String],
 ) -> Result<(), IdentityConfigError> {
-    identity::configure_nexus_service_identity(
-        identifier,
-        service_name,
-        pipe_name,
-        protected_root,
-    )
+    identity::configure_nexus_service_identity(identifier, service_name, pipe_name, protected_root)
 }
 
 /// Selects a validated Nexus service identity for a bundled helper process.
@@ -112,6 +107,14 @@ pub(crate) fn service_command_line() -> String {
 
 pub(crate) fn ensure_sensor_service_compatible() -> Result<(), u32> {
     service_conflict::ensure_compatible()
+}
+
+pub(crate) fn other_argus_sensor_service_active() -> Result<bool, u32> {
+    service_conflict::other_argus_active()
+}
+
+pub(crate) fn ensure_sensor_service_readable() -> Result<(), u32> {
+    service_conflict::other_argus_active().map(|_| ())
 }
 
 /// Handle service/helper modes before starting the native UI, its singleton or sampler.
@@ -179,7 +182,7 @@ fn prepare_nexus_uninstall_for_uninstaller() -> i32 {
 
     let executable = match std::env::current_exe() {
         Ok(executable) => executable,
-        Err(error) => return error.raw_os_error().unwrap_or(87) as i32,
+        Err(error) => return error.raw_os_error().unwrap_or(87),
     };
     match uac::run(&uac::Request {
         exe: &executable,

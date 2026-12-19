@@ -32,13 +32,17 @@ test("supporter cards survive GitHub's SVG policy: no script and nothing loaded 
     }
 });
 
-test("each README carries the cards of every supporter in the list, and the files exist", () => {
+test("README supporter cards match the list, with the Nexus root README intentionally omitting them", () => {
   for (const { lang, file } of readmes) {
     const text = readFileSync(file, "utf8");
     const start = text.indexOf(MARK_START),
       end = text.indexOf(MARK_END);
-    assert.ok(start >= 0 && end > start, `${file} lacks the supporter markers`);
-    assert.equal(text.slice(start, end + MARK_END.length), readmeBlock(lang, supporters), `${file} is out of date: run node scripts/supporters.mjs`);
+    const omittedForNexus = file === "README.md" && start < 0 && end < 0;
+    if (!omittedForNexus) {
+      assert.ok(start >= 0 && end >= 0, `${file} has incomplete supporter markers`);
+      assert.ok(end > start, `${file} has reversed supporter markers`);
+      assert.equal(text.slice(start, end + MARK_END.length), readmeBlock(lang, supporters), `${file} is out of date: run node scripts/supporters.mjs`);
+    }
     for (const { id, colors } of supporters) {
       for (const theme of themes) assert.ok(existsSync(cardPath(id, lang, theme)), cardPath(id, lang, theme));
       assert.equal(colors.light.length, 4);

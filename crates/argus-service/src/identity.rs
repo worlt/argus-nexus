@@ -68,10 +68,9 @@ static NEXUS_CONTRACT: OnceLock<NexusContract> = OnceLock::new();
 
 fn nexus_contract() -> &'static NexusContract {
     NEXUS_CONTRACT.get_or_init(|| {
-        let contract: NexusContract = serde_json::from_str(include_str!(
-            "../../../resources/nexus-identity.json"
-        ))
-        .expect("Nexus identity configuration");
+        let contract: NexusContract =
+            serde_json::from_str(include_str!("../../../resources/nexus-identity.json"))
+                .expect("Nexus identity configuration");
         assert_eq!(contract.schema_version, 1, "Nexus identity schema version");
         assert!(contract.workspace_hash.hex_length > 0 && contract.workspace_hash.hex_length <= 64);
         contract
@@ -156,8 +155,7 @@ impl ServiceIdentity {
                 service.formal_pipe.clone(),
                 vec![protected.formal_directory.clone()],
             )
-        } else if let Some(hash) = development_hash(identifier, formal_id, contract)
-        {
+        } else if let Some(hash) = development_hash(identifier, formal_id, contract) {
             let hash = hash.to_ascii_lowercase();
             (
                 Product::NexusDevelopment {
@@ -320,7 +318,9 @@ impl ServiceIdentity {
     pub(crate) fn protected_root_in(&self, program_files: &Path) -> std::path::PathBuf {
         self.protected_root
             .iter()
-            .fold(program_files.to_path_buf(), |path, component| path.join(component))
+            .fold(program_files.to_path_buf(), |path, component| {
+                path.join(component)
+            })
     }
 
     pub(crate) fn legacy_path_in(
@@ -411,7 +411,7 @@ pub fn configure_nexus_service_identity_identifier(
             &contract.formal_identifier,
             &service.formal_name,
             &service.formal_pipe,
-            &[protected.formal_directory.clone()],
+            std::slice::from_ref(&protected.formal_directory),
         );
     }
     let Some(hash) = development_hash(identifier, &contract.formal_identifier, contract) else {
@@ -531,9 +531,7 @@ mod tests {
         assert_ne!(first.protected_root(), second.protected_root());
         assert_eq!(
             first.protected_root_in(Path::new(r"C:\Fixture\Program Files")),
-            Path::new(
-                r"C:\Fixture\Program Files\Argus Nexus Privileged Dev\0123456789ab"
-            )
+            Path::new(r"C:\Fixture\Program Files\Argus Nexus Privileged Dev\0123456789ab")
         );
     }
 
@@ -598,7 +596,10 @@ mod tests {
         ];
         assert!(identity.service_arguments_match(&expected));
         assert!(!identity.service_arguments_match(&expected[..1]));
-        let other = vec![expected[0].clone(), "dev.worlt.argusnexus.devbuild.abcdef012345".into()];
+        let other = vec![
+            expected[0].clone(),
+            "dev.worlt.argusnexus.devbuild.abcdef012345".into(),
+        ];
         assert!(!identity.service_arguments_match(&other));
     }
 
@@ -661,10 +662,7 @@ mod tests {
         );
         let other_workspace = own.replace("0123456789ab", "abcdef012345");
         assert_eq!(identity.service_image_path(&other_workspace), None);
-        let argus_command = own.replace(
-            &identity.service_command_line(),
-            "--argus-service",
-        );
+        let argus_command = own.replace(&identity.service_command_line(), "--argus-service");
         assert_eq!(identity.service_image_path(&argus_command), None);
         assert_eq!(identity.service_image_path(&format!("{own} ")), None);
     }

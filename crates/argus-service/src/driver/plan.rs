@@ -17,6 +17,10 @@ pub(super) enum Plan {
     MigrateLegacy,
 }
 
+pub(super) fn can_share_without_modification(plan: &Plan) -> bool {
+    matches!(plan, Plan::Ready)
+}
+
 pub(super) fn plan(installed: bool, compatible: bool, running: bool) -> Plan {
     if !installed || !compatible {
         Plan::Install
@@ -102,6 +106,15 @@ pub(super) fn reuse_or_inspect(
 }
 
 pub(super) fn current_plan() -> Result<Plan> {
+    current_plan_with_shared_access(false)
+}
+
+/// Inspect whether the existing device can be shared without changing it.
+pub(super) fn current_plan_for_shared_access() -> Result<Plan> {
+    current_plan_with_shared_access(true)
+}
+
+fn current_plan_with_shared_access(shared_access: bool) -> Result<Plan> {
     let Some(service) = util::stage(
         "PawnIO OpenServiceW",
         open(SERVICE_QUERY_CONFIG | SERVICE_QUERY_STATUS),
@@ -110,7 +123,11 @@ pub(super) fn current_plan() -> Result<Plan> {
         return Ok(Plan::Install);
     };
     let mut trace = Inspection::default();
-    let result = inspect_current_with_trace(&service, &mut trace);
+    let result = if shared_access {
+        super::probe::inspect_current_shared_with_trace(&service, &mut trace)
+    } else {
+        inspect_current_with_trace(&service, &mut trace)
+    };
     if let Err(code) = &result {
         argus_core::diagnostics::warn(
             "PawnIO precheck failed",
@@ -156,4 +173,22 @@ pub(super) fn reinstall(
 ) -> Result<()> {
     uninstall()?;
     install()
+}
+
+#[cfg(test)]
+mod shared_access_tests {
+    use super::{Plan, can_share_without_modification};
+
+    #[test]
+    fn shared_access_requires_an_already_ready_driver() {
+        assert!(can_share_without_modification(&Plan::Ready));
+        for plan in [
+            Plan::Start,
+            Plan::Install,
+            Plan::Reinstall,
+            Plan::MigrateLegacy,
+        ] {
+            assert!(!can_share_without_modification(&plan));
+        }
+    }
 }

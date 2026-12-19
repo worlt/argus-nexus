@@ -28,7 +28,7 @@ fn g6_synthetic_history_writer_evidence() {
                 .is_symlink()
         );
     }
-    assert_eq!(config::distribution(), config::Distribution::Unconfigured);
+    assert_eq!(config::distribution(), config::Distribution::Configured);
     let id = format!("{}.test.g6-writer", config::identifier());
     assert!(config::test_identifier_is_valid(&id));
     let dir = root.join("LOCALAPPDATA").join(&id).join("history");

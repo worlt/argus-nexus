@@ -112,12 +112,21 @@ fn tray_menu(app: &Host, hwnd: HWND) {
             return;
         };
         let show = wide(&tr!("tray.show"));
+        let lightweight = wide(&tr!("settings.startup.ultraLightweight.title"));
         let quit = wide(&tr!("tray.quit"));
         let _ = AppendMenuW(menu, MF_STRING, 1, PCWSTR(show.as_ptr()));
         if let Some(version) = RUNTIME.update.lock().unwrap().as_deref() {
             let text = wide(&tr!("tray.update", version = version));
             let _ = AppendMenuW(menu, MF_STRING, 2, PCWSTR(text.as_ptr()));
         }
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+        let lightweight_flags = MF_STRING
+            | if app.settings().get().ultra_lightweight {
+                MF_CHECKED
+            } else {
+                MF_UNCHECKED
+            };
+        let _ = AppendMenuW(menu, lightweight_flags, 4, PCWSTR(lightweight.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, 3, PCWSTR(quit.as_ptr()));
         let mut point = POINT::default();
@@ -141,6 +150,10 @@ fn tray_menu(app: &Host, hwnd: HWND) {
                 app.emit(HostEvent::ShowUpdate);
             }
             3 => app.exit(0),
+            4 => {
+                let enabled = !app.settings().get().ultra_lightweight;
+                app.emit(HostEvent::SetUltraLightweight(enabled));
+            }
             _ => {}
         }
     }
@@ -392,7 +405,7 @@ pub(crate) fn test_window_wake(app: &Host, source: &str) {
         }
         "hotkey" => super::toggle_main(app),
         "taskbar" => taskbar_action(app, taskbar::Action::Toggle, true),
-        _ => return,
+        _ => (),
     }
 }
 

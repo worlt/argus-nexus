@@ -368,6 +368,7 @@ impl Desktop {
                 None,
             ),
             "historyRange" => (label("history.picker.title"), String::new(), None),
+            "settingsImport" => (label("settings.import.title"), String::new(), None),
             "onboarding" => (
                 label("settings.about.onboarding.title"),
                 String::new(),
@@ -438,7 +439,6 @@ impl Desktop {
                 }
                 ModalKind::Task => self.init_task_forms(&mut args, window, cx),
                 ModalKind::Fonts => self.init_font_dialog(&mut args, window, cx),
-                ModalKind::SettingsImport => self.init_settings_import_dialog(&args, window, cx),
                 ModalKind::Note => self.form(
                     "value",
                     text(&self.marks()[text(&args, "key")], "note"),
@@ -451,6 +451,9 @@ impl Desktop {
                 }
                 _ => {}
             }
+        }
+        if modal_kind == ModalKind::SettingsImport {
+            self.init_settings_import_dialog(&args, window, cx);
         }
         let paths = values(&args["paths"])
             .iter()

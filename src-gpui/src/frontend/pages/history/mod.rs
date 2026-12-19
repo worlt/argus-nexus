@@ -444,10 +444,11 @@ impl Desktop {
             return run.last;
         }
         // An imported read-only snapshot holds still at its own last timestamp.
-        if self.perf.history.source == Source::System && self.perf.active_snapshot_tx.is_some() {
-            if let Some(end) = self.perf.active_snapshot_end {
-                return end;
-            }
+        if self.perf.history.source == Source::System
+            && self.perf.active_snapshot_tx.is_some()
+            && let Some(end) = self.perf.active_snapshot_end
+        {
+            return end;
         }
         match self.perf.history.points.as_ref().and_then(Points::newest) {
             Some(newest) if newest <= now + SECOND && now - newest < 10 * SECOND => newest,

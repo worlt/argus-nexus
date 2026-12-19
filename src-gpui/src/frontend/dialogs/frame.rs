@@ -624,7 +624,58 @@ impl Desktop {
             let scroll = scrollbar::fresh_handle("onboarding-step", (modal.id << 8) | step);
             f32::from(scroll.max_offset().y)
         });
+        let import_preview_ready = (modal.kind == ModalKind::SettingsImport)
+            .then(|| self.overlay.settings_import.preview.is_some());
+        let import_state = &self.overlay.settings_import;
+        let import_settings_committed = (modal.kind == ModalKind::SettingsImport).then(|| {
+            matches!(
+                import_state
+                    .commit_result
+                    .as_ref()
+                    .and_then(|result| result.settings.as_ref()),
+                Some(crate::commands::UnitCommitOutcome::Committed { .. })
+            )
+        });
+        let import_preferences_committed = (modal.kind == ModalKind::SettingsImport).then(|| {
+            matches!(
+                import_state
+                    .commit_result
+                    .as_ref()
+                    .and_then(|result| result.preferences.as_ref()),
+                Some(crate::commands::UnitCommitOutcome::Committed { .. })
+            )
+        });
+        let import_preferences_selected_count =
+            (modal.kind == ModalKind::SettingsImport).then(|| {
+                match import_state
+                    .preview
+                    .as_ref()
+                    .map(|preview| &preview.preferences)
+                {
+                    Some(crate::commands::UnitPreviewOutcome::Ready { preview }) => preview
+                        .selected_changes(&import_state.preferences_selection)
+                        .len(),
+                    _ => 0,
+                }
+            });
+        let import_preferences_applied_count = import_state
+            .commit_result
+            .as_ref()
+            .and_then(|result| result.preferences.as_ref())
+            .and_then(|outcome| match outcome {
+                crate::commands::UnitCommitOutcome::Committed { applied_keys, .. } => {
+                    Some(applied_keys.len())
+                }
+                _ => None,
+            });
         json!({"kind":modal.kind,"title":modal.title,"step":modal.args.get("step"),"stepScrollY":step_scroll,"ready":frame.is_some() && self.overlay.dialog_shown.borrow().contains_key(&modal.id),
+            "settingsImportPreviewReady":import_preview_ready,
+            "settingsImportSettingsCommitted":import_settings_committed,
+            "settingsImportPreferencesCommitted":import_preferences_committed,
+            "settingsImportPreferencesSelectedCount":import_preferences_selected_count,
+            "settingsImportPreferencesAppliedCount":(modal.kind == ModalKind::SettingsImport).then_some(import_preferences_applied_count),
+            "settingsImportSettingsUndone":(modal.kind == ModalKind::SettingsImport).then_some(import_state.settings_undone),
+            "settingsImportPreferencesUndone":(modal.kind == ModalKind::SettingsImport).then_some(import_state.preferences_undone),
             "hasError":modal.error.is_some(),
             "identity":modal.args.get("identity"),
             "allPrivileges":modal.args.get("allPrivileges"),

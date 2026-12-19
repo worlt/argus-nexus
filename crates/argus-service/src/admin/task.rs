@@ -568,7 +568,10 @@ mod tests {
         assert_eq!(task_owner(&name(nexus_id, sid), &nexus_prefix), None);
         assert_eq!(task_owner(&nexus_task, &argus_prefix), None);
         assert!(task_name_has_prefix(&nexus_task, &nexus_prefix));
-        assert!(task_name_has_prefix(&format!("{nexus_prefix}unknown"), &nexus_prefix));
+        assert!(task_name_has_prefix(
+            &format!("{nexus_prefix}unknown"),
+            &nexus_prefix
+        ));
         assert!(!task_name_has_prefix(&nexus_task, &argus_prefix));
     }
 

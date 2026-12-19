@@ -7,9 +7,14 @@
 //!       (argus_update_signature::Artifact::of_file_name).
 //!   argus-update-signer pq-keygen <secret key file>
 //!       Makes an ML-DSA-65 key: writes the secret key to a new file and prints
-//!       the public key for resources/app.json (`updater.pqPubkeys`).
+//!       the public key for resources/nexus-update.json (`updater.pqPubkeys`).
 //!   argus-update-signer pq-public <secret key file>
 //!       Prints the public key and key id of a secret key file.
+//!   argus-update-signer minisign-keygen <secret key file>
+//!       Makes an encrypted minisign (Ed25519) key using
+//!       ARGUS_SIGNING_PRIVATE_KEY_PASSWORD, writes the base64-encoded secret
+//!       key box to a new file, and prints the base64 public key for
+//!       resources/nexus-update.json (`updater.pubkey`).
 use anyhow::{Context, Result};
 use argus_update_signature::{Artifact, SecretKey};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -82,8 +87,32 @@ fn pq_keygen(file: &str) -> Result<()> {
 
 fn print_public(key: &SecretKey) {
     println!("key id {}", key.id());
-    println!("public key (resources/app.json, updater.pqPubkeys):");
+    println!("public key (resources/nexus-update.json, updater.pqPubkeys):");
     println!("{}", key.public_key());
+}
+
+fn minisign_keygen(file: &str) -> Result<()> {
+    let password = std::env::var("ARGUS_SIGNING_PRIVATE_KEY_PASSWORD")
+        .context("ARGUS_SIGNING_PRIVATE_KEY_PASSWORD must be set")?;
+    anyhow::ensure!(
+        !password.is_empty(),
+        "ARGUS_SIGNING_PRIVATE_KEY_PASSWORD must not be empty"
+    );
+    let keys = minisign::KeyPair::generate_encrypted_keypair(Some(password))?;
+    let secret_box = STANDARD.encode(keys.sk.to_box(None)?.to_string());
+    let public_box = STANDARD.encode(keys.pk.to_box()?.to_string());
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(file)
+        .and_then(|mut out| std::io::Write::write_all(&mut out, secret_box.as_bytes()))
+        .with_context(|| format!("writing {file}"))?;
+    println!(
+        "minisign secret key (base64) written to {file}; keep it offline, never in the repository"
+    );
+    println!("public key (resources/nexus-update.json, updater.pubkey):");
+    println!("{public_box}");
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -95,9 +124,10 @@ fn main() -> Result<()> {
             print_public(&SecretKey::decode(&text).context("not a post-quantum secret key")?);
             Ok(())
         }
+        [command, file] if command == "minisign-keygen" => minisign_keygen(file),
         [version, file] => sign_release(version, file),
         _ => anyhow::bail!(
-            "usage: argus-update-signer VERSION FILE | pq-keygen SECRET_FILE | pq-public SECRET_FILE"
+            "usage: argus-update-signer VERSION FILE | pq-keygen SECRET_FILE | pq-public SECRET_FILE | minisign-keygen SECRET_FILE"
         ),
     }
 }
@@ -138,5 +168,29 @@ mod tests {
         // Only files the updater reads get one, and only for a release version.
         assert!(pq_signed(payload, &key, "1.2.3", Path::new("Argus_1.2.3_x64.exe")).is_err());
         assert!(pq_signed(payload, &key, "latest", installer).is_err());
+    }
+
+    #[test]
+    fn minisign_keygen_generates_a_verifiable_encrypted_keypair() {
+        let keys = minisign::KeyPair::generate_encrypted_keypair(Some("test-pass".into())).unwrap();
+        let secret_b64 = STANDARD.encode(keys.sk.to_box(None).unwrap().to_string());
+        let public_b64 = STANDARD.encode(keys.pk.to_box().unwrap().to_string());
+        let secret_text = String::from_utf8(STANDARD.decode(secret_b64).unwrap()).unwrap();
+        let recovered = minisign::SecretKeyBox::from_string(&secret_text)
+            .unwrap()
+            .into_secret_key(Some("test-pass".into()))
+            .unwrap();
+        let payload = b"nexus installer payload";
+        let sig_b64 = signed(payload, &recovered, "0.8.1").unwrap();
+        let sig = minisign_verify::Signature::decode(
+            &String::from_utf8(STANDARD.decode(sig_b64).unwrap()).unwrap(),
+        )
+        .unwrap();
+        let pk = minisign_verify::PublicKey::decode(
+            &String::from_utf8(STANDARD.decode(public_b64).unwrap()).unwrap(),
+        )
+        .unwrap();
+        pk.verify(payload, &sig, false).unwrap();
+        assert!(sig.trusted_comment().contains("version:0.8.1"));
     }
 }

@@ -239,19 +239,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_unconfigured_build_cannot_construct_an_update_client() {
-        assert!(matches!(
-            client(Duration::from_secs(1)),
-            Err(Error::Unavailable(_))
-        ));
-        let update = Update::for_test();
-        assert!(matches!(
-            smol::block_on(update.download(
-                |_, _| panic!("unexpected progress"),
-                || { panic!("unexpected completion") }
-            )),
-            Err(Error::Unavailable(_))
-        ));
+    fn configured_nexus_distribution_allows_https_client_construction() {
+        assert!(client(Duration::from_secs(1)).is_ok());
+        assert!(
+            argus_app::config::Distribution::Unconfigured
+                .update_disabled_key()
+                .is_some()
+        );
     }
 
     #[test]

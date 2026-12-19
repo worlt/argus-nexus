@@ -529,7 +529,6 @@
     "admin": "正在以系統管理員身分執行。",
     "service": "正在以標準權限執行；特殊權限服務已連線，可代為執行需要系統管理員權限的操作。",
     "standard": "正在以標準權限執行，部分系統處理程序的資訊與操作受限。",
-    "credits": "{product} 維護者 · {maintainer}\n上游著作權 · {copyright}",
     "whatsNew": "更新內容",
     "quit": "結束 {product}",
     "support": "專案與支援",
@@ -562,20 +561,6 @@
       "desc": "重新檢視常用設定與使用秘訣。",
       "open": "開啟導覽"
     },
-    "community": {
-      "title": "Argus 上游 QQ 群",
-      "desc": "加入 QQ 群 {group}，反映問題、提出建議或交流使用心得。",
-      "join": "開啟 Argus 上游 QQ 群",
-      "copy": "複製群號",
-      "number": "群號"
-    },
-    "channel": {
-      "title": "Argus 上游 Telegram 頻道",
-      "desc": "加入 Telegram 頻道 {channel}，取得版本更新與專案動態。",
-      "join": "開啟 Argus 上游頻道",
-      "copy": "複製連結",
-      "link": "頻道連結"
-    },
     "license": {
       "title": "授權條款",
       "desc": "{product} 為自由軟體，依據 GNU Affero General Public License 第 3 版或任何更新版本（AGPL-3.0-or-later）發布，可依該授權條款再散布與修改。{product} 不提供任何擔保。",
@@ -589,7 +574,7 @@
     },
     "log": {
       "title": "記錄檔",
-      "desc": "下方按鈕會開啟此執行個體的 argus.log 與診斷記錄。記錄僅儲存在本機，不記錄命令列、認證資訊或檔案內容。回報問題時可附上 argus.log。公開分享記錄前，請檢查路徑中的使用者名稱。",
+      "desc": "下方按鈕會開啟此執行個體的診斷記錄。記錄僅儲存在本機，不記錄命令列、認證資訊或檔案內容。回報問題時可附上記錄。公開分享前，請檢查路徑中的使用者名稱。",
       "open": "開啟記錄檔資料夾"
     },
     "diagnostics": {

@@ -204,9 +204,7 @@ pub(crate) fn is_visible(hwnd: HWND) -> bool {
 pub(crate) fn test_tray_delay() -> Option<Duration> {
     *RUNTIME.tray_delay.get_or_init(|| {
         let args: Vec<_> = std::env::args().collect();
-        if argus_app::nexus_test::identifier(&args[1..]).is_none() {
-            return None;
-        }
+        argus_app::nexus_test::identifier(&args[1..])?;
         let millis = std::env::var("ARGUS_TEST_TRAY_DELAY_MS")
             .ok()?
             .parse::<u64>()

@@ -4,6 +4,31 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.1] - 2026-12-19
+
+Erste offizielle Version von Argus Nexus, unabhängig auf Basis von Argus 0.8.0 gepflegt, mit eigener Installationsidentität, eigenem Updatekanal und eigener Signatur-Vertrauenskette. Urheberschaft und Lizenz des Upstream-Projekts bleiben erhalten.
+
+### Neue Funktionen
+
+- **Ultraleichter Hintergrundmodus**: Gibt UI-Ressourcen beim Ausblenden des Hauptfensters frei, während die aktivierte Überwachung weiterläuft. Umschaltbar in den Einstellungen und im Infobereich.
+- **Argus-Datenimport**: Einstellungen und UI-Präferenzen lassen sich vorab ansehen, auswählen und rückgängig machen. Quelldateien bleiben unverändert, der Verlauf wird standardmäßig nicht importiert.
+- **Verlaufs-Snapshots**: Argus-Verläufe können schreibgeschützt importiert und angesehen werden, ohne Originaleinträge zu ändern.
+- **Eigenständige Nexus-Updates**: x64- und ARM64-Installer sowie portable Versionen über GitHub Releases. Vor einem Update prüft die App Ed25519- und ML-DSA-65-Signaturen.
+- **Nexus-Installationsidentität**: Verwendet `ArgusNexus.exe` und eine eigene Dienstidentität, unterstützt vorhandene Starteinträge und trennt Nexus von Upstream-Argus.
+
+### Fehlerbehebungen
+
+- **Start des privilegierten Dienstes**: Behebt den fehlenden automatischen Start autorisierter Dienste beim ersten Start und verzögerte Statusanzeigen. Wiederherstellung und Pipe-Abbruch wurden verbessert.
+- **Nexus-Datengrenzen**: Verbesserte Prüfungen bei Import, Snapshots, Installationswartung und Bereinigung verhindern unbeabsichtigte Änderungen an Quelldateien oder Argus-Daten.
+
+### Leistung
+
+- **Speicher im ultraleichten Modus**: Bei einer Messung auf einem PC sank der gemeinsame Verbrauch der zwei Prozesse von etwa 101,9 MB auf 12,5 MB, rund 89,4 MB weniger. Der reale Verbrauch hängt von Hardware, Treibern, Überwachung und Laufzeit ab.
+
+### Hinweise zur Aktualisierung
+
+- Nexus hat eine eigene Anwendungs- und Dienstidentität. Argus-Einstellungen und -Verläufe werden nicht automatisch importiert. Nutzen Sie den Import für Einstellungen und übernehmen Sie Verläufe separat als schreibgeschützte Snapshots.
+
 ## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07
 
 Version v0.8.0 führt den standardmäßig ausgeschalteten KI-Zugriff ein. Nach dem Einschalten können lokale KI-Clients die von Argus erfassten Prozess-, Leistungs-, Verlaufs-, Dienst- und Autostartdaten über MCP schreibgeschützt abfragen, um Ursachen für stockende Abläufe, hohe Auslastung und Wärmeentwicklung zu untersuchen. Bei Updates in der App ergänzt eine quantensichere ML-DSA-65-Signatur die Ed25519-Signatur zur Prüfung von Herkunft und Integrität der Installationspakete und Versionshinweise. In dieser Version entscheidet weiterhin die Ed25519-Signatur über die Installation. Das Prüfergebnis der quantensicheren Signatur steht im Diagnoseprotokoll. Künftige Versionen werden beide gültigen Signaturen verlangen. Selbst wenn ein Quantencomputer Ed25519 bricht, reicht diese Signatur dann allein nicht aus, um ein Update zu fälschen.

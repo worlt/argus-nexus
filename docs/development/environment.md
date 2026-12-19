@@ -53,6 +53,8 @@
 
 本节的变量作用于窗口探针及其启动的测试实例，读取方各不相同：探针的 `run` 子命令、截图子命令，或注入测试实例的时钟钩子。
 
+实时导入预览步骤仍使用完整 Nexus 测试标识隔离目标配置。测试控制仅允许把来源字段指向旧 Argus 目录并请求只读预览，不提交或撤销导入；控件范围见[测试控制](gpui/test-controls.md#指针键盘与触摸)。
+
 | 变量 | 取值 | 读取方 | 作用 |
 | --- | --- | --- | --- |
 | `ARGUS_PROBE_PERFORMANCE_CORES` | 设置即开启 | 探针的 `run` | 把测试进程的亲和性限制在最高效率等级的核心，见[测量条件](performance.md#测量条件) |
@@ -87,6 +89,7 @@
 | `ARGUS_TEST_KEEP_MAIN` | `1` | 测试实例关闭到托盘后保留隐藏主窗口，供 `perf-native.mjs --keep-main` 对照 |
 | `ARGUS_TEST_FIXTURE_HISTORY` | `1` | 模拟快照的虚构采样写盘；同时要求 `ARGUS_TEST_HISTORY=1`、完整测试标识和绝对临时根，拒绝自定义历史目录 |
 | `ARGUS_TEST_UPDATE_OBSERVE` | `1` | 在模拟快照、完整测试标识和绝对临时根下启用实际宿主更新门禁的只读观测；不执行更新命令 |
+| `ARGUS_TEST_IMPORT_MUTATIONS` | `1` | 仅授权完整测试身份在绝对临时根下单击导入提交、撤销和清除测试通知 |
 | `ARGUS_TEST_SETTINGS_READ_PATIENCE_MS` | 0–30000 的整数 | 在模拟快照、完整测试标识和绝对临时根下覆盖启动时读取 `settings.json` 的等待毫秒数；未满足条件时沿用默认值 |
 | `ARGUS_TEST_TRAY_DELAY_MS` | 1–10000 的整数 | 故障注入：每次托盘调用改为等待该毫秒数后报告成功 |
 | `ARGUS_TEST_BACKDROP_BUILD` | Windows 构建号 | 仅开发构建的独立测试实例：以该构建号判定系统背景材质的支持情况 |

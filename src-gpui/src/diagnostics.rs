@@ -260,10 +260,77 @@ fn executable_fingerprint() -> std::io::Result<String> {
     }
 }
 
+fn log_service_status(prefix: &str, s: &argus_service::ServiceStatus) {
+    log::info!(
+        "{prefix}: {}{}{}{}{}",
+        s.state,
+        // What a registered service lacks of its files.
+        s.damage
+            .map(|damage| format!(" ({})", damage.log()))
+            .unwrap_or_default(),
+        match &s.version {
+            Some(v) if v == env!("CARGO_PKG_VERSION") => " (same release version)",
+            Some(_) => " (other version)",
+            None => "",
+        },
+        // Only where the authorization record was read and says so.
+        if s.other_owner() {
+            ", authorized for another account"
+        } else {
+            ""
+        },
+        argus_service::status_issue(s)
+            .map(|issue| format!(", error: {issue}"))
+            .unwrap_or_default(),
+    );
+}
+
+/// Only start a stopped, intact, self-authorized service when this process is
+/// already elevated so startup never triggers a UAC prompt.
+fn should_autostart_privileged_service(
+    elevated: bool,
+    status: &argus_service::ServiceStatus,
+) -> bool {
+    elevated
+        && status.authorized
+        && status.state == argus_service::ServiceState::Stopped
+        && status.damage.is_none()
+        && !status.other_owner()
+}
+
+fn maybe_autostart_privileged_service(
+    elevated: bool,
+    status: &argus_service::ServiceStatus,
+    start: impl FnOnce() -> Result<argus_service::ServiceStatus, argus_service::ServiceIssue>,
+    on_started: impl FnOnce(argus_service::ServiceStatus),
+) {
+    if !should_autostart_privileged_service(elevated, status) {
+        return;
+    }
+    log::info!("privileged service: stopped at startup while elevated; attempting automatic start");
+    match start() {
+        Ok(started) => {
+            log_service_status("privileged service after automatic start", &started);
+            if started.state == argus_service::ServiceState::Running {
+                on_started(started);
+            }
+        }
+        Err(issue) => log::warn!(
+            "privileged service automatic start failed: {}",
+            issue.diagnostic()
+        ),
+    }
+}
+
 /// The privileged service and the task manager replacement, as Argus finds
 /// them at start. Both checks can take a moment, so this runs on its own thread.
-pub fn log_privileged_state() {
-    std::thread::spawn(|| {
+/// When already running elevated and the authorized service is stopped, start
+/// it in-process without UAC and refresh sampling + UI state once it is running.
+pub fn log_privileged_state(
+    elevated: bool,
+    on_service_started: impl FnOnce(argus_service::ServiceStatus) + Send + 'static,
+) {
+    std::thread::spawn(move || {
         // Test packages can share a release number. Hash the running image,
         // including a task-manager copy, off the UI and sampling threads.
         match executable_fingerprint() {
@@ -274,28 +341,15 @@ pub fn log_privileged_state() {
             ),
         }
         match argus_service::status() {
-            Ok(s) => log::info!(
-                "privileged service: {}{}{}{}{}",
-                s.state,
-                // What a registered service lacks of its files.
-                s.damage
-                    .map(|damage| format!(" ({})", damage.log()))
-                    .unwrap_or_default(),
-                match &s.version {
-                    Some(v) if v == env!("CARGO_PKG_VERSION") => " (same release version)",
-                    Some(_) => " (other version)",
-                    None => "",
-                },
-                // Only where the authorization record was read and says so.
-                if s.other_owner() {
-                    ", authorized for another account"
-                } else {
-                    ""
-                },
-                argus_service::status_issue(&s)
-                    .map(|issue| format!(", error: {issue}"))
-                    .unwrap_or_default(),
-            ),
+            Ok(s) => {
+                log_service_status("privileged service", &s);
+                maybe_autostart_privileged_service(
+                    elevated,
+                    &s,
+                    || argus_service::manage(argus_service::ManageServiceAction::Start),
+                    on_service_started,
+                );
+            }
             Err(e) => log::warn!("privileged service status unavailable: {}", e.diagnostic()),
         }
         match argus_service::taskmgr::status() {
@@ -311,6 +365,94 @@ pub fn log_privileged_state() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stopped_authorized_service_autostarts_only_when_elevated() {
+        use argus_service::{Damage, ServiceIssue, ServiceState, ServiceStatus};
+
+        let make = |state: ServiceState, authorized: bool| {
+            let mut status = ServiceStatus::default();
+            status.state = state;
+            status.authorized = authorized;
+            status
+        };
+
+        let mut stopped = make(ServiceState::Stopped, true);
+        stopped.error = Some(ServiceIssue::Os { code: 1067 });
+
+        assert!(should_autostart_privileged_service(true, &stopped));
+        assert!(!should_autostart_privileged_service(false, &stopped));
+
+        for state in [
+            ServiceState::NotInstalled,
+            ServiceState::Running,
+            ServiceState::StartPending,
+            ServiceState::StopPending,
+            ServiceState::Broken,
+            ServiceState::DeletePending,
+            ServiceState::Unavailable,
+        ] {
+            let status = make(state, true);
+            assert!(!should_autostart_privileged_service(true, &status));
+        }
+
+        stopped.authorized = false;
+        assert!(!should_autostart_privileged_service(true, &stopped));
+        stopped.authorized = true;
+        stopped.damage = Some(Damage::Image);
+        assert!(!should_autostart_privileged_service(true, &stopped));
+        stopped.damage = None;
+
+        let mut starts = 0;
+        let mut refreshed = Vec::new();
+        maybe_autostart_privileged_service(
+            false,
+            &stopped,
+            || {
+                starts += 1;
+                Ok(make(ServiceState::Running, true))
+            },
+            |status| refreshed.push(status.state),
+        );
+        assert_eq!(starts, 0);
+        assert!(refreshed.is_empty());
+
+        maybe_autostart_privileged_service(
+            true,
+            &stopped,
+            || {
+                starts += 1;
+                Err(ServiceIssue::Os { code: 1067 })
+            },
+            |status| refreshed.push(status.state),
+        );
+        assert_eq!(starts, 1);
+        assert!(refreshed.is_empty());
+
+        maybe_autostart_privileged_service(
+            true,
+            &stopped,
+            || {
+                starts += 1;
+                Ok(make(ServiceState::Stopped, true))
+            },
+            |status| refreshed.push(status.state),
+        );
+        assert_eq!(starts, 2);
+        assert!(refreshed.is_empty());
+
+        maybe_autostart_privileged_service(
+            true,
+            &stopped,
+            || {
+                starts += 1;
+                Ok(make(ServiceState::Running, true))
+            },
+            |status| refreshed.push(status.state),
+        );
+        assert_eq!(starts, 3);
+        assert_eq!(refreshed, vec![ServiceState::Running]);
+    }
 
     #[test]
     fn hardware_labels_are_bounded_and_cannot_forge_log_lines() {

@@ -6,9 +6,15 @@
 
 步骤的 `control` 向测试实例发送控制，写法见[步骤的键](verification.md#步骤的键)。一个控制是一个 JSON 对象，可同时带多个键；未知的键被忽略，不报错。以下各节按类别列出控制，表格之后是取值与限制。
 
+## 实例限制与处理顺序
+
 同一控制中各键的处理顺序由程序固定，与书写顺序无关。检查类的键（`inspectLayout` 等）先于同一控制中的 `data`、`sample`、`page` 和 `theme` 处理，因此核对结果时，把检查放在改动之后的步骤里。顺序即 `src-gpui/src/frontend/test_control.rs` 中 `Desktop::test_control` 依次调用各组键的顺序，各组的实现在 `test_control/` 下按类别分文件。
 
-标注“仅模拟快照”的控制在实时数据（`--live`）下不生效。模拟快照下只执行以下几类命令：读取设置与应用信息、刷新间隔与暂停、更新状态、主题、语言、硬件加速、渲染 GPU 和两个监控的设置。其余命令不执行，最近一次被跳过的命令及其参数记在 `inspectLayout.skippedRequest`；各页面定时轮询的读取（如进程页的 `desktop_shell`、`list_services`）不记录，以免覆盖测试控制触发的命令。
+标注“仅模拟快照”的控制在实时数据（`--live`）下不生效。真实 Argus 导入预览时，实时测试身份允许填写 `importSource`，并单击 `import-preview` 只读预览控件。
+
+提交和撤销按钮默认仍被实时测试控制拦截。只有完整测试标识、绝对 `ARGUS_TEST_DATA_ROOT` 和 `ARGUS_TEST_IMPORT_MUTATIONS=1` 同时成立时，才可单击 `import-commit`、`import-undo-*` 与 `clear-import-toasts`。正式身份和模拟 fixture 不适用此开关。
+
+模拟快照下只执行读取设置与应用信息、刷新间隔与暂停、更新状态、主题、语言、硬件加速、渲染 GPU 和两个监控设置等命令。其他命令不执行。最近一次被跳过的命令及其参数记在 `inspectLayout.skippedRequest`。各页面定时轮询的读取（如进程页的 `desktop_shell`、`list_services`）不记录，以免覆盖测试控制触发的命令。
 
 所有测试实例均在宿主命令层拒绝服务维护、管理员授权、任务管理器替换、登录启动、传感器安装、全局快捷键、外壳启动和真实进程操作。此限制对开发构建与发行构建均生效。
 
@@ -71,9 +77,9 @@
 | `headerMenu` | 打开某一列的表头菜单 |
 | `clickHeader` | 单击该列的表头；仅模拟快照 |
 | `columnSearch` | 设置**选择列**对话框的搜索文字；仅模拟快照 |
-| `formValues` | 设置已打开表单中的输入；仅模拟快照 |
+| `formValues` | 设置已打开表单中的输入；实时数据仅允许设置 `importSource` |
 
-`selectRow`、`foldRow`、`rowMenu` 的行序号指当前列表中从 0 起的序号。`formValues` 的值为 `{ "输入名": "文字" }`，设置后可通过实际键盘路径保存或取消。
+`selectRow`、`foldRow`、`rowMenu` 的行序号指当前列表中从 0 起的序号。`formValues` 的值为 `{ "输入名": "文字" }`，设置后可通过实际键盘路径保存或取消。实时测试身份只可改导入来源字段 `importSource`，用于只读预览 Argus 文件。
 
 ## 指针、键盘与触摸
 
@@ -81,7 +87,7 @@
 | --- | --- |
 | `keys` | 经正常派发路径发送按键序列；仅模拟快照 |
 | `hoverAnchor` | 指针移到已记录元素的中心 |
-| `clickAnchor`、`dragAnchor` | 单击元素，或从一个元素拖到另一个元素；仅模拟快照 |
+| `clickAnchor`、`dragAnchor` | 单击或拖动元素；实时数据默认仅允许只读预览。隔离验收可启用导入提交、撤销和通知清理 |
 | `clickSelect` | 单击已记录的下拉选择框；仅模拟快照 |
 | `pointer` | 悬停、按下、按住移动或松开；除悬停外仅模拟快照 |
 | `touch` | 发送原始触摸事件；仅模拟快照 |
@@ -303,6 +309,11 @@
 | `userGroups` | 按用户分组的方式、是否已分组、各会话的用户与分组标题 |
 | `vitals` | 进程页概况带是否显示、高度（`height`）、目标高度（`target`）与过渡是否结束（`settled`，见 [取整](#单位与模拟快照的取值)） |
 | `dialog` | 最上层对话框的种类、标题、位置与滚动，没有对话框时为 `null` |
+| `dialog.settingsImportPreviewReady` | 设置导入弹窗的只读预览是否已返回；其他弹窗为 `null` |
+| `dialog.settingsImportPreferencesSelectedCount` | 设置导入预览中当前选择的偏好项数量；其他弹窗为 `null` |
+| `dialog.settingsImportPreferencesCommitted` | 偏好单元是否成功提交；其他弹窗为 `null` |
+| `dialog.settingsImportPreferencesAppliedCount` | 成功提交的偏好项数量；尚未提交或提交失败时为 `null` |
+| `dialog.settingsImportPreferencesUndone` | 偏好单元是否已成功撤销；其他弹窗为 `null` |
 | `toasts` | 正在显示的通知文字 |
 | `star` | Star 提醒卡片是否显示，以及提醒是否开启 |
 | `pageBar` | 页面栏的紧凑等级、顶部选项卡是否只显示图标、窗口拾取是否进行中、准星按钮是否位于**更多操作**左侧，以及侧栏的 `sideMarker` |

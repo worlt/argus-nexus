@@ -4,6 +4,31 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.1] - 2026-12-19
+
+Première version officielle d’Argus Nexus, développé indépendamment à partir d’Argus 0.8.0, avec sa propre identité d’installation, son canal de mise à jour et sa chaîne de confiance des signatures. La paternité et la licence amont sont conservées.
+
+### Nouvelles fonctionnalités
+
+- **Mode d’arrière-plan ultra-léger**: libère les ressources de l’interface quand la fenêtre principale est masquée, tout en poursuivant la surveillance activée. Le mode se règle dans les paramètres ou la zone de notification.
+- **Importation des données Argus**: prévisualisez et sélectionnez les paramètres et préférences à importer, puis annulez l’opération si nécessaire. Les fichiers sources restent inchangés et l’historique n’est pas importé par défaut.
+- **Instantanés d’historique**: importez l’historique en lecture seule et consultez-le sans modifier les données d’origine.
+- **Mises à jour Nexus indépendantes**: installateurs et versions portables x64 et ARM64 sur GitHub Releases. Les signatures Ed25519 et ML-DSA-65 sont vérifiées avant la mise à jour.
+- **Identité d’installation Nexus**: utilise `ArgusNexus.exe` et un service propres, reste compatible avec les entrées de démarrage et sépare Nexus d’Argus amont.
+
+### Corrections
+
+- **Démarrage du service privilégié**: corrige le démarrage automatique manquant au premier lancement et l’actualisation tardive de l’état. La récupération après échec et la fermeture des canaux ont été améliorées.
+- **Limites des données Nexus**: améliore les contrôles d’importation, des instantanés, de maintenance et de nettoyage afin d’éviter les changements involontaires aux fichiers source ou aux données Argus.
+
+### Performances
+
+- **Mémoire du mode ultra-léger**: lors d’une mesure sur un PC, les deux processus sont passés d’environ 101,9 Mo à 12,5 Mo au total. L’usage réel dépend du matériel, des pilotes, de la surveillance et de la durée d’exécution.
+
+### Remarques sur la mise à jour
+
+- Nexus utilise sa propre identité d’application et de service. Les paramètres et l’historique Argus ne sont pas importés automatiquement. Importez les paramètres avec la fonction dédiée et l’historique séparément en lecture seule.
+
 ## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07
 
 La version v0.8.0 introduit l’accès IA, désactivé par défaut. Une fois cet accès activé, les clients d’IA locaux peuvent interroger en lecture seule, via MCP, les données recueillies par Argus sur les processus, les performances, l’historique, les services et le démarrage pour rechercher les causes de ralentissements, d’une forte utilisation des ressources ou d’un échauffement. Pour les mises à jour depuis l’application, une signature postquantique ML-DSA-65 complète la signature Ed25519 pour vérifier l’origine et l’intégrité des programmes d’installation et des notes de version. Dans cette version, la décision d’installer une mise à jour dépend toujours de la signature Ed25519. Le résultat de la vérification postquantique est consigné dans le journal de diagnostic. Les versions ultérieures exigeront la validation des deux signatures. Même si un ordinateur quantique parvenait à casser Ed25519, cette seule signature ne permettrait alors pas de falsifier une mise à jour.

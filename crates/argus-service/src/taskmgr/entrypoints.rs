@@ -766,7 +766,7 @@ pub fn recover_main() -> i32 {
                         .chain(["--restore".into()])
                         .collect::<Vec<_>>(),
                 )
-                    .map_err(|failure| failure.error)
+                .map_err(|failure| failure.error)
             }
         })();
         return code(result);

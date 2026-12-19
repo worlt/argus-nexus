@@ -17,7 +17,10 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 pub(super) fn begin(identifier: &str, executable: &Path) {
     // Require the complete active-product test identity as well as test_mode.
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if argus_app::nexus_test::identifier(&args).as_deref() != Some(identifier) {
+    if argus_app::nexus_test::identifier(&args)
+        .as_ref()
+        .is_none_or(|found| *found != identifier)
+    {
         return;
     }
     *OBSERVATION.lock().unwrap() = Some(json!({

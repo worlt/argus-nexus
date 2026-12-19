@@ -569,7 +569,6 @@
     "admin": "Wird als Administrator ausgeführt.",
     "service": "Wird als Standardbenutzer ausgeführt. Der privilegierte Dienst ist verbunden und führt Aktionen aus, die Administratorrechte erfordern.",
     "standard": "Wird als Standardbenutzer ausgeführt. Informationen und Aktionen für einige Systemprozesse sind begrenzt.",
-    "credits": "{product} wird gepflegt von {maintainer}\nUrheberrecht des Originalprojekts · {copyright}",
     "whatsNew": "Neuerungen",
     "quit": "{product} beenden",
     "support": "Projekt und Support",
@@ -602,20 +601,6 @@
       "desc": "Gehen Sie die wesentlichen Einstellungen und Tipps noch einmal durch.",
       "open": "Anleitung öffnen"
     },
-    "community": {
-      "title": "QQ-Gruppe des Argus-Upstream-Projekts",
-      "desc": "Treten Sie der QQ-Gruppe {group} bei, um Probleme zu melden, Funktionen vorzuschlagen oder Erfahrungen auszutauschen (auf Chinesisch).",
-      "join": "QQ-Gruppe des Argus-Upstream-Projekts öffnen",
-      "copy": "Gruppennummer kopieren",
-      "number": "Gruppennummer"
-    },
-    "channel": {
-      "title": "Telegram-Kanal des Argus-Upstream-Projekts",
-      "desc": "Treten Sie dem Telegram-Kanal {channel} bei, um Neuigkeiten zu Versionen und zum Projekt zu erhalten.",
-      "join": "Argus-Upstream-Kanal öffnen",
-      "copy": "Link kopieren",
-      "link": "Kanallink"
-    },
     "license": {
       "title": "Lizenz",
       "desc": "{product} ist freie Software unter der GNU Affero General Public License, Version 3 oder einer späteren Version (AGPL-3.0-or-later). Die Software darf gemäß dieser Lizenz weitergegeben und geändert werden. {product} wird ohne Garantie bereitgestellt.",
@@ -629,7 +614,7 @@
     },
     "log": {
       "title": "Protokoll",
-      "desc": "Die Schaltfläche unten öffnet die argus.log-Datei und Diagnoseprotokolle dieser Instanz. Die Protokolle bleiben auf diesem PC und enthalten keine Befehlszeilen, Anmeldeinformationen oder Dateiinhalte. Fügen Sie argus.log einem Fehlerbericht bei. Prüfen Sie vor einer Veröffentlichung, ob die Pfade Benutzernamen enthalten.",
+      "desc": "Die Schaltfläche unten öffnet die Diagnoseprotokolle dieser Instanz. Die Protokolle bleiben auf diesem PC und enthalten keine Befehlszeilen, Anmeldeinformationen oder Dateiinhalte. Fügen Sie die Protokolle einem Fehlerbericht bei. Prüfen Sie vor einer Veröffentlichung, ob die Pfade Benutzernamen enthalten.",
       "open": "Protokollordner öffnen"
     },
     "diagnostics": {

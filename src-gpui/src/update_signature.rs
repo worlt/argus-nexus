@@ -300,11 +300,21 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn nexus_identity_does_not_trust_upstream_update_keys() {
+    fn nexus_identity_uses_independent_nexus_update_keys() {
         let embedded = TrustedKeys::embedded();
-        assert!(embedded.minisign.is_empty());
-        assert!(embedded.pq.is_empty());
+        let upstream = argus_app::config::manifest()["updater"]["pubkey"]
+            .as_str()
+            .unwrap();
+        assert!(!embedded.minisign.is_empty());
+        assert_ne!(embedded.minisign, upstream);
+        assert!(!embedded.pq.is_empty());
         assert!(embedded.pq_required);
+        for key in &embedded.pq {
+            assert!(
+                argus_update_signature::PublicKey::decode(key).is_some(),
+                "unreadable Nexus post-quantum public key"
+            );
+        }
         let keys = TrustedKeys::for_identity(
             argus_app::nexus_identity::ActiveIdentitySource::Nexus,
             || {
@@ -316,9 +326,11 @@ pub(crate) mod tests {
             },
         );
 
-        assert!(keys.minisign.is_empty());
-        assert!(keys.pq.is_empty());
+        assert_eq!(keys.minisign, embedded.minisign);
+        assert_eq!(keys.pq, embedded.pq);
+        assert_ne!(keys.minisign, TEST_KEY);
         assert!(keys.pq_required);
+        // Upstream / test-key signatures must never verify against Nexus keys.
         assert_eq!(check(&keys, None), Err(SIGNATURE));
     }
 

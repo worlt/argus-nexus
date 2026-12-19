@@ -199,9 +199,9 @@ pub(in crate::frontend) struct Readings {
 /// What the flyouts can ask of the desktop.
 #[derive(Clone)]
 enum Ask {
-    Open,
     Update,
     Pause,
+    UltraLightweight(bool),
     Settings,
     Quit,
     Device(String),
@@ -784,8 +784,11 @@ impl Flyout {
         }
         let host = self.host.clone();
         // A program's folder opens in Explorer, leaving the window as it is.
-        let shows = !matches!(ask, Ask::Pause | Ask::Quit | Ask::Locate(_));
-        let closes = !matches!(ask, Ask::Pause | Ask::Quit);
+        let shows = !matches!(
+            ask,
+            Ask::Pause | Ask::UltraLightweight(_) | Ask::Quit | Ask::Locate(_)
+        );
+        let closes = !matches!(ask, Ask::Pause | Ask::UltraLightweight(_) | Ask::Quit);
         if shows {
             crate::shell::show_main(&host);
         }
@@ -801,6 +804,13 @@ impl Flyout {
             let _ = handle.update(cx, |_, window, cx| {
                 let _ = desktop.update(cx, |desktop, cx| match ask {
                     Ask::Pause => desktop.act(FrontendAction::Pause, window, cx),
+                    Ask::UltraLightweight(enabled) => desktop.act(
+                        FrontendAction::Invoke(
+                            crate::app_command::UiCommand::SetUltraLightweight { enabled },
+                        ),
+                        window,
+                        cx,
+                    ),
                     Ask::Settings => desktop.open_components("tray", window, cx),
                     Ask::Device(device) => desktop.act(FrontendAction::Device(device), window, cx),
                     Ask::Reveal(pid, create_time) => desktop.reveal_process_payload(
@@ -817,7 +827,7 @@ impl Flyout {
                         cx,
                     ),
                     Ask::End(key, name) => desktop.end_application(&key, name, window, cx),
-                    Ask::Open | Ask::Update | Ask::Quit | Ask::Taskbar(_) => {}
+                    Ask::Update | Ask::Quit | Ask::Taskbar(_) => {}
                 });
             });
         });
@@ -1301,28 +1311,13 @@ impl Flyout {
                 )
             })
             .collect::<Vec<_>>();
-        let open = self
-            .pressable(
-                "tray-open",
-                label("components.panel.open"),
-                Ask::Open,
-                p.accent.opacity(0.9),
-                cx,
-            )
-            .h(px(32.))
-            .px(px(14.))
-            .flex()
-            .items_center()
-            .gap(px(8.))
-            .bg(p.accent)
-            .text_color(p.on_accent)
-            .child(icon("AppIcon", p.on_accent).size(px(16.)))
-            .child(label("components.panel.open"));
         let (pause_glyph, pause_name) = if r.paused {
             ("PlayIcon", label("shell.resume"))
         } else {
             ("PauseIcon", label("shell.pause"))
         };
+        let lightweight = self.host.settings().get().ultra_lightweight;
+        let lightweight_color = if lightweight { p.accent } else { p.ink };
         div()
             .flex()
             .flex_col()
@@ -1356,8 +1351,21 @@ impl Flyout {
                     .border_t_1()
                     .border_color(p.stroke)
                     .bg(p.layer)
-                    .child(open)
                     .child(div().flex_1())
+                    .child(
+                        self.pressable(
+                            "tray-ultra-lightweight",
+                            label("settings.startup.ultraLightweight.title"),
+                            Ask::UltraLightweight(!lightweight),
+                            p.hover,
+                            cx,
+                        )
+                        .size(px(32.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(icon("LeafIcon", lightweight_color).size(px(16.))),
+                    )
                     .child(self.icon_button(
                         "tray-pause",
                         pause_glyph,

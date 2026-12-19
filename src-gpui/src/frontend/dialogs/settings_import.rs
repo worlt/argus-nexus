@@ -349,7 +349,12 @@ impl Desktop {
                                 source_input.map(|el| div().flex_1().min_w(px(180.)).child(el)),
                             )
                             .child(browse_btn)
-                            .child(preview_btn),
+                            .child(div().relative().child(preview_btn).child(
+                                crate::frontend::layout::anchor_probe(
+                                    "import-preview",
+                                    self.nav.anchors.clone(),
+                                ),
+                            )),
                     ),
             )
             // Explicit history-excluded-by-default notice
@@ -434,19 +439,25 @@ impl Desktop {
                 this.commit_settings_import_action(window, cx);
             }));
 
+        let commit_btn =
+            div()
+                .relative()
+                .child(commit_btn)
+                .child(crate::frontend::layout::anchor_probe(
+                    "import-commit",
+                    self.nav.anchors.clone(),
+                ));
+
         dialog
             .title(label("settings.import.title"))
-            .child(body)
+            .child(self.dialog_body(modal.id).child(body))
             .footer(
-                div()
-                    .w_full()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .justify_end()
-                    .gap(px(8.))
-                    .child(close_btn)
-                    .child(commit_btn),
+                self.measure(modal.id, 1).child(
+                    self.dialog_footer()
+                        .flex_wrap()
+                        .child(close_btn)
+                        .child(commit_btn),
+                ),
             )
     }
 
@@ -541,6 +552,12 @@ impl Desktop {
                                     cx,
                                 );
                             }));
+                        let undo_btn = div().relative().child(undo_btn).child(
+                            crate::frontend::layout::anchor_probe(
+                                format!("import-undo-{unit_tag}"),
+                                self.nav.anchors.clone(),
+                            ),
+                        );
                         card = card.child(
                             div()
                                 .flex()

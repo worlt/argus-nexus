@@ -148,7 +148,7 @@ struct NativeSource {
 impl crate::snapshot::Source for NativeSource {
     type Value = CpuSensors;
     fn read(&mut self) -> CpuSensors {
-        if crate::ensure_sensor_service_compatible().is_err() {
+        if crate::ensure_sensor_service_readable().is_err() {
             self.reader = None;
             self.driver_version = None;
             self.state = SensorState::ServiceUnavailable;

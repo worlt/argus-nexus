@@ -575,7 +575,6 @@
     "admin": "Ejecutándose como administrador.",
     "service": "Ejecutándose como usuario estándar. El servicio privilegiado está conectado y realiza acciones que necesitan derechos de administrador.",
     "standard": "Ejecutándose como usuario estándar. La información y las acciones para algunos procesos del sistema son limitadas.",
-    "credits": "Mantenimiento de {product} · {maintainer}\nDerechos del proyecto original · {copyright}",
     "whatsNew": "Novedades",
     "quit": "Salir de {product}",
     "support": "Proyecto y soporte",
@@ -608,20 +607,6 @@
       "desc": "Revise nuevamente las configuraciones y consejos esenciales.",
       "open": "Abrir guía"
     },
-    "community": {
-      "title": "Grupo de QQ del proyecto original Argus",
-      "desc": "Únase al grupo de QQ {group} para comunicar problemas, proponer funciones o compartir experiencias con otros usuarios (en chino).",
-      "join": "Abrir el grupo de QQ del proyecto original Argus",
-      "copy": "Copiar número de grupo",
-      "number": "número de grupo"
-    },
-    "channel": {
-      "title": "Canal de Telegram del proyecto original Argus",
-      "desc": "Únase al canal de Telegram {channel} para recibir novedades de las versiones y del proyecto.",
-      "join": "Abrir el canal original de Argus",
-      "copy": "Copiar enlace",
-      "link": "enlace del canal"
-    },
     "license": {
       "title": "Licencia",
       "desc": "{product} es software libre distribuido bajo la GNU Affero General Public License, versión 3 o cualquier versión posterior (AGPL-3.0-or-later). Puede redistribuirse y modificarse según los términos de esta licencia. {product} se ofrece sin garantía.",
@@ -635,7 +620,7 @@
     },
     "log": {
       "title": "Registro",
-      "desc": "El botón de abajo abre argus.log y los registros de diagnóstico de esta instancia. Los registros se guardan solo en este equipo y omiten líneas de comando, credenciales y contenido de archivos. Adjunte argus.log al informar de un problema. Revise las rutas para comprobar si contienen nombres de usuario antes de compartir un registro públicamente.",
+      "desc": "El botón de abajo abre los registros de diagnóstico de esta instancia. Los registros se guardan solo en este equipo y omiten líneas de comando, credenciales y contenido de archivos. Adjunte los registros al informar de un problema. Revise las rutas para comprobar si contienen nombres de usuario antes de compartirlos públicamente.",
       "open": "Abrir carpeta de registro"
     },
     "diagnostics": {

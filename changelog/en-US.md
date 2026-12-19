@@ -4,6 +4,31 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.1] - 2026-12-19
+
+The first official release of Argus Nexus, independently maintained from Argus 0.8.0 with its own installer identity, update channel, and signing trust chain. Upstream authorship and license information are preserved.
+
+### New features
+
+- **Ultra-lightweight background mode**: Releases interface resources when the main window is hidden while enabled background monitoring continues. Switch it in Settings, the tray quick panel, or the system tray menu.
+- **Argus data import**: Preview and choose settings and interface preferences to import, with an option to undo. Source files remain unchanged, and history is not imported by default.
+- **History snapshot management**: Import Argus history as a read-only snapshot and manage it in the app without changing original records.
+- **Independent Nexus updates**: Get x64 and ARM64 installers or portable builds from GitHub Releases. The app verifies Ed25519 and ML-DSA-65 signatures on installers and release notes before applying updates.
+- **Nexus installation identity**: The installed version uses its own `ArgusNexus.exe` and service identity, supports existing launch entries, and isolates Nexus installation and data management from upstream Argus.
+
+### Fixes
+
+- **Privileged service startup**: Fixed authorized services not starting on first launch and delayed service status refresh. Improved recovery after startup failures and pipe shutdown handling.
+- **Nexus data boundaries**: Corrected checks in settings import, history snapshots, installation maintenance, and cleanup to avoid unintended changes to source files or upstream Argus data.
+
+### Performance
+
+- **Ultra-lightweight memory use**: In one Task Manager comparison on a single PC, the two processes used about 101.9 MB combined in normal mode and 12.5 MB in ultra-lightweight mode, a reduction of about 89.4 MB. Actual use varies with hardware, drivers, monitoring settings, and runtime.
+
+### Upgrading
+
+- Nexus has its own application and service identity. Argus settings and history are not imported automatically. Use data import for settings and import history separately as a read-only snapshot.
+
 ## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07
 
 v0.8.0 introduces AI access, disabled by default. When enabled, local AI clients can use MCP to query the process, performance, history, service and startup data collected by Argus. This read-only access can help identify the causes of slowdowns, high resource usage and heat. In-app updates now use a post-quantum ML-DSA-65 signature alongside Ed25519 to verify the origin and integrity of installers and release notes. In this release, the Ed25519 signature still determines whether an update is installed. Argus writes the post-quantum verification result to the diagnostic log. Future versions will require both signatures to pass, so even a quantum computer capable of breaking Ed25519 could not forge an update with that signature alone.

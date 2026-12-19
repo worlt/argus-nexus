@@ -46,7 +46,7 @@ async function formats(tag) {
   if (missing.length) throw Error(`locales/${tag}/format.json lacks ${missing.join(", ")}`);
   return { joins: Object.fromEntries(joinKeys.map(key => [key, catalog[key]])), months };
 }
-const unrelatedUpstreamContact = text => /argustask\.com|ray-lea\/argus|t\.me\/argustask|453803497|@argustask\.com|qq\s*(?:群|group)|telegram/i.test(text);
+const unrelatedUpstreamContact = text => /argustask\.com|ray-lea\/argus|t\.me\/argustask|453803497|@argustask\.com|qq\s*(?:群|group)|telegram|group number|channel link|feedback and community|copy group number|join channel|copied the (?:group number|channel link)|群号|频道链接|交流与反馈|复制群号|复制链接|加入频道|已复制群号|已复制频道链接/i.test(text);
 
 export async function prepareReplicaCatalogs({ strict = true, nexusPreview = false } = {}) {
   const mapping = JSON.parse(await readFile(join(websiteRoot, "src/components/replica/i18n/catalog-map.json"), "utf8"));
@@ -84,11 +84,13 @@ export async function prepareReplicaCatalogs({ strict = true, nexusPreview = fal
       return english;
     };
     for (const [from, english] of Object.entries(exact)) {
+      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english}`)) continue;
       const translated = pick(from, english, false);
       if (nexusPreview && unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
       dictionary.exact[from] = translated;
     }
     for (const [from, english] of patterns) {
+      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english}`)) continue;
       const translated = pick(from, english, true);
       if (nexusPreview && unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
       dictionary.patterns.push([from, translated]);

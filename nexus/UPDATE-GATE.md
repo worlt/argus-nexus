@@ -1,6 +1,15 @@
-# 未配置更新渠道闸门
+# 更新渠道状态与安全闸门
 
-日期：2026-12-10，进展更新：2026-12-12。Task 1.3 在 `8de79591` 之后实施，实现提交为 `80ef2e9f`，范围为应用内更新。产品身份仍是原版，公开下载、仓库与反馈链接另由 Task 1.4 处理；本任务不建立正式发布源。
+日期：2026-12-10，进展更新：2026-12-19。
+
+> **2026-12-19 状态更新**：Argus Nexus 已切换为 **纯 GitHub Releases + 免费代理（零服务器成本）** 独立更新渠道：
+>
+> - `argus_app::config::distribution()` 在 `ActiveIdentitySource::Nexus` 下返回 `Distribution::Configured`（`UpstreamManifest` 仍为 `Unconfigured`）。
+> - `resources/nexus-update.json` 已写入离线生成的 Nexus 独立双公钥（Ed25519 minisign 指纹 `CAA09BBFEF003E66` + ML-DSA-65 密钥 ID `c6c1b05fee72b9dd`，`pqRequired: true`）；私钥保存在仓库外 `../archives.local/nexus-release-keys/`，不进入 Git 历史。
+> - `src-gpui/src/updater.rs` 中 Nexus 的 `ReleaseProduct` 指向 `https://github.com/worlt/argus-nexus`、`mirror: None`（跳过上游官方镜像，自动走 GitHub 直连与免费代理）、安装包前缀 `"Argus Nexus"`；隔离测试模式（`test_mode`）继续禁止更新联网。
+> - 以下正文保留早期 Task 1.3 / 1.15 阶段的设计与验证历史记录。
+
+Task 1.3 在 `8de79591` 之后实施，实现提交为 `80ef2e9f`，范围为应用内更新。产品身份仍是原版，公开下载、仓库与反馈链接另由 Task 1.4 处理；本任务不建立正式发布源。
 
 ## 实现边界
 

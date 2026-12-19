@@ -4,7 +4,7 @@
   "steps": [
     { "inspect": "layout", "label": "initial", "expect": {
       "updateGateObservation.source": "actualHost",
-      "updateGateObservation.distributionDisabledKey": "updater.channelUnconfigured",
+      "updateGateObservation.distributionDisabledKey": null,
       "updateGateObservation.disabledReasonKey": "app.settingsUnread",
       "updateGateObservation.gateEnabled": false,
       "updateGateObservation.settingsUnread": true,

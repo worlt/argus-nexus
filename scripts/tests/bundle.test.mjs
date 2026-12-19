@@ -128,6 +128,9 @@ test("Nexus uninstaller uses its own prompts and scoped cleanup helpers", () => 
   assert.ok(confirmPage.includes("$(ArgusNexusUninstallTitle)"));
   assert.ok(confirmPage.includes("$(ArgusNexusUninstallText)"));
   assert.ok(confirmPage.includes("$(ArgusNexusDeleteData)"));
+  assert.match(confirmPage, /ArgusCheck \$1 185 "\$\(ArgusNexusDeleteData\)" 0/u);
+  assert.match(ui.slice(confirmEnd), /SendMessage \$ArgusCheckBox \$\{BM_GETCHECK\} 0 0 \$DeleteAppDataCheckboxState/u);
+  assert.match(uninstallHook, /\$UpdateMode <> 1[\s\S]*?\$DeleteAppDataCheckboxState = 1[\s\S]*?--argus-nexus-data-remove/u);
   assert.ok(ui.includes('Push "$(ArgusNexusUninstalling)"'));
   assert.ok(ui.includes('"$(ArgusNexusUninstalledText)"'));
   assert.match(template, /!if "\$\{NEXUSIDENTITY\}" != "true"[\s\S]*?RmDir \/r "\$APPDATA\\\$\{BUNDLEID\}"/u);

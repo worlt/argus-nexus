@@ -239,10 +239,7 @@ mod tests {
         );
         let observed = inspect(&app);
         assert_eq!(observed["source"], "actualHost");
-        assert_eq!(
-            observed["distributionDisabledKey"],
-            "updater.channelUnconfigured"
-        );
+        assert!(observed["distributionDisabledKey"].is_null());
         assert_eq!(observed["disabledReasonKey"], "app.settingsUnread");
         assert_eq!(observed["gateEnabled"], false);
         assert_eq!(observed["settingsUnread"], true);

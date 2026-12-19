@@ -88,7 +88,7 @@ test("all site catalogs have matching keys, placeholders and protected identifie
   }
 });
 test("demo dictionaries cover each language without untranslated fallbacks", async () => {
-  const result = await prepareReplicaCatalogs();
+  const result = await prepareReplicaCatalogs({ nexusPreview: true });
   assert.deepEqual(result.missing, []);
   const base = result.dictionaries.en;
   for (const { id } of languages.filter(item => item.id !== "zh")) {

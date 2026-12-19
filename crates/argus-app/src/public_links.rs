@@ -74,8 +74,12 @@ impl PublicLinks {
         {
             return None;
         }
+        let base = base.trim_end_matches('/');
+        if base.ends_with("/releases/tag") && !version.starts_with('v') {
+            return Some(format!("{base}/v{version}"));
+        }
 
-        Some(format!("{}/{version}", base.trim_end_matches('/')))
+        Some(format!("{base}/{version}"))
     }
 
     pub fn has_any(&self) -> bool {
@@ -129,10 +133,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_checked_in_nexus_links_are_unconfigured() {
-        assert!(!configured().has_any());
+    fn the_checked_in_nexus_links_point_to_the_nexus_repository_and_releases() {
+        assert_eq!(
+            configured().get("repository"),
+            Some("https://github.com/worlt/argus-nexus")
+        );
+        assert_eq!(
+            configured().get("releases"),
+            Some("https://github.com/worlt/argus-nexus/releases")
+        );
+        assert_eq!(
+            configured().get("latestRelease"),
+            Some("https://github.com/worlt/argus-nexus/releases/latest")
+        );
+        assert_eq!(
+            configured().project_page("download"),
+            Some("https://github.com/worlt/argus-nexus/releases")
+        );
+        assert_eq!(
+            configured().release_page("0.8.1").as_deref(),
+            Some("https://github.com/worlt/argus-nexus/releases/tag/v0.8.1")
+        );
+        assert_eq!(
+            configured().release_page("v0.8.1").as_deref(),
+            Some("https://github.com/worlt/argus-nexus/releases/tag/v0.8.1")
+        );
+        assert!(configured().get("community").is_none());
+        assert!(configured().get("channel").is_none());
         assert!(configured().get("homepage").is_none());
-        assert!(configured().project_page("download").is_none());
     }
 
     #[test]
@@ -181,7 +209,11 @@ mod tests {
 
         assert_eq!(
             links.release_page("0.1.0-beta+4").as_deref(),
-            Some("https://code.example/nexus/releases/tag/0.1.0-beta+4")
+            Some("https://code.example/nexus/releases/tag/v0.1.0-beta+4")
+        );
+        assert_eq!(
+            links.release_page("v0.1.0-beta+4").as_deref(),
+            Some("https://code.example/nexus/releases/tag/v0.1.0-beta+4")
         );
         assert!(links.release_page("../latest").is_none());
     }

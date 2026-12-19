@@ -7,11 +7,11 @@
 //! a pinned directory can empty it and make it one. Below the volume root,
 //! every name is therefore looked up in the directory pinned before it, never
 //! along a path resolved again.
+use serde::Deserialize;
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::Arc;
-use serde::Deserialize;
 
 use windows::Wdk::Foundation::OBJECT_ATTRIBUTES;
 use windows::Wdk::Storage::FileSystem::{
@@ -34,8 +34,8 @@ use windows::Win32::Storage::FileSystem::{
     GetFileInformationByHandle, GetFileInformationByHandleEx, OPEN_EXISTING, ReadFile, SYNCHRONIZE,
     SetFileInformationByHandle,
 };
-use windows::Win32::System::IO::IO_STATUS_BLOCK;
 use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::IO::IO_STATUS_BLOCK;
 use windows::Win32::UI::Shell::{
     FOLDERID_LocalAppData, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
 };
@@ -224,15 +224,8 @@ impl Directory {
         let mut offset = 0;
         while offset < bytes.len() {
             let mut read = 0;
-            unsafe {
-                ReadFile(
-                    handle.0,
-                    Some(&mut bytes[offset..]),
-                    Some(&mut read),
-                    None,
-                )
-            }
-            .map_err(win)?;
+            unsafe { ReadFile(handle.0, Some(&mut bytes[offset..]), Some(&mut read), None) }
+                .map_err(win)?;
             if read == 0 {
                 return Err(13);
             }
@@ -507,16 +500,10 @@ pub(crate) fn remove_tree(path: &Path, preserve: Option<&Path>) -> Result<()> {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct SavedDataSettings {
     history_dir: Option<PathBuf>,
-}
-
-impl Default for SavedDataSettings {
-    fn default() -> Self {
-        Self { history_dir: None }
-    }
 }
 
 /// Removes the formal Nexus data roots of the account running this process.
@@ -571,9 +558,7 @@ fn same_path(left: &Path, right: &Path) -> bool {
 
 fn path_contains(parent: &Path, child: &Path) -> bool {
     match (path_key(parent), path_key(child)) {
-        (Ok(parent), Ok(child)) => {
-            parent.len() < child.len() && child.starts_with(&parent)
-        }
+        (Ok(parent), Ok(child)) => parent.len() < child.len() && child.starts_with(&parent),
         _ => false,
     }
 }
@@ -697,7 +682,7 @@ fn delete(handle: &Handle, file: bool) -> Result<()> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::{path_contains, same_path, Directory};
+    use super::{Directory, path_contains, same_path};
     use std::fs;
     use std::os::windows::fs::OpenOptionsExt;
     use std::path::Path;
@@ -1055,7 +1040,10 @@ pub(crate) mod tests {
         let root = Path::new(r"C:\Fixture\Local\dev.worlt.argusnexus");
         let history = Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus\history");
         assert!(path_contains(root, history));
-        assert!(same_path(root, Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus")));
+        assert!(same_path(
+            root,
+            Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus")
+        ));
         assert!(!path_contains(
             root,
             Path::new(r"\\?\C:\Fixture\Local\dev.worlt.argusnexus-old\history")

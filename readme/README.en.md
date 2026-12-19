@@ -1,5 +1,5 @@
 > [!IMPORTANT]
-> This repository is **Argus Nexus**, independently maintained by **worlt**. See the [Nexus overview](../README.md) and [source notice](../NOTICE.md). The content below preserves the upstream Argus 0.8.0 documentation. Its downloads, website, community, signatures and contributor statistics belong to upstream Argus; Nexus has no independent release or signing arrangement yet.
+> This file preserves the upstream Argus 0.8.0 documentation. For the independently maintained Nexus project, see the [Nexus overview in English](README-Nexus-en.md) or [Simplified Chinese](../README.md), and the [source notice](../NOTICE.md). Upstream downloads, website, community, signatures, and contributor statistics belong to Argus.
 
 <div align="center">
 

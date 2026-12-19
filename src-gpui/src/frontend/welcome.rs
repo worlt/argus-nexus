@@ -59,10 +59,19 @@ pub(super) struct Release {
     pub notes: String,
 }
 
+/// The first Nexus-owned release version shown in the built-in changelog.
+/// Upstream Argus releases at or below `0.8.0` stay out of Nexus builds.
+const NEXUS_FIRST_CHANGELOG_VERSION: (u64, u64, u64) = (0, 8, 1);
+
 /// The releases written into the app's changelog, newest first, in the
 /// interface language.
 pub(super) fn changelog() -> Vec<Release> {
     let source = release_notes::source(argus_core::i18n::locale());
+    let releases = parse_changelog_entries(source);
+    filter_changelog_for_identity(releases, argus_app::nexus_identity::active_source())
+}
+
+fn parse_changelog_entries(source: &str) -> Vec<Release> {
     let mut releases: Vec<Release> = vec![];
     for line in source.lines() {
         if let Some(rest) = line.strip_prefix("## [") {
@@ -78,6 +87,25 @@ pub(super) fn changelog() -> Vec<Release> {
                 date,
                 notes: String::new(),
             });
+        } else if let Some(rest) = line.strip_prefix("## ") {
+            let Some((raw_version, raw_date)) = rest.split_once(" - ") else {
+                if let Some(release) = releases.last_mut() {
+                    release.notes.push_str(line);
+                    release.notes.push('\n');
+                }
+                continue;
+            };
+            let date = raw_date.trim();
+            if date.len() == 10 && version(raw_version.trim()).is_some() {
+                releases.push(Release {
+                    version: raw_version.trim().to_owned(),
+                    date: date.to_owned(),
+                    notes: String::new(),
+                });
+            } else if let Some(release) = releases.last_mut() {
+                release.notes.push_str(line);
+                release.notes.push('\n');
+            }
         } else if let Some(release) = releases.last_mut() {
             release.notes.push_str(line);
             release.notes.push('\n');
@@ -87,6 +115,27 @@ pub(super) fn changelog() -> Vec<Release> {
         release.notes = release.notes.trim().to_owned();
     }
     releases
+}
+
+fn filter_changelog_for_identity(
+    releases: Vec<Release>,
+    source: argus_app::nexus_identity::ActiveIdentitySource,
+) -> Vec<Release> {
+    if source == argus_app::nexus_identity::ActiveIdentitySource::UpstreamManifest {
+        return releases;
+    }
+    let min = semver::Version::new(
+        NEXUS_FIRST_CHANGELOG_VERSION.0,
+        NEXUS_FIRST_CHANGELOG_VERSION.1,
+        NEXUS_FIRST_CHANGELOG_VERSION.2,
+    );
+    releases
+        .into_iter()
+        .filter(|release| {
+            version(&release.version)
+                .is_some_and(|v| semver::Version::new(v.major, v.minor, v.patch) >= min)
+        })
+        .collect()
 }
 
 fn version(text: &str) -> Option<semver::Version> {
@@ -407,7 +456,7 @@ impl Desktop {
 
 #[cfg(test)]
 mod tests {
-    use super::notes_in;
+    use super::{changelog, notes_in};
     use crate::updater::ReleaseEntry;
 
     /// A release whose notes are `source`, with `translations` by locale.
@@ -441,5 +490,25 @@ mod tests {
             "traditional"
         );
         assert_eq!(notes_in("fr-FR", &release(&[("en-US", "")])), "source");
+    }
+
+    #[test]
+    fn nexus_hides_upstream_changelog_entries_and_shows_nexus_releases() {
+        use argus_app::nexus_identity::ActiveIdentitySource::{Nexus, UpstreamManifest};
+
+        let sample = super::parse_changelog_entries(
+            "# 更新日志\n\n## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-20\n\n### 修复\n\n- Nexus 修复。\n\n## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07\n\n### 新功能\n\n- 上游记录。\n",
+        );
+        let nexus = super::filter_changelog_for_identity(sample.clone(), Nexus);
+        assert_eq!(nexus.len(), 1);
+        assert_eq!(nexus[0].version, "0.8.1");
+        let upstream = super::filter_changelog_for_identity(sample, UpstreamManifest);
+        assert_eq!(upstream.len(), 2);
+
+        if argus_app::nexus_identity::active_source() == Nexus {
+            assert!(changelog().iter().all(|r| {
+                super::version(&r.version).is_some_and(|v| v >= semver::Version::new(0, 8, 1))
+            }));
+        }
     }
 }

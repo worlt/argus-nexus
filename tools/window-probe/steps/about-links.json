@@ -1,10 +1,13 @@
 {
-  "about": "检查关于页未配置状态与 Argus 上游源码卡片的悬停、深浅主题、最小窗口和大字号布局。单击上游卡片只发出明确标注的来源命令。模拟快照不执行打开网页等命令，`inspectLayout.skippedRequest` 记录最近一次被跳过的命令及其参数；公开地址由 argus-app 的注入外壳测试覆盖。",
+  "about": "检查关于页的 Argus 上游源码与 Argus Nexus 仓库卡片、悬停、深浅主题、最小窗口和大字号布局。单击卡片只发出各自标注的来源命令。模拟快照不执行打开网页等命令，`inspectLayout.skippedRequest` 记录最近一次被跳过的命令及其参数；公开地址由 argus-app 的注入外壳测试覆盖。",
   "window": [1240, 900],
   "steps": [
+    {"control": {"clickAnchor": "version-badge"}, "wait": 300, "inspect": "layout", "label": "nexus-version-opens-whatsnew", "expect": {"dialog.kind": "whatsnew"}},
+    {"control": {"keys": ["escape"]}, "wait": 200, "inspect": "layout", "label": "whatsnew-closed", "expect": {"dialog": null}},
     {"control": {"page": "about", "theme": "dark"}, "wait": 1200, "capture": "dark"},
     {"control": {"hoverAnchor": "about-link-upstream"}, "wait": 500, "capture": "dark-hover-card"},
     {"control": {"clickAnchor": "about-link-upstream"}, "wait": 300, "inspect": "layout", "label": "click-upstream", "expect": {"skippedRequest.command": "open_upstream_repository"}},
+    {"control": {"clickAnchor": "about-link-repository"}, "wait": 300, "inspect": "layout", "label": "click-nexus-repository", "expect": {"skippedRequest.command": "open_repository"}},
     {"control": {"theme": "light"}, "wait": 800, "capture": "light"},
     {"control": {"hoverAnchor": "about-link-upstream"}, "wait": 600, "capture": "light-hover-source"},
     {"probe": "size 640 600", "wait": 800, "capture": "light-narrow"},

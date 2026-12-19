@@ -355,6 +355,15 @@ pub(super) fn inspect_current_with_trace(
     trace: &mut Inspection,
 ) -> Result<Plan> {
     crate::ensure_sensor_service_compatible()?;
+    inspect_current_shared_with_trace(service, trace)
+}
+
+/// Read-only preflight for an already-running PawnIO shared by another Argus.
+/// Callers must refuse all start, install, migration, or repair plans.
+pub(super) fn inspect_current_shared_with_trace(
+    service: &Service,
+    trace: &mut Inspection,
+) -> Result<Plan> {
     trace.stage = "QueryServiceStatusEx for running driver";
     let status = state(service)?;
     trace.service_type = Some(status.dwServiceType.0);
@@ -366,6 +375,10 @@ pub(super) fn inspect_current_with_trace(
         } else {
             service_device_version().ok().flatten()
         };
+    }
+    if require_shared_device_version(trace.device_version).is_err() {
+        trace.stage = "running driver version unavailable for shared access";
+        return Err(NOT_READY);
     }
     reuse_or_inspect(
         status.dwCurrentState == SERVICE_RUNNING,
@@ -388,6 +401,10 @@ pub(super) fn inspect_current_with_trace(
     )
 }
 
+fn require_shared_device_version(version: Option<u32>) -> Result<u32> {
+    version.ok_or(NOT_READY)
+}
+
 /// Use the authenticated service for the same fixed version query when the
 /// GUI cannot open the admin-only device. Older services omit this optional
 /// Ping field, so they retain the existing protected-image preflight.
@@ -404,7 +421,7 @@ pub(super) fn service_device_version() -> Result<Option<u32>> {
 
 /// Ping metadata only: never start a service or load a sensor module.
 pub(crate) fn running_device_version() -> Option<u32> {
-    crate::ensure_sensor_service_compatible().ok()?;
+    crate::ensure_sensor_service_readable().ok()?;
     // Only the service/elevated helper may open the admin-only device.
     if !argus_core::privilege::is_elevated() {
         return None;
@@ -473,16 +490,19 @@ fn inspect_with_trace(service: &Service, trace: &mut Inspection) -> Result<(Plan
 /// A fresh, read-only failure snapshot. Text is a fixed category or hexadecimal
 /// image identity; paths, accounts and version-resource strings stay private.
 pub fn diagnostic_status() -> String {
-    if crate::ensure_sensor_service_compatible().is_err() {
-        return "sensor_driver=not queried; conflicting Argus service is active or unavailable"
-            .into();
-    }
+    let shared = match crate::other_argus_sensor_service_active() {
+        Ok(active) => active,
+        Err(_) => {
+            return "sensor_driver=not queried; an Argus service state is unavailable".into();
+        }
+    };
     let mut trace = Inspection {
         stage: "OpenSCManagerW/OpenServiceW",
         ..Default::default()
     };
     let result =
         open(SERVICE_QUERY_CONFIG | SERVICE_QUERY_STATUS).and_then(|service| match service {
+            Some(service) if shared => inspect_current_shared_with_trace(&service, &mut trace),
             Some(service) => inspect_current_with_trace(&service, &mut trace),
             None => {
                 trace.stage = "service not installed";
@@ -499,7 +519,7 @@ pub fn diagnostic_status() -> String {
         Err(error) => format!("privileged_service_query={}", error.diagnostic()),
     };
     format!(
-        "elevated={}; {service}; {}",
+        "elevated={}; shared_argus_service={shared}; {service}; {}",
         argus_core::privilege::is_elevated(),
         trace.summary(&result)
     )
@@ -507,7 +527,6 @@ pub fn diagnostic_status() -> String {
 
 /// A fixed version IOCTL only: this neither loads a module nor starts a driver.
 pub(crate) fn device_version() -> Option<u32> {
-    crate::ensure_sensor_service_compatible().ok()?;
     let handle = Handle(
         unsafe {
             CreateFileW(
@@ -550,4 +569,19 @@ pub(crate) fn device_version() -> Option<u32> {
         );
     }
     (returned == 4).then_some(version)
+}
+
+#[cfg(test)]
+mod shared_version_tests {
+    use super::super::NOT_READY;
+    use super::require_shared_device_version;
+
+    #[test]
+    fn shared_access_rejects_an_unconfirmed_running_version() {
+        assert_eq!(require_shared_device_version(None), Err(NOT_READY));
+        assert_eq!(
+            require_shared_device_version(Some(0x0002_0200)),
+            Ok(0x0002_0200)
+        );
+    }
 }

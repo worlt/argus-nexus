@@ -407,8 +407,8 @@ fn classify_scope(triggers: TriggerSummary, principal: PrincipalSummary) -> (&'s
         || principal.subject == Some(Subject::BroadGroup)
     {
         ("commonTask", true)
-    } else if principal.subject == Some(Subject::OtherUser)
-        || (!triggers.current_user_logon && triggers.other_user_logon)
+    } else if !triggers.current_user_logon
+        && (principal.subject == Some(Subject::OtherUser) || triggers.other_user_logon)
     {
         ("otherTask", true)
     } else {

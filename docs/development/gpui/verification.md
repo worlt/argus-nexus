@@ -35,6 +35,10 @@
 
 实机验证可以省略模拟快照，此时仍保持测试标识与测试模式，规则执行和历史写入保持关闭。
 
+真实 Argus 设置与偏好的 UI 提交/撤销隔离验收由 `node scripts/settings-import-ui-acceptance.mjs` 执行。脚本从 `%APPDATA%\dev.argus.taskmanager` 只读 `settings.json` 与 `preferences.json`。
+
+测试身份数据重定向到 `target/native-validation` 临时目录。脚本通过正式界面预览、提交和撤销，并比较来源文件前后的 SHA-256。结束时清理测试身份目录，异常遗留的临时根保留供检查。测试控制默认禁止实时提交，此脚本仅在隔离流程中启用 `ARGUS_TEST_IMPORT_MUTATIONS=1`。
+
 ## 界面冒烟检查
 
 `node scripts/ui-smoke.mjs <标签>` 用固定样本检查各页面、主题、语言和窄窗口，覆盖表头排序与窗口命中区域。它还核对性能页各设备的概览：默认尺寸下完整显示，多核视图在 1240×800 的窗口内核对；最小尺寸下纵向滚动。

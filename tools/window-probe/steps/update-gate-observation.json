@@ -4,10 +4,13 @@
   "steps": [
     { "inspect": "layout", "label": "initial", "expect": {
       "updateGateObservation.source": "actualHost",
-      "updateGateObservation.distributionDisabledKey": "updater.channelUnconfigured",
+      "updateGateObservation.distributionDisabledKey": null,
+      "updateGateObservation.disabledReasonKey": "updater.devBuild",
       "updateGateObservation.gateEnabled": false,
       "updateGateObservation.settingsUnread": false,
       "updateGateObservation.savedUpdateCheck": true,
+      "updateGateObservation.minisignKeyPresent": true,
+      "updateGateObservation.releaseProductConfigured": true,
       "updateGateObservation.status.state": "disabled",
       "updateGateObservation.status.portable": true,
       "updateGateObservation.status.version": null,

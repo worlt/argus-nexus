@@ -167,6 +167,9 @@ pub(super) fn install_or_update<S: ScmControl + ImageStore + OwnerStore>(
         (_, None) => true,
     };
     let (image, staged) = (system.path(IMAGE), system.path(STAGED));
+    if old.is_some() {
+        system.recover()?;
+    }
     system.write(&staged)?;
     let result = if old.as_deref().is_some_and(|old| same_path(old, &image)) {
         swap(system, &image, &staged, was_running)
@@ -247,7 +250,7 @@ fn change<S: ScmControl + ImageStore + OwnerStore>(
             system.authorize(sid)?;
         }
         system.create(new)?;
-        if let Err(error) = system.start() {
+        if let Err(error) = system.recover().and_then(|()| system.start()) {
             system.stop()?;
             system.delete()?;
             return Err(error);

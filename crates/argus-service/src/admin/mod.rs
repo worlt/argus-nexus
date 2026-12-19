@@ -274,6 +274,14 @@ fn copy_name(name: &str) -> bool {
 /// Whether `path` is an administrator copy of this account's, in its folder
 /// or the one Argus 0.5 or earlier kept.
 pub fn is_copy(path: &Path, id: &str) -> bool {
+    in_account_dir(path, id, copy_name)
+}
+
+fn is_launcher(path: &Path, id: &str) -> bool {
+    in_account_dir(path, id, |name| name.eq_ignore_ascii_case(LAUNCHER))
+}
+
+fn in_account_dir(path: &Path, id: &str, matches_name: impl FnOnce(&str) -> bool) -> bool {
     let Ok(sid) = security::current_sid() else {
         return false;
     };
@@ -289,7 +297,7 @@ pub fn is_copy(path: &Path, id: &str) -> bool {
         && path
             .file_name()
             .and_then(|s| s.to_str())
-            .is_some_and(copy_name)
+            .is_some_and(matches_name)
 }
 pub fn source(id: &str) -> Option<PathBuf> {
     let sid = security::current_sid().ok()?;
@@ -407,7 +415,7 @@ pub fn status(id: &str) -> Status {
             return Ok(());
         }
         let image = dir.join(&record.image);
-        if outdated(&dir, &record) {
+        if outdated_for_current(id, &dir, &record) {
             return Err(util::ADMIN_OUTDATED);
         }
         let root = install_root.as_deref().unwrap_or(dir.as_path());
@@ -752,14 +760,59 @@ fn read_launch(identifier: &str, sid: &str, dir: &Path) -> Result<Grant> {
     )?
     .ok_or(2)
 }
-fn outdated(dir: &Path, record: &Grant) -> bool {
+fn source_outdated(
+    image: &Path,
+    version: (u32, u32, u32),
+    source: &Path,
+    read_version: &impl Fn(&Path) -> Option<(u32, u32, u32)>,
+    changed: &impl Fn(&Path, &Path) -> bool,
+) -> bool {
+    read_version(source).is_some_and(|source_version| {
+        source_version > version || (source_version == version && changed(image, source))
+    })
+}
+
+fn outdated_with_candidate(
+    dir: &Path,
+    record: &Grant,
+    candidate: Option<&Path>,
+    read_version: &impl Fn(&Path) -> Option<(u32, u32, u32)>,
+    changed: &impl Fn(&Path, &Path) -> bool,
+) -> bool {
     let image = dir.join(&record.image);
-    crate::taskmgr::image_version(&image).is_some_and(|version| {
+    read_version(&image).is_some_and(|version| {
         crate::taskmgr::older(version, crate::VERSION)
-            || crate::taskmgr::image_version(&record.source).is_some_and(|source| {
-                source > version || (source == version && image::changed(&image, &record.source))
+            || source_outdated(&image, version, &record.source, read_version, changed)
+            || candidate.is_some_and(|current| {
+                source_outdated(&image, version, current, read_version, changed)
             })
     })
+}
+
+fn outdated(dir: &Path, record: &Grant) -> bool {
+    outdated_with_candidate(
+        dir,
+        record,
+        None,
+        &crate::taskmgr::image_version,
+        &image::changed,
+    )
+}
+
+/// Checks whether the granted administrator copy is older than `record.source`
+/// or the directly launched portable executable itself. Running from the
+/// protected copy or stable shortcut launcher checks only `record.source`.
+fn outdated_for_current(id: &str, dir: &Path, record: &Grant) -> bool {
+    let candidate = std::env::current_exe()
+        .ok()
+        .filter(|current| !is_copy(current, id) && !is_launcher(current, id));
+    outdated_with_candidate(
+        dir,
+        record,
+        candidate.as_deref(),
+        &crate::taskmgr::image_version,
+        &image::changed,
+    )
 }
 
 /// The small asInvoker executable is stable across GUI upgrades and may be
@@ -1051,9 +1104,7 @@ pub(crate) fn prepare_nexus_uninstall(id: &str) -> Result<bool> {
     let taskmgr_in_use = crate::taskmgr::prepare_nexus_uninstall(&sid)?;
     remove_runtime_for_sid(id, &sid)?;
 
-    let other_task = scheduler
-        .has_other_owner(id, &sid)
-        .unwrap_or(true);
+    let other_task = scheduler.has_other_owner(id, &sid).unwrap_or(true);
     let other_runtime = has_other_runtime_reference(id, &sid).unwrap_or(true);
     let service_in_use = service_has_other_owner();
     Ok(taskmgr_in_use || other_task || other_runtime || service_in_use)
@@ -1594,5 +1645,63 @@ mod tests {
         remove_runtime_files(&dir).unwrap();
         remove_runtime_files(&dir).unwrap();
         fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn newer_or_rebuilt_portable_candidate_marks_existing_grant_outdated() {
+        let dir = PathBuf::from(r"C:\Protected\runtime\dev.worlt.argusnexus\S-1-5-21-1-2-3-1001");
+        let old_source = PathBuf::from(r"C:\Portable\old\ArgusNexus.exe");
+        let new_same_version = PathBuf::from(r"C:\Portable\new\ArgusNexus.exe");
+        let identical_moved = PathBuf::from(r"C:\Portable\moved\ArgusNexus.exe");
+        let older_portable = PathBuf::from(r"C:\Portable\legacy\ArgusNexus.exe");
+        let record = Grant {
+            owner: None,
+            image: IMAGE.into(),
+            source: old_source.clone(),
+        };
+        let versions = |path: &Path| {
+            if path == dir.join(IMAGE)
+                || path == old_source
+                || path == new_same_version
+                || path == identical_moved
+            {
+                Some((0, 8, 0))
+            } else if path == older_portable {
+                Some((0, 7, 9))
+            } else {
+                None
+            }
+        };
+        let changed = |_image: &Path, source: &Path| source == new_same_version;
+
+        // Running from the authorized copy or launcher only checks record.source.
+        assert!(!outdated_with_candidate(
+            &dir, &record, None, &versions, &changed
+        ));
+        // Launching an identical copy from another path stays eligible for silent handoff.
+        assert!(!outdated_with_candidate(
+            &dir,
+            &record,
+            Some(&identical_moved),
+            &versions,
+            &changed
+        ));
+        // Launching a rebuilt portable EXE of the same release version marks the grant outdated
+        // so routing does not silently redirect into the older protected copy.
+        assert!(outdated_with_candidate(
+            &dir,
+            &record,
+            Some(&new_same_version),
+            &versions,
+            &changed
+        ));
+        // Launching an older release does not mark a newer grant outdated.
+        assert!(!outdated_with_candidate(
+            &dir,
+            &record,
+            Some(&older_portable),
+            &versions,
+            &changed
+        ));
     }
 }

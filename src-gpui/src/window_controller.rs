@@ -146,12 +146,16 @@ mod tests {
                 .validate(),
             Some(valid)
         );
-        let mut unknown = InteractionSnapshot::default();
-        unknown.version = 99;
+        let unknown = InteractionSnapshot {
+            version: 99,
+            ..InteractionSnapshot::default()
+        };
         assert_eq!(unknown.validate(), None);
-        let mut oversized = InteractionSnapshot::default();
-        oversized.version = InteractionSnapshot::CURRENT_VERSION;
-        oversized.search_query = "x".repeat(513);
+        let oversized = InteractionSnapshot {
+            version: InteractionSnapshot::CURRENT_VERSION,
+            search_query: "x".repeat(513),
+            ..InteractionSnapshot::default()
+        };
         assert_eq!(oversized.validate(), None);
     }
 }

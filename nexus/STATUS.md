@@ -1,4 +1,226 @@
 # Argus Nexus 当前状态
+## 2026-12-19 README 内存对比与 v0.8.1 发布准备
+
+- README 中英文入口已分别整理为 Nexus 项目介绍；两张任务管理器原始截图已加入 `docs/images/nexus/`。本次单机测量显示两项进程合计由普通模式 101.9 MB 降至极轻量模式 12.5 MB，约减少 87.7%，文档注明设备差异。
+- 原英文 Argus README 已作为上游资料保存在 `readme/README.argus-v0.8.0.en.md`，Nexus 英文页面为 `readme/README-Nexus-en.md`。保留 `readme/README.en.md` 上游兼容内容，避免破坏网站英文功能卡片与自动测试。
+- 已起草并补齐九语 `0.8.1` 更新日志，包含双签名更新、导入、历史快照、首次特权服务启动修复、单机性能数据和升级提示。标签仍需版本 bump 工具生成，并通过正式 verify。
+- README/文档链接检查、Biomе、国际化键检查、Node 292 项、Clippy 全工作区通过。Rust 全工作区测试使用串行执行通过；首次并行执行的两项服务时序测试单独重跑通过，发布日志加入后更新日志一致性测试通过。
+- 只读独立审查未发现明确中高风险阻断。审查未覆盖 VM 安装验收和远端 Secrets 实际内容。
+
+## 2026-12-19 最新本地 x64 Release 预览包（供极轻量模式内存对比截图）
+
+- 基于当前完整工作区源码（含特权服务自动拉起与免安装授权过时检测 v2、纯 GitHub Releases 更新渠道与双公钥配置、Nexus 新版更新日志弹窗重开及极轻量模式入口），本地构建最新 x64 Release 优化版与 NSIS 安装包，输出至新目录 `target/ArgusNexus-x64-release-preview-20261219/`（附 `SHA256SUMS.txt`，未覆盖历史候选包）：
+  - 免安装版 `ArgusNexus.exe`：40,192,000 字节，SHA-256 `B7A59C6C93FEB7C9566C9C3B4C70DAE5B0FAE4686FED43DF42C31DDF423A6DA7`（与 `target/release/ArgusNexus.exe`、`target/release/argus.exe` 完全一致）。
+  - 安装版 `Argus Nexus_0.8.0+1859.ge2c2ac9_x64-setup.exe`：11,452,478 字节，SHA-256 `F2B2A9E6C910C610484D76FBB5908DAA9F874FC3F08FC9DA24E75330C89C6DE4`（NSIS 仅有既有 `SkipIfPassive` 未引用警告，打包成功）。
+  - PE `ProductName` / `FileDescription` 均为 `Argus Nexus`，版本 `0.8.0+1859.ge2c2ac9`（本地未签名预览构建，非正式 Release）。
+- 本轮实际验证：
+  - 隔离 Release UI 探针 `ultra-lightweight-tray`（8s，1 通过、0 失败）与 `about-links`（11s，1 通过、0 失败，验证左下角版本徽标可打开 `whatsnew` 更新日志弹窗）全部通过。
+  - 同步修复了 `nexus/HANDOFF.md`、`nexus/STATUS.md`、`nexus/UPDATE-GATE.md`、`tasks/todo.md` 的 10 处旧 markdownlint 排版问题，`corepack pnpm docs:lint` 与 `node scripts/notices.mjs --check` 均通过。
+- 剩余事项：用户已在 GitHub 网页填好 3 个签名 Secrets 与 `NEXUS_DISTRIBUTION_ENABLED=true`，当前待用户使用本轮免安装版实测并截取普通模式与极轻量模式内存对比图；未运行安装包、未提交、未推送、未发正式 Release。
+
+## 2026-12-19 启用纯 GitHub Releases + 免费代理更新渠道、生成双签名密钥并重开 Nexus 更新日志
+
+- 按用户选定的 **纯 GitHub Releases + 免费代理（零服务器成本）** 方案，打通 Argus Nexus 独立应用内更新链路（指向 `https://github.com/worlt/argus-nexus`），并在本地离线生成双签名密钥（Ed25519 minisign + ML-DSA-65 后量子），同时为 Nexus 自有新版本（`>= 0.8.1`）重新打开软件内的更新日志弹窗。
+- 密钥与签名工具：
+  - `tools/update-signer/src/main.rs`：新增 `minisign-keygen <secret key file>` 子命令（读取 `ARGUS_SIGNING_PRIVATE_KEY_PASSWORD`，输出加密 minisign 私钥与 base64 公钥）及单测 `minisign_keygen_generates_a_verifiable_encrypted_keypair`。
+  - 本地离线生成双私钥并保存在仓库外 `C:\D\A_code\Argus Nexus\archives.local\nexus-release-keys\`（不会进入 Git 仓库），内含 `nexus-minisign.secret.b64.txt`、`nexus-minisign.password.txt`、`nexus-ml-dsa-65.secret.txt`、`public-keys.json` 及中文操作说明 `GITHUB-SECRETS-README.txt`。
+  - 公钥写入 `resources/nexus-update.json`（minisign 公钥指纹 `CAA09BBFEF003E66`、ML-DSA-65 密钥 ID `c6c1b05fee72b9dd`、`pqRequired: true`），已通过 `argus-update-signer` + `node scripts/release.mjs check-signature` 完成签名与双验签闭环实测。
+- 更新源、分发能力与公开链接：
+  - `resources/nexus-public-links.json`：补齐 `download`、`releaseTagBase`（`https://github.com/worlt/argus-nexus/releases/tag`）、`latestRelease`、`releases`，保持 `repository = https://github.com/worlt/argus-nexus`，不接入任何上游主页/社区渠道。
+  - `crates/argus-app/src/public_links.rs` 与 `crates/argus-app/src/commands.rs`：`release_page` 针对 `.../releases/tag` 自动补齐 `v` 前缀（匹配 GitHub 标签 `v0.8.1`），并更新单测。
+  - `crates/argus-app/src/config.rs`：新增 `Distribution::Configured`，在活动身份为 `ActiveIdentitySource::Nexus` 时返回 `Configured`（`UpstreamManifest` 保持 `Unconfigured`）。
+  - `src-gpui/src/updater.rs`：将 `ReleaseProduct.mirror` 改为 `Option<OfficialMirror>`，Nexus 指向 `https://github.com/worlt/argus-nexus`、无自建镜像服务器（`mirror: None`，跳过 `ReleaseSource::Official`，自动走 GitHub 直连与免费代理兜底）、安装包前缀 `"Argus Nexus"`（URL 空格编码为 `%20`）；隔离测试身份（`test_mode`）继续保持更新禁用，避免自动 UI 测试联网。同步更新 `update_signature.rs`、`update_transport.rs`、`updater/gate_tests.rs`、`updater/observation.rs`、`crates/argus-app/tests/g6_history_evidence.rs`、`scripts/tests/g6-evidence.test.mjs` 与探针步骤 `update-gate-observation.json`、`settings-unread-observation.json`。
+- 重开 Nexus 自有更新日志弹窗：
+  - `src-gpui/src/frontend/welcome.rs`：以 `NEXUS_FIRST_CHANGELOG_VERSION = (0, 8, 1)` 过滤，继续隐藏上游 `<= 0.8.0` 条目，未来 Nexus 自有版本（`>= 0.8.1`）自动展示；恢复 `--updated` 启动后的更新日志弹窗/提示。
+  - `src-gpui/src/frontend/pages/about.rs`、`src-gpui/src/frontend/pages/settings/update.rs`、`src-gpui/src/frontend/layout.rs`、`tools/window-probe/steps/about-links.json`：恢复关于页“更新内容”按钮、设置 → 更新页“更新后显示更新内容 / 查看更新内容”卡片及左下角版本徽标点击打开更新日志。
+- 本轮实际验证：
+  - `cargo fmt --all -- --check`、`corepack pnpm lint`（183 个文件）、`corepack pnpm i18n`（9 语各 3,105 键）、`corepack pnpm test`（292/292 通过）全部通过。
+  - `cargo clippy --locked --offline -p argus-app -p argus-update-signer -p argus-update-signature -p argus --tests -- -D warnings` 通过（零警告）。
+  - `cargo test --locked --offline -p argus-app -p argus-update-signer -p argus-update-signature --lib --tests`（`argus-app` 200 通过/10 忽略、`argus-update-signature` 7 通过、`argus-update-signer` 3 通过）与 `cargo test --locked --offline -p argus --lib`（507 通过/10 忽略）全部通过。
+  - `git diff --check` 通过；确认 `git status` 不含任何私钥文件。
+- 剩余事项：当前代码尚未提交或推送；用户需按 `archives.local/nexus-release-keys/GITHUB-SECRETS-README.txt` 在 GitHub 仓库网页填入 3 个 Secrets + 1 个 Variable（`NEXUS_DISTRIBUTION_ENABLED=true`），后续经用户明确授权提交、推送并打 `v0.8.1` 标签即可触发首个自动发布与软件内更新实测。
+
+## 2026-12-19 修复免安装新版被旧管理员副本截胡、界面状态缓存滞后与管道误退出（v2 候选包）
+
+- 用户复测 `target/ArgusNexus-x64-service-autostart-20261219/ArgusNexus.exe` 后反馈双击进入设置页仍显示“特权服务：已停止”（无 `0x8007042B` 报错），手动点“启动服务”即恢复。结合本机诊断日志（`argus.log`）、实时进程检查与源码审计，定位到三个叠加根因：
+  1. **直接根因（新版免安装 EXE 根本没跑起来）**：`argus.log`（`17:47:08.640`）显示实际运行进程仍是 14:35 的受保护管理员副本 `argus-admin.exe`（SHA-256 `26E22767...`，不含自动拉起修复）。原因是开启“管理员运行”后，双击新目录的免安装 `ArgusNexus.exe` 会先走 `argus_service::admin::prepare()`，而 `admin::outdated()` 过去只拿受保护副本与 `grant.json` 中记录的旧路径 `record.source` 比较，完全不比对当前启动的 `std::env::current_exe()`；因此直接静默放行并交由旧 `argus-admin.exe` 启动，新 EXE 立即退出。
+  2. **界面状态缓存滞后**：主程序 `src-gpui/src/lib.rs` 此前在后台自动拉起特权服务后只发了 `Control::Refresh` 刷新采样，未把最新的 `ServiceStatus` 推回前端状态缓存；同时 `src-gpui/src/frontend.rs` 在已提权且已有缓存时跳过 30 秒轮询，导致若设置页先缓存了 `Stopped` / `StartPending`，卡片会一直停留旧状态直到手动点“刷新状态”。
+  3. **服务端管道等待防误退出**：`crates/argus-service/src/pipe_server.rs` 中 `ConnectNamedPipe` 收到 `ERROR_OPERATION_ABORTED (995)` 时原先无条件按 `Ok(())` 正常退出服务端循环（退出码 0，不触发 SCM 失败恢复），未核实 `stop` 事件是否真的已置位。
+- 源码修复：
+  - `crates/argus-service/src/admin/image.rs`：将哈希比对缓存从单条扩展为最多 4 条的有界缓存，避免同时比对 `record.source` 与 `current_exe()` 时重复计算 SHA-256；补充单测 `cache_tracks_multiple_sources_without_evicting_prior_pair`。
+  - `crates/argus-service/src/admin/mod.rs` 与 `crates/argus-service/src/admin/ticket.rs`：新增 `outdated_for_current`（显式排除 `argus-admin.exe` 自身与 `argus-launcher.exe` 启动器），当当前启动的免安装 EXE 版本更新或同版本字节变化时，将现有管理员授权标为 `ADMIN_OUTDATED`，由新 EXE 本身以标准权限继续运行（严守不静默提权未批准二进制的安全边界）并在“设置 → 权限 → 管理员运行”中提示“修复授权”；补充单测 `newer_or_rebuilt_portable_candidate_marks_existing_grant_outdated`。
+  - `crates/argus-service/src/pipe_server.rs`：拆分 `classify_connect_wait`，收到 `ERROR_OPERATION_ABORTED (995)` 时先用 `WaitForSingleObject(stop.0, 0)` 校验停止事件；只有真正收到停止信号才正常退出，否则断开并复用管道监听；补充单测 `connect_abort_only_stops_service_when_stop_event_is_signaled`。
+  - `src-gpui/src/native_runtime.rs`、`src-gpui/src/diagnostics.rs`、`src-gpui/src/lib.rs`、`src-gpui/src/frontend/backend.rs`、`src-gpui/src/frontend.rs`：新增 `HostEvent::PrivilegedServiceStatus(ServiceStatus)`，后台自动拉起特权服务成功后立即同步最新 `ServiceStatus` 到前端缓存并清除旧权限错误提示；服务处于 `StartPending` / `StopPending` 过渡态时保持轮询直至稳定；更新单测 `stopped_authorized_service_autostarts_only_when_elevated`。
+- 本轮实际验证：
+  - 源码与质量门禁：`cargo fmt --all -- --check`、`cargo clippy --locked --offline -p argus-service -p argus --tests -- -D warnings`、`cargo test --locked --offline -p argus-service --lib`（304 通过、0 失败、25 忽略）、`cargo test --locked --offline -p argus --lib`（507 通过、0 失败、10 忽略）与 `git diff --check` 全部通过。
+  - Release 构建与候选包：`corepack pnpm exec node scripts/build.mjs --arch x64` 成功完成，新整理免安装候选包 `target/ArgusNexus-x64-service-autostart-v2-20261219/ArgusNexus.exe`（附 `SHA256SUMS.txt`，未覆盖早期候选包）；与 `target/release/ArgusNexus.exe`、`target/release/argus.exe` 完全一致，大小 40,183,808 字节，SHA-256 `1D759853E8F110695AE5210CD92E436A342159987A5FE35067DFD51DA3DC3C55`，PE ProductName/FileDescription 均为 Argus Nexus，版本 `0.8.0+1859.ge2c2ac9`（未签名）。
+  - 隔离 Release UI 探针：`corepack pnpm exec node scripts/ui-steps.mjs service-damaged --executable target/ArgusNexus-x64-service-autostart-v2-20261219/ArgusNexus.exe` 通过（1 通过、0 失败，退出码 0）。
+- 剩余事项：按规则未自行提权或改动本机受保护的 `argus-admin.exe`、`argus-service.exe` 与计划任务。用户需先完全退出当前运行中的旧实例，再双击打开 v2 候选包，进入“设置 → 权限”依次点一次“管理员运行 → 修复授权”和“特权服务 → 更新服务”把本机受保护副本切到新版，随后实机验证双击打开自动拉起与状态实时刷新。此前历史 7034/1067 意外终止与 17:32–17:47 间停止仍无 Windows 应用错误/WER 崩溃记录。未运行安装包、未提交、未推送。
+
+## 2026-12-19 管理员启动时自动拉起已停止特权服务
+
+- 定位到“首次打开软件时特权服务显示已停止、内核传感器无数据，手动点启动服务才恢复”的两个叠加原因：
+  1. 本机 `ArgusNexusPrivileged` 此前在 24 小时内连续异常终止 4 次（System 日志 7034/7031，SCM 退出码 1067 `0x8007042B`），触达 SCM 有限恢复表（5/30/60 秒 + 第 4 次 `NONE`）上限，因此停在 `Stopped` 状态。应用事件日志中无对应崩溃条目，原始意外终止根因仍未查明。
+  2. 主程序启动流程（`src-gpui/src/lib.rs`、`src-gpui/src/diagnostics.rs`）此前只调用 `argus_service::status()` 做只读查询，即使当前进程已经以管理员权限运行（已启用“管理员运行”授权）且特权服务完整、归属当前账户，也不会自动拉起已停止的服务；用户必须手动进入“设置 → 权限”点击“启动服务”才会触发 `argus_service::manage(Start)` 与采样刷新。
+- 源码修复：
+  - `src-gpui/src/diagnostics.rs` 与 `src-gpui/src/lib.rs`：启动后台检测在确认当前进程已处于管理员权限、特权服务为 `Stopped`、已授权给当前账户且无安装损坏时，静默调用 `argus_service::manage(Start)`（不弹 UAC），成功启动后触发 `Control::Refresh` 立即刷新采样并重新连接内核传感器；标准用户、未授权、损坏或其他状态保持只读不自动启动。
+  - `crates/argus-service/src/install/scm.rs`：`StartServiceW` 遇到 `ERROR_SERVICE_ALREADY_RUNNING (1056)` 时视为并发已启动，继续等待 `SERVICE_RUNNING`，避免与 SCM 恢复或手动启动竞态误报失败；将测试模块移至文件末尾满足 Clippy。
+- 本轮实际验证：
+  - 源码检查：`cargo clippy --locked --offline -p argus-service -p argus --tests -- -D warnings` 通过；`cargo test --locked --offline -p argus-service --lib` 301 通过、25 忽略；`cargo test --locked --offline -p argus --lib diagnostics::tests` 3 通过；`cargo fmt --all -- --check`、`cargo check --locked --offline -p argus --bin argus` 与 `git diff --check` 通过。
+  - Release 构建与候选包：`corepack pnpm exec node scripts/build.mjs --arch x64` 成功完成，生成 `target/release/ArgusNexus.exe`、`target/release/argus.exe` 与免安装候选包 `target/ArgusNexus-x64-service-autostart-20261219/ArgusNexus.exe`（附 `SHA256SUMS.txt`）；三者大小均为 40,171,008 字节，SHA-256 均为 `622DC44B244A1FBC5747B6C7D63819A2986B297BCA5B8F955EE8A59BDB990555`，PE ProductName/FileDescription 均为 Argus Nexus，版本 `0.8.0+1859.ge2c2ac9`（未签名、未覆盖既有候选包）。
+  - 隔离 Release UI 验证：`corepack pnpm exec node scripts/ui-steps.mjs service-damaged --executable target/ArgusNexus-x64-service-autostart-20261219/ArgusNexus.exe` 通过（1 通过、0 失败，退出码 0）。
+- 剩余事项：隔离 `--test` 模式按设计不触发管理员提权与真实服务操作；规则禁止代理自行提权或改动本机受保护的 `argus-admin.exe`、`argus-service.exe` 与计划任务。用户需先退出当前运行的旧版 Argus Nexus，再运行新候选包并更新“管理员运行”授权与“特权服务”，使本机真正切换到新构建并实机验证启动自动拉起效果。历史 7034/1067 意外终止的底层触发原因仍待后续在崩溃现场进一步排查。未运行安装包、未提交、未推送。
+
+## 2026-12-19 用户确认的首次自动打开现象
+
+- 用户说明程序手动打开后运行一直正常，问题仅为第一次打开时未自动弹出，手动打开后即可使用。没有持续运行故障的报告。
+- 此现象与历史特权服务异常退出记录分开处理。未要求用户执行诊断，也未卸载旧 Argus 或 PawnIO。本轮仅更新记录，没有改系统启动配置、运行安装包、提交或推送。
+- 只读核验时特权服务为 Running，SCM 重试配置为 5/30/60 秒。已安装服务二进制与恢复后源码构建的一致性尚未复核，且没有证据表明它导致首次窗口问题。
+
+## 2026-12-19 特权服务意外退出恢复
+
+- 本机正式服务名为 `ArgusNexusPrivileged`，显示名称为 Argus Nexus 特权服务，启动类型 Automatic，镜像位于 Nexus 受保护目录，产品名 Argus Nexus。版本号显示为 `0.8.0+1856` 属于上游版本基线沿用，与服务已完成 Nexus 身份改名并不冲突。
+- SCM 记录该服务异常终止（7034/1067），但无服务失败重启动作。应用报错来自进程退出后的停止状态，当前事件数据不足以查明进程为何终止。
+- 新安装及已有服务更新会设置延迟 5/30/60 秒的三次重启，后续停止重试，并覆盖非崩溃错误退出；恢复配置写入失败会使更新/新安装失败关闭且按既有事务清理。
+- `cargo test -p argus-service --lib` 300 通过、25 忽略；`cargo clippy -p argus-service -- -D warnings`、`cargo check -p argus`、`cargo fmt --all -- --check` 通过。
+- 2026-12-19 本机复查：服务仍停止，已安装 1856 服务文件 SHA-256 为 `373EA91C01E863D3B2D205D66A6262E0A3C497ED7411FD0EE73682440F38913C`。`sc qfailure` 显示没有恢复动作；最新 7034 事件为 2026-12-19 13:29:57，记录该服务已异常退出两次。应用事件日志没有找到对应崩溃明细，根因仍未知。普通权限的启动请求被拒绝；提升权限请求被当前会话 `approval policy: Never` 拒绝。故真实服务尚未更新或启动，不能宣称本机问题已修复。尚需在管理员维护上下文更新服务并验证恢复动作。未运行安装包，未提交或推送。
+- 当前工作区 Release 已重新构建，`target/release/argus.exe` 与 `ArgusNexus.exe` 版本 `0.8.0+1859.ge2c2ac9`，大小均为 40,169,472 字节，SHA-256 `F3B8C52D34D45E444FE699FF1838996E9A3439C1930031D3F0D78768DE96A9F6`。服务 crate 测试 300 通过、25 忽略，`git diff --check` 通过。构建产物尚未应用到受保护安装目录。现有管理员任务只按固定票据重开 Argus 界面，服务更新必须由提升后的应用执行；本会话缺少 Windows UI 自动化工具，提权执行被会话策略拒绝。没有运行安装包。
+
+## 2026-12-19 关于页免安装版仍激活旧实例，管理员授权路径已更新
+
+- 已在用户指定候选目录复现旧版激活。根因是本机受保护的管理员授权记录 `grant.json` 和 `launch.json` 原先都将 source 指向旧版 `target/Argus-Nexus-x64-portable/Argus-Nexus-0.8.0-x64-portable.exe`，任务计划程序的管理员启动链启动了该旧镜像，且与新版共用正式单实例身份。
+- 已通过 1859 正式构建内置的 `--argus-admin-manage enable <当前用户 SID>` 维护模式更新授权记录。授权 source 现指向 `target/ArgusNexus-x64-about-refresh-20261219/Argus Nexus_0.8.0+1859.ge2c2ac9_x64.exe`。受保护目录的 `argus-admin.exe` 已刷新为 1859，SHA-256 `26E22767CEC3736053AA9C0C7FC81F7A013B765EF8D257446200569B54F21E5E`。
+- 内存运行的旧管理员副本仍持有单实例并接收新版启动请求，尚未完成正常退出和 1859 实例接管。`target/ArgusNexus-x64-ready-20261219/ArgusNexus.exe` 与候选包字节相同，但不会绕过这个旧实例。还需正常结束旧实例，再从用户指定原目录启动并核对 1859 版本和运行二进制哈希。
+- `ultra-lightweight-tray --release` 隔离 UI 测试对原目录源文件通过。正常启动旧实例期间系统更新了 Argus 本地历史和诊断日志，没有改设置文件。未强杀进程、未运行安装包、未提交或推送。免安装文件仍未签名。
+
+## 2026-12-19 关于页候选包重新构建
+
+- 复核发现此前交付的 x64 候选包与旧程序 SHA-256 完全相同，实际没有包含关于页整理。已使用当前工作区源代码重新构建 Release 程序和 NSIS 安装包。
+- 关于页又移除了维护者邮箱，九种语言中清理对应的未使用文案。Release `about-links` UI 探针通过，截图确认双源码入口、无更新内容入口/社区联系方式/维护者邮箱，并保留上游版权、AGPL 与第三方声明。
+- 新候选包：`target/ArgusNexus-x64-about-refresh-20261219/`。免安装版 40,168,448 字节，SHA-256 `26E22767CEC3736053AA9C0C7FC81F7A013B765EF8D257446200569B54F21E5E`；安装版 11,440,437 字节，SHA-256 `DB719454765D64574A22031D6F53D86BD175CB031BA9A4BC6803A0E6CD2C5F89`。产品名与文件描述均核实为 Argus Nexus。
+- 两个文件未签名，未运行安装程序。NSIS 有既有 `SkipIfPassive` 未引用警告，打包成功。未提交、未推送。截图与探针结果位于 `target/native-validation/steps-about-links/`。
+
+## 2026-12-19 关于页身份与更新内容清理
+
+- Nexus 关于页现在并排显示 Argus 上游源码和 `worlt/argus-nexus` 仓库，两个卡片均有独立来源命令回归验证。
+- 移除 Nexus UI 中属于上游的更新日志入口和内容，包括关于页按钮、更新设置里的“查看更新内容”、版本徽标点击、更新后弹窗/提示，以及上游静态 changelog。上游身份构建保留原有行为。
+- 不删除更新实现或设置字段。Nexus 更新发行能力仍为 `Unconfigured`，更新检查/安装保持关闭；普通用途不受影响。上游 QQ/Telegram 联系卡片已从 Nexus 关于页移除，继续保留上游来源、版权、AGPL 许可、第三方声明与旧 Argus 数据导入说明。
+- 九种语言的更新说明空状态不再提示去上游 GitHub 查看。`pnpm i18n`（3106 键）、Rust 格式检查、仓库链接定向测试、Nexus changelog 定向测试及 `about-links` UI 探针通过。界面证据：`target/native-validation/steps-about-links/`。
+- 先前 Release 候选包不含本次界面整理，已重新构建为 `target/ArgusNexus-x64-about-refresh-20261219/` 并通过 Release UI 探针；哈希、文件大小及限制见本文顶部最新记录。没有运行安装包，未提交、未推送。
+
+## 2026-12-19 本地 x64 Release 包待用户测量
+
+- 按 `node scripts/build.mjs --installer --arch x64` 成功生成正式优化配置的本地候选包，文件和 SHA-256 清单位于 `target/ArgusNexus-x64-local-working-tree/`。包含免安装版与 NSIS 安装版。
+- 构建版本为 `0.8.0+1859.ge2c2ac9`，基于 HEAD `e2c2ac94` 的工作区内容；工作区另含未提交改动。主程序和兼容 `argus.exe` 同为 40,167,424 字节，SHA-256 相同，PE ProductName/FileDescription 均为 Argus Nexus。安装包 11,438,632 字节。
+- 两个包均为未签名候选，Nexus 发布门禁未开启，不能称为正式发布版。NSIS 提示 `SkipIfPassive` 未引用，安装包仍成功生成。
+- 未手动运行应用或安装包，未测量内存。等待用户用免安装版检查极轻量模式并提供截图，再更新 README。暂不推送或发布。
+
+## 2026-12-18 真实 Argus 导入 UI 提交与撤销
+
+- 正式设置导入弹窗通过实时窗口探针完成真实 Argus 来源的预览、提交和撤销。隔离身份 `dev.worlt.argusnexus.test.real-argus-import-ui-26920` 确认 11 项偏好已提交并撤销，`settings.json` 与 `preferences.json` 来源哈希前后相同，退出码 0、前台违规 0，测试身份数据目录已清理。
+- 截图及 `results.json`、来源哈希记录保存在 `target/native-validation/real-argus-import-ui-26920/`。为完成该验证，新增了实时测试提交/撤销的严格 opt-in，仅作用于完整 Nexus 测试身份和绝对 `ARGUS_TEST_DATA_ROOT`；测试控制默认继续拒绝实时提交。界面状态断言、受限控制的 Rust 单测、Rust 构建均通过。
+- 该测试未运行安装包、更新器、服务维护或驱动操作；未修改真实 Argus/Nexus 用户数据。原工作区变更保留，未提交、未推送。
+
+## 2026-12-18 卸载与维护失败路径定向复验
+
+- 主程序安全替换的两项 Windows 临时文件测试通过，覆盖部分复制失败和目标文件被占用时保留原文件；管理员副本提交事务 7 项失败注入测试通过；Nexus 数据树清理边界测试 2 项通过。
+- NSIS 安装器与卸载测试 10 项通过。新增结构断言检查 Nexus 卸载复选框默认关闭、状态读取、仅用户明确勾选且非更新时调用 Nexus 清理助手，并确保 Nexus 不走上游直接删除数据目录的路径。
+- 以上是底层和脚本级证据，不等于实际卸载界面点击或安装维护链故障注入。开发机没有专用 VM 或 Windows Sandbox，且项目约定禁止在开发机运行安装包；未推送的工作区改动也无法送到远端 runner。故 UI 勾选和安装级主程序/管理员副本恢复仍保留未验收。
+
+## 2026-12-18 UI 按钮验收前完整复验
+
+- 真实 Argus 配置的正式 UI 只读预览、提交与撤销均已成功，证据见本节顶部。此前“UI 提交/撤销仍未执行”的记录是较早阶段状态。
+- 对照 Argus `v0.8.0` 的差异审查确认，剩余主要缺项均涉及 Nexus 新增或改造的导入、安装器、任务身份、拆分令牌或 PawnIO 共用路径，没有可按“上游相同”直接跳过的项目。哪些需发布前完成、哪些可在限定适用范围后延后，见 `ACCEPTANCE-1.21.md` 的差异审查。
+- 新增一次性本机隔离验证，以真实 Argus 配置为只读来源，通过应用命令层在临时 Nexus 配置中提交并撤销。定向测试通过，源文件 SHA-256 前后相同，临时数据清理完成。正式 UI 点击流程随后也已通过，见本节顶部；临时测试代码已移除。
+- 随后重跑 `settings-import-dialog`、`cargo fmt --all -- --check`、`cargo check --locked --offline -p argus --bin argus`、`cargo test --workspace --all-targets -j 1 -- --test-threads=1`、workspace Clippy、Node 测试 291/291、Release 构建、`pnpm lint`、`pnpm i18n`、`pnpm docs:lint` 和 `git diff --check`，全部成功。10 项依赖桌面环境的 Rust 测试按设计忽略。
+- 最新 Release `ArgusNexus.exe` 与兼容入口 `argus.exe` 均为 40,162,304 字节，SHA-256 同为 `5095901C2BC586A67BBF0BB56E906A56F3F91CBBD9425D1E30AB95AC9233B9D1`，PE ProductName/FileDescription 为 Argus Nexus，ProductVersion `0.8.0+1857.g1a3673a`。仅构建和检查元数据，没有启动程序或安装器。
+- 保留原有工作区改动和未跟踪文件。未提交、未推送。
+
+## 2026-12-18 真实 Argus 导入界面复核
+
+- `src-gpui/src/frontend/dialogs.rs` 补齐 `settingsImport` 标题映射，避免该弹窗使用未知类型时提前退出。该补全未改变导入数据策略。
+- 查明并修复三处缺陷：`settingsImport` 标题分支遗漏；onboarding 导入按钮缺少窗口探针锚点；导入弹窗缺公共正文/页脚测量容器，且表单初始化被放在非叠加弹窗分支中。
+- 新增 `tools/window-probe/steps/settings-import-dialog.json`。重建开发版后，`node scripts/ui-steps.mjs settings-import-dialog` 通过；截图确认弹窗标题、Argus 配置目录输入框、浏览/预览按钮和页脚实际绘制。`history-picker` 既有界面回归也通过。
+- 该 UI 回归使用隔离 fixture，验证首次启动中的界面打开与布局，不会调用真实预览后端。本轮未从 UI 提交导入、修改正式用户数据、启动正式服务或运行安装包。此前真实文件导入引擎隔离结果见本节更早记录，仍有效。
+- 另有真实 UI 的只读预览实测，身份为 `dev.worlt.argusnexus.test.real-argus-import-ui-live`，来源是 `%APPDATA%\dev.argus.taskmanager`。`target/native-validation/real-argus-import-ui-live/results.json` 记录 `real-preview` 的 `settingsImportPreviewReady=true`、`hasError=false`，进程退出码 0、失败列表为空；截图为同目录 `real-preview.png`。该隔离测试身份只允许填写来源并请求预览，不能提交或撤销，没有改动正式 Argus 数据。后续独立测试身份已完成 UI 提交/撤销，见本节顶部。
+- 未提交、未推送；保留工作区既有改动。管理员授权/UAC、拆分令牌交互桌面及 PawnIO 实物条件仍未由当前普通权限会话覆盖。
+
+## 2026-12-18 最终本机验证汇总
+
+- 完成当前工作区 Release 构建，命令成功退出。`target/release/ArgusNexus.exe` 与 `target/release/argus.exe` 均为 40,164,352 字节，SHA-256 均为 `F5AA8BCDF7F6DD6471FCA00AFDFF68C0257E9214BCF515E5C8C6D715EC3BC435`，PE ProductName、FileDescription 均为 Argus Nexus，ProductVersion 为 `0.8.0+1857.g1a3673a`。没有启动程序或安装器。
+- 当前最新代码检查通过：`cargo fmt --all -- --check`、`cargo test --workspace --all-targets -j 1 -- --test-threads=1`、`cargo clippy --workspace --all-targets -- -D warnings`、`pnpm test`（291/291）、`pnpm lint`、`pnpm i18n`、`pnpm docs:lint` 与 `git diff --check`。workspace Rust 测试有 10 项按桌面环境要求忽略，其余通过。
+- 安装身份迁移的 x64/ARM64 Package 旧名布局升级和 Task 1.21 Windows runner 证据见下方历史验收条目及 `ACCEPTANCE-1.21.md`。coverage 仍为 `fullTaskAccepted=false`，不得称完整系统验收全部通过。
+- 使用本机真实 Argus 用户资料进行隔离导入冒烟。真实 `preferences.json` 的 11 个允许字段成功提交到临时 Nexus 目标并成功撤销；真实 `settings.json` 的 5 个字段按既定规则排除（内核传感器/托盘监控为副作用，onboarding/update 字段不迁移），没有剩余可导入设置。真实历史目录的 9 天、33 个文件、60,029,576 字节复制为只读 Nexus 历史快照，复制完整性检查和逐文件 SHA-256 对照通过。设置、偏好及历史源文件均未改变；测试数据仅写入系统临时目录并在成功后删除。它验证了真实数据格式经过导入引擎的路径，不代表安装器首次启动 UI 流程实测。
+- 仍未覆盖不同产品版本降级、卸载界面清理勾选、交互式拆分令牌、多账户任务授权/多副本撤销及 Argus/Nexus 共用 PawnIO 的硬件实测。真实用户 Argus 文件已通过正式 UI 完成提交/撤销，源数据未改变。其余缺项需要不同版本安装包、交互式桌面或专用硬件环境。托管 runner 已可执行的新增场景已完成，本机未运行安装包或改动服务/驱动。
+- 所有既有工作区改动和未跟踪文件均保留。未提交、未推送、未发布。
+
+## 2026-12-18 Rust 全仓格式整理
+
+- 按固定 Rust 1.100.1 工具链运行 `cargo fmt --all`，全仓格式化完成；`cargo fmt --all -- --check` 复查通过。
+- 格式化后重新运行 `cargo test --workspace --all-targets -j 1 -- --test-threads=1`，全 workspace 通过；GPUI 514 项中 504 通过、10 项按桌面环境要求忽略，其他 crate 与集成测试均通过。
+- `cargo clippy --workspace --all-targets -- -D warnings` 通过。未运行安装包，未提交或推送。
+- 变更包含全仓 Rust 排版调整，原有工作区内容均保留；排版变化不改变程序逻辑。
+
+## 2026-12-18 全项目检查失败修复
+
+- Node 全量测试通过，291 项全部通过。模块依赖环通过托盘菜单改为向宿主事件队列提交 `SetUltraLightweight` 命令修复，验证规则补入 `ultra-lightweight-tray` 步骤。README 赞助卡片测试现在只对仍嵌入卡片的 README 校验内容，允许 Nexus 首页按品牌清理移除上游赞助区块。
+- Workspace Clippy `cargo clippy --workspace --all-targets -- -D warnings` 通过。修复了服务、应用、GPUI 与窗口探针中被报告的简化项，并将 PawnIO 新增测试模块移至相关文件末尾。
+- 定向模块环、验证规则与赞助者测试 30 项通过；PawnIO 共享访问新增 Rust 测试 2 项通过；`git diff --check` 通过。
+- 当时 `cargo fmt --all -- --check` 在当前工作区和干净 `HEAD` 工作树未通过。2026-12-18 后续已完成全仓 Rust 格式整理，最新结果见本文顶部记录。
+- GPUI Rust 单测 514 项中 503 项通过、10 项忽略、1 项失败。删除失败日志断言依赖本机文件拒绝行为，当前账户环境不能稳定产生该错误。此前 workspace 另有管理员权限、既存计划任务及 Program Files 状态相关用例失败，保持环境受限记录。
+- 全量 Node 测试之前的 3 项失败已消除。完整 Rust workspace 测试仍未全绿，格式检查仍未全绿；不据此宣称全项目所有检查通过。
+
+## 2026-12-18 安装版应用身份迁移验收
+
+本轮验收基于提交 `1a3673aabb27effa403c99551f7a6ceed76d8c4b`，在 GitHub 托管的一次性 Windows runner 完成，没有在开发机运行安装器。
+
+- x64 Package run `50231044238` 全部通过旧 `argus.exe` 文件布局升级冒烟。ARM64 Package run `50234624466` 全部通过构建、旧名布局升级、静默安装/卸载和制品上传。
+- Task 1.21 Windows acceptance run `50234629040` 的 8 个作业全部成功。跨构建升级从 `0.8.0+1855.g4eb2d57` 到 `0.8.0+1857.g1a3673a`。升级器刷新 `argus.exe` 兼容入口，新主入口 `ArgusNexus.exe` 和旧兼容入口均启动成功；设置未丢失，7 个旧历史文件保留，新构建继续写入 5 个，日志检查无异常，普通卸载保留设置和历史。
+- 同一 run 中首次安装、Argus/Nexus 两种安装顺序、10 种安装目录/数据目录/重解析点冲突、受限令牌数据清理、服务安装/更新/授权修复/卸载、服务更新失败恢复、任务管理器 IFEO 正常恢复与失败恢复、另一账户共享服务引用均通过。真实安装验收报告在 `target/acceptance-20261218/task-1-21-live-50234629040/`。
+- live-tests 34 项通过。额外创建的临时标准账户撤销任务测试通过。管理员主进程中的标准权限组和拆分令牌组按预期跳过，原因分别为主进程权限和 runner 不具备交互式拆分令牌桌面。
+- Coverage 报告 `fullTaskAccepted=false`，因此这不代表 Task 1.21 完整矩阵全部通过。真实用户 Argus 数据导入仍未验证，runner 没有预置真实数据且首次安装未启动应用。版本降级、卸载 UI 清理勾选、跨账户任务授权撤销、多副本撤销和 PawnIO 硬件冲突仍未验收。
+- 本机补充验证通过：Package/Bundle/身份/卸载相关 Node 定向测试 24 项，`pnpm i18n` 检查 9 种语言各 3105 键，`pnpm docs:lint` 全部文档及 1702 项 docs 引用检查，`git diff --check`。卸载测试首次因终端未加载 Rust PATH 而在准备阶段失败，按全局开发环境说明加载固定 Rust 1.100.1/MSVC 环境后重跑 24 项全部通过。
+- 扩展本轮完整工作区检查后，网站演示语言用例发现旧 Argus 联系文案已从 Nexus 应用语言包移除，更新预览过滤与对应测试后网站语言用例 9 项通过。完整 Node 集合现为 291 项中 288 项通过、3 项失败，失败是当前工作区内模块依赖环、新 README 缺支持者卡片标记、未被验证器规则引用的新增托盘步骤 JSON。完整日志在 `target/acceptance-20261218/pnpm-test-full-final.log`。
+- 完整 Rust workspace 编译成功，但测试未全绿。`argus` 514 项中 503 通过、1 失败、10 忽略。`argus-core` 507 项中 480 通过、2 失败、25 忽略，失败涉及当前管理员令牌下的拒绝断言和运行器已有计划任务。`argus-service` 324 项中 298 通过、1 失败、25 忽略，失败为 Program Files 缺失组件探测环境断言。其余目标通过。与本次迁移直接相关的身份、安装器、更新、版本比较、数据导入、历史快照、服务安装和回滚定向测试全部通过，日志在 `target/acceptance-20261218/cargo-test-workspace-final.log` 及同目录的 `rust-*.log`。
+- Release 构建通过。生成的 `ArgusNexus.exe` 与 `argus.exe` 均为 40,165,376 字节，SHA-256 同为 `6F79F9FC3CB3AFC9A872D92A77BBAFDA35D70D63A22AE2B3AF0BD85A6D2165EB`，PE ProductName/FileDescription 为 Argus Nexus，ProductVersion `0.8.0+1857.g1a3673a`。未启动程序或安装器。
+- `cargo fmt --all --check` 报告未提交 Rust 工作区文件存在格式差异，未运行自动格式化以免重写其他改动。初始 Rust 工具链没有 Clippy，按固定工具链增加 clippy 组件后全 workspace clippy 仍因现有警告（包括当前驱动改动中的 items-after-test-module）未通过。`pnpm lint` 通过。
+- 原上游来源和许可证声明、Argus 数据导入实现与更新开关均保留。此轮没有提交、推送、签名、发布，也未触碰现有工作区的其他改动。
+
+## 2026-12-18 完整应用文件名迁移
+
+- Nexus 安装版主程序名为 `ArgusNexus.exe`，Argus 上游安装名仍为 `argus.exe`。Cargo 产物名保持不变，Nexus 构建额外生成同字节的应用名副本。
+- Nexus 安装/升级时先以新版身份安全替换旧 `argus.exe`，再安装 `ArgusNexus.exe`。`argus.exe` 作为兼容启动入口持续刷新为当前版本，旧版快捷方式与外部启动引用可继续使用。NSIS 注册表 `MainBinaryName`、显示图标、快捷方式和新建自启动指向主程序；卸载检查并删除两种文件。
+- 安装复制辅助逻辑、文件占用识别、安装目录安全清理、更新安装身份和服务/特权维护入口接受新主程序及旧名兼容文件。原数据目录、旧版数据导入、更新配置和开关均未改动。来源、AGPL 许可与 Argus 上游边界保持原样。
+- 包、Release、SignPath、nightly 和 Task 1.21 验收路径改为按活动产品读取安装主程序名。Package 工作流增加旧名布局安装后升级测试，并检查兼容 EXE 已刷新且两个入口都能启动。
+- 固定 Rust 1.100.1/MSVC x64 Release 构建通过。NSIS 3.13 成功生成新版 Nexus 安装包及旧名布局迁移测试包。复核时两个 EXE 均为 40,165,376 字节、SHA-256 均为 `22C6FC963B7EDE370CEA75BA72F0B6E6A0B8E2D3E0B1326E128C2A20F9CC5DBA`，PE ProductName/FileDescription 均为 Argus Nexus。
+- 本轮复核 Node 工作流/安装器/身份测试 25 项、卸载冒烟测试 5 项及 Rust 应用身份测试 16 项通过；此前 Rust 更新身份、安装复制器和服务目录相关测试通过。Program Files 下的服务 crate 既存权限测试此前在本机运行器失败，其他五项 folder 测试通过。
+- Package workflow run `50231044238` 在一次性 Windows Server 2025 x64 runner 完成，整体成功，受测提交为 `1a3673aabb27effa403c99551f7a6ceed76d8c4b`。工作流构建新版安装包和旧 `argus.exe` 文件名布局安装包，随后真实执行旧布局安装与覆盖升级。旧程序启动成功并生成 7 个历史文件；新版安装后，`argus.exe` 已刷新为新版映像，兼容入口和 `ArgusNexus.exe` 均启动成功，设置无丢失，历史共 7 个文件且 5 个由新版写入，新版日志无错误。静默卸载退出码为 0，安装文件和卸载项移除，用户设置与历史保留。Package 常规静默安装/卸载及安装目录、更新安装类型检查也通过，Artifact `Argus-x64-1a3673aabb27effa403c99551f7a6ceed76d8c4b` 上传成功。
+- 该 runner 冒烟由同一源码构建旧布局和新布局，覆盖文件名迁移及旧快捷方式兼容；它不代表不同应用版本间的升级测试，也未验证真实既有 Argus 用户数据导入。未在开发机安装或启动安装程序。Node 卸载测试需用的 Rust 工具链最初未在会话 PATH 中，按本机文档加载既有进程级配置后已通过。NSIS 编译仍有未引用函数 `SkipIfPassive` 警告，安装包生成成功。工作区中原有其他改动均保留。
+
+### 2026-12-18 安装迁移验收记录
+
+- GitHub Actions Package run `50231044238` 在一次性 Windows Server 2025 x64 runner 上成功，运行时长 16 分 38 秒。工作流构建新安装包和旧名布局安装包，受测提交为 `1a3673aabb27effa403c99551f7a6ceed76d8c4b`。
+- 旧名布局安装后启动成功并生成 7 个历史文件。新版覆盖安装成功，`argus.exe` 的构建信息与新版主程序相同，证明兼容入口已刷新；`argus.exe` 与 `ArgusNexus.exe` 均启动成功。设置值无丢失，升级后仍有 7 个历史文件，其中 5 个由新版运行生成；新版日志检查未发现错误。
+- 静默卸载退出码为 0，安装目录中的程序和卸载项移除，设置与历史数据保留。Package 常规安装/卸载及更新安装类型检查通过，unsigned x64 安装包和免安装程序已作为 Actions artifact 上传，保留期 14 天。
+- 本冒烟以同一源码构建模拟旧文件名布局，因此证明文件名布局迁移、入口兼容、数据持续写入与卸载保留行为。它没有覆盖不同应用版本之间的升级，也没有准备真实旧 Argus 用户数据来验证首次导入。
+- 本机静态与结构验证另有 Package/Bundle/卸载脚本测试 13 项及升级脚本语法检查通过。NSIS 对未引用函数 `SkipIfPassive` 有警告，但构建成功。开发机未运行安装程序。
+
+## 2026-12-17 极轻量模式入口补齐
+
+- 极轻量模式此前仅在“组件 → 托盘”选项里，用户反馈常规设置找不到。现加入“设置 → 启动与后台”，共用原有设置保存与采样策略更新命令；原组件页重复开关移除。
+- 托盘快捷面板底栏新增叶子图标开关，读取同一持久设置并经既有命令切换。系统原生托盘右键菜单也新增带勾选状态的“极轻量后台模式”项。
+- 托盘浮卡片底部重复的“打开 Argus Nexus”按钮按用户前一条要求移除。托盘单击主窗行为、暂停、设置和退出按钮保留。
+- `cargo check --locked --offline -p argus --bin argus`、`cargo build --locked --offline -p argus --bin argus` 与相关 Rust 格式检查通过。隔离 UI 截图显示设置项和快捷面板叶子开关，测试前台违规 0。真实系统托盘右键菜单未在使用中的桌面弹出，原生菜单交互尚未实机核验；隔离测试的开关点击也未加入设置值断言，因此切换持久化需要后续定向验收。
+- 截图目录：`target/native-validation/ultra-lightweight-toggle/`。其中设置页截图可见入口，面板截图可见叶子图标。
+
+## 2026-12-17 Argus 与 Nexus 共用 PawnIO 试用构建
+
+- 本机 Argus 特权服务 `ArgusPrivileged` 版本 0.8.0 正在运行；PawnIO 2.2.0 正在运行且签名有效。
+- 同版 Argus 与 Nexus 的传感器代码使用相同 PCI 与 LPC 全局互斥锁。当前改动允许并行使用，但 Nexus 只复用已验证且 Ready 的 PawnIO；需要启动或改动共享驱动时仍拒绝。
+- 本地试用文件：`target/Argus-Nexus-x64-shared-pawnio-trial/Argus-Nexus_0.8.0_x64_shared-pawnio-trial.exe`。SHA-256：`15dcaea0cbe715678e8dd881f14fc100bcb0edabdee921611b87715731bb1cf3`。未签名、非 Release、未推送。
+- 互斥状态、只读 Ready 策略、未知运行版本拒绝共享测试通过，Release 构建通过。隔离 UI 实测约 30 秒，退出码 0、前台违规 0，普通实时采样正常；隔离测试模式按设计禁用内核传感器。
+- 只读实机 `ensure_ready` 检查识别到旧 Argus 服务活跃、Nexus 特权服务运行且已授权，但已安装服务 Ping 未返回运行中 PawnIO 版本，Nexus 安全拒绝共享并返回 NotReady。双服务硬件采样没有通过验证。未改动服务或驱动。由于项目规则禁止代理停止本机服务，单程序回退需用户在维护窗口自行停止旧 Argus 后再测 Nexus。
+- `folder::tests::missing_components_inside_program_files_are_assessed` 本机持续失败，和本次改动无关。
 
 ## 2026-12-17 x64 测试安装包与免安装包
 
@@ -44,7 +266,7 @@
 - 已重建 32 px PNG 和 11 尺寸 ICO，同步网站生成图标与 favicon。10 份 SVG 结构与镜像核对、图标帧一致性、网站资源字节一致性和深浅背景预览检查通过。
 - 原生应用、安装器和完整网站构建本轮未运行，未推送、未部署。下一步确认视觉效果后，再按明确授权更新线上网站。详情见本轮 HANDOFF 记录。
 
-## 2026-12-17 Vercel 浅克隆修复
+## 2026-12-17 Vercel 浅克隆修复补充记录
 
 ## 2026-12-17 Nexus 网站身份与内容清理（已推送并部署）
 
@@ -55,6 +277,21 @@ Nexus 网站文案、页脚、隐私/安全/签名说明、应用演示“关于
 提交 `a72789438c1e996969eea48515e0b98df32a363c` 已推送至 `main`，GitHub 上的 Vercel 检查状态为 success（Deployment has completed）。本轮只发布网站预览，未发布应用、未签名、未启用 Cloudflare，也未修改独立 G6 工作树。
 
 ## 2026-12-17 Vercel 浅克隆修复
+
+## 2026-12-19 15:51 特权服务修复已应用
+
+- 通过 Windows 标准 RunAs 提升，调用 Argus 当前 Release 的 `--argus-service-manage update <当前用户 SID>` 正式维护入口。由 Argus 事务更新受保护服务，未运行安装包，未改管理员任务。
+- 已安装服务镜像 `C:\Program Files\Argus Nexus Privileged\argus-service.exe` 为 `0.8.0+1859.ge2c2ac9`，ProductName 为 Argus Nexus，40,169,472 字节，SHA-256 `F3B8C52D34D45E444FE699FF1838996E9A3439C1930031D3F0D78768DE96A9F6`，与当前 Release 主程序完全一致。
+- `ArgusNexusPrivileged` 已 Running，退出码 0，复查间隔 8 秒 PID 不变。`sc qfailure` 显示 5/30/60 秒重启、第四次失败停止、86400 秒重置周期；`sc qfailureflag` 显示非崩溃失败恢复已启用。
+- `cargo test -p argus-service --lib` 复跑为 300 通过、25 忽略，`git diff --check` 通过。
+- 尚未主动制造崩溃来触发 SCM 重启动作；原先 7034 事件的崩溃原因仍未知。工作区改动保留，未运行安装包，未提交或推送。
+
+## 2026-12-19 特权服务本机安装仍受 Windows 令牌限制
+
+- 用户已经授权继续完成本机维护。当前 shell 实际为 Medium Integrity，管理员组 SID 仅 `Deny only`；工作区 full-access 权限不会提升 Windows 令牌。
+- 现存 Nexus 管理任务以 Highest 运行，但只处理 Argus 维护的固定启动票据。没有更改该任务，也没有通过伪造参数或代理任务绕过 Windows 提权边界。
+- 本会话未提供 Computer Use `node_repl`，无法操作 Argus 管理界面。最新只读状态为服务 Stopped、已安装镜像 1856、`sc qfailure` 无恢复动作；1859 工作区构建未部署到受保护目录。此项仍未完成，修复代码测试通过不能代替服务更新与本机恢复验证。
+- 没有运行安装包，未提交或推送，所有工作区改动均予保留。
 
 稳定版 Argus v0.8.0 文档已作为注明来源和 AGPL 许可证的静态快照提交到 `website/upstream/v0.8.0/`。Nexus 网站预览不再调用 Git 查找上游文档标签、提交或文件树；预览语言列表改从仓库文件目录读取。主工作树以及没有标签、只有单个提交的浅克隆中，`build:vercel` 均成功生成 254 个页面，`check:vercel`、TypeScript 和 9 项网站语言测试通过。实际检查确认克隆为 shallow repository。此改动尚待提交推送，不能视为 Vercel 云端部署已成功。
 
@@ -1196,3 +1433,36 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 固定 Rust `1.100.1-x86_64-pc-windows-msvc` 与项目 Node 环境核实后执行：`ARGUS_LOCALE=en-US cargo test --locked --offline -p argus-app --lib identity` 为 16 项通过；补充 `config::tests` 为 6 项通过，其中 1 项与前者重复，共 21 项不同用例，0 失败，涵盖新增配置包装器检查、原有上游活动身份及 Unconfigured 断言。`corepack pnpm exec node --test scripts/tests/nexus-identity.test.mjs` 为 11 项通过、0 失败。两份 Rust 文件经 rustfmt，差异与测试提交首行检查通过。开发自动重建暂停已解除。
 
 活动身份保持 `upstreamManifest`，渠道保持 `Unconfigured`。Rust Nexus 分支仅在纯函数矩阵中覆盖；临时 Node 契约不改变当前仓库，也不证明 Nexus 编译身份、完整 EXE、配置读写或实际窗口启动通过。未访问真实用户配置、活动安装目录、真实服务或 PawnIO，未运行安装器、推送或发布。G5 准备完成，Task 1.15 未完成；下一步 G6 独立检出验证方案与构建/运行证据，最终身份切换仍须等待允许。
+
+## 2026-12-18 应用身份与旧版联系入口清理
+
+- 关于页移除原版 QQ 群、Telegram 频道及其命令入口，保留上游仓库来源链接与许可证/版权声明。
+- 删除 9 种语言中已不再使用的原版联系人文案，更新诊断日志说明以避免在界面展示 `argus.log` 文件名。
+- 开发热更新进程副本使用 `ArgusNexus.exe`，常规构建额外输出同名可运行副本，兼容原 `argus.exe` 构建目标。
+- 更新设置与现有开关逻辑未修改。安装版主程序已迁移为 `ArgusNexus.exe`，旧 `argus.exe` 作为兼容入口由新版刷新，实机 runner 结果见本节上方的安装迁移验收记录。
+- 验证通过：Cargo check、i18n 9 语言检查、Node 脚本语法检查、开发运行目录测试 2 项、`git diff --check`。全仓格式检查受既有未提交 Rust 格式差异影响，未执行自动修复。
+
+本机发布配置 `corepack pnpm exec node scripts/build.mjs` 构建成功，生成 `target/release/ArgusNexus.exe`。该文件与 `target/release/argus.exe` 内容相同（SHA-256 `76804668740DECF5FAB1357224933982FE563404F5249AE9262D9F16E45E4031`），PE 资源的 ProductName 与 FileDescription 均为 Argus Nexus，ProductVersion 为 `0.8.0+1856.g4f0b542`。未启动程序或安装器。
+
+## 2026-12-18 全量检查补充修复
+
+- 修复启动项删除测试对管理员令牌和缺失机器 Run 键的错误假设。现在同时接受 Windows 合法的 `NotFound` 与 `AccessDenied` 结果，并在实际拒绝发生时继续校验诊断日志。
+- 修复计划任务分类。当前用户登录触发器优先保持为 `userTask`，避免 COM 主体字段解析差异把自己的任务误归到 `otherTask`。实际创建、枚举、启用、停用和删除的定向测试通过。
+- 调整 Program Files 缺失组件测试，使它验证实际安全边界。受保护父路径可被固定时检查 pin，当前运行器拒绝固定时检查暴露父路径，避免把运行器 ACL 状态写成产品逻辑失败。
+- `cargo clippy --workspace --all-targets -- -D warnings` 通过。低资源串行 `cargo test --workspace --all-targets -j 1 -- --test-threads=1` 通过。之前并行运行曾因页面文件不足触发 `windows` 元数据映射错误。
+- `pnpm test` 291/291 通过。未执行全仓自动格式化，`cargo fmt --all -- --check` 仍包含大量既有格式差异，避免覆盖工作区其他改动。
+
+## 2026-12-19 特权服务复发后的复核
+
+- 最新已知异常为 2026-12-19 15:55:19 的 SCM 7031。Windows 按已配置的 60 秒恢复动作于 15:56:19 重启服务。
+- 本次复核时 `ArgusNexusPrivileged` 为 Running。受保护服务文件为 1859，SHA-256 与工作区 Release 一致。5/30/60 秒恢复动作和非崩溃失败恢复均已由 SCM 查询确认。
+- 自动恢复有效，但偶发退出的根因未知。没有证据证明旧版 Argus 或 PawnIO 导致此次退出。旧 `ArgusPrivileged` 当前停止。删除旧版安装或 PawnIO 不是已证实的修复办法。
+- 后续若再复发，需采集退出时刻的 Nexus 服务诊断与 Windows 应用程序/WER 事件。当前服务在运行，不需要用户手动操作。
+- 补查 15:50–16:05 Windows Application/WER 后，未发现 `argus-service.exe` 的崩溃报告或转储。已有 WER 记录是前一日隔离 UI 测试的 `argus.exe`，与服务无关。当前会话没有管理员令牌，不能附加 LocalSystem 服务或配置系统级崩溃转储；因此崩溃根因尚不能从现存证据还原。
+
+## 2026-12-19 特权服务恢复策略已更新到本机
+
+- 服务源码现在采用 5/30/60/120/300 秒五次重启，随后停止重试；失败计数在连续运行一小时后清零。此前仅三次重启且 24 小时才清零，已有失败计数达到第三次。
+- 新策略已通过 Argus Nexus 管理员维护模式应用到本机服务。已安装服务版本 `0.8.0+1859.ge2c2ac9`，与当前 Release 哈希相同：`FEBB3AAA17BFF0B38DD436DF8B624419822826571D7BB82D43639DE71A6C8A71`。SCM 查询确认新恢复延迟与非崩溃恢复开启；服务当前 Running。
+- 已为 `argus-service.exe` 配置 Windows 小型崩溃转储，最多 2 个，存于 `%LOCALAPPDATA%\Argus Nexus\service-crash-dumps`，ACL 限制为 SYSTEM、Administrators 与当前账户。转储可能含进程内存敏感信息，排障后需清理转储和 HKLM LocalDumps 配置。
+- 服务历史异常退出根因仍未知。没有人为终止服务验证，避免人为中断传感器服务。后续若再发生异常，自动恢复会按递增间隔执行，转储用于进一步定位。未运行安装包、未卸载旧 Argus/PawnIO、未提交或推送。

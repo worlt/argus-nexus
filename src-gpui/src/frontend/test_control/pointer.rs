@@ -190,7 +190,23 @@ impl Desktop {
                 ]);
             }
         }
-        if presses && let Some(bounds) = anchor(&control["clickAnchor"]) {
+        let live_import_action = !presses
+            && live_import_mutation_actions_enabled(
+                &self.options.identifier,
+                self.options.test,
+                &control["clickAnchor"],
+            );
+        let clear_import_toasts =
+            live_import_action && control["clickAnchor"].as_str() == Some("clear-import-toasts");
+        if clear_import_toasts {
+            self.overlay.toasts.clear();
+            window.refresh();
+        }
+        let read_only_import_action =
+            !presses && control["clickAnchor"].as_str() == Some("import-preview");
+        if (presses || read_only_import_action || (live_import_action && !clear_import_toasts))
+            && let Some(bounds) = anchor(&control["clickAnchor"])
+        {
             let at = bounds.center();
             pointer.extend([moved(at, None), press(at, true), press(at, false)]);
         }
@@ -379,5 +395,109 @@ impl Desktop {
             // An idle window would hold the input until its next frame.
             window.refresh();
         }
+    }
+}
+
+/// Live import writes are permitted only for an explicitly opted-in test
+/// identity whose application-data roots are redirected to an absolute path.
+fn live_import_mutation_actions_enabled(identifier: &str, test: bool, anchor: &Value) -> bool {
+    live_import_mutation_permission(
+        identifier,
+        test,
+        anchor,
+        std::env::var_os("ARGUS_TEST_IMPORT_MUTATIONS").as_deref()
+            == Some(std::ffi::OsStr::new("1")),
+        std::env::var_os("ARGUS_TEST_DATA_ROOT").map(std::path::PathBuf::from),
+    )
+}
+
+fn live_import_mutation_permission(
+    identifier: &str,
+    test: bool,
+    anchor: &Value,
+    opted_in: bool,
+    scratch: Option<std::path::PathBuf>,
+) -> bool {
+    let action = anchor.as_str().is_some_and(|name| {
+        name == "import-commit" || name == "clear-import-toasts" || name.starts_with("import-undo-")
+    });
+    test && action
+        && opted_in
+        && argus_app::config::test_identifier_is_valid(identifier)
+        && scratch.is_some_and(|path| path.is_absolute())
+}
+
+#[cfg(test)]
+mod live_import_mutation_tests {
+    use super::live_import_mutation_permission;
+    use serde_json::json;
+    use std::path::PathBuf;
+
+    #[test]
+    fn mutation_controls_are_restricted_to_opted_in_test_instances_and_import_buttons() {
+        let scratch = Some(PathBuf::from(r"C:\temp\nexus-import-test"));
+        assert!(live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("import-commit"),
+            true,
+            scratch.clone()
+        ));
+        assert!(live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("import-undo-preferences"),
+            true,
+            scratch.clone()
+        ));
+        assert!(live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("clear-import-toasts"),
+            true,
+            scratch.clone()
+        ));
+        assert!(!live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            false,
+            &json!("import-commit"),
+            true,
+            scratch.clone()
+        ));
+        assert!(!live_import_mutation_permission(
+            "dev.worlt.argusnexus",
+            true,
+            &json!("import-commit"),
+            true,
+            scratch.clone()
+        ));
+        assert!(!live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("import-preview"),
+            true,
+            scratch.clone()
+        ));
+        assert!(!live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("import-commit"),
+            false,
+            scratch.clone()
+        ));
+        assert!(!live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("import-commit"),
+            true,
+            Some(PathBuf::from("relative"))
+        ));
+        assert!(!live_import_mutation_permission(
+            "dev.worlt.argusnexus.test.import-ui",
+            true,
+            &json!("settings-delete"),
+            true,
+            scratch
+        ));
     }
 }

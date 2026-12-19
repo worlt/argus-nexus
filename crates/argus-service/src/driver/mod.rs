@@ -26,8 +26,8 @@ use windows::core::PCWSTR;
 use crate::util::{Handle, Result, io, wide, win};
 use crate::{security, util};
 use plan::{
-    Plan, current_plan, finish_preparation, installer_exit, migrate_then_install,
-    normalize_installer_exit, reinstall,
+    Plan, can_share_without_modification, current_plan, current_plan_for_shared_access,
+    finish_preparation, installer_exit, migrate_then_install, normalize_installer_exit, reinstall,
 };
 use probe::{inspect, open, program_files, protect_setup_path, state};
 
@@ -325,10 +325,15 @@ fn install_package(root: &Path, migrate: bool) -> Result<()> {
 }
 
 pub(crate) fn run_helper() -> Result<()> {
-    crate::ensure_sensor_service_compatible()?;
     if !argus_core::privilege::is_elevated() {
         return Err(5);
     }
+    if crate::other_argus_sensor_service_active()? {
+        return can_share_without_modification(&current_plan_for_shared_access()?)
+            .then_some(())
+            .ok_or(util::FOREIGN_SERVICE);
+    }
+    crate::ensure_sensor_service_compatible()?;
     let _parents = crate::layout::ensure_root()?;
     let root = crate::layout::setup()?;
     let pin = util::file_stage("PawnIO setup directory", &root, protected_dir(&root))?;
@@ -444,12 +449,22 @@ pub fn ensure_ready() -> std::result::Result<(), DriverError> {
     if !SUPPORTED {
         return Err(DriverError::Unsupported);
     }
+    let install_dir = crate::layout::root().ok();
+    let map_code = |code| error_from_code(code, install_dir.as_deref());
+    if crate::other_argus_sensor_service_active().map_err(|_| DriverError::Service {
+        issue: util::ServiceIssue::ForeignService,
+    })? {
+        if !can_share_without_modification(&current_plan_for_shared_access().map_err(map_code)?) {
+            return Err(DriverError::Service {
+                issue: util::ServiceIssue::ForeignService,
+            });
+        }
+        return require_service();
+    }
     crate::ensure_sensor_service_compatible().map_err(|_| DriverError::Service {
         issue: util::ServiceIssue::ForeignService,
     })?;
     require_service()?;
-    let install_dir = crate::layout::root().ok();
-    let map_code = |code| error_from_code(code, install_dir.as_deref());
     if current_plan().map_err(map_code)? == Plan::Ready {
         return Ok(());
     }

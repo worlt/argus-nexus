@@ -5,7 +5,7 @@ use argus_core::tr;
 use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
 use windows::Win32::System::Services::*;
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
-use windows::core::{PCWSTR, PWSTR};
+use windows::core::{BOOL, PCWSTR, PWSTR};
 
 use super::tx::{IMAGE, image_name, same_path};
 use crate::registration::{SERVICES_KEY, Service, flush_key, note_state, open, orphaned};
@@ -18,6 +18,8 @@ pub(super) trait ScmControl {
     fn running(&mut self) -> Result<bool>;
     fn stop(&mut self) -> Result<()>;
     fn start(&mut self) -> Result<()>;
+    /// Configures bounded restart actions for an existing registration.
+    fn recover(&mut self) -> Result<()>;
     /// Registers the service, naming `image`.
     fn create(&mut self, image: &Path) -> Result<()>;
     /// Makes the registration name `image`.
@@ -147,6 +149,15 @@ fn wait(service: &Service, wanted: SERVICE_STATUS_CURRENT_STATE) -> Result<()> {
 const DENIED_WAIT: Duration = Duration::from_secs(30);
 const DENIED_RETRY: Duration = Duration::from_secs(2);
 
+const ERROR_SERVICE_ALREADY_RUNNING: u32 = 1056;
+
+fn accept_start_result(result: Result<()>) -> Result<()> {
+    match result {
+        Ok(()) | Err(ERROR_SERVICE_ALREADY_RUNNING) => Ok(()),
+        Err(code) => Err(code),
+    }
+}
+
 pub(super) fn start(service: &Service) -> Result<()> {
     if query(service)?.dwCurrentState == SERVICE_RUNNING {
         return Ok(());
@@ -155,7 +166,7 @@ pub(super) fn start(service: &Service) -> Result<()> {
     let started = retry_denied(
         tries,
         || std::thread::sleep(DENIED_RETRY),
-        || unsafe { StartServiceW(service.0, None) }.map_err(win),
+        || accept_start_result(unsafe { StartServiceW(service.0, None) }.map_err(win)),
     );
     crate::util::stage("service StartServiceW", started)?;
     wait(service, SERVICE_RUNNING)
@@ -233,7 +244,11 @@ pub(super) fn stop(service: &Service) -> Result<()> {
 }
 
 fn command(path: &Path) -> Vec<u16> {
-    wide(&format!("\"{}\" {}", path.display(), crate::service_command_line()))
+    wide(&format!(
+        "\"{}\" {}",
+        path.display(),
+        crate::service_command_line()
+    ))
 }
 
 fn set_binary(service: &Service, path: &Path) -> Result<()> {
@@ -253,6 +268,63 @@ fn set_binary(service: &Service, path: &Path) -> Result<()> {
                 None,
                 None,
                 None,
+            )
+        }
+        .map_err(win),
+    )
+}
+
+/// Restart the privileged service after a small number of transient failures.
+/// The final NONE action prevents an invalid installation from restarting forever.
+const SERVICE_FAILURE_RECOVERY: [SC_ACTION; 4] = [
+    SC_ACTION {
+        Type: SC_ACTION_RESTART,
+        Delay: 5_000,
+    },
+    SC_ACTION {
+        Type: SC_ACTION_RESTART,
+        Delay: 30_000,
+    },
+    SC_ACTION {
+        Type: SC_ACTION_RESTART,
+        Delay: 60_000,
+    },
+    SC_ACTION {
+        Type: SC_ACTION_NONE,
+        Delay: 0,
+    },
+];
+
+fn configure_recovery(service: &Service) -> Result<()> {
+    let mut actions = SERVICE_FAILURE_RECOVERY;
+    let failure_actions = SERVICE_FAILURE_ACTIONSW {
+        dwResetPeriod: 86_400,
+        cActions: actions.len() as u32,
+        lpsaActions: actions.as_mut_ptr(),
+        ..Default::default()
+    };
+    crate::util::stage(
+        "service ChangeServiceConfig2W failure actions",
+        unsafe {
+            ChangeServiceConfig2W(
+                service.0,
+                SERVICE_CONFIG_FAILURE_ACTIONS,
+                Some((&failure_actions as *const SERVICE_FAILURE_ACTIONSW).cast()),
+            )
+        }
+        .map_err(win),
+    )?;
+
+    let failures = SERVICE_FAILURE_ACTIONS_FLAG {
+        fFailureActionsOnNonCrashFailures: BOOL(1),
+    };
+    crate::util::stage(
+        "service ChangeServiceConfig2W non-crash failures",
+        unsafe {
+            ChangeServiceConfig2W(
+                service.0,
+                SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
+                Some((&failures as *const SERVICE_FAILURE_ACTIONS_FLAG).cast()),
             )
         }
         .map_err(win),
@@ -300,6 +372,10 @@ impl ScmControl for Machine<'_> {
 
     fn start(&mut self) -> Result<()> {
         start(self.service()?)
+    }
+
+    fn recover(&mut self) -> Result<()> {
+        configure_recovery(self.service()?)
     }
 
     fn create(&mut self, image: &Path) -> Result<()> {
@@ -447,4 +523,33 @@ pub(super) fn runs_image_in(pid: u32, dir: &Path) -> bool {
                 .and_then(|name| name.to_str())
                 .is_some_and(image_name)
     })
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+
+    #[test]
+    fn start_result_accepts_already_running_error() {
+        assert_eq!(accept_start_result(Ok(())), Ok(()));
+        assert_eq!(
+            accept_start_result(Err(ERROR_SERVICE_ALREADY_RUNNING)),
+            Ok(())
+        );
+        assert_eq!(accept_start_result(Err(5)), Err(5));
+        assert_eq!(accept_start_result(Err(1058)), Err(1058));
+    }
+
+    #[test]
+    fn service_failure_recovery_is_delayed_and_bounded() {
+        assert_eq!(SERVICE_FAILURE_RECOVERY.len(), 4);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[0].Type, SC_ACTION_RESTART);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[0].Delay, 5_000);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[1].Type, SC_ACTION_RESTART);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[1].Delay, 30_000);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[2].Type, SC_ACTION_RESTART);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[2].Delay, 60_000);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[3].Type, SC_ACTION_NONE);
+        assert_eq!(SERVICE_FAILURE_RECOVERY[3].Delay, 0);
+    }
 }

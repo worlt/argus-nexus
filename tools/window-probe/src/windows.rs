@@ -1352,11 +1352,11 @@ pub fn run(args: &[String]) -> Result<()> {
                         serde_json::json!({"event":"restoring","qpc100ns":qpc_time_100ns()?})
                     );
                     io::stdout().flush()?;
-                    if search.hwnd.0.is_null() {
-                        if let Some(input) = child.stdin.as_mut() {
-                            writeln!(input, "{{\"reopenMain\":true}}")?;
-                            input.flush()?;
-                        }
+                    if search.hwnd.0.is_null()
+                        && let Some(input) = child.stdin.as_mut()
+                    {
+                        writeln!(input, "{{\"reopenMain\":true}}")?;
+                        input.flush()?;
                     }
                 }
                 if search.hwnd.0.is_null() {

@@ -575,7 +575,6 @@
     "admin": "Exécuté en tant qu’administrateur.",
     "service": "Exécution en tant qu’utilisateur standard. Le service privilégié est connecté et effectue des actions nécessitant des droits d’administrateur.",
     "standard": "Exécution en tant qu’utilisateur standard. Les informations et les actions pour certains processus système sont limitées.",
-    "credits": "Maintenance de {product} · {maintainer}\nDroits du projet d’origine · {copyright}",
     "whatsNew": "Nouveautés",
     "quit": "Quitter {product}",
     "support": "Projet et support",
@@ -608,20 +607,6 @@
       "desc": "Parcourez à nouveau les paramètres et astuces essentiels.",
       "open": "Ouvrir le guide"
     },
-    "community": {
-      "title": "Groupe QQ du projet Argus d’origine",
-      "desc": "Rejoignez le groupe QQ {group} pour signaler des problèmes, proposer des fonctions ou échanger avec d’autres utilisateurs (en chinois).",
-      "join": "Ouvrir le groupe QQ du projet Argus d’origine",
-      "copy": "Copier le numéro du groupe",
-      "number": "numéro du groupe"
-    },
-    "channel": {
-      "title": "Chaîne Telegram du projet Argus d’origine",
-      "desc": "Rejoignez la chaîne Telegram {channel} pour suivre les nouvelles versions et l’actualité du projet.",
-      "join": "Ouvrir la chaîne Argus d’origine",
-      "copy": "Copier le lien",
-      "link": "lien de la chaîne"
-    },
     "license": {
       "title": "Licence",
       "desc": "{product} est un logiciel libre distribué sous la GNU Affero General Public License, version 3 ou toute version ultérieure (AGPL-3.0-or-later). Il peut être redistribué et modifié selon les termes de cette licence. {product} est fourni sans garantie.",
@@ -635,7 +620,7 @@
     },
     "log": {
       "title": "Journal",
-      "desc": "Le bouton ci-dessous ouvre argus.log et les journaux de diagnostic de cette instance. Les journaux restent sur ce PC et ne contiennent ni lignes de commande, ni informations d’identification, ni contenu de fichiers. Joignez argus.log à votre signalement de problème. Vérifiez si les chemins contiennent des noms d’utilisateur avant de partager un journal publiquement.",
+      "desc": "Le bouton ci-dessous ouvre les journaux de diagnostic de cette instance. Les journaux restent sur ce PC et ne contiennent ni lignes de commande, ni informations d’identification, ni contenu de fichiers. Joignez les journaux à votre signalement de problème. Vérifiez si les chemins contiennent des noms d’utilisateur avant de les partager publiquement.",
       "open": "Ouvrir le dossier des journaux"
     },
     "diagnostics": {

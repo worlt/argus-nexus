@@ -1230,7 +1230,7 @@ pub fn open_project_page(
     let url = links
         .project_page(&page)
         .ok_or_else(|| format!("Nexus project page {page} is not configured"))?;
-    shell.open_url(&url)
+    shell.open_url(url)
 }
 
 pub fn open_release_page(
@@ -1827,7 +1827,7 @@ mod tests {
                 "https://downloads.example/nexus",
                 "https://code.example/nexus/issues",
                 "https://code.example/nexus/releases/latest",
-                "https://code.example/nexus/releases/tag/0.1.0",
+                "https://code.example/nexus/releases/tag/v0.1.0",
                 "https://community.example/nexus",
                 "https://community.example/nexus/news",
             ]

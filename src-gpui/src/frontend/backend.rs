@@ -400,6 +400,13 @@ impl Desktop {
                     self.held.updates = held::Heard::Told(status);
                     self.refresh_tray(cx);
                 }
+                HostEvent::PrivilegedServiceStatus(status) => {
+                    let reply = AppReply::PrivilegedServiceStatus(status);
+                    changed |= !self.held.says_the_same(&Answer::Privilege, &reply);
+                    changed |= self.overlay.errors.remove("privilege").is_some();
+                    changed |= self.overlay.errors.remove("privilegeStatus").is_some();
+                    self.held.keep(&Answer::Privilege, &reply);
+                }
                 HostEvent::ThemeChanged { dark } => {
                     self.set_theme(dark, window, cx);
                 }
@@ -417,6 +424,13 @@ impl Desktop {
                 }
                 HostEvent::HotkeyChanged => self.hotkey_changed(window, cx),
                 HostEvent::ShowUpdate => self.open_dialog("update", json!({}), window, cx),
+                HostEvent::SetUltraLightweight(enabled) => self.request(
+                    AppCommand::SetUltraLightweight { enabled },
+                    None,
+                    RequestMeta::default(),
+                    window,
+                    cx,
+                ),
                 HostEvent::CloseToTray => {
                     self.save_interaction_snapshot();
                     self.check_tray_save(window, cx);

@@ -68,18 +68,13 @@ fn pending() -> Pending {
 }
 
 #[test]
-fn distribution_disables_release_and_development_builds_with_existing_keys() {
+fn release_builds_enable_updates_while_dev_and_isolated_test_builds_stay_disabled() {
     let key = argus_app::config::distribution().update_disabled_key();
-    let expected = disabled_reason(key, false, false, false);
-    assert!(expected.as_ref().is_some_and(|reason| !reason.is_empty()));
-    for development in [false, true] {
-        for missing_key in [false, true] {
-            assert_eq!(
-                disabled_reason(key, development, missing_key, false),
-                expected
-            );
-        }
-    }
+    assert!(key.is_none());
+    assert!(disabled_reason(key, false, false, false).is_none());
+    assert!(disabled_reason(key, true, false, false).is_some());
+    assert!(disabled_reason(key, false, true, false).is_some());
+    assert!(disabled_reason(Some("updater.channelUnconfigured"), false, false, false).is_some());
     let (updates, worker) = super::init_updates("dev.worlt.argusnexus.test.update-gate", false);
     assert!(!worker);
     assert!(*updates.1.borrow());

@@ -141,8 +141,11 @@ impl DiskClient {
             if let Some(query) = &mut local {
                 return query.read().map_err(|e| Some(DiskUnavailable::Local(e)));
             }
-            match crate::service().call(crate::pipe_name(), crate::protocol::DiskSnapshotOp, TIMEOUT)
-            {
+            match crate::service().call(
+                crate::pipe_name(),
+                crate::protocol::DiskSnapshotOp,
+                TIMEOUT,
+            ) {
                 Ok(Some(reply)) => from_service(Ok(reply)),
                 Ok(None) => Err(None),
                 Err(code) => from_service(Err(code)),

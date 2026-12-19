@@ -257,10 +257,10 @@ pub fn run() -> anyhow::Result<()> {
         argus_app::config::product_name(),
         options.identifier
     ));
-    if !options.test {
-        if let Some(code) = argus_service::admin::run_mode(&options.identifier) {
-            std::process::exit(code);
-        }
+    if !options.test
+        && let Some(code) = argus_service::admin::run_mode(&options.identifier)
+    {
+        std::process::exit(code);
     }
     let paths = native_runtime::Paths::new(options.identifier.clone());
     if std::env::args().any(|a| leftovers::is_close_arg(&a)) {
@@ -317,9 +317,6 @@ pub fn run() -> anyhow::Result<()> {
     );
     let elevated = !options.test && argus_core::privilege::is_elevated();
     diagnostics::log_environment(elevated);
-    if !options.test {
-        diagnostics::log_privileged_state();
-    }
     if !options.test {
         argus_core::privilege::raise_self_priority();
         if elevated {
@@ -434,6 +431,11 @@ pub fn run() -> anyhow::Result<()> {
             .send(Control::SetHistoryDir(saved.history.then_some(history)));
     }
     if !options.test {
+        let refresh_host = host.clone();
+        diagnostics::log_privileged_state(elevated, move |status| {
+            refresh_host.app().sampler.send(Control::Refresh);
+            refresh_host.emit(native_runtime::HostEvent::PrivilegedServiceStatus(status));
+        });
         state.rules.set_rules(saved.rules.clone());
         if platform::KERNEL_SENSORS_SUPPORTED {
             state

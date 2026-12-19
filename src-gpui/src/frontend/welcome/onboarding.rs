@@ -551,15 +551,26 @@ impl Desktop {
                         self.onboarding_row(
                             label("settings.import.title"),
                             Some(label("settings.import.onboardingHint")),
-                            self.btn(
-                                "onboarding-import-open",
-                                label("settings.import.action"),
-                                None,
-                                Tone::Ghost,
-                            )
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.open_settings_import(window, cx);
-                            })),
+                            div()
+                                .relative()
+                                .child(
+                                    self.btn(
+                                        "onboarding-import-open",
+                                        label("settings.import.action"),
+                                        None,
+                                        Tone::Ghost,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _, window, cx| {
+                                            this.open_settings_import(window, cx);
+                                        },
+                                    )),
+                                )
+                                .child(crate::frontend::layout::anchor_probe(
+                                    "onboarding-import-open",
+                                    self.nav.anchors.clone(),
+                                ))
+                                .into_any_element(),
                         ),
                     )
                     .children(portable);

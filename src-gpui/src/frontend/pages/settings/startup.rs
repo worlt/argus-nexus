@@ -3,6 +3,28 @@
 use super::*;
 
 impl Desktop {
+    pub(super) fn ultra_lightweight_setting(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let toggle = self.setting_toggle(
+            "ultraLightweight",
+            "settings.startup.ultraLightweight.title",
+            self.held.settings.ultra_lightweight,
+            |enabled| crate::app_command::AppCommand::SetUltraLightweight { enabled },
+            window,
+            cx,
+        );
+        self.setting_text(
+            "ultraLightweight",
+            "LeafIcon",
+            "settings.startup.ultraLightweight.title",
+            "settings.startup.ultraLightweight.desc",
+            vec![toggle],
+        )
+    }
+
     /// The page a start opens on (`startPage`): any page but Settings, named
     /// as in the navigation; the card wears the chosen page's icon.
     pub(super) fn start_page_setting(&self, cx: &mut Context<Self>) -> AnyElement {

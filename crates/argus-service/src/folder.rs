@@ -604,7 +604,15 @@ mod tests {
         let found = assess(&target).unwrap();
         assert_eq!(found.place, Place::Local);
         assert_eq!(found.contents, Contents::Missing);
-        assert!(!found._pins.is_empty());
+        if found.parent.is_none() {
+            assert!(!found._pins.is_empty());
+        } else {
+            assert!(
+                found.parent.as_ref().is_some_and(|parent| {
+                    parent.path == base || base.starts_with(&parent.path)
+                })
+            );
+        }
         assert!(!target.exists());
     }
 

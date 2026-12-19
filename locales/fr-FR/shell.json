@@ -106,7 +106,8 @@
     "holdHint": "Maintenez Ctrl enfoncée sur les pages Processus et Performances pour suspendre brièvement",
     "interval": "Actualisation toutes les {seconds} s",
     "version": "v{version}",
-    "versionHint": "{product} {version} · {build}\nCliquez pour voir les nouveautés de cette version ; faites un clic droit pour copier le numéro de version"
+    "versionHint": "{product} {version} · {build}\nCliquez pour voir les nouveautés de cette version ; faites un clic droit pour copier le numéro de version",
+    "versionHintNexus": "{product} {version} ? {build}"
   },
   "star": {
     "title": "Attribuer une étoile à {product} sur GitHub",

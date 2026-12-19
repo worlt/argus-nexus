@@ -818,6 +818,9 @@ mod tests {
                 None => Err(1060),
             }
         }
+        fn recover(&mut self) -> Result<()> {
+            self.step("recover", &[])
+        }
         fn create(&mut self, image: &Path) -> Result<()> {
             self.step("create", &[image])?;
             self.register(Some(image.into()));
@@ -909,6 +912,7 @@ mod tests {
             world.steps(),
             [
                 "registered",
+                "recover",
                 "write argus-service.new.exe",
                 "rename argus-service.new.exe argus-service.exe",
                 "stop",
@@ -936,6 +940,7 @@ mod tests {
             world.steps(),
             [
                 "registered",
+                "recover",
                 "write argus-service.new.exe",
                 "stop",
                 "link argus-service.exe argus-service.old.exe",
@@ -967,6 +972,7 @@ mod tests {
             world.steps(),
             [
                 "registered",
+                "recover",
                 "write argus-service.new.exe",
                 "stop",
                 "link argus-service.exe argus-service.old.exe",
@@ -1020,6 +1026,7 @@ mod tests {
     fn whatever_step_fails_the_registration_names_an_image_that_is_there() {
         let steps = [
             "registered",
+            "recover",
             "write",
             "rename",
             "link",
@@ -1101,6 +1108,7 @@ mod tests {
             world.steps(),
             [
                 "registered",
+                "recover",
                 "write argus-service.new.exe",
                 "rename argus-service.new.exe argus-service.exe",
                 "stop",
@@ -1135,7 +1143,10 @@ mod tests {
         // Nothing could be copied: nothing changed.
         let mut world = World::installed("old.exe", true).refusing("write", 1);
         assert_eq!(install_or_update(&mut world, ACCOUNT), Err(REFUSED));
-        assert_eq!(world.steps(), ["registered", "write argus-service.new.exe"]);
+        assert_eq!(
+            world.steps(),
+            ["registered", "recover", "write argus-service.new.exe"]
+        );
     }
 
     #[test]
@@ -1195,6 +1206,7 @@ mod tests {
                 "rename argus-service.new.exe argus-service.exe",
                 "authorize",
                 "create argus-service.exe",
+                "recover",
                 "start",
                 "registered",
                 "flush",
@@ -1233,6 +1245,7 @@ mod tests {
                 "rename argus-service.new.exe argus-service.exe",
                 "authorize",
                 "create argus-service.exe",
+                "recover",
                 "start",
                 "stop",
                 "delete",
@@ -1242,6 +1255,12 @@ mod tests {
                 "forget",
             ]
         );
+        assert!(world.scm.is_none() && world.files.is_empty());
+        assert_eq!(world.record, Record::Unusable(2));
+
+        // A recovery-action failure also rolls back the newly created service.
+        let mut world = World::new(None).refusing("recover", 1);
+        assert_eq!(install_or_update(&mut world, ACCOUNT), Err(REFUSED));
         assert!(world.scm.is_none() && world.files.is_empty());
         assert_eq!(world.record, Record::Unusable(2));
 

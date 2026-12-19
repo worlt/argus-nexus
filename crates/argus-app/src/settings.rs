@@ -336,9 +336,10 @@ impl Settings {
     pub(super) fn defaults_for_identity(
         source: crate::nexus_identity::ActiveIdentitySource,
     ) -> Self {
-        let mut settings = Self::default();
-        settings.hotkey_enabled = hotkey_enabled_default(source);
-        settings
+        Self {
+            hotkey_enabled: hotkey_enabled_default(source),
+            ..Self::default()
+        }
     }
 }
 

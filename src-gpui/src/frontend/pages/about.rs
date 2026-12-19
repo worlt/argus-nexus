@@ -135,14 +135,7 @@ impl Desktop {
         let p = self.nav.palette;
         let manifest = argus_app::config::manifest();
         let copyright = text(manifest, "copyright");
-        let maintainer = env!("CARGO_PKG_AUTHORS")
-            .split(':')
-            .filter(|author| *author != text(manifest, "publisher"))
-            .collect::<Vec<_>>()
-            .join(", ");
         let connected = self.held.privilege.get().is_some_and(service_connected);
-        let group = text(&manifest["community"], "group").to_owned();
-        let channel = text(&manifest["community"], "channel").to_owned();
         let line = |text: String| {
             div()
                 .mt(px(2.))
@@ -205,15 +198,7 @@ impl Desktop {
             } else {
                 "settings.about.standard"
             })))
-            .child(line(if maintainer.is_empty() {
-                copyright.to_owned()
-            } else {
-                tr!(
-                    "settings.about.credits",
-                    maintainer = maintainer,
-                    copyright = copyright
-                )
-            }));
+            .child(line(copyright.to_owned()));
         let hero = if narrow {
             hero.child(details).child(mark)
         } else {
@@ -281,93 +266,6 @@ impl Desktop {
                         1800,
                     );
                     cx.notify();
-                }))
-                .into_any_element(),
-            ],
-        ));
-        let copy_group = group.clone();
-        cards.push(self.setting(
-            "community",
-            self.glyph("ChatIcon"),
-            label("settings.about.community.title"),
-            Some(tr!("settings.about.community.desc", group = group).into_any_element()),
-            None,
-            vec![
-                self.btn(
-                    "copy-community",
-                    label("settings.about.community.copy"),
-                    None,
-                    Tone::Plain,
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(copy_group.clone()));
-                    this.notify_toast_for(
-                        ToastKind::Success,
-                        tr!(
-                            "actions.copied",
-                            what = label("settings.about.community.number")
-                        ),
-                        1800,
-                    );
-                    cx.notify();
-                }))
-                .into_any_element(),
-                self.btn(
-                    "community",
-                    label("settings.about.community.join"),
-                    None,
-                    Tone::Accent,
-                )
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.request(
-                        crate::app_command::AppCommand::OpenUpstreamCommunity,
-                        None,
-                        crate::app_command::RequestMeta::default(),
-                        window,
-                        cx,
-                    )
-                }))
-                .into_any_element(),
-            ],
-        ));
-        let channel_address = channel.trim_start_matches("https://").to_owned();
-        cards.push(self.setting(
-            "channel",
-            self.glyph("ChannelIcon"),
-            label("settings.about.channel.title"),
-            Some(tr!("settings.about.channel.desc", channel = channel_address).into_any_element()),
-            None,
-            vec![
-                self.btn(
-                    "copy-channel",
-                    label("settings.about.channel.copy"),
-                    None,
-                    Tone::Plain,
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(channel.clone()));
-                    this.notify_toast_for(
-                        ToastKind::Success,
-                        tr!("actions.copied", what = label("settings.about.channel.link")),
-                        1800,
-                    );
-                    cx.notify();
-                }))
-                .into_any_element(),
-                self.btn(
-                    "channel",
-                    label("settings.about.channel.join"),
-                    None,
-                    Tone::Accent,
-                )
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.request(
-                        crate::app_command::AppCommand::OpenUpstreamChannel,
-                        None,
-                        crate::app_command::RequestMeta::default(),
-                        window,
-                        cx,
-                    )
                 }))
                 .into_any_element(),
             ],
@@ -485,6 +383,18 @@ impl Desktop {
             .filter(|(page, _)| links.project_page(page).is_some())
             .collect::<Vec<_>>();
         let mut cards = Vec::new();
+        // The upstream source stays visible, with the independently maintained
+        // Nexus repository beside it when configured.
+        let upstream = self.project_link(
+            "upstream",
+            repository_mark(),
+            address(argus_app::public_links::UPSTREAM_REPOSITORY),
+            p.ink,
+            || crate::app_command::AppCommand::OpenUpstreamRepository,
+            &[],
+            cx,
+        );
+        cards.push(upstream);
         if let Some(website) = links.get("homepage") {
             cards.push(self.project_link(
                 "website",
@@ -531,16 +441,7 @@ impl Desktop {
                 cx,
             ));
         }
-        let upstream = self.project_link(
-            "upstream",
-            repository_mark(),
-            address(argus_app::public_links::UPSTREAM_REPOSITORY),
-            p.ink,
-            || crate::app_command::AppCommand::OpenUpstreamRepository,
-            &[],
-            cx,
-        );
-        let no_links = cards.is_empty();
+        let no_links = cards.len() == 1;
 
         div()
             .mt(px(8.))
@@ -564,8 +465,7 @@ impl Desktop {
                     .grid()
                     .grid_cols(if narrow { 1 } else { 2 })
                     .gap(px(8.))
-                    .children(cards)
-                    .child(upstream),
+                    .children(cards),
             )
             .into_any_element()
     }

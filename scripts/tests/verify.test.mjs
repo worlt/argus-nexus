@@ -106,7 +106,7 @@ test("a frontend file runs its step files; one no rule names runs localization",
   // Every file of a page split into a folder runs that page's step files.
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/pages/settings/hotkey.rs"), ["section-rail", "service-damaged", "hardware-acceleration", "history-settings"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/welcome/update_reader.rs"), ["update-reader"]);
-  assert.deepEqual(stepFilesFor("src-gpui/src/frontend/welcome/onboarding.rs"), ["portable-notice", "onboarding-steps"]);
+  assert.deepEqual(stepFilesFor("src-gpui/src/frontend/welcome/onboarding.rs"), ["portable-notice", "onboarding-steps", "settings-import-dialog"]);
   // The onboarding's steps and texts run the walk through every step.
   assert.deepEqual(stepFilesFor("resources/desktop.json"), ["onboarding-steps"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/dialogs/frame.rs"), ["localization"]);
@@ -118,6 +118,8 @@ test("a frontend file runs its step files; one no rule names runs localization",
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/test_control/memory.rs"), ["localization"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/shell.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface"]);
   assert.deepEqual(stepFilesFor("src-gpui/src/shell/foreground.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface"]);
+  assert.deepEqual(stepFilesFor("src-gpui/src/frontend/pages/settings/startup.rs"), ["section-rail", "service-damaged", "hardware-acceleration", "history-settings", "ultra-lightweight-tray"]);
+  assert(stepFilesFor("src-gpui/src/shell/main_wndproc.rs").includes("ultra-lightweight-tray"));
   assert(stepFilesFor("src-gpui/src/shell/gdi_icon.rs").includes("tray-icon"));
   assert(stepFilesFor("src-gpui/src/shell/gdi_icon.rs").includes("monitor-metrics"));
   assert.deepEqual(stepFilesFor("src-gpui/src/frontend/tray.rs"), ["tray-flyouts", "tray-reopen", "tray-page", "tray-icon", "tray-restore-view", "tray-surface", "taskbar-overflow", "taskbar-detail", "desk-detail"]);
