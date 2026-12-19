@@ -61,8 +61,15 @@ mod tests {
     fn taskbar_active_classes_match_nexus_identity() {
         assert_eq!(active_source(), ActiveIdentitySource::Nexus);
         let classes = active();
-        assert_eq!(classes.control, for_source(active_source()).control);
-        assert_eq!(classes.monitor, for_source(active_source()).monitor);
+        let expected = for_source(active_source());
+        assert_eq!(
+            unsafe { classes.control.to_string() }.unwrap(),
+            unsafe { expected.control.to_string() }.unwrap()
+        );
+        assert_eq!(
+            unsafe { classes.monitor.to_string() }.unwrap(),
+            unsafe { expected.monitor.to_string() }.unwrap()
+        );
         assert_eq!(argus_app::config::product_name(), "Argus Nexus");
     }
 
