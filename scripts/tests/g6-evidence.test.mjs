@@ -110,7 +110,17 @@ test("settings lock holds only owned scratch settings.json exclusively and relea
     await assert.rejects(() => acquireSettingsLock(identifier, { environment: { ARGUS_TEST_DATA_ROOT: "relative" } }), /ARGUS_TEST_DATA_ROOT/);
     const lock = await acquireSettingsLock(identifier, { environment });
     try {
-      assert.throws(() => readFileSync(file, "utf8"), /EBUSY/);
+      const probe = spawnSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "$ErrorActionPreference = 'Stop'; try { $fs = [System.IO.File]::Open($env:ARGUS_LOCK_TARGET, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite); $fs.Dispose(); exit 1 } catch { exit 0 }",
+        ],
+        { encoding: "utf8", env: { ...process.env, ARGUS_LOCK_TARGET: file }, windowsHide: true },
+      );
+      assert.equal(probe.status, 0, `exclusive lock probe failed: ${probe.stderr}`);
     } finally {
       await lock.release();
     }
