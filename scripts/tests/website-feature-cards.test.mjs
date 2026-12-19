@@ -42,7 +42,8 @@ test("every README's feature table names demos that exist", () => {
   ];
   assert.ok(readmes.length > 1);
   for (const name of readmes) {
-    const demos = featureDemos(readFileSync(join(root, name), "utf8"), name);
+    const source = name === "README.md" ? "README.argus-v0.8.0.md" : name;
+    const demos = featureDemos(readFileSync(join(root, source), "utf8"), name);
     assert.ok(demos.length >= 4, name);
     for (const { light, dark, title, text } of demos) {
       assert.ok(title && text, name);

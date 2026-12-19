@@ -17,44 +17,45 @@
 
 **简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
 
-[功能预览](#功能预览) · [从源码构建](#从源码构建) · [文档](#文档) · [上游阅读](#上游阅读) · [反馈与贡献](.github/CONTRIBUTING.md)
+[Nexus 新增功能](#argus-nexus-新增功能) · [Argus 上游基线](#argus-v080-上游基线) · [下载试用版](#下载试用版) · [文档](#文档) · [上游阅读](#上游阅读)
 
 </div>
 
 <br>
 
+> **开发中** · Nexus 以 Argus 0.8.0 为基础继续开发。本页把 Nexus 新增与改造内容单独列出，并将继承的上游功能明确标注。当前提供未签名的 Windows 测试包，尚无正式发行版或自动更新渠道。
+
+## Argus Nexus 新增功能
+
+以下界面图来自 Argus Nexus 隔离测试构建，展示本项目新增的设置入口与托盘面板。
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img src="docs/images/screenshot-light.png" width="100%" alt="上游 Argus 0.8.0 进程页预览，展示应用列表与 CPU、内存、磁盘和网络读数">
+  <img src="docs/images/nexus/ultra-lightweight-settings.png" width="100%" alt="Argus Nexus 开发版的启动与后台设置页面，显示极轻量后台模式入口">
 </picture>
 
-<p align="center"><sub>Argus 0.8.0 上游界面预览 · 支持浅色与深色主题</sub></p>
-
-> **开发中** · Nexus 尚无正式发行版或自动更新渠道。当前提供未签名的 Windows 测试包，下载方式见下文。以下预览展示继承自 Argus 0.8.0 的基线能力。
-
-## 功能预览
-
-进程管理、硬件监控与历史回溯，集中在一个原生窗口中。
-
-**极轻量后台模式**可减少主窗口隐藏后的界面资源占用，同时保留后台监控。可在**设置 → 启动与后台**、托盘快捷面板或系统托盘菜单中切换，详见[启动与后台](docs/guide/settings/startup.md)。
+<p align="center"><sub>Argus Nexus 开发版界面 · 设置 → 启动与后台</sub></p>
 
 <table>
 <tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/processes-zh-CN-dark.svg"><img src="docs/images/features/processes-zh-CN-light.svg" width="390" alt="进程页从按应用视图切换到进程树，再搜索 code，筛选出 Visual Studio Code 及其子进程"></picture><br><b>进程</b>：按应用、进程树或列表查看，支持搜索、排序与结束进程树。可多选进程并批量结束或调整优先级。</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/performance-zh-CN-dark.svg"><img src="docs/images/features/performance-zh-CN-light.svg" width="390" alt="性能页显示 CPU 利用率、速度、温度与功耗，以及每个性能核与能效核的曲线"></picture><br><b>性能</b>：CPU 每核心、频率、温度与功耗，以及内存、磁盘、网络与 GPU</td>
+<td width="50%" valign="top"><img src="docs/images/nexus/tray-panel.png" width="300" alt="Argus Nexus 托盘快捷面板，底栏包含极轻量模式开关"></td>
+<td width="50%" valign="top"><b>极轻量后台模式</b><br>主窗口隐藏后回收界面资源，同时保留已启用的后台监控。可从设置、托盘快捷面板或系统托盘菜单切换。<br><br><b>Argus 数据导入</b><br>先预览，再选择要导入的设置与界面偏好；来源文件保持不变，并可撤销本次导入。历史记录默认不导入。</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/history-zh-CN-dark.svg"><img src="docs/images/features/history-zh-CN-light.svg" width="390" alt="在历史页的时间范围列表中选择 3 天，再先后单击曲线上的两个时段，下方列出各时段最忙的进程"></picture><br><b>历史回溯</b>：选择时间范围后单击曲线上的任意时刻，查看当时最忙的进程</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/files-zh-CN-dark.svg"><img src="docs/images/features/files-zh-CN-light.svg" width="390" alt="将表格文件拖入窗口后，对话框列出占用它的 Excel 与资源管理器，并结束其中一个进程"></picture><br><b>文件占用</b>：将文件或文件夹拖入窗口，列出占用它的进程</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/rules-zh-CN-dark.svg"><img src="docs/images/features/rules-zh-CN-light.svg" width="390" alt="右键单击 HandBrake，将优先级设为低，再开启效率模式"></picture><br><b>右键调整</b>：设置优先级、开启效率模式，或添加规则在每次启动时应用</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/ports-zh-CN-dark.svg"><img src="docs/images/features/ports-zh-CN-light.svg" width="390" alt="在连接页搜索 8080，找到监听该端口与连接该端口的进程，并断开连接"></picture><br><b>连接与端口</b>：按端口查找连接及所属进程，可直接断开</td>
-</tr>
-<tr>
-<td colspan="2" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/ai-zh-CN-dark.svg"><img src="docs/images/features/ai-zh-CN-light.svg" width="806" alt="AI 客户端询问昨天下午电脑为何变卡，经 MCP 调用 Argus 的两个工具后作答；旁边的 Argus 历史页标出 15:05–15:20，并列出这段时间最忙的进程"></picture><br><b>AI 访问</b>：本机的 AI 客户端可通过 MCP 只读查询进程、性能、历史记录、服务与启动项，默认关闭（<a href="docs/guide/settings/ai-access.md">使用说明</a>）</td>
+<td width="50%" valign="top"><b>历史快照管理</b><br>导入的历史快照可在应用内只读查看和管理，原始文件保持不变。</td>
+<td width="50%" valign="top"><b>Nexus 安装身份与兼容</b><br>安装主程序使用 <code>ArgusNexus.exe</code>。升级时会刷新并保留旧 <code>argus.exe</code> 启动入口，同时兼容既有数据导入和更新设置。</td>
 </tr>
 </table>
+
+详见[极轻量模式设置](docs/guide/settings/startup.md)与[来源和许可说明](NOTICE.md)。
+
+## Argus v0.8.0 上游基线
+
+以下功能来自 Argus v0.8.0，属于 Nexus 继承的上游基线，不是 Nexus 新增项目。为避免把上游界面误认为 Nexus，本页不展示原版截图。
+
+- **进程与性能**：查看进程列表、进程树和硬件状态，支持搜索、排序、批量操作与性能监控。
+- **历史回溯与文件占用**：查看历史监控记录，并查找占用文件或文件夹的进程。
+- **进程规则与连接管理**：调整进程优先级和效率模式，按端口查找网络连接及所属进程。
+- **AI 只读访问**：本机 AI 客户端可通过 MCP 查询进程、性能、历史记录、服务与启动项，默认关闭（[使用说明](docs/guide/settings/ai-access.md)）。
 
 ## 下载试用版
 

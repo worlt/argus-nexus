@@ -576,7 +576,12 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     const requirements = section(requirementsReadme, heading);
     if (!requirements.trim()) throw Error("Missing system requirements: " + readmeFile);
     const messages = ["zh", "en"].includes(lang) ? {} : JSON.parse(await readFile(join(websiteRoot, "src/locales", lang + ".json"), "utf8"));
-    const features = featureDemos(readme, readmeFile);
+    // The Nexus landing README avoids Argus-branded upstream screenshots. The
+    // website still uses the archived upstream README for its inherited-feature cards.
+    const featureReadme = nexusPreview && lang === "zh"
+      ? (await source(at, "README.argus-v0.8.0.md")).toString()
+      : readme;
+    const features = featureDemos(featureReadme, readmeFile);
     for (const { light, dark } of features)
       for (const file of [light, dark])
         await putAsset("feature-stills/" + file, stillFrame((await source(at, "docs/images/features/" + file)).toString(), file));
