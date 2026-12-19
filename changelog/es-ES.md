@@ -4,30 +4,30 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
-## [0.8.1] - 2026-12-19
+## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-19
 
-Primera versión oficial de Argus Nexus, mantenida de forma independiente a partir de Argus 0.8.0, con identidad de instalación, canal de actualización y cadena de confianza propios. Se conservan la autoría y la licencia del proyecto original.
+Primera versión oficial de Argus Nexus, mantenida independientemente a partir de Argus 0.8.0, con identidad de instalación, canal de actualización y cadena de confianza propios. Se conserva la autoría y licencia del proyecto original.
 
 ### Nuevas funciones
 
-- **Modo en segundo plano ultraligero**: libera recursos de la interfaz al ocultar la ventana principal y mantiene la supervisión activada. Se cambia en Configuración, el panel rápido o el menú de la bandeja.
-- **Importación de datos de Argus**: permite previsualizar y elegir ajustes y preferencias de interfaz, y deshacer la operación. Los archivos de origen no cambian y el historial no se importa por defecto.
-- **Instantáneas del historial**: importa el historial como instantánea de solo lectura para consultarlo sin modificar los registros originales.
-- **Actualizaciones independientes de Nexus**: ofrece instaladores y versiones portátiles x64 y ARM64 en GitHub Releases. La aplicación verifica las firmas Ed25519 y ML-DSA-65 antes de aplicar actualizaciones.
-- **Identidad de instalación de Nexus**: usa `ArgusNexus.exe` y un servicio propios, mantiene la compatibilidad con las entradas de inicio y separa la gestión de Nexus de Argus.
+- **Modo ultraligero**: libera recursos de interfaz al ocultar la ventana principal y mantiene la supervisión activada. Se cambia en Configuración o la bandeja.
+- **Importación de datos**: permite previsualizar y elegir ajustes, deshacer la operación y conservar intactos los archivos originales. El historial no se importa por defecto.
+- **Instantáneas del historial**: importa el historial como una instantánea de solo lectura, sin modificar los registros originales.
+- **Actualizaciones de Nexus**: instaladores y versiones portátiles x64 y ARM64 en GitHub Releases, con verificación de firmas Ed25519 y ML-DSA-65.
+- **Identidad de instalación**: usa `ArgusNexus.exe` y un servicio propios, compatible con accesos de inicio existentes y separado de Argus.
 
 ### Correcciones
 
-- **Inicio del servicio privilegiado**: corrige que los servicios autorizados no se iniciaran al abrir por primera vez y la demora al actualizar su estado. Mejora la recuperación y el cierre de tuberías.
-- **Límites de datos**: corrige las comprobaciones de importación, instantáneas, mantenimiento y limpieza para evitar cambios involuntarios en archivos de origen o datos de Argus.
+- **Servicio privilegiado**: corrige el inicio automático y la actualización tardía del estado; mejora la recuperación y el cierre de canales.
+- **Límites de datos**: evita cambios involuntarios en archivos de origen y datos de Argus durante la importación, el mantenimiento y la limpieza.
 
 ### Rendimiento
 
-- **Memoria del modo ultraligero**: en una medición del Administrador de tareas en un PC, los dos procesos pasaron de unos 101,9 MB a 12,5 MB combinados, una reducción de unos 89,4 MB. El uso real depende del equipo, los controladores, la supervisión y el tiempo de ejecución.
+- **Memoria**: en una prueba en un PC, dos procesos pasaron de 101,9 MB a 12,5 MB combinados. El resultado real varía según el equipo y el uso.
 
 ### Notas de actualización
 
-- Nexus tiene identidad propia y no importa automáticamente los ajustes ni el historial de Argus. Use la importación para los ajustes e importe el historial aparte como instantánea de solo lectura.
+- Nexus no importa automáticamente los ajustes ni el historial de Argus. Importe los ajustes con la función correspondiente y el historial como instantánea de solo lectura.
 
 ## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07
 
@@ -39,10 +39,12 @@ La [guía de uso](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings
 
 ### Cambios incompatibles
 
+
 - **Protocolo del servicio privilegiado**: El protocolo pasa de la versión 12 a la 13. Argus y el servicio deben usar la misma versión para leer datos del servicio y realizar operaciones con privilegios. Actualice primero el servicio instalado por la versión 0.7.0 o anterior. El servicio actualizado tampoco atenderá estas solicitudes de versiones antiguas de Argus.
 - **Datos anteriores a la versión 0.5**: Argus sigue leyendo los ajustes anteriores a 0.5, con dos cambios de formato. Los atajos globales desactivados únicamente mediante un valor vacío vuelven a activarse con la combinación predeterminada. Si solo se configuró «Animaciones de la interfaz», «Transiciones de ventana» pasa a seguir a Windows. La caché de WebView2 y las entradas de registro de la autocomprobación de la sustitución del Administrador de tareas quedan sin limpiar y no afectan al uso. Las entradas de inicio de sesión que apuntan a copias antiguas del programa dejan de corregirse automáticamente. Consulte «Notas de actualización».
 
 ### Nuevas funciones
+
 
 - **Acceso de IA**: La nueva sección «Acceso de IA» de Configuración tiene «Permitir clientes de IA» desactivado de forma predeterminada. Al activarlo, los clientes de IA del mismo usuario de Windows inician `argus.exe --mcp` mediante stdio. Las 10 herramientas de solo lectura permiten consultar el resumen del sistema, los procesos, las lecturas y eventos históricos, los servicios y los elementos de inicio. Las lecturas de procesos y rendimiento proceden de la última muestra y las consultas no provocan muestreos adicionales. Las respuestas excluyen líneas de comandos, títulos de ventana y cuentas de ejecución de los procesos, conexiones de red, direcciones IP y MAC y números de serie del hardware. Las carpetas de usuario en las rutas se sustituyen por variables de entorno o marcadores, y los nombres de servidor de las rutas de recursos compartidos de red, por marcadores. Copie la configuración de «Configuración del cliente» o las instrucciones de «Configuración por el cliente de IA» para que un cliente de IA capaz de modificar su propia configuración añada la conexión. ([#233](https://github.com/Ray-lea/Argus/issues/233))
 - **Firmas poscuánticas**: Los instaladores x64 y ARM64 y las notas de la versión incluyen una firma ML-DSA-65 (FIPS 204) además de la de Minisign (Ed25519). La firma cubre el tipo de archivo (instalador de una arquitectura concreta o notas de la versión), el número de versión y el resumen SHA-512. No es reutilizable para otra versión, arquitectura o tipo de archivo. El actualizador verifica esta firma y registra el resultado en el diagnóstico. Por ahora, su ausencia o un fallo de verificación no impiden la actualización.
@@ -66,6 +68,7 @@ La [guía de uso](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings
 
 ### Rendimiento
 
+
 - **Muestreo y actualización de datos**: La consulta de procesos y la recogida de datos de hardware se ejecutan en paralelo y la interfaz lee directamente los resultados. Al comparar compilaciones de distribución con unos 610 procesos, la mediana del tiempo por muestra bajó de 27,3 ms a 12,4 ms. La memoria privada comprometida en Procesos y Rendimiento se redujo aproximadamente entre un 10 % y un 14 %.
 - **Desplazamiento de listas y gráficas históricas**: En una pantalla de 165 Hz, el tiempo de dibujo por fotograma bajó alrededor de un 38 % al recorrer rápidamente la lista de servicios y un 34 % al desplazar las gráficas históricas o recorrer la tabla histórica de procesos. También disminuyó la carga de GPU al mover el puntero sobre las gráficas o recorrer los detalles de procesos.
 - **Animación de gráficas y renderizado por software**: Con «Animaciones de los gráficos» en «Equilibrada» o «Ahorro de energía», la ventana se activa menos veces cuando no hay cambios que dibujar. Con «Aceleración por hardware» desactivada, desplazar las gráficas y recorrer la tabla histórica de procesos requiere aproximadamente un 73 % menos de ciclos de CPU por fotograma.
@@ -75,6 +78,7 @@ La [guía de uso](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings
 - **Desplazamiento con escalado alto**: En compilaciones de distribución con una escala efectiva del 150 %, el desplazamiento en Inicio con 62 comandos largos pasó de unos 29–30 a 100 fotogramas por segundo. El tiempo de CPU del hilo de interfaz por segundo bajó aproximadamente un 57–58 %, mientras que el uso del motor de GPU más ocupado pasó de cerca del 1,0 % al 1,6 %.
 
 ### Correcciones
+
 
 - **Temperatura y limitación de frecuencia de CPU**: Argus deja de leer la temperatura de las zonas térmicas ACPI, consulta que provocaba que el firmware de algunos portátiles limitara la frecuencia de CPU. La temperatura procede de sensores internos del procesador. Se prefiere la del encapsulado y, en su ausencia, la del núcleo más caliente. ([#218](https://github.com/Ray-lea/Argus/issues/218), [#226](https://github.com/Ray-lea/Argus/issues/226))
 - **Inicio y actualización**: En algunos equipos, leer los contadores de energía o procesador de Windows tarda varios segundos. Argus los lee en segundo plano para que el inicio y la actualización de datos puedan continuar durante la consulta. Si los contadores de energía están listos solo después de iniciar Argus, la potencia de la CPU vuelve a mostrarse en lugar de faltar hasta reiniciar Argus. Si la GPU no puede inicializar el renderizador al abrir una ventana, Argus prueba otra GPU o el renderizado por software. ([#246](https://github.com/Ray-lea/Argus/issues/246), [#253](https://github.com/Ray-lea/Argus/issues/253), [#266](https://github.com/Ray-lea/Argus/issues/266))
@@ -114,10 +118,12 @@ La [guía de uso](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings
 
 ### Otros cambios
 
+
 - **Marco de interfaz**: GPUI Kit se actualiza a 0.12.0 y GPUI a 0.3.15. Las ventanas en otros escritorios virtuales pausan el dibujo y se redibujan en el siguiente refresco de pantalla al volver. Al mover la selección de una tabla con el teclado, la fila o columna de destino queda a la vista. Al comparar compilaciones de distribución antes y después de actualizar solo el marco, el tiempo de CPU al desplazar rápidamente las gráficas y la página del historial bajó aproximadamente un 20 %.
 - **Dependencias**: La biblioteca de interfaces de Windows `windows` se actualiza a 0.101.0 y `heapless` a 0.9.4. Esta última corrige los nueve avisos de seguridad de memoria de RUSTSEC-2026-0574 a RUSTSEC-2026-0582. La biblioteca de análisis de JSON `serde_json` se actualiza a la versión 1.0.157 para corregir los avisos de seguridad RUSTSEC-2026-0649 y RUSTSEC-2026-0650. Las actualizaciones se instalan con Argus sin pasos adicionales.
 
 ### Notas de actualización
+
 
 - **Servicio privilegiado**: La actualización de la edición instalable intenta actualizar el servicio privilegiado ya instalado. Si la edición portátil sigue usando uno antiguo o el instalador no pudo actualizarlo, pulse «Actualizar servicio» en «Configuración → Permisos → Servicio privilegiado» y autorice la elevación. Hasta entonces faltarán las lecturas que dependan del servicio y las acciones manuales y reglas se ejecutarán con los privilegios de Argus.
 - **Temperatura de CPU**: Desde esta versión, con los sensores del kernel desactivados se dejan de recoger nuevas temperaturas de CPU. El historial registrado sigue disponible. En equipos x64 compatibles, active «Sensores del kernel» en «Configuración → Permisos» para seguir mostrando y registrando la temperatura.
@@ -133,9 +139,11 @@ Esta versión reescribe por completo el sitio de documentación; consulte el [si
 
 ### Cambios incompatibles
 
+
 - **Menú de columnas**: El menú contextual del encabezado de columnas de Procesos ya no muestra ni oculta columnas por categoría. Haga clic en «Seleccionar columnas…» en el menú y elija en el cuadro de diálogo las columnas que desea mostrar.
 
 ### Nuevas funciones
+
 
 - **Windows ARM64**: Hay versiones instalable y portátil para ARM64; la aplicación, el servicio privilegiado, la ejecución como administrador y la sustitución del Administrador de tareas funcionan de forma nativa, y las actualizaciones desde la aplicación siguen en la versión ARM64. Rendimiento muestra el fabricante, el modelo, los conjuntos de instrucciones y el estado de virtualización de los procesadores ARM64, y el consumo de la CPU procede de los medidores de energía de Windows; los sensores del kernel aún no están disponibles en ARM64. ([#172](https://github.com/Ray-lea/Argus/issues/172))
 - **Columnas de procesos**: El cuadro de diálogo «Seleccionar columnas» añade 27 columnas opcionales, entre ellas tiempo en ejecución, CPU del kernel y del usuario, cambios de contexto, conjunto de trabajo compartido, grupo paginado y no paginado, errores de página graves, y recuentos y totales de operaciones de disco y de E/S. El coste del muestreo no cambia mientras no se seleccione ninguna de estas columnas.
@@ -150,9 +158,11 @@ Esta versión reescribe por completo el sitio de documentación; consulte el [si
 
 ### Rendimiento
 
+
 - **Redibujado**: Las ventanas visibles cuyo contenido no cambia ya no se redibujan en cada actualización de la pantalla. En una pantalla de 160 Hz, los ciclos de CPU por segundo con Configuración en reposo se reducen aproximadamente a la mitad; la velocidad de fotogramas presentada de las animaciones y el desplazamiento no cambia.
 
 ### Correcciones
+
 
 - **Icono de la bandeja**: El estilo predeterminado pasa a ser «Icono de la aplicación», ya que «Tendencia» era difícil de distinguir en barras de tareas oscuras; Componentes ahora selecciona el estilo del icono de la bandeja en una lista desplegable. ([#178](https://github.com/Ray-lea/Argus/issues/178))
 - **Monitor en la barra de tareas**: Con los botones de la barra de tareas centrados, las lecturas ya no tapan el botón Inicio ni los botones de tareas; solo se muestran las lecturas que caben. Cuando una directiva de grupo desactiva los widgets, el monitor ya no deja un hueco para el botón Widgets.
@@ -168,6 +178,7 @@ Esta versión reescribe por completo el sitio de documentación; consulte el [si
 
 ### Notas de actualización
 
+
 - **Servicio privilegiado**: El protocolo de comunicación sigue en la versión 12. Las lecturas de Ryzen 9000, el consumo de los sensores del kernel en segundo plano, las correcciones de la sustitución del Administrador de tareas y, en versiones anteriores a Windows 11 24H2 con permisos estándar, los recuentos de operaciones de disco surten efecto al actualizar el servicio. Al actualizar la versión instalable se actualiza el servicio instalado; con la versión portátil, haga clic en «Actualizar servicio» en «Configuración → Permisos → Servicio privilegiado».
 - **Versión instalable en equipos ARM64**: En equipos ARM64, la versión 0.6.0 sigue descargando el instalador x64, que pide usar la versión ARM64 y se cierra. Descargue `Argus_0.7.0_arm64-setup.exe` del sitio web e instálelo sobre la ubicación existente; la configuración y el historial se conservan, y las siguientes actualizaciones desde la aplicación usan la versión ARM64.
 - **Versión portátil en equipos ARM64**: Cierre Argus y sustituya el programa por `Argus_0.7.0_arm64.exe`. Si «Permitir ejecutar como administrador» está activado, desactívelo antes y vuelva a activarlo desde la nueva versión tras sustituir el archivo.
@@ -179,10 +190,12 @@ Argus v0.6.0 estrena un icono de gráfico de rendimiento de matriz de puntos y r
 
 ### Cambios incompatibles
 
+
 - **Historial**: Esta versión emplea un nuevo formato de almacenamiento, por lo que el historial muestra únicamente los datos registrados a partir de 0.6.0. La primera escritura tras actualizar reemplaza el archivo antiguo de ese día, si existe; las versiones anteriores de Argus tampoco pueden leer los registros nuevos.
 - **Protocolo del servicio privilegiado**: El protocolo de comunicación pasa de la versión 11 a la 12. Es necesario actualizar el servicio anterior antes de utilizarlo para finalizar procesos o cambiar la prioridad de I/O o de memoria.
 
 ### Nuevas funciones
+
 
 - **Icono de la aplicación**: Adopta un nuevo icono de gráfico de rendimiento de matriz de puntos con trazados específicos para cada tamaño, manteniéndose nítido en la barra de tareas, la barra de título y los accesos directos actualizados. En «Acerca de» y en la guía de bienvenida, los puntos forman el logotipo y pasan a un gráfico dinámico con las últimas 10 lecturas de CPU; con «Animaciones de la interfaz» desactivado, el gráfico de puntos se muestra directamente.
 - **Barra de título**: Simplificada para mostrar solo el logotipo, un cuadro de búsqueda adaptable al ancho de la ventana y botones de ventana de tamaño estándar de Windows, dejando todo el espacio libre disponible para arrastrar la ventana. Incluye una chincheta para alternar «Siempre visible» cuyo estado se conserva tras reiniciar. ([#121](https://github.com/Ray-lea/Argus/issues/121))
@@ -226,10 +239,12 @@ Argus v0.6.0 estrena un icono de gráfico de rendimiento de matriz de puntos y r
 
 ### Rendimiento
 
+
 - **Dibujo**: Las actualizaciones, el paso del puntero y los clics solo redibujan las zonas modificadas, reduciendo sensiblemente el uso de GPU al mover el puntero sobre listas o reproducir animaciones de iconos. En comparativas con compilaciones de distribución, el desplazamiento por la lista de procesos reduce alrededor de un 40 % los ciclos de CPU por fotograma; sin aceleración por hardware, el desplazamiento y los cambios de página también reutilizan contenido ya dibujado.
 - **Primeras lecturas**: Reduce el tiempo de espera de la primera recopilación tras iniciar, mostrando antes las lecturas iniciales. ([@hayxe1](https://github.com/hayxe1) [#119](https://github.com/Ray-lea/Argus/pull/119))
 
 ### Correcciones
+
 
 - **Pantalla azul por los detalles del disco**: Verifica el controlador antes de consultar la temperatura y el estado NVMe para evitar pantallazos azules al abrir los detalles del disco en algunos sistemas Intel RST VMD; las lecturas omitidas aparecen como «Desconocido». Si se produce un cierre anómalo durante la lectura o en los dos minutos posteriores, el siguiente inicio pausa la lectura automática y ofrece «Leer de todos modos». ([#48](https://github.com/Ray-lea/Argus/issues/48), [#133](https://github.com/Ray-lea/Argus/issues/133), [#160](https://github.com/Ray-lea/Argus/issues/160))
 - **Suspensión de dispositivos**: En portátiles con gráficos híbridos omite las consultas a los sensores de la GPU dedicada apagada para evitar despertarla repetidamente, mostrando «En suspensión» y el motivo en Rendimiento. Los discos duros inactivos conservan su última temperatura y omiten consultas al detenerse su giro, sin impedir la suspensión. ([#147](https://github.com/Ray-lea/Argus/issues/147))
@@ -253,6 +268,7 @@ Argus v0.6.0 estrena un icono de gráfico de rendimiento de matriz de puntos y r
 
 ### Notas de actualización
 
+
 - **Servicio privilegiado**: Al actualizar mediante el instalador o la actualización integrada, el servicio privilegiado instalado y la copia de sustitución del Administrador de tareas se actualizan conjuntamente. En la versión portátil, tras sustituir el ejecutable principal, haga clic en «Actualizar servicio» en «Configuración → Permisos → Servicio privilegiado» y complete la autorización de administrador.
 - **Ubicación de los programas de administrador**: Tras actualizar la versión instalada o el servicio de la versión portátil, el servicio privilegiado, la sustitución del Administrador de tareas y las copias de administrador existentes migran automáticamente a `Program Files\Argus Privileged`. Cualquier exclusión añadida por ruta antigua en software de seguridad debe registrarse una vez con la nueva ruta.
 - **Atajos de página**: Con la nueva página «Componentes», Ctrl+7 abre Componentes, «Configuración» pasa a Ctrl+8 y «Acerca de» a Ctrl+9.
@@ -263,6 +279,7 @@ Argus v0.6.0 estrena un icono de gráfico de rendimiento de matriz de puntos y r
 v0.5.0 añade la suspensión y la reanudación de procesos, la agrupación de procesos por usuario, cuatro columnas de información de procesos y anchos de columna calculados según el contenido. La lista de dispositivos de la página Rendimiento permite ocultar y reordenar los dispositivos. La interfaz se ofrece ahora también en chino tradicional, español, alemán, japonés, francés y ruso. Esta versión también evita que algunos sistemas con Intel RST se bloqueen tras iniciar Argus, corrige problemas como la imposibilidad de expulsar de forma segura los discos USB y reduce el uso de memoria y CPU con la ventana oculta.
 
 ### Nuevas funciones
+
 
 - **Suspender y reanudar procesos**: Los menús de procesos y grupos de aplicaciones añaden «Suspender proceso» y «Reanudar proceso». Argus impide suspender los procesos críticos del sistema, el Administrador de ventanas del escritorio y el propio Argus, y solicita confirmación antes de suspender los demás. Los procesos suspendidos muestran «Suspendido» después del nombre. ([@digital-bombyx](https://github.com/digital-bombyx) [#65](https://github.com/Ray-lea/Argus/pull/65))
 - **Columnas de información de procesos**: Se añaden cuatro columnas opcionales: «Versión del archivo», «Arquitectura», «Elevado» y «Línea de comandos». Están ocultas de forma predeterminada. Se pueden activar en el menú contextual de los encabezados de columna o en «Seleccionar columnas». ([@digital-bombyx](https://github.com/digital-bombyx) [#72](https://github.com/Ray-lea/Argus/pull/72))
@@ -283,9 +300,11 @@ v0.5.0 añade la suspensión y la reanudación de procesos, la agrupación de pr
 
 ### Rendimiento
 
+
 - **Uso de memoria en segundo plano**: La nueva opción «Liberar memoria al ocultar la ventana» libera las imágenes de los gráficos y devuelve la memoria sin usar a Windows tras el tiempo configurado con la ventana minimizada u oculta en la bandeja (10 minutos de forma predeterminada). Con todas las ventanas ocultas o minimizadas, se reduce el uso de CPU de la interfaz. La recopilación de datos, el historial y las reglas siguen funcionando. ([@SpookySandwich](https://github.com/SpookySandwich) [#54](https://github.com/Ray-lea/Argus/pull/54))
 
 ### Correcciones
+
 
 - **Bloqueo del sistema**: Argus ya no consulta la temperatura de los discos conectados a controladoras RAID, como Intel RST. Algunas versiones del controlador no respondían a esta consulta, y el sistema se bloqueaba unos segundos después de iniciar Argus. La temperatura de estos discos se muestra como desconocida. ([#48](https://github.com/Ray-lea/Argus/issues/48))
 - **Expulsión segura de discos USB**: La supervisión de discos ya no mantiene los dispositivos en uso de forma continua. Los discos USB se pueden expulsar de forma segura. ([#57](https://github.com/Ray-lea/Argus/issues/57))
@@ -307,6 +326,7 @@ v0.5.0 añade la suspensión y la reanudación de procesos, la agrupación de pr
 
 ### Notas de actualización
 
+
 - **Servicio privilegiado**: Esta versión actualiza el protocolo de comunicación del servicio a la versión 11. Al actualizar la versión instalada mediante el instalador o desde la aplicación, también se actualizan el servicio instalado y la copia que sustituye al Administrador de tareas. En la versión portátil, después de reemplazar el ejecutable, haga clic en «Actualizar servicio» en «Configuración → Permisos → Servicio privilegiado» y complete la confirmación de administrador.
 - **Configuración e historial**: La actualización conserva la configuración y el historial existentes. En el primer inicio, «Transiciones de ventana» adopta el ajuste de transiciones de ventana que tenía «Animaciones de la interfaz».
 
@@ -315,6 +335,7 @@ v0.5.0 añade la suspensión y la reanudación de procesos, la agrupación de pr
 v0.4.0 migra por completo la interfaz de Tauri, SolidJS y WebView2 a una arquitectura nativa Rust + GPUI Kit, elimina la sobrecarga del motor del navegador, reconstruye el renderizado nativo con DirectX y las interacciones, y optimiza en profundidad las animaciones a altas frecuencias de refresco, los gráficos en tiempo real, las actualizaciones del muestreo de listas y el consumo de recursos en segundo plano. También incorpora columnas de procesos personalizables, salud del disco y detalles SMART, más lecturas de gráficos integrados Intel y nuevas opciones de distribución de ventanas. El [sitio web de Argus](https://argustask.com/es/) ya está disponible, junto con el servidor espejo oficial de actualizaciones.
 
 ### Nuevas funciones
+
 
 - **Columnas de procesos personalizables**: 40 columnas en seis categorías: información general, CPU, memoria, disco e I/O, red y GPU. Se añaden memoria dedicada y compartida de GPU, motor de GPU, nombre de imagen, espacio de direcciones virtuales, máximo conjunto de trabajo, errores de página y contadores acumulados de I/O. El espacio de direcciones virtuales y el máximo conjunto de trabajo se muestran por proceso. El menú contextual de las cabeceras ofrece submenús por categoría y permite marcar opciones sucesivamente; el diálogo «Seleccionar columnas» incluye filtros por categoría, búsqueda y ordenación en dos paneles. Al arrastrar cabeceras o columnas seleccionadas, se reordenan en tiempo real con desplazamientos suaves. La anchura automática reserva espacio según el formato numérico para evitar saltos y también puede ajustarse manualmente. La columna «Nombre» de la lista plana y del árbol de procesos coincide con la vista por aplicaciones: prioriza el nombre de la aplicación o la descripción del archivo y muestra el nombre del ejecutable como texto secundario o en «Nombre de imagen».
 - **Salud y detalles del disco**: La página de rendimiento del disco incorpora el selector «Resumen / Detalles». Realiza una lectura puntual, bajo demanda, de dispositivos NVMe, ATA/SATA, USB-SAT y SCSI/SAS, y muestra salud, vida útil restante, temperatura y umbrales, horas y ciclos de encendido, totales de lectura y escritura, errores de medios y de lectura/escritura, enlace PCIe y atributos SMART. Permite repetir la lectura manualmente. El número de serie prioriza el del fabricante obtenido de la identidad del protocolo y se oculta de forma predeterminada.
@@ -325,11 +346,13 @@ v0.4.0 migra por completo la interfaz de Tauri, SolidJS y WebView2 a una arquite
 
 ### Rendimiento
 
+
 - **Respuesta de la interfaz y animaciones de alta frecuencia**: Se reduce el trabajo del hilo principal dedicado al muestreo, la medición de texto y el dibujo repetido. Se reutilizan fondos estáticos y capas de composición, y las texturas de curvas grandes se dibujan en paralelo en varios hilos. El uso de GPU de los gráficos disminuye considerablemente con la programación de GPU acelerada por hardware (HAGS) desactivada. Las transiciones de página, el panel de detalles, el desplazamiento de listas y la reordenación de columnas siguen la frecuencia de refresco de la pantalla; las cuadrículas multinúcleo y los gráficos de motores GPU se redimensionan en el mismo fotograma que la ventana.
 - **Cambio de página y funcionamiento en segundo plano**: Tras el inicio se precargan las listas de servicios, aplicaciones de inicio y conexiones para mostrarlas en la primera visita. Las preferencias de interfaz se agrupan y se escriben de forma asíncrona en segundo plano, eliminando pausas al cambiar de página. Las páginas sin gráficos en tiempo real omiten reconstrucciones repetidas para reducir el uso de CPU. Al minimizar u ocultar la ventana en la bandeja, se detiene el dibujo y se liberan, según sea necesario, las cachés de capas de gráficos, los iconos caducados y los atlas de texturas, reduciendo memoria y memoria gráfica en segundo plano.
 - **Carga elevada y poca memoria**: Un hilo independiente agrupa las actualizaciones de la bandeja para mejorar la respuesta de las operaciones y del muestreo con carga elevada o bloqueos del shell. Cuando escasea la memoria, se reducen automáticamente los búferes y la precisión de las texturas para conservar las curvas en tiempo real; la precisión completa se restaura al recuperarse la memoria disponible. Se mejora la activación de la ventana cuando otras ventanas siempre visibles cubren gran parte de la pantalla.
 
 ### Correcciones
+
 
 - **Tráfico de red por proceso**: Se corrigen lecturas permanentemente a cero en algunos equipos y lecturas que alternaban con cero o se actualizaban tarde con un intervalo de 0,5 s.
 - **Servicio privilegiado**: Se corrige el cierre del servicio si un cliente se desconecta inesperadamente antes de completar la conexión de la canalización, así como los tiempos de espera agotados y los falsos resultados sin datos durante lecturas frecuentes.
@@ -343,6 +366,7 @@ v0.4.0 migra por completo la interfaz de Tauri, SolidJS y WebView2 a una arquite
 
 ### Notas de actualización
 
+
 - **Requisitos del sistema**: Windows 10 22H2 (compilación 19045) o posterior, incluido Windows 11, solo x64; dispositivo gráfico y controlador compatibles con DirectX 11. La interfaz deja de depender del entorno de ejecución WebView2.
 - **Configuración e historial**: Se conservan los ajustes y archivos de historial. Las actualizaciones desde v0.3.3 o v0.3.4 conservan las preferencias de interfaz guardadas por separado. Al actualizar directamente desde v0.3.2 o anteriores, las preferencias almacenadas únicamente en la antigua caché de WebView2 (distribución, notas de filas y elementos fijados) vuelven a sus valores predeterminados y deben configurarse de nuevo. La nueva versión limpia automáticamente los datos antiguos de WebView2 de Argus en segundo plano.
 - **Servicio privilegiado**: El protocolo de comunicación del servicio pasa a la versión 10. Actualizar la versión instalada mediante el instalador o desde la aplicación actualiza también el servicio instalado y la copia que sustituye al Administrador de tareas. Tras reemplazar el ejecutable portátil, es necesario seleccionar «Actualizar servicio» en «Configuración → Permisos → Servicio privilegiado» y completar la confirmación de administrador.
@@ -351,9 +375,11 @@ v0.4.0 migra por completo la interfaz de Tauri, SolidJS y WebView2 a una arquite
 
 ### Correcciones
 
+
 - **Reinicio del Explorador**: Se corrige la falta de recuperación del escritorio y la barra de tareas cuando el proceso anterior queda bloqueado durante la limpieza de salida o el informe de errores. Si el cierre normal agota el tiempo de espera, solo se termina la instancia anterior identificada y se confirma su salida antes de restaurar el escritorio. Si Windows ya lo ha restaurado, se utiliza la instancia existente para evitar otro inicio. ([#20](https://github.com/Ray-lea/Argus/issues/20))
 
 ### Notas de actualización
+
 
 - La actualización desde v0.3.x conserva los ajustes y el historial existentes.
 
@@ -363,10 +389,12 @@ Esta versión incorpora ajustes de escala de interfaz y tamaño de fuente, mejor
 
 ### Nuevas funciones
 
+
 - **Escala de interfaz**: «Configuración → Idioma y apariencia» permite una escala del 80 % al 150 %, con un valor predeterminado del 100 % y porcentajes enteros como 113 %.
 - **Tamaño de fuente**: El tamaño base se ajusta entre 11 y 20 px, con 13 px como valor predeterminado. Puede combinarse con la escala de interfaz, se aplica inmediatamente y se guarda automáticamente. Ambos ajustes se pueden restablecer por separado.
 
 ### Correcciones
+
 
 - **Estadísticas de GPU**: Se intenta corregir el uso global demasiado bajo con ciertas cargas de cálculo, los picos anómalos al reanudar el muestreo y los totales excesivos con varias GPU o motores. Se añaden contadores de motores por proceso y la utilización del núcleo NVIDIA cuando está disponible, y se muestra el origen de las estadísticas. ([#19](https://github.com/Ray-lea/Argus/issues/19))
 - **Restauración de ventana**: Tras cerrar y volver a iniciar, se restauran tamaño, posición y estado maximizado. Cerrar estando minimizada permite abrir normalmente en el siguiente inicio; las ventanas fuera de pantalla vuelven al área visible disponible.
@@ -376,6 +404,7 @@ Esta versión incorpora ajustes de escala de interfaz y tamaño de fuente, mejor
 
 ### Notas de actualización
 
+
 - La actualización desde v0.3.x conserva los ajustes y el historial. Las preferencias anteriores de interfaz se migran automáticamente en el primer inicio, sin reconfiguración manual.
 
 ## [0.3.2](https://github.com/Ray-lea/Argus/compare/v0.3.1...v0.3.2) - 2026-10-23
@@ -384,14 +413,17 @@ Esta versión sustituye a la retirada v0.3.1. Corrige la detección errónea de 
 
 ### Notas de actualización
 
+
 - Si una copia instalada muestra «La versión portátil no se actualiza automáticamente», la solución es descargar y ejecutar directamente el instalador de esta versión desde su página de lanzamiento, sin desinstalar Argus previamente. Tras actualizar, el inicio como administrador y las entradas del Administrador de tareas siguen admitiendo las actualizaciones integradas.
 
 ### Correcciones
+
 
 - **Actualizaciones de la versión instalada**: Se identifican correctamente las copias de ejecución como administrador y de sustitución del Administrador de tareas, recuperando la búsqueda, descarga e instalación automáticas de actualizaciones.
 - **Detección de la versión portátil**: La presencia de un desinstalador junto al programa deja de clasificarla erróneamente como instalada. Se mantiene la descarga manual desde la página de lanzamiento.
 
 ### Cambios incluidos
+
 
 - Incluye el inicio como administrador tras una única autorización de v0.3.1 y las correcciones de reinicio del Explorador, estadísticas de CPU, curvas al restaurar la ventana, cursor de texto en la lista de procesos e instalación de actualizaciones.
 
@@ -403,15 +435,18 @@ Se incorpora el inicio como administrador tras una única autorización, unifica
 
 ### Notas de actualización
 
+
 - **Ejecutar como administrador**: Desactivado de forma predeterminada; se activa en «Configuración → Permisos» o en la guía de bienvenida. Requiere una cuenta de administrador. Al activarlo, Argus se reinicia conservando ajustes e historial. El servicio privilegiado, los sensores del kernel y la sustitución del Administrador de tareas mantienen sus autorizaciones independientes.
 - **Versión instalada**: Actualizar mediante el instalador o desde la aplicación actualiza también el servicio privilegiado instalado y la copia que sustituye al Administrador de tareas.
 - **Versión portátil**: Primero se cierra la versión anterior y después se reemplaza el ejecutable. Si está instalado el servicio privilegiado, se selecciona «Actualizar servicio» en «Configuración → Permisos» de la nueva versión. Antes de posteriores actualizaciones manuales, si el inicio como administrador está activado, se puede desactivar y cerrar Argus, reemplazar el archivo, iniciar desde el ejecutable nuevo y volver a activarlo.
 
 ### Nuevas funciones
 
+
 - **Inicio como administrador**: Tras una autorización, Argus se abre con derechos de administrador al iniciar sesión, desde accesos directos e iconos anclados y, con la sustitución del Administrador de tareas activada, desde Ctrl+Shift+Esc y el menú contextual de la barra de tareas. Configuración y la guía muestran el estado de autorización y los permisos actuales, con opciones para desactivar o reparar la autorización. ([#13](https://github.com/Ray-lea/Argus/issues/13))
 
 ### Correcciones
+
 
 - **Explorador**: Se corrigen fallos de reinicio con derechos estándar o de administrador, anomalías del escritorio tras reiniciar y permisos insuficientes al reiniciar otra vez. La lista de archivos utilizados ofrece «Reiniciar» para el Explorador del escritorio actual, evitando que finalizarlo directamente haga desaparecer el escritorio y la barra de tareas. ([#14](https://github.com/Ray-lea/Argus/issues/14), [#15](https://github.com/Ray-lea/Argus/issues/15))
 - **Estadísticas de CPU**: Se corrige el uso de CPU permanentemente al 100 % cuando los contadores de inactividad dejan de actualizarse en algunos sistemas. ([#12](https://github.com/Ray-lea/Argus/issues/12))
@@ -421,6 +456,7 @@ Se incorpora el inicio como administrador tras una única autorización, unifica
 
 ### Problemas conocidos
 
+
 - **Firma de código**: Los ejecutables publicados todavía carecen de firma de código de Windows; Windows SmartScreen puede advertir de un «editor desconocido» en el primer inicio. Las actualizaciones integradas siguen verificándose mediante firmas de actualización.
 
 ## [0.3.0](https://github.com/Ray-lea/Argus/compare/v0.2.0...v0.3.0) - 2026-10-22
@@ -429,14 +465,17 @@ Se añaden la ejecución de nuevas tareas, el reinicio del Explorador y la copia
 
 ### Cambios incompatibles
 
+
 - **Historial**: Tras actualizar, Historial empieza con registros nuevos y se reemplaza el archivo anterior del día actual. Para conservar los registros anteriores, es necesario [hacer una copia de la carpeta de historial](https://github.com/Ray-lea/Argus/blob/main/docs/guide/README.md#历史) antes de actualizar.
 
 ### Notas de actualización
+
 
 - **Versión instalada**: Actualizar mediante el instalador o desde la aplicación actualiza también el servicio privilegiado y la copia que sustituye al Administrador de tareas.
 - **Versión portátil**: Primero se cierra la versión anterior y se reemplaza el ejecutable. Si está instalado el servicio privilegiado, se selecciona «Actualizar servicio» en «Configuración → Permisos» y se autoriza la operación.
 
 ### Nuevas funciones
+
 
 - **Ejecutar nueva tarea**: Un nuevo acceso en la barra de herramientas permite abrir programas, carpetas, documentos o direcciones web, también como administrador.
 - **Reiniciar el Explorador**: El menú contextual del Explorador de Windows en Procesos incluye «Reiniciar».
@@ -456,6 +495,7 @@ Se añaden la ejecución de nuevas tareas, el reinicio del Explorador y la copia
 
 ### Correcciones
 
+
 - **Estadísticas de CPU**: Se corrige la infravaloración del uso total, por procesador lógico y por proceso durante cargas breves.
 - **Windows 10**: Se corrigen el escritorio visible a través del fondo de la ventana, las ventanas vacías de configuración del sistema y los datos de lectura y escritura de disco ausentes por proceso.
 - **Sustitución del Administrador de tareas**: Se corrigen fallos al activarla y avisos erróneos de que el programa se estaba iniciando o cerrando en ciertos entornos. Se añaden avisos sobre bloqueos del software de seguridad.
@@ -471,9 +511,11 @@ Se añaden la ejecución de nuevas tareas, el reinicio del Explorador y la copia
 
 ### Rendimiento
 
+
 - Se mejora el desplazamiento de la lista de procesos y se reducen las actualizaciones repetidas en segundo plano y su consumo de recursos.
 
 ### Problemas conocidos
+
 
 - **Firma de código**: El certificado oficial está en trámite; Windows SmartScreen puede advertir de un «editor desconocido» en el primer inicio.
 
@@ -485,11 +527,13 @@ Esta versión incorpora velocidades de lectura y escritura de disco por proceso,
 
 ### Cambios incompatibles
 
+
 - **El servicio privilegiado requiere actualización**: Cambia la comunicación entre Argus y el servicio privilegiado. El servicio de 0.1.0 no es compatible con la nueva versión. Las instalaciones sin este servicio no se ven afectadas.
 - **Actualización mediante el instalador**: Incluye las actualizaciones integradas y la ejecución directa del instalador. Este cierra primero las copias antiguas de Argus que siguen abiertas desde la sustitución del Administrador de tareas y actualiza el servicio privilegiado con la misma autorización de administrador, sin pasos adicionales. Si «Sustituir el Administrador de tareas» está activado, permanece así y, tras actualizar correctamente, Ctrl+Shift+Esc abre la nueva versión.
 - **Actualización de la versión portátil**: Si está instalado el servicio privilegiado, debe actualizarse manualmente después de reemplazar el ejecutable. Basta con seleccionar «Actualizar servicio» en el aviso de la nueva versión de Argus o en «Configuración → Permisos» y autorizar. El mismo procedimiento sirve si el instalador no consigue actualizar el servicio. Hasta actualizarlo, los datos de red, disco y sensores de CPU que dependen de él no están disponibles y las operaciones administrativas que requieren elevación pueden fallar. Con «Sustituir el Administrador de tareas» activado, Ctrl+Shift+Esc todavía puede abrir la versión anterior; actualizar el servicio actualiza también el programa de sustitución y mantiene la función activada.
 
 ### Nuevas funciones
+
 
 - **Lectura y escritura de disco por proceso**: Procesos incorpora «Lectura de disco» y «Escritura en disco», dos columnas ordenables con los datos leídos y escritos por segundo. La vista por aplicaciones muestra la suma del grupo y el panel de detalles también incluye estos valores. Las columnas I/O incluyen además operaciones de red y dispositivos y se contabilizan por separado. Windows 11 24H2 y posteriores no requieren permisos adicionales; las versiones anteriores necesitan el servicio privilegiado o ejecutar como administrador, y la explicación de autorización del servicio ya lo indica. Sin lecturas disponibles se muestra «—» y el motivo aparece al pasar el puntero. En ventanas estrechas se conservan ambas columnas y la tabla se desplaza horizontalmente con Nombre fijo a la izquierda; por ello, las columnas de hilos, identificadores, PID e I/O se ocultan antes que anteriormente.
 - **Actualizaciones integradas**: A partir de esta versión, tras descargar una nueva versión y verificar su firma, aparece un botón a la derecha de la barra de título, un punto en el icono de la bandeja y un aviso único en la esquina inferior derecha por versión. La versión portátil avisa al detectar una versión nueva y no la descarga automáticamente. El diálogo agrupa por categoría los cambios de todas las versiones entre la actual y la nueva e indica el número de cambios de cada una. Las notas se verifican mediante firma igual que el instalador. El menú contextual del botón permite «No volver a avisar de esta versión». Las actualizaciones descargadas se conservan al reiniciar Argus.
@@ -499,6 +543,7 @@ Esta versión incorpora velocidades de lectura y escritura de disco por proceso,
 - **Tiempo de actividad de CPU**: Se muestra con precisión de segundos, por ejemplo «5 días 14:03:07», y cambia en cada actualización.
 
 ### Correcciones
+
 
 - **Cierres inesperados**: Se corrige el posible cierre de Argus después de un tiempo de ejecución en ciertos equipos sin gráficos Intel disponibles.
 - **Pérdida de ajustes**: Se corrige la pérdida de configuración tras un corte de corriente o reinicio forzado poco después de guardarla, que hacía reaparecer la guía de bienvenida y restablecía el idioma según el sistema.
@@ -521,9 +566,11 @@ Esta versión incorpora velocidades de lectura y escritura de disco por proceso,
 
 ### Rendimiento
 
+
 - **Página de procesos**: Se reduce el coste de dibujar las pequeñas barras de uso por procesador lógico en el resumen del sistema. Con las curvas en movimiento, la interfaz envía aproximadamente un tercio menos de datos a la GPU por fotograma. Las lecturas y escrituras de WebView2 en I/O proceden principalmente de esos datos, por lo que también disminuyen.
 
 ### Limitaciones conocidas
+
 
 - **Lectura y escritura de disco**: El método de Windows 11 24H2 y posteriores solo se ha verificado en la compilación 26300. Las versiones anteriores utilizan el servicio privilegiado o derechos de administrador y todavía no se han verificado en esos sistemas. Si ambas columnas siempre muestran «—», el informe puede incluir el registro de diagnóstico, donde queda anotado el motivo del fallo de lectura.
 - **Firma de código**: El programa aún carece de firma de código; Windows SmartScreen puede advertir de un «editor desconocido» en el primer inicio.
@@ -534,6 +581,7 @@ Esta versión incorpora velocidades de lectura y escritura de disco por proceso,
 Primera versión pública de Argus.
 
 ### Nuevas funciones
+
 
 - **Procesos**: Vistas por aplicación, árbol o lista; la ordenación por nombre separa «Aplicaciones» y «Procesos en segundo plano». Muestra CPU, memoria, I/O y GPU por proceso, además del tráfico de red con el servicio privilegiado o derechos de administrador. Permite buscar y terminar procesos o árboles completos. El panel de detalles muestra línea de comandos, usuario, nivel de integridad y otros datos; al agrupar por aplicación, presenta los totales de toda ella.
 - **Prioridad y modo de eficiencia**: Se ajustan desde el menú contextual o mediante reglas que se aplican automáticamente cada vez que se inicia el programa.
@@ -552,6 +600,7 @@ Primera versión pública de Argus.
 - **Idiomas y guía de bienvenida**: Interfaz, bandeja e instalador en chino simplificado e inglés, siguiendo de forma predeterminada el idioma de Windows. La guía inicial configura idioma, visualización y actualización de datos, permanencia en la bandeja, actualizaciones y otras opciones habituales; también permite instalar directamente el servicio privilegiado opcional, activar sensores del kernel o sustituir el Administrador de tareas.
 
 ### Limitaciones conocidas
+
 
 - El programa aún carece de firma de código; Windows SmartScreen puede advertir de un «editor desconocido» en el primer inicio.
 - Los sensores internos de CPU requieren activar los sensores del kernel (servicio privilegiado y controlador PawnIO). Los procesadores y placas base compatibles se enumeran en [datos de hardware](https://github.com/Ray-lea/Argus/blob/main/docs/guide/hardware-data.md#消费级硬件兼容范围).

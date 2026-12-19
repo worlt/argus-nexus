@@ -4,7 +4,7 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
-## [0.8.1] - 2026-12-19
+## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-19
 
 Argus Nexus 首个正式版本。它以 Argus 0.8.0 为基础独立维护，提供专属安装身份、更新渠道和签名信任链，并保留上游项目的作者与许可信息。
 

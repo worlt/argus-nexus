@@ -4,11 +4,12 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
-## [0.8.1] - 2026-12-19
+## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-19
 
 The first official release of Argus Nexus, independently maintained from Argus 0.8.0 with its own installer identity, update channel, and signing trust chain. Upstream authorship and license information are preserved.
 
 ### New features
+
 
 - **Ultra-lightweight background mode**: Releases interface resources when the main window is hidden while enabled background monitoring continues. Switch it in Settings, the tray quick panel, or the system tray menu.
 - **Argus data import**: Preview and choose settings and interface preferences to import, with an option to undo. Source files remain unchanged, and history is not imported by default.
@@ -18,14 +19,17 @@ The first official release of Argus Nexus, independently maintained from Argus 0
 
 ### Fixes
 
+
 - **Privileged service startup**: Fixed authorized services not starting on first launch and delayed service status refresh. Improved recovery after startup failures and pipe shutdown handling.
 - **Nexus data boundaries**: Corrected checks in settings import, history snapshots, installation maintenance, and cleanup to avoid unintended changes to source files or upstream Argus data.
 
 ### Performance
 
+
 - **Ultra-lightweight memory use**: In one Task Manager comparison on a single PC, the two processes used about 101.9 MB combined in normal mode and 12.5 MB in ultra-lightweight mode, a reduction of about 89.4 MB. Actual use varies with hardware, drivers, monitoring settings, and runtime.
 
 ### Upgrading
+
 
 - Nexus has its own application and service identity. Argus settings and history are not imported automatically. Use data import for settings and import history separately as a read-only snapshot.
 
@@ -39,10 +43,12 @@ The [user guide](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings/
 
 ### Breaking changes
 
+
 - **Privileged service protocol**: The communications protocol changes from version 12 to 13. Argus and the service must use the same protocol to read service data and perform privileged operations. Update any service installed by 0.7.0 or earlier before using these features. The updated service no longer handles these requests from older Argus versions.
 - **Data from versions before 0.5**: Argus still reads settings written before 0.5, with two changes to older formats. A global shortcut disabled solely by an empty value becomes active with its default key combination. If only “Interface animations” was set, “Window transitions” now follows Windows. WebView2 caches and registry entries left by the Task Manager replacement self-test are no longer cleaned up and do not affect use. Logon startup entries pointing to old program copies are no longer rewritten automatically. See “Upgrading” for instructions.
 
 ### Features
+
 
 - **AI access**: Settings adds an “AI access” section with “Allow AI clients” off by default. When enabled, AI clients running as the same Windows user launch `argus.exe --mcp` over stdio. A set of 10 read-only tools provides a system overview, processes, historical readings and events, services and startup items. Process and performance readings come from the latest sample, so queries do not trigger extra sampling. Responses exclude process command lines, window titles, accounts running the processes, network connections, IP and MAC addresses, and hardware serial numbers. Environment variables or placeholders replace user folders in paths, and placeholders also replace server names in network share paths. Copy the configuration from “Client setup”, or copy the instructions from “Let the AI client set it up” into an AI client that can edit its own configuration. ([#233](https://github.com/Ray-lea/Argus/issues/233))
 - **Post-quantum signatures**: Installers for x64 and ARM64 and the release notes now carry an ML-DSA-65 (FIPS 204) signature alongside their Minisign (Ed25519) signature. The signature covers the file type (an installer for a specific architecture or release notes), version number and SHA-512 digest. It cannot be reused for another version, architecture or file type. In this release, the in-app updater verifies the signature and logs the result. An absent or invalid post-quantum signature does not yet block an update.
@@ -66,6 +72,7 @@ The [user guide](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings/
 
 ### Performance
 
+
 - **Sampling and data refresh**: Process queries and hardware sampling run in parallel, and the interface reads the sample results directly. In a comparison of release builds with about 610 processes, median sampling time fell from 27.3 ms to 12.4 ms. Private committed memory on Processes and Performance fell by about 10%–14%.
 - **List scrolling and history charts**: On a 165 Hz display, draw time per frame fell by about 38% when scrolling rapidly through services, and by about 34% when panning history charts or scrolling the historical process table. Moving the pointer over history charts or scrolling process details also uses less GPU time.
 - **Chart animations and software rendering**: With “Chart animations” set to “Balanced” or “Power saving”, the window wakes less often when there is nothing to redraw. With “Hardware acceleration” off, panning history charts and scrolling the historical process table use about 73% fewer CPU cycles per frame.
@@ -75,6 +82,7 @@ The [user guide](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings/
 - **List scrolling at high scaling**: In release builds at 150% effective scaling, scrolling the Startup page with 62 long commands rose from about 29–30 to 100 frames per second. UI thread CPU time per second fell by about 57%–58%, while utilization of the busiest GPU engine rose from about 1.0% to 1.6%.
 
 ### Fixes
+
 
 - **CPU temperature and frequency caps**: Argus no longer queries ACPI thermal zone temperatures, which could cause firmware on some laptops to limit CPU frequency. CPU temperature comes from the processor’s internal sensors, using package temperature first and the hottest core when package temperature is unavailable. ([#218](https://github.com/Ray-lea/Argus/issues/218), [#226](https://github.com/Ray-lea/Argus/issues/226))
 - **Startup and refresh**: On some computers, Windows energy or processor counters take several seconds to read. Argus now reads them in the background so startup and refresh can proceed while the query runs. If the energy counters become ready only after Argus starts, CPU power readings resume instead of staying missing until Argus restarts. If a GPU cannot initialize the renderer when opening a window, Argus tries another GPU or software rendering. ([#246](https://github.com/Ray-lea/Argus/issues/246), [#253](https://github.com/Ray-lea/Argus/issues/253), [#266](https://github.com/Ray-lea/Argus/issues/266))
@@ -114,10 +122,12 @@ The [user guide](https://github.com/Ray-lea/Argus/blob/main/docs/guide/settings/
 
 ### Other
 
+
 - **Interface framework**: GPUI Kit is updated to 0.12.0 and GPUI to 0.3.15. Windows on other virtual desktops pause drawing and redraw on the next screen refresh upon return. Moving a selection in a table with the keyboard scrolls the target row or column into view. In release builds compared before and after the framework upgrade alone, CPU time fell by about 20% when rapidly panning and scrolling History.
 - **Dependencies**: The `windows` interface library is updated to 0.101.0. `heapless` is updated to 0.9.4, addressing nine memory safety advisories from RUSTSEC-2026-0574 through RUSTSEC-2026-0582. The JSON parser `serde_json` is updated to 1.0.157, addressing the security advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650. These updates are installed with Argus and require no separate action.
 
 ### Upgrading
+
 
 - **Privileged service**: Upgrading the installed edition attempts to update an already installed privileged service. If the portable edition still uses an older service or the installer could not update it, click “Update service” under “Settings → Permissions → Privileged service” and approve elevation. Until the service is updated, readings that depend on it are unavailable, and manual actions and rules run with Argus’s own privileges.
 - **CPU temperature**: Starting with this release, no new CPU temperatures are collected when kernel sensors are off. Previously recorded history remains available. On supported x64 computers, enable “Kernel sensors” under “Settings → Permissions” to continue displaying and recording CPU temperature.
@@ -133,9 +143,11 @@ This release completely rewrites the documentation site; visit the [documentatio
 
 ### Breaking changes
 
+
 - **Column menu**: The column header context menu on Processes no longer shows or hides columns by category. Click “Select columns…” in the menu and choose the columns to show in the dialog.
 
 ### Features
+
 
 - **Windows ARM64**: ARM64 installer and portable builds are available, with the app, the privileged service, administrator mode and Task Manager replacement running natively and in-app updates staying on the ARM64 build. Performance shows the vendor, model, instruction sets and virtualization status of ARM64 processors, and CPU power comes from Windows energy meters; kernel sensors are not available on ARM64 yet. ([#172](https://github.com/Ray-lea/Argus/issues/172))
 - **Process columns**: The “Select columns” dialog adds 27 optional columns, including running time, kernel and user CPU, context switches, shared working set, paged and non-paged pool, hard faults, and disk and I/O operation counts and totals. Sampling cost is unchanged while none of these columns is selected.
@@ -150,9 +162,11 @@ This release completely rewrites the documentation site; visit the [documentatio
 
 ### Performance
 
+
 - **Redrawing**: Visible windows whose content is unchanged no longer redraw on every screen refresh. On a 160 Hz display, CPU cycles per second with Settings idle drop by about half; the presented frame rates of animation and scrolling are unchanged.
 
 ### Fixes
+
 
 - **Tray icon**: The default style is now “App icon”, as “Trend” was hard to make out on dark taskbars; Components now selects the tray icon style from a drop-down list. ([#178](https://github.com/Ray-lea/Argus/issues/178))
 - **Taskbar monitor**: With centered taskbar buttons, readings no longer cover the Start button and app buttons; only the readings that fit are shown. When Group Policy disables widgets, the monitor no longer leaves a gap for the Widgets button.
@@ -168,6 +182,7 @@ This release completely rewrites the documentation site; visit the [documentatio
 
 ### Upgrading
 
+
 - **Privileged service**: The communication protocol remains version 12. Ryzen 9000 readings, kernel sensor power in the background, the Task Manager replacement fixes and, on Windows versions before Windows 11 24H2 with standard permissions, disk operation counts take effect once the service is updated. Upgrading the installed version updates an installed service; with the portable version, click “Update service” under “Settings → Permissions → Privileged service”.
 - **Installed version on ARM64 PCs**: On ARM64 PCs, version 0.6.0 still downloads the x64 installer, which asks for the ARM64 version and exits. Download `Argus_0.7.0_arm64-setup.exe` from the website and install it over the existing location; settings and history are kept, and later in-app updates use the ARM64 build.
 - **Portable version on ARM64 PCs**: Exit Argus and replace the program with `Argus_0.7.0_arm64.exe`. If “Allow running as administrator” is on, turn it off first and turn it on again from the new version after replacing the file.
@@ -179,10 +194,12 @@ Argus v0.6.0 introduces a new dot-matrix performance chart app icon and a redesi
 
 ### Breaking changes
 
+
 - **History**: This release uses a new storage format, so History shows only data recorded from version 0.6.0 onward. The first write after upgrading replaces the old-format file for that day, if present; earlier versions of Argus cannot read the new records.
 - **Privileged service protocol**: The communication protocol changes from version 11 to 12. Update an existing service before using it to end processes or change I/O or memory priorities.
 
 ### Features
+
 
 - **App icon**: Switches to a new dot-matrix performance chart icon with dedicated layouts per size so it stays sharp on the taskbar, in the title bar and in updated shortcuts. About and the welcome guide form the logo from dots and transition into a live dot chart of the last 10 CPU samples; with “Interface animations” off, the dot chart appears immediately.
 - **Title bar**: Streamlined to the app logo, a search box that adapts to window width and Windows standard-size window buttons, leaving all remaining empty space draggable. A new pin button toggles “Always on top” and persists across restarts. ([#121](https://github.com/Ray-lea/Argus/issues/121))
@@ -226,10 +243,12 @@ Argus v0.6.0 introduces a new dot-matrix performance chart app icon and a redesi
 
 ### Performance
 
+
 - **Drawing**: Updates, hover effects and clicks redraw only changed regions, significantly lowering GPU work when moving across lists or playing icon animations. In release-build benchmarks, scrolling the process list uses about 40% fewer CPU cycles per frame; with hardware acceleration off, scrolling and page switches also reuse already drawn content.
 - **First readings**: Shortens initial collection wait time after launch so the interface displays initial readings sooner. ([@hayxe1](https://github.com/hayxe1) [#119](https://github.com/Ray-lea/Argus/pull/119))
 
 ### Fixes
+
 
 - **Blue screen from disk details**: Checks the controller driver before querying temperature and NVMe health, preventing a blue screen when opening disk details on affected Intel RST VMD systems; skipped items appear as “Unknown”. If an abnormal exit occurs during or within two minutes after reading, automatic reads pause on the next start while still offering “Read anyway”. ([#48](https://github.com/Ray-lea/Argus/issues/48), [#133](https://github.com/Ray-lea/Argus/issues/133), [#160](https://github.com/Ray-lea/Argus/issues/160))
 - **Device sleep**: Skips sensor queries for powered-off discrete GPUs on hybrid-graphics laptops to avoid repeatedly waking them, showing “Sleeping” and the reason on Performance. Idle hard disks retain their last temperature and skip temperature queries once spun down so they can stay asleep. ([#147](https://github.com/Ray-lea/Argus/issues/147))
@@ -253,6 +272,7 @@ Argus v0.6.0 introduces a new dot-matrix performance chart app icon and a redesi
 
 ### Upgrading
 
+
 - **Privileged service**: Upgrading through the installer or in-app updater also updates the installed privileged service and Task Manager replacement copy. After replacing a portable executable, click “Update service” under “Settings → Permissions → Privileged service” and approve administrator authorization.
 - **Location of administrator programs**: After upgrading the installed version or updating the portable version’s service, existing privileged service, Task Manager replacement and administrator-mode copies migrate automatically to `Program Files\Argus Privileged`. Any path-based trust added in security software for the old path must be added once for the new path.
 - **Page shortcuts**: With the new “Components” page, Ctrl+7 opens Components, “Settings” moves to Ctrl+8 and “About” moves to Ctrl+9.
@@ -263,6 +283,7 @@ Argus v0.6.0 introduces a new dot-matrix performance chart app icon and a redesi
 v0.5.0 adds process suspend and resume, process groups by user, four process information columns and column widths that fit the content. The device list on the Performance page can hide and reorder devices. The interface is now available in Traditional Chinese, Spanish, German, Japanese, French and Russian. This release also avoids requests that can freeze some Intel RST systems after Argus starts, corrects a problem that blocked the safe removal of USB disks, and decreases memory and CPU usage while the window is hidden.
 
 ### Features
+
 
 - **Suspend and resume processes**: Process and app group menus now offer "Suspend process" and "Resume process". Argus blocks suspension of critical system processes, the Desktop Window Manager and itself, and asks for confirmation before it suspends other processes. Suspended processes show a "Suspended" badge after the name. ([@digital-bombyx](https://github.com/digital-bombyx) [#65](https://github.com/Ray-lea/Argus/pull/65))
 - **Process information columns**: Four new optional columns are available: "File version", "Architecture", "Elevated" and "Command line". They are hidden by default. Enable them in the column header menu or in "Select columns". ([@digital-bombyx](https://github.com/digital-bombyx) [#72](https://github.com/Ray-lea/Argus/pull/72))
@@ -283,9 +304,11 @@ v0.5.0 adds process suspend and resume, process groups by user, four process inf
 
 ### Performance
 
+
 - **Background memory usage**: The new "Free memory when hidden" setting releases chart images and returns unused memory to Windows after the window stays minimized or hidden in the tray for the set time (10 minutes by default). CPU usage for the interface decreases when all windows are hidden or minimized. Sampling, history recording and rules continue to run. ([@SpookySandwich](https://github.com/SpookySandwich) [#54](https://github.com/Ray-lea/Argus/pull/54))
 
 ### Fixes
+
 
 - **System freeze**: Argus no longer reads the temperature of disks behind RAID controllers such as Intel RST. Some driver versions do not respond to this request, and the system can freeze a few seconds after Argus starts. The temperature of these disks now shows as unknown. ([#48](https://github.com/Ray-lea/Argus/issues/48))
 - **Safe removal of USB disks**: Disk monitoring no longer keeps USB disks in use, so Windows can safely remove them. ([#57](https://github.com/Ray-lea/Argus/issues/57))
@@ -307,6 +330,7 @@ v0.5.0 adds process suspend and resume, process groups by user, four process inf
 
 ### Upgrading
 
+
 - **Privileged service**: This release updates the service communication protocol to version 11. An upgrade with the installer or an in-app update also updates the installed service and the Task Manager replacement copy. For the portable version, replace the executable, then select "Update service" in Settings → Permissions → Privileged service and approve the administrator prompt.
 - **Settings and history**: The upgrade keeps your settings and history. At the first start, "Window transitions" uses the window transition setting of the previous "Interface animations" option.
 
@@ -315,6 +339,7 @@ v0.5.0 adds process suspend and resume, process groups by user, four process inf
 v0.4.0 migrates the application interface from Tauri, SolidJS and WebView2 to a native Rust + GPUI Kit stack, eliminating browser-engine overhead, rebuilding DirectX rendering and interaction, and optimizing high-refresh-rate animations, live charts, sampling updates and background resource usage. It also adds customizable process columns, disk health and SMART details, expanded Intel integrated graphics readings and new layout options. The [Argus website](https://argustask.com/en/) is now live, along with an official update mirror.
 
 ### Features
+
 
 - **Customizable process columns**: Choose from 40 columns across six categories (General, CPU, Memory, Disk and I/O, Network, GPU), including dedicated and shared GPU memory, GPU engine, image name, virtual address space, peak working set, page faults and total I/O counters. Virtual address space and peak working set are shown per process. Right-click column headers to toggle columns continuously across category submenus, or use the two-column "Select columns" dialog to filter by category, search and reorder; dragging headers or selected columns reorders them live with smooth transitions; automatic widths reserve space by number format to prevent jitter, and manual widths are also saved. The Name column in the flat list and process tree views now matches the Apps view by showing the application name or file description first, with the executable name shown beside it or in the Image name column.
 - **Disk health and details**: The disk Performance view adds an Overview / Details switch that reads NVMe, ATA/SATA, USB-SAT and SCSI/SAS device information on demand, showing health status, remaining life, temperatures and thresholds, power-on time and cycles, total bytes read and written, media and read/write error counters, PCIe link speed and SMART attributes, with manual refresh support. Serial numbers prefer the vendor identity reported by the protocol and are hidden by default.
@@ -325,11 +350,13 @@ v0.4.0 migrates the application interface from Tauri, SolidJS and WebView2 to a 
 
 ### Performance
 
+
 - **Interface responsiveness and high-refresh animations**: Reduced main-thread overhead from sampling updates, text measurement and repeated drawing, reused static chart backgrounds and composition layers, parallelized large chart texture rasterization across threads, and substantially reduced chart GPU usage when Hardware-accelerated GPU scheduling (HAGS) is off; page transitions, the details pane, list scrolling and column reordering animate at the display refresh rate, while multi-core grids and GPU engine charts resize in the same frame as the window.
 - **Page switching and background operation**: Services, Startup and Connections lists are preloaded in the background after launch so they appear immediately on first visit; interface preferences are coalesced and written asynchronously in the background to eliminate page-switch pauses; pages without live charts skip repeated rebuilds on each sample to lower CPU usage; drawing stops while the window is minimized or hidden in the tray, reclaiming chart layer caches, expired icons and texture atlases as needed to reduce background memory and GPU memory overhead.
 - **Heavy load and low memory**: Tray updates are coalesced on a dedicated thread to improve responsiveness when the system or shell is busy; when memory is tight, charts automatically shrink buffers and lower texture resolution to keep live curves running, restoring full quality once memory recovers; activating the window handles large obstructing topmost windows more effectively.
 
 ### Fixes
+
 
 - **Per-process network traffic**: Fixed readings staying at zero on some machines, and alternating zero readings or delayed updates at the 0.5-second refresh interval.
 - **Privileged service**: Fixed unexpected service exits when clients disconnect before pipe attachment completes, and timeouts or false no-data results during frequent reads.
@@ -343,6 +370,7 @@ v0.4.0 migrates the application interface from Tauri, SolidJS and WebView2 to a 
 
 ### Upgrading
 
+
 - **System requirements**: Windows 10 22H2 (build 19045) or later, including Windows 11, x64 only, with a DirectX 11 capable graphics device and driver. The application interface no longer requires the WebView2 Runtime.
 - **Settings and history**: Application settings and history files are retained. Upgrades from v0.3.3 or v0.3.4 retain separately saved interface preferences. When upgrading directly from v0.3.2 or earlier, interface preferences stored only in the old WebView2 cache, such as layout, row notes and pins, return to their defaults and need to be set again. Argus automatically cleans up its old WebView2 data in the background.
 - **Privileged service**: This version updates the service protocol to version 10. Upgrading with the installer or in-app updater also updates the installed service and Task Manager replacement copies. After replacing the portable executable, select "Update service" under Settings → Permissions → Privileged service and complete the administrator prompt.
@@ -351,9 +379,11 @@ v0.4.0 migrates the application interface from Tauri, SolidJS and WebView2 to a 
 
 ### Fixes
 
+
 - **Windows Explorer restart**: Fixed the desktop and taskbar failing to recover when the old Explorer process gets stuck during exit cleanup or error reporting. If normal shutdown times out, Argus ends only the verified old instance and waits for it to exit before restoring the desktop. If Windows has already restored the desktop, Argus uses the existing Explorer instance instead of starting another. ([#20](https://github.com/Ray-lea/Argus/issues/20))
 
 ### Upgrading
+
 
 - Upgrading from v0.3.x preserves existing settings and history.
 
@@ -363,10 +393,12 @@ This release adds interface scaling and font size controls, preserves window and
 
 ### Features
 
+
 - **Interface scale**: Set a custom scale from 80% to 150% in Settings → Language and appearance. The default is 100%, and any whole-number percentage, such as 113%, is supported.
 - **Font size**: Adjust the base font size from 11 to 20 px (default: 13 px). It combines with interface scaling, applies immediately and saves automatically. Each setting can be reset independently.
 
 ### Fixes
+
 
 - **GPU statistics**: Attempt to fix low overall usage under some compute workloads, spikes when sampling resumes, and inflated totals across multiple GPUs or engines. Process engine counters and available NVIDIA GPU-core utilization supplement overall usage, with the source shown in the interface. ([#19](https://github.com/Ray-lea/Argus/issues/19))
 - **Window restoration**: Restore window size, position and maximized state after quitting and reopening. Quitting while minimized no longer makes the next launch remain minimized, and off-screen windows return to an available display area.
@@ -376,6 +408,7 @@ This release adds interface scaling and font size controls, preserves window and
 
 ### Upgrading
 
+
 - Upgrading from v0.3.x preserves existing settings and history. Previous interface preferences migrate automatically on first launch, without manual reconfiguration.
 
 ## [0.3.2](https://github.com/Ray-lea/Argus/compare/v0.3.1...v0.3.2) - 2026-10-23
@@ -384,14 +417,17 @@ This release replaces the withdrawn v0.3.1. It fixes installed copies being inco
 
 ### Upgrading
 
+
 - If an installed copy says that the portable version cannot update automatically, download and run the installer from this release page. There is no need to uninstall Argus first. After upgrading, administrator startup and Task Manager entry points retain in-app update support.
 
 ### Fixes
+
 
 - **Installed updates**: Correctly identifies administrator and Task Manager replacement copies, restoring update checking, downloading and installation.
 - **Portable detection**: A nearby uninstaller no longer causes a portable copy to be detected as installed. Portable copies still receive updates through manual downloads from the release page.
 
 ### Included changes
+
 
 - Includes v0.3.1's administrator startup after a one-time authorization, plus fixes for Windows Explorer restart, CPU usage statistics, charts after restoring the window, the process list caret and update installation.
 
@@ -403,15 +439,18 @@ This release adds administrator startup after a one-time authorization across si
 
 ### Upgrading
 
+
 - **Run as administrator**: Off by default. Enable it in Settings → Permissions or during first-run setup. This requires an account with administrator privileges. Argus restarts after enabling it, keeping settings and history. The privileged service, kernel sensors and Task Manager replacement still require separate authorization.
 - **Installed version**: Upgrading through the installer or in-app updater also updates the installed privileged service and Task Manager replacement copies.
 - **Portable version**: Quit the old version before replacing the executable. If the privileged service is installed, select Update service in Settings → Permissions in the new version. For subsequent manual updates with administrator startup enabled, turn it off and quit first, replace the file, then open the new executable and enable it again.
 
 ### Features
 
+
 - **Administrator startup**: Authorize once to run Argus as administrator from sign-in, shortcuts and pinned icons, as well as Ctrl+Shift+Esc and the taskbar context menu when Task Manager replacement is enabled. Settings and first-run setup show the authorization and current process permissions, with options to disable or repair authorization. ([#13](https://github.com/Ray-lea/Argus/issues/13))
 
 ### Fixes
+
 
 - **Windows Explorer**: Fixed restarts failing with standard or administrator permissions, desktop problems after a restart, and access errors on subsequent restarts. The file locks dialog now offers Restart for the current desktop shell, avoiding the loss of the desktop and taskbar caused by ending it directly. ([#14](https://github.com/Ray-lea/Argus/issues/14), [#15](https://github.com/Ray-lea/Argus/issues/15))
 - **CPU statistics**: Fixed CPU usage staying at 100% when idle counters stop updating on some systems. ([#12](https://github.com/Ray-lea/Argus/issues/12))
@@ -421,6 +460,7 @@ This release adds administrator startup after a one-time authorization across si
 
 ### Known issues
 
+
 - **Code signing**: Release executables do not yet have Windows code signatures, so Windows SmartScreen may show an unknown publisher warning on first launch. In-app updates are still verified with update signatures.
 
 ## [0.3.0](https://github.com/Ray-lea/Argus/compare/v0.2.0...v0.3.0) - 2026-10-22
@@ -429,14 +469,17 @@ This release adds Run new task, Windows Explorer restart and copying PC specific
 
 ### Breaking changes
 
+
 - **History**: After upgrading, the History page starts with new recordings. The old file for the current day is replaced. To keep old recordings, [back up the history folder](https://github.com/Ray-lea/Argus/blob/main/docs/guide/README.md#历史) first.
 
 ### Upgrading
+
 
 - **Installed version**: Upgrading through the installer or in-app updates also updates the privileged service and Task Manager replacement files.
 - **Portable version**: Exit the old version before replacing the executable. If the privileged service is installed, click Update service in Settings → Permissions and approve the request.
 
 ### Features
+
 
 - **Run new task**: A new toolbar button opens programs, folders, documents or URLs, with an option to run as administrator.
 - **Restart Windows Explorer**: Right-click Windows Explorer on the Processes page and choose Restart.
@@ -456,6 +499,7 @@ This release adds Run new task, Windows Explorer restart and copying PC specific
 
 ### Fixes
 
+
 - **CPU usage**: Fixes low readings for overall, per-processor and per-process CPU usage during brief workloads.
 - **Windows 10**: Fixes desktop wallpaper showing through Argus, blank Windows Settings windows and missing per-process disk read and write data.
 - **Task Manager replacement**: Fixes setup failures and incorrect messages about Argus starting or exiting in some environments. Adds guidance for security software blocks.
@@ -471,9 +515,11 @@ This release adds Run new task, Windows Explorer restart and copying PC specific
 
 ### Performance
 
+
 - Improves process list scrolling and reduces repeated background refreshes and their resource usage.
 
 ### Known issues
+
 
 - **Code signing**: A production certificate is being arranged. Windows SmartScreen may show an “unknown publisher” warning on first launch.
 
@@ -485,11 +531,13 @@ This release adds disk read and write rates for each process and separate refres
 
 ### Breaking changes
 
+
 - **The privileged service needs an update**: This release changes how Argus talks to the privileged service, and the 0.1.0 service does not work with the new version. Nothing changes if the privileged service is not installed.
 - **Upgrading with the installer**: This covers both in-app updates and running the installer yourself. The installer first closes an old Argus that Task Manager replacement started and that is still running, and updates the privileged service with the same administrator approval, so nothing else needs to be done. If Replace Task Manager is on, it stays on, and after the update Ctrl+Shift+Esc opens the new version.
 - **Upgrading the portable version**: If the privileged service is installed, update the service by hand after replacing the program: click Update service in the new Argus's notice or under Settings → Permissions, and approve. Do the same if the installer fails to update the service. Until the service is updated, network, disk read/write and CPU sensor data that rely on it are unavailable, and management actions that need administrator rights may fail. With Replace Task Manager on, Ctrl+Shift+Esc may still open the old version; updating the service updates the replacement too and keeps it on.
 
 ### Features
+
 
 - **Disk read and write for each process**: The Processes page has two new columns, Disk read and Disk write, showing how much data each process reads from and writes to disk per second. Both can be sorted, show the group total when processes are grouped by app, and also appear in the details panel. The I/O column also counts network and device traffic and is kept separate from them. Windows 11 24H2 and later need no extra permissions; earlier versions need the privileged service or Argus running as administrator, and the privileged service's approval now lists this. While there is no reading yet the columns show "—", and hovering explains why. In a narrow window these two columns always stay, the table scrolls sideways and the name column stays on the left; the Threads, Handles, PID and I/O columns are therefore hidden earlier than before.
 - **In-app updates**: From this release, once a new version has been downloaded and has passed the signature check, an update button appears on the right of the title bar, the tray icon shows a dot, and a notice appears once in the lower-right corner, once per version. The portable version does not download updates and tells you as soon as it finds one. The update dialog lists the changes of every version between the current one and the new one, by category, with the number of changes in each; the notes are signature-checked just like the installer. Right-click the update button to choose "Don't remind me about this version". A downloaded update does not need to be downloaded again after restarting Argus.
@@ -499,6 +547,7 @@ This release adds disk read and write rates for each process and separate refres
 - **CPU up time**: Shown to the second, for example "5d 14:03:07", and updated with every refresh.
 
 ### Fixes
+
 
 - **Crash**: On some PCs without a usable Intel graphics adapter, Argus could crash after running for a while. This is fixed.
 - **Lost settings**: A power loss or forced restart shortly after saving settings could lose them, so that the first-run guide appeared again and the language went back to the system default. This is fixed.
@@ -521,9 +570,11 @@ This release adds disk read and write rates for each process and separate refres
 
 ### Performance
 
+
 - **Processes page**: The small per-processor usage bars in the system overview cost less to draw. While charts move, the interface sends about a third less data to the graphics card each frame; most of WebView2's reads and writes in the I/O column come from this data, so they drop too.
 
 ### Known issues
+
 
 - **Disk read and write**: The method used on Windows 11 24H2 and later has only been verified on build 26300; earlier versions read through the privileged service or administrator rights, which has not been verified on them yet. If both columns always show "—", please report it with the diagnostic log attached; the log records why reading failed.
 - **Code signing**: The program is not code-signed yet, so Windows SmartScreen may warn about an "unknown publisher" the first time it runs.
@@ -534,6 +585,7 @@ This release adds disk read and write rates for each process and separate refres
 The first public release of Argus.
 
 ### Features
+
 
 - **Processes**: View by app, as a process tree or as a list; when sorted by name, the list is split into Apps and Background processes. Each process shows CPU, memory, I/O and GPU use, plus network traffic with the privileged service or when running as administrator. Search, end a process or a whole process tree, and see the command line, user, integrity level and more in the details panel, with totals for a whole app when grouped by app.
 - **Priority and efficiency mode**: Set from the context menu, or as rules that apply every time the program starts.
@@ -552,6 +604,7 @@ The first public release of Argus.
 - **Languages and first-run guide**: The interface, tray and installer come in Simplified Chinese and English and follow the Windows display language by default. On first start, a guide walks through language, display and refresh, the tray, updates and other common settings, and can install the optional privileged service, turn on kernel sensors or replace Task Manager right away.
 
 ### Known issues
+
 
 - The program is not code-signed yet, so Windows SmartScreen may warn about an "unknown publisher" the first time it runs.
 - The CPU's internal sensors need kernel sensors (the privileged service and the PawnIO driver); for supported processors and motherboards, see [hardware data](https://github.com/Ray-lea/Argus/blob/main/docs/guide/hardware-data.md#消费级硬件兼容范围) (in Chinese).
