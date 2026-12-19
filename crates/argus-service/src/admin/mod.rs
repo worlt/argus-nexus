@@ -1649,6 +1649,26 @@ mod tests {
 
     #[test]
     fn newer_or_rebuilt_portable_candidate_marks_existing_grant_outdated() {
+        let mut version_parts = crate::VERSION
+            .split(['-', '+'])
+            .next()
+            .unwrap()
+            .split('.')
+            .map(|part| part.parse::<u32>().unwrap());
+        let current_version = (
+            version_parts.next().unwrap(),
+            version_parts.next().unwrap(),
+            version_parts.next().unwrap(),
+        );
+        let older_version = if current_version.0 > 0 {
+            (current_version.0 - 1, u32::MAX, u32::MAX)
+        } else if current_version.1 > 0 {
+            (current_version.0, current_version.1 - 1, u32::MAX)
+        } else if current_version.2 > 0 {
+            (current_version.0, current_version.1, current_version.2 - 1)
+        } else {
+            current_version
+        };
         let dir = PathBuf::from(r"C:\Protected\runtime\dev.worlt.argusnexus\S-1-5-21-1-2-3-1001");
         let old_source = PathBuf::from(r"C:\Portable\old\ArgusNexus.exe");
         let new_same_version = PathBuf::from(r"C:\Portable\new\ArgusNexus.exe");
@@ -1665,9 +1685,9 @@ mod tests {
                 || path == new_same_version
                 || path == identical_moved
             {
-                Some((0, 8, 0))
+                Some(current_version)
             } else if path == older_portable {
-                Some((0, 7, 9))
+                Some(older_version)
             } else {
                 None
             }
