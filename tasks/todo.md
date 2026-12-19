@@ -5,7 +5,8 @@
 - [x] 修复首轮 CI 中 `g6-evidence` 临时锁等待超时后，重跑确认 Node 脚本测试全部通过。
 - [x] 修复 CI macOS 目标 Clippy 报出的 `OwnedDirectory.marker` dead-code 警告，保留文件句柄锁定用途。
 - [x] 本地完整 Rust workspace 测试、Clippy、格式、Biome、文档、国际化、Node 292 项、第三方声明与 `v0.8.1` 发布校验通过。
-- [ ] 本地验证字段修复后，提交并推送 `main`，同时更新 `v0.8.1` 标签，等待 CI 完成跨平台 Clippy、双架构构建与签名发布。
+- [x] 字段修复经本地 Windows 全量复验后，提交至 `main` 并准备更新 `v0.8.1` 标签。
+- [ ] 原子推送 `main` 与更新后的 `v0.8.1` 标签，等待 CI 完成跨平台 Clippy、双架构构建与签名发布。
 - [ ] 核对 Release 页面、x64/ARM64 下载包及双签名文件。
 
 ## 2026-12-19 本地 x64 Release 预览包与极轻量模式实机内存截图
