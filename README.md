@@ -30,11 +30,13 @@
 
 <p align="center"><sub>Argus 0.8.0 上游界面预览 · 支持浅色与深色主题</sub></p>
 
-> **开发中** · Nexus 尚未发布独立安装包或自动更新渠道。以下预览展示继承自 Argus 0.8.0 的基线能力。
+> **开发中** · Nexus 尚无正式发行版或自动更新渠道。当前提供未签名的 Windows 测试包，下载方式见下文。以下预览展示继承自 Argus 0.8.0 的基线能力。
 
 ## 功能预览
 
 进程管理、硬件监控与历史回溯，集中在一个原生窗口中。
+
+**极轻量后台模式**可减少主窗口隐藏后的界面资源占用，同时保留后台监控。可在**设置 → 启动与后台**、托盘快捷面板或系统托盘菜单中切换，详见[启动与后台](docs/guide/settings/startup.md)。
 
 <table>
 <tr>
@@ -53,6 +55,17 @@
 <td colspan="2" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/features/ai-zh-CN-dark.svg"><img src="docs/images/features/ai-zh-CN-light.svg" width="806" alt="AI 客户端询问昨天下午电脑为何变卡，经 MCP 调用 Argus 的两个工具后作答；旁边的 Argus 历史页标出 15:05–15:20，并列出这段时间最忙的进程"></picture><br><b>AI 访问</b>：本机的 AI 客户端可通过 MCP 只读查询进程、性能、历史记录、服务与启动项，默认关闭（<a href="docs/guide/settings/ai-access.md">使用说明</a>）</td>
 </tr>
 </table>
+
+## 下载试用版
+
+目前可下载 x64 与 ARM64 的未签名测试包，每个制品均包含安装版和免安装单文件。它们由 Windows runner 构建并通过安装、卸载及文件名迁移冒烟检查，不属于正式发行版。
+
+| 架构 | 下载与验证记录 |
+| --- | --- |
+| x64 | [Package run 50231044238](https://github.com/worlt/argus-nexus/actions/runs/50231044238) |
+| ARM64 | [Package run 50234624466](https://github.com/worlt/argus-nexus/actions/runs/50234624466) |
+
+打开对应页面后，在 **Artifacts** 区下载压缩包。文件名带 `-setup.exe` 的是安装版，其他 `.exe` 是免安装版。当前制品基于提交 `1a3673a`，保留至 **2027 年 1 月 1 日**；GitHub 之后会自动删除。测试包不包含当前工作区尚未提交的改动。
 
 ## 从源码构建
 
