@@ -1,5 +1,12 @@
 # Argus Nexus 会话交接
 
+## 2026-12-19 v0.8.1 已推送，Release 工作流运行中
+
+- 已将所有功能与 README 改动提交为 `3ede9eae`，快进合入 `main`。版本提交 `593431f6` 创建并推送 `v0.8.1` 标签。
+- `main` 与标签已原子推送至 `origin`。GitHub Actions Release run `50488836511` 当前为 `in_progress`，须继续跟进完成状态与 Release 资产。
+- 发布校验通过，更新日志翻译结构测试通过，README 文档检查通过。代码格式、i18n、Node 292 项、Clippy 和串行 Rust workspace 测试通过；并行 workspace 首次运行两项服务时序测试失败，复测通过。
+- 若 Release workflow 成功，核对 GitHub Release 页面和 x64/ARM64 资产及双签名文件；若失败，查看 run 日志修复后按需重新打 tag。
+
 ## 2026-12-19 截图对比、README 更新与 v0.8.1 首发准备
 
 用户已提供任务管理器截图，并明确要求完成后推送代码、合入 `main` 并发布 Release。

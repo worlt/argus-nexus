@@ -7,7 +7,8 @@
 - [x] 对该 Release 免安装版运行隔离 UI 探针 `ultra-lightweight-tray` 与 `about-links`，全部通过。
 - [x] 收到用户提供的普通/极轻量模式任务管理器截图，记录两项进程合计 101.9 MB 与 12.5 MB（单机单次结果）。
 - [x] 更新中英文 Nexus README，加入对比图与设备差异说明；整理九语 `v0.8.1` 更新日志。
-- [ ] 完成最终全量检查后提交、快进合入 `main`，校验并原子推送 `main` 与 `v0.8.1` 标签，跟进 GitHub Actions Release 结果。
+- [x] 完成文档和版本校验，提交功能与文档改动、快进合入 `main`，并原子推送 `main` 与 `v0.8.1` 标签。
+- [ ] 跟进 GitHub Actions Release run `50488836511`，确认正式 Release 与 x64/ARM64 签名资产可用。
 
 ## 2026-12-19 启用纯 GitHub Releases + 免费代理更新渠道与重开 Nexus 更新日志
 
