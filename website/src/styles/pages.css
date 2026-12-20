@@ -495,6 +495,35 @@
 .cl-nav {
   position: sticky;
   top: calc(var(--header) + 40px);
+  max-height: calc(100vh - var(--header) - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+  padding-right: 5px;
+}
+.cl-nav::-webkit-scrollbar {
+  width: 4px;
+}
+.cl-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cl-nav::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+.cl-nav:hover,
+.cl-nav:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--ink-3) 42%, transparent) transparent;
+}
+.cl-nav:hover::-webkit-scrollbar-thumb,
+.cl-nav:focus-within::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink-3) 42%, transparent);
+}
+.cl-nav:hover::-webkit-scrollbar-thumb:hover,
+.cl-nav:focus-within::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 58%, transparent);
 }
 .cl-nav ol {
   position: relative;
@@ -563,6 +592,12 @@
     background-color 160ms ease,
     box-shadow 160ms ease;
 }
+.cl-nav li[data-source="agn"] a::before {
+  background: var(--accent);
+}
+.cl-nav li[data-source="ag"] a::before {
+  background: var(--series-io);
+}
 .cl-nav a:hover {
   background: var(--surface-2);
   color: var(--ink);
@@ -584,6 +619,23 @@
   grid-column: 1 / -1;
   color: var(--ink-3);
   font-size: 0.75rem;
+}
+.cl-nav em {
+  grid-column: 2;
+  justify-self: start;
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--stroke));
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-size: 0.625rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+.cl-nav li[data-source="ag"] em {
+  border-color: color-mix(in srgb, var(--series-io) 42%, var(--stroke));
+  color: color-mix(in srgb, var(--series-io) 78%, var(--ink));
 }
 .cl-nav small {
   align-self: center;
@@ -704,6 +756,12 @@
 .cl-release.is-upstream::after {
   background: var(--series-io);
 }
+.cl-release.is-upstream {
+  --release-source: var(--series-io);
+}
+.cl-release:not(.is-upstream) {
+  --release-source: var(--accent);
+}
 .cl-release.is-nexus-latest {
   margin: 0 0 44px -12px;
   padding: 22px 22px 28px 41px;
@@ -729,6 +787,31 @@
 .release-badge.is-upstream {
   border-color: color-mix(in srgb, var(--series-io) 38%, var(--stroke));
   background: color-mix(in srgb, var(--series-io) 8%, var(--surface));
+}
+.cl-source-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.cl-source-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.cl-source-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.cl-source-key.is-ag i {
+  background: var(--series-io);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-io) 14%, transparent);
 }
 .cl-release:nth-child(n + 3) {
   content-visibility: auto;
@@ -1015,6 +1098,9 @@
   /* The index becomes a row of versions that scrolls sideways. */
   .cl-nav {
     position: static;
+    max-height: none;
+    overflow-y: visible;
+    scrollbar-width: none;
     margin: 0 calc(-1 * var(--pad));
     padding: 0 var(--pad);
     overflow-x: auto;
@@ -1038,7 +1124,8 @@
     white-space: nowrap;
   }
   .cl-nav a::before,
-  .cl-nav span {
+  .cl-nav span,
+  .cl-nav em {
     display: none;
   }
   .cl-nav a[aria-current] {

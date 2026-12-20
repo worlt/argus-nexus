@@ -9,7 +9,7 @@ export function VersionNav({
   versions,
 }: {
   label: string;
-  versions: { id: string; version: string; date: string; note?: string; kinds: string }[];
+  versions: { id: string; version: string; date: string; note?: string; kinds: string; source: "ag" | "agn"; sourceLabel: string }[];
 }) {
   const [current, setCurrent] = useState(versions[0]?.id);
   const currentRef = useRef(current);
@@ -118,7 +118,7 @@ export function VersionNav({
       )}
       <ol ref={list}>
         {versions.map((v, i) => (
-          <li key={v.id} data-kinds={v.kinds}>
+          <li key={v.id} data-kinds={v.kinds} data-source={v.source}>
             <a
               href={"#" + v.id}
               aria-current={v.id === current ? "true" : undefined}
@@ -126,6 +126,7 @@ export function VersionNav({
               onClick={(event) => go(event, v.id)}
             >
               <b className="figures">v{v.version}</b>
+              <em>{v.sourceLabel}</em>
               <span>{v.date}</span>
               {v.note && <small>{v.note}</small>}
             </a>

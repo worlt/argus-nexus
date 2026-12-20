@@ -11,8 +11,10 @@ name: Nightly
 
 on:
   schedule:
-    # 02:23 in UTC+8, away from the full hour when scheduled runs queue up.
-    - cron: "23 18 * * *"
+    # Three refresh windows in China Standard Time are 01:23, 09:23 and 17:23.
+    - cron: "23 17 * * *"
+    - cron: "23 1 * * *"
+    - cron: "23 9 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -32,8 +34,23 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  refresh-site:
+    name: Refresh Vercel site from upstream releases
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+    steps:
+      - name: Trigger Vercel rebuild
+        if: ${{ env.VERCEL_DEPLOY_HOOK_URL != '' }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --retry 3 --retry-delay 5 -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo "Vercel rebuild requested. The site build will fetch the latest Argus releases."
+
   changes:
-    if: ${{ vars.NEXUS_NIGHTLY_ENABLED == 'true' }}
+    if: ${{ vars.NEXUS_NIGHTLY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 17 * * *') }}
     name: Changes since the last nightly
     runs-on: ubuntu-latest
     timeout-minutes: 5

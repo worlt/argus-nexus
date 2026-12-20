@@ -7,7 +7,7 @@ import { KindFilter } from "@/components/site/KindFilter";
 import { SiteFrame } from "@/components/site/SiteFrame";
 import { VersionNav } from "@/components/site/VersionNav";
 import { pageMetadata } from "@/lib/page";
-import { changelogLanguage, localized, nexusPreview, nexusReleases, origin, repo, site, text, type Language, type ReleaseNote } from "@/lib/site";
+import { changelogHash, changelogLanguage, localized, nexusPreview, nexusReleases, origin, repo, site, text, type Language, type ReleaseNote } from "@/lib/site";
 import { languageInfo } from "@/lib/languages";
 
 // A release's notice, intro and groups of entries; new features as cards.
@@ -107,6 +107,7 @@ export function Changelog({ lang }: { lang: Language }) {
   const options = [...kinds.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const total = options.reduce((sum, k) => sum + k.count, 0);
   const kindsOf = (note: ReleaseNote) => [...new Set(note.groups.map((g) => g.kind))].join(" ");
+  const sourceLabel = (note: ReleaseNote) => ownVersions.has(note.version) ? "AGN" : "AG";
   return (
     <SiteFrame lang={lang} path="/changelog/" title={t.title}>
       <div className="site-wrap changelog">
@@ -120,6 +121,10 @@ export function Changelog({ lang }: { lang: Language }) {
             ))}
           </ul>}
           {!nexusPreview && <p className="cl-source">{lang === "zh" ? <>Argus Nexus 基于 Argus v0.8.0 独立发展。原版发布记录在构建时从上游获取，网络不可用时使用仓库内归档。<a href="https://github.com/Ray-lea/Argus/releases">查看 Argus 原版发布</a></> : <>{t.sourceNote} <a href="https://github.com/Ray-lea/Argus/releases">{t.sourceLink}</a>.</>}</p>}
+          {!nexusPreview && <div className="cl-source-legend" aria-label={lang === "zh" ? "版本来源" : "Release sources"}>
+            <span className="cl-source-key is-agn"><i aria-hidden="true" />AGN · {lang === "zh" ? "Argus Nexus" : "Argus Nexus"}</span>
+            <span className="cl-source-key is-ag"><i aria-hidden="true" />AG · {lang === "zh" ? "Argus 原版" : "Original Argus"}</span>
+          </div>}
           <div className="cl-actions">
             {!nexusPreview && <DownloadButton
               primary
@@ -145,11 +150,13 @@ export function Changelog({ lang }: { lang: Language }) {
           {!nexusPreview && <VersionNav
             label={t.index}
             versions={notes.map((note) => ({
-              id: "v" + note.version,
+              id: changelogHash(note).slice(1),
               version: note.version,
               date: longDate(note.date, lang),
               note: note.withdrawn ? t.withdrawn : undefined,
               kinds: kindsOf(note),
+              source: ownVersions.has(note.version) ? "agn" : "ag",
+              sourceLabel: sourceLabel(note),
             }))}
           />}
           <div className="cl-main">
@@ -158,13 +165,13 @@ export function Changelog({ lang }: { lang: Language }) {
             {notes.map((note) => (
               <article
                 key={note.version}
-                id={"v" + note.version}
+                id={changelogHash(note).slice(1)}
                 className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!ownVersions.has(note.version) ? " is-upstream" : "") + (note.version === r.version ? " is-nexus-latest" : "")}
                 data-kinds={kindsOf(note)}
               >
                 <header className="cl-release-head" data-rise="">
                   <h2>
-                    <a href={"#v" + note.version} className="figures">
+                    <a href={changelogHash(note)} className="figures">
                       v{note.version}
                     </a>
                   </h2>
@@ -175,7 +182,7 @@ export function Changelog({ lang }: { lang: Language }) {
                   <CopyButton
                     className="cl-copy"
                     icon="link"
-                    text={origin + localized(lang, "/changelog/") + "#v" + note.version}
+                    text={origin + localized(lang, "/changelog/") + changelogHash(note)}
                     label={t.copyLink}
                     done={t.copied}
                   />
