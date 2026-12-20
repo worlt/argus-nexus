@@ -76,9 +76,9 @@ export function VersionNav({
     const navTop = nav.getBoundingClientRect().top;
     const y = link.getBoundingClientRect().top - navTop + nav.scrollTop + 14;
     const branch = link.closest(".cl-nav-branch");
-    const start = branch ? branch.getBoundingClientRect().top - navTop + nav.scrollTop + 14 : 12;
+    const start = branch ? branch.getBoundingClientRect().top - navTop + nav.scrollTop + 7 : 12;
     const line = nav.scrollHeight;
-    const x = branch ? 21 : 1;
+    const x = branch ? branch.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft + 11 : 1;
     setMark((m) => (m && m.y === y && m.line === line && m.start === start && m.x === x ? m : { y, line, start, x }));
   };
   useEffect(() => {

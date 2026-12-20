@@ -488,7 +488,7 @@
 }
 .cl-body {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr);
   gap: clamp(32px, 5vw, 72px);
   align-items: start;
 }
@@ -509,21 +509,60 @@
   list-style: none;
 }
 .cl-nav-branch {
-  margin: 0 0 8px 10px !important;
-  padding-left: 10px !important;
+  align-self: start;
+  margin: 38px 0 8px !important;
+  padding: 0 0 0 10px !important;
   border-left: 1px solid color-mix(in srgb, var(--accent) 55%, var(--stroke));
 }
 .cl-nav-fork {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
 }
 .cl-nav-fork::after {
   content: "";
   position: absolute;
   top: 17px;
   left: 4px;
-  width: 17px;
-  height: 1px;
-  background: color-mix(in srgb, var(--accent) 55%, var(--stroke));
+  width: calc(50% + 1px);
+  height: 21px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 70%, var(--stroke));
+  border-right: 1px solid color-mix(in srgb, var(--accent) 70%, var(--stroke));
+  border-top-right-radius: 12px;
+  pointer-events: none;
+}
+.cl-nav-fork > a,
+.cl-nav-fork > .cl-nav-branch {
+  grid-row: 1;
+}
+.cl-nav-fork > a {
+  grid-column: 1;
+}
+.cl-nav-fork > .cl-nav-branch {
+  grid-column: 2;
+}
+.cl-nav-branch .cl-nav-heading {
+  padding-top: 0;
+}
+.cl-nav-branch .cl-nav-heading::before {
+  top: 4px;
+}
+.cl-nav-branch li[data-branch="nexus"] a::before {
+  left: 1px;
+}
+.cl-nav-branch a {
+  padding-left: 20px;
+}
+.cl-nav-branch li[data-branch="nexus"] a[aria-current]::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+.cl-nav-branch li[data-branch="nexus"] a[data-read]::before {
+  background: color-mix(in srgb, var(--accent) 55%, var(--ink-3));
+}
+.cl-nav-branch li[data-branch="nexus"] a::before {
+  background: var(--accent);
 }
 .cl-nav-heading {
   position: relative;
@@ -1144,8 +1183,14 @@
     margin-left: 0;
     flex-basis: 100%;
   }
+  .cl-nav-fork {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .cl-nav-branch {
     display: flex;
+    align-items: center;
     gap: 6px;
     margin: 0 !important;
     padding: 0 !important;
