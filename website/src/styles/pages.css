@@ -501,6 +501,15 @@
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
+.cl-nav-label {
+  display: block;
+  margin: 0 0 8px;
+  padding-left: 10px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+}
 .cl-nav ol {
   position: relative;
   display: grid;
@@ -508,167 +517,19 @@
   padding: 0;
   list-style: none;
 }
-.cl-nav-branch {
-  align-self: end;
-  min-width: 0;
-  margin: 0 0 0 12px !important;
-  padding: 0 0 0 10px !important;
-  border-left: 1px solid color-mix(in srgb, var(--accent) 65%, var(--stroke));
-}
-.cl-nav-fork {
-  position: relative;
-  display: grid;
-  grid-template-columns: 46% minmax(0, 1fr);
-  column-gap: 0;
-  align-items: end;
-  min-width: 0;
-}
-.cl-nav-fork::after {
-  content: "";
-  position: absolute;
-  bottom: 10px;
-  left: calc(46% - 11px);
-  width: 22px;
-  height: 1px;
-  background: color-mix(in srgb, var(--accent) 75%, var(--stroke));
-  pointer-events: none;
-}
-.cl-nav-fork > a,
-.cl-nav-fork > .cl-nav-branch {
-  grid-row: 1;
-}
-.cl-nav-fork > a {
-  grid-column: 1;
-  min-height: 52px;
-  padding: 7px 22px 24px 4px;
-  text-align: right;
-}
-.cl-nav-fork > a::before {
-  top: auto;
-  right: 8px;
-  bottom: 5px;
-  left: auto;
-  background: var(--series-io);
-}
-.cl-nav-fork > .cl-nav-branch {
-  grid-column: 2;
-}
-.cl-nav-branch .cl-nav-heading {
-  padding-top: 4px;
-}
-.cl-nav-branch .cl-nav-heading::before {
-  top: 8px;
-}
-.cl-nav-branch a {
-  padding-left: 20px;
-}
-.cl-nav-branch > li:last-child > a::before {
-  top: auto;
-  bottom: 5px;
-}
-.cl-nav-branch > li[data-branch="nexus"] > a[aria-current]::before {
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--glow);
-}
-.cl-nav-branch > li[data-branch="nexus"] > a[data-read]::before {
-  background: color-mix(in srgb, var(--accent) 55%, var(--ink-3));
-}
-.cl-nav-branch > li[data-branch="nexus"] > a::before {
-  background: var(--accent);
-}
-.cl-nav-heading {
-  position: relative;
-  padding: 10px 8px 4px 24px;
-  color: var(--ink);
-  font-size: 0.75rem;
-  letter-spacing: 0.025em;
-}
-.cl-nav-heading[data-branch="nexus"] {
-  color: var(--accent-text);
-}
-.cl-nav-heading[data-branch="nexus"]::before,
-.cl-nav li[data-branch="nexus"] > a::before {
-  background: var(--accent);
-}
-.cl-nav-heading[data-branch="argus"]::before,
-.cl-nav > ol > li[data-branch="argus"] > a::before {
-  background: var(--series-io);
-}
-.cl-nav-heading::before {
-  content: "";
-  position: absolute;
-  top: 14px;
-  left: 1px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--bg);
-  border-radius: 50%;
-}
-/* The line, filled in the accent down to the release being read, where a dot
-   rests; the dot slides along it as the reading moves on. */
-.cl-nav::before,
-.cl-nav-fill {
-  content: "";
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: calc(46% - 12px);
-  width: 1px;
-  background: var(--stroke-2);
-}
-.cl-nav-fill {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
-  transform-origin: top;
-  transition: transform 420ms var(--ease);
-}
-.cl-nav-dot {
-  position: absolute;
-  top: 0;
-  left: 1px;
-  z-index: 1;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--bg);
-  border-radius: 50%;
-  background: var(--accent);
-  box-sizing: content-box;
-  box-shadow: 0 0 0 4px var(--glow);
-  transition: transform 420ms var(--ease);
-  pointer-events: none;
-}
 .cl-nav a {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 8px;
-  padding: 7px 10px 7px 24px;
+  row-gap: 2px;
+  padding: 9px 10px;
   border-radius: var(--radius-sm);
   color: var(--ink-2);
   text-decoration: none;
   transition:
     color 160ms ease,
     background-color 160ms ease;
-}
-.cl-nav > ol > li[data-branch="argus"]:not(.cl-nav-fork) {
-  width: 46%;
-}
-.cl-nav > ol > li[data-branch="argus"]:not(.cl-nav-fork) > a {
-  padding-right: 22px;
-  padding-left: 4px;
-  text-align: right;
-}
-.cl-nav > ol > li[data-branch="argus"]:not(.cl-nav-fork) > a::before {
-  right: 8px;
-  left: auto;
-}
-.cl-nav > ol > li.cl-nav-heading[data-branch="argus"] {
-  padding-right: 22px;
-  padding-left: 4px;
-  text-align: right;
-}
-.cl-nav > ol > li.cl-nav-heading[data-branch="argus"]::before {
-  right: 8px;
-  left: auto;
 }
 .cl-nav a::before {
   content: "";
@@ -691,19 +552,20 @@
 }
 .cl-nav a[aria-current] {
   color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
 }
-.cl-nav:not([data-ready]) a[aria-current]::before {
+.cl-nav a[aria-current]::before {
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--glow);
 }
-.cl-nav > ol > li[data-branch="argus"] > a[data-read]::before,
-.cl-nav-branch > li[data-branch="nexus"] > a[data-read]::before {
+.cl-nav a[data-read]::before {
   background: color-mix(in srgb, var(--accent) 55%, var(--ink-3));
 }
 .cl-nav b {
   font-weight: 600;
 }
-.cl-nav span {
+.cl-nav a > span {
   grid-column: 1 / -1;
   color: var(--ink-3);
   font-size: 0.75rem;
@@ -712,6 +574,23 @@
   align-self: center;
   color: var(--ink-3);
   font-size: 0.6875rem;
+}
+.cl-nav-source {
+  justify-self: start;
+  padding: 2px 7px;
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.cl-nav li[data-source="nexus"] .cl-nav-source {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--stroke));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--accent-text);
+}
+.cl-nav-note {
+  grid-column: 3;
+  color: var(--series-red) !important;
 }
 .cl-main {
   display: grid;
@@ -722,36 +601,6 @@
   display: grid;
   min-width: 0;
 }
-.cl-fork-track {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  margin: -22px 0 8px 30px;
-  padding-left: 20px;
-  border-left: 2px solid color-mix(in srgb, var(--accent) 65%, var(--stroke));
-}
-.cl-fork-track::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -32px;
-  width: 30px;
-  height: 2px;
-  background: color-mix(in srgb, var(--accent) 65%, var(--stroke));
-}
-.cl-fork-label {
-  margin: 0 0 14px;
-  color: var(--accent-text);
-  font-size: 0.8rem;
-  font-weight: 650;
-}
-.cl-fork-track .cl-release {
-  border-left-color: transparent;
-}
-.cl-fork-track .cl-release::after {
-  background: var(--accent);
-}
-
 /* The kinds of entries to show, as a segmented control with a sliding pill. */
 .cl-filter {
   position: relative;
@@ -877,6 +726,11 @@
   background: color-mix(in srgb, var(--accent) 13%, var(--surface));
   color: var(--accent-text);
   font-weight: 650;
+}
+.release-badge.is-nexus {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--stroke));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  color: var(--accent-text);
 }
 .release-badge.is-upstream {
   border-color: color-mix(in srgb, var(--series-io) 38%, var(--stroke));
@@ -1178,12 +1032,6 @@
     display: flex;
     gap: 6px;
   }
-  .cl-nav > ol > li[data-branch="argus"]:not(.cl-nav-fork) {
-    width: auto;
-  }
-  .cl-nav::before,
-  .cl-nav-fill,
-  .cl-nav-dot,
   .cl-nav a[data-read]::before {
     display: none;
   }
@@ -1197,17 +1045,8 @@
     white-space: nowrap;
     text-align: left !important;
   }
-  .cl-nav-heading {
-    display: inline-flex;
-    align-items: center;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-  .cl-nav-heading::before {
-    display: none;
-  }
   .cl-nav a::before,
-  .cl-nav span {
+  .cl-nav a > span {
     display: none;
   }
   .cl-nav a[aria-current] {
@@ -1223,35 +1062,9 @@
     margin-left: 0;
     flex-basis: 100%;
   }
-  .cl-nav-fork {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .cl-nav-fork > a {
-    padding: 6px 12px;
-  }
-  .cl-nav > ol > li.cl-nav-heading[data-branch="argus"] {
-    padding: 0 8px;
-    text-align: left;
-  }
-  .cl-nav-branch {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 !important;
-    padding: 0 !important;
+  .cl-nav-source {
     border: 0;
-  }
-  .cl-nav-fork::after {
-    display: none;
-  }
-  .cl-fork-track {
-    margin-left: 14px;
-    padding-left: 14px;
-  }
-  .cl-fork-track::before {
-    left: -16px;
-    width: 14px;
+    background: none !important;
+    padding: 0;
   }
 }

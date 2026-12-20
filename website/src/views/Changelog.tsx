@@ -46,13 +46,13 @@ function ReleaseBody({ note, lang }: { note: ReleaseNote; lang: Language }) {
 const copy = {
   zh: {
     title: "Argus Nexus 更新日志",
-    description: "Argus Nexus 各版本的新功能、修复、性能改进与升级提示，取自项目的更新日志。",
+    description: "Argus Nexus 各版本的新功能、修复、性能改进与升级提示，来自项目的更新日志。",
     h1: "更新日志",
     download: "下载",
     rss: "订阅发布",
     releases: "GitHub Releases",
     index: "版本",
-    latest: "最新",
+    latest: "最新版",
     withdrawn: "已撤回",
     page: "发布页",
     compare: "与上一版比较",
@@ -61,14 +61,12 @@ const copy = {
     copyLink: "复制此版本的链接",
     copied: "已复制链接",
     facts: (nexus: number, upstream: number, first: string) => [`${nexus} 个 Argus Nexus 版本`, `${upstream} 个 Argus 原版历史版本`, `Nexus 首个版本发布于 ${first}`],
-    nexusBranch: "Argus Nexus 分支",
-    originBranch: "Argus 原版主线",
-    forkPoint: "分支基线",
-    branchMap: "版本分支",
+    nexusSource: "Argus Nexus",
+    originSource: "Argus 原版",
   },
   en: {
     title: "Argus Nexus changelog",
-    description: "New features, fixes, performance work and upgrade notes in each Argus Nexus release, from the project's changelog.",
+    description: "New features, fixes, performance work and upgrade notes in each Argus Nexus release, from the project changelog.",
     h1: "Changelog",
     download: "Download",
     rss: "Subscribe",
@@ -83,11 +81,9 @@ const copy = {
     copyLink: "Copy a link to this release",
     copied: "Link copied",
     facts: (nexus: number, upstream: number, first: string) => [`${nexus} Argus Nexus releases`, `${upstream} original Argus releases`, `First Nexus release ${first}`],
-    nexusBranch: "Argus Nexus branch",
-    originBranch: "Original Argus mainline",
-    forkPoint: "Fork point",
-    branchMap: "Release branches",
-    sourceNote: "Releases are shown by date across two branches, Argus Nexus and original Argus. Upstream releases are refreshed during the site build, with checked-in history retained when the network is unavailable.",
+    nexusSource: "Argus Nexus",
+    originSource: "Original Argus",
+    sourceNote: "Argus Nexus is based on Argus v0.8.0. Release notes are listed by version and labeled by source. Original Argus releases are refreshed during the site build, with archived notes retained when the network is unavailable.",
     sourceLink: "Argus Releases",
   },
 };
@@ -109,8 +105,7 @@ export function Changelog({ lang }: { lang: Language }) {
     }
     return b.date.localeCompare(a.date);
   };
-  const nexusBranch = notes.filter(isNexusRelease).sort(byVersion);
-  const originBranch = notes.filter((note) => !isNexusRelease(note)).sort(byVersion);
+  const releases = [...notes].sort(byVersion);
   const branchId = (note: ReleaseNote) => `${isNexusRelease(note) ? "nexus" : "argus"}-v${note.version}`;
   const first = ownNotes.at(-1);
   // The kinds of entries in any release, new features first, with their
@@ -131,7 +126,8 @@ export function Changelog({ lang }: { lang: Language }) {
     return <article key={id} id={id} className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!isNexus ? " is-upstream" : "") + (note.version === r.version && isNexus ? " is-nexus-latest" : "")} data-kinds={kindsOf(note)}>
       <header className="cl-release-head" data-rise="">
         <h2><a href={"#" + id} className="figures">v{note.version}</a></h2>
-        {isNexus && note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
+        {isNexus && note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Argus Nexus · 最新版" : localize(lang, "Latest Nexus")}</span>}
+        {isNexus && note.version !== r.version && <span className="release-badge is-nexus">{t.nexusSource}</span>}
         {!isNexus && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
         {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
         <time dateTime={note.date}>{longDate(note.date, lang)}</time>
@@ -156,7 +152,7 @@ export function Changelog({ lang }: { lang: Language }) {
               <li key={fact}>{fact}</li>
             ))}
           </ul>}
-          {!nexusPreview && <p className="cl-source">{lang === "zh" ? <>更新日志分为 Argus 原版主线和从 v0.8.0 基线分出的 Argus Nexus 支线。原版发布记录在构建时从上游获取，网络不可用时使用仓库内归档。<a href="https://github.com/Ray-lea/Argus/releases">查看 Argus 原版发布</a></> : <>{t.sourceNote} <a href="https://github.com/Ray-lea/Argus/releases">{t.sourceLink}</a>.</>}</p>}
+          {!nexusPreview && <p className="cl-source">{lang === "zh" ? <>Argus Nexus 基于 Argus v0.8.0 独立发展。下方记录按版本号排列，并标明每个版本的来源；原版发布记录在构建时从上游获取，网络不可用时使用仓库内归档。<a href="https://github.com/Ray-lea/Argus/releases">查看 Argus 原版发布</a></> : <>{t.sourceNote} <a href="https://github.com/Ray-lea/Argus/releases">{t.sourceLink}</a>.</>}</p>}
           <div className="cl-actions">
             {!nexusPreview && <DownloadButton
               primary
@@ -181,31 +177,20 @@ export function Changelog({ lang }: { lang: Language }) {
         <div className="cl-body">
           {!nexusPreview && <VersionNav
             label={t.index}
-            branches={{ nexus: t.nexusBranch, argus: t.originBranch }}
-            mainline={originBranch.map((note) => ({
+            versions={releases.map((note) => ({
               id: branchId(note),
               version: note.version,
               date: longDate(note.date, lang),
               note: note.withdrawn ? t.withdrawn : undefined,
               kinds: kindsOf(note),
+              source: isNexusRelease(note) ? "nexus" as const : "argus" as const,
+              sourceLabel: isNexusRelease(note) ? t.nexusSource : t.originSource,
             }))}
-            nexus={nexusBranch.map((note) => ({
-              id: branchId(note), version: note.version, date: longDate(note.date, lang),
-              note: note.withdrawn ? t.withdrawn : undefined, kinds: kindsOf(note),
-            }))}
-            forkId="argus-v0.8.0"
           />}
           <div className="cl-main">
           {!nexusPreview && <KindFilter label={t.filter} options={[{ kind: "", title: t.all, count: total }, ...options]} />}
-          {!nexusPreview && <div className="cl-history" aria-label={t.branchMap}>
-            {originBranch.flatMap((note) => {
-              const upstream = renderRelease(note, false);
-              if (note.version !== "0.8.0") return [upstream];
-              return [upstream, <div className="cl-fork-track" key="nexus-fork" aria-label={t.nexusBranch}>
-                <div className="cl-fork-label">{t.nexusBranch}</div>
-                {nexusBranch.map((nexusNote) => renderRelease(nexusNote, true))}
-              </div>];
-            })}
+          {!nexusPreview && <div className="cl-history" aria-label={t.h1}>
+            {releases.map((note) => renderRelease(note, isNexusRelease(note)))}
           </div>}
           </div>
         </div>

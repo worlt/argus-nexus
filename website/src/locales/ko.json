@@ -627,7 +627,7 @@
   "{count} Argus Nexus releases": "Argus Nexus ??? {count}?",
   "{count} original Argus releases": "Argus ?? ??? {count}?",
   "First Nexus release {date}": "Nexus ? ??? {date}",
-  "Releases are shown by date across two branches, Argus Nexus and original Argus. Upstream releases are refreshed during the site build, with checked-in history retained when the network is unavailable.": "Argus Nexus? Argus ?? ? ??? ???? ????? ?????. ???? ???? ??? ?? ? ???? ????? ??? ? ??? ??? ??? ?????.",
+  "Argus Nexus is based on Argus v0.8.0. Releases are listed by version and labeled by source. Original Argus notes are refreshed during the site build and fall back to archived history when the network is unavailable.": "Argus Nexus는 Argus v0.8.0을 기반으로 합니다. 버전은 번호순으로 정렬하고 출처를 표시합니다. 원본 Argus 릴리스 노트는 사이트 빌드 시 갱신되며 네트워크를 사용할 수 없을 때는 보관된 기록을 사용합니다.",
   "Argus Releases": "Argus ???",
   "Latest Nexus": "?? Nexus",
   "Original Argus": "Argus ??",

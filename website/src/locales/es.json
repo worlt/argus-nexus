@@ -627,7 +627,7 @@
   "{count} Argus Nexus releases": "{count} versiones de Argus Nexus",
   "{count} original Argus releases": "{count} versiones del Argus original",
   "First Nexus release {date}": "Primera versi?n de Nexus: {date}",
-  "Releases are shown by date across two branches, Argus Nexus and original Argus. Upstream releases are refreshed during the site build, with checked-in history retained when the network is unavailable.": "Las versiones de las dos ramas, Argus Nexus y Argus original, se muestran por fecha. Las versiones originales se actualizan al compilar el sitio; si no hay conexi?n, se conserva el historial guardado.",
+  "Argus Nexus is based on Argus v0.8.0. Releases are listed by version and labeled by source. Original Argus notes are refreshed during the site build and fall back to archived history when the network is unavailable.": "Argus Nexus se basa en Argus v0.8.0. Las versiones se ordenan por número y se etiquetan por origen. Las notas del Argus original se actualizan al compilar el sitio y, si no hay conexión, se usa el historial archivado.",
   "Argus Releases": "Versiones de Argus",
   "Latest Nexus": "?ltima versi?n de Nexus",
   "Original Argus": "Argus original",

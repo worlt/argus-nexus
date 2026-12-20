@@ -1,29 +1,17 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { landOn } from "./HashLanding";
 
 // The changelog's version index: it follows the release being read, the last
 // one whose top has passed the upper third of the window.
 export function VersionNav({
   label,
-  branches,
-  mainline,
-  nexus,
-  forkId,
+  versions,
 }: {
   label: string;
-  branches: { nexus: string; argus: string };
-  mainline: { id: string; version: string; date: string; note?: string; kinds: string }[];
-  nexus: { id: string; version: string; date: string; note?: string; kinds: string }[];
-  forkId: string;
+  versions: { id: string; version: string; date: string; note?: string; kinds: string; source: "argus" | "nexus"; sourceLabel: string }[];
 }) {
-  const forkAt = mainline.findIndex((v) => v.id === forkId);
-  const versions = forkAt < 0 ? mainline : [...mainline.slice(0, forkAt + 1), ...nexus, ...mainline.slice(forkAt + 1)];
   const [current, setCurrent] = useState(versions[0]?.id);
-  const currentRef = useRef(current);
-  currentRef.current = current;
-  const list = useRef<HTMLOListElement>(null);
-  const [mark, setMark] = useState<{ y: number; line: number; start: number; x: number } | null>(null);
   const going = useRef<string | null>(null);
   const cleanupGoing = useRef<(() => void) | null>(null);
 
@@ -64,36 +52,6 @@ export function VersionNav({
     };
   }, [versions]);
 
-  // Keep one persistent ResizeObserver rather than recreating it on every current change.
-  const measure = useRef(() => {});
-  measure.current = () => {
-    const ol = list.current;
-    if (!ol) return;
-    const link = ol.querySelector<HTMLElement>(`a[href="#${currentRef.current}"]`);
-    if (!link || !link.offsetParent) return setMark(null);
-    const nav = ol.closest<HTMLElement>(".cl-nav");
-    if (!nav) return setMark(null);
-    const navTop = nav.getBoundingClientRect().top;
-    const y = link.getBoundingClientRect().top - navTop + nav.scrollTop + 14;
-    const branch = link.closest(".cl-nav-branch");
-    const start = branch ? branch.getBoundingClientRect().top - navTop + nav.scrollTop + 7 : 12;
-    const line = nav.scrollHeight;
-    const x = branch
-      ? branch.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft + 12
-      : link.getBoundingClientRect().right - nav.getBoundingClientRect().left + nav.scrollLeft - 12;
-    setMark((m) => (m && m.y === y && m.line === line && m.start === start && m.x === x ? m : { y, line, start, x }));
-  };
-  useEffect(() => {
-    const ol = list.current;
-    if (!ol) return;
-    const observer = new ResizeObserver(() => measure.current());
-    observer.observe(ol);
-    return () => observer.disconnect();
-  }, []);
-  useLayoutEffect(() => {
-    measure.current();
-  }, [current]);
-
   const go = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id);
     if (!target || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -121,8 +79,8 @@ export function VersionNav({
     cleanupGoing.current = cancel;
   };
   const at = versions.findIndex((v) => v.id === current);
-  const entry = (v: (typeof versions)[number], i: number, nested = false) => (
-    <li key={v.id} data-kinds={v.kinds} data-branch={nested ? "nexus" : "argus"}>
+  const entry = (v: (typeof versions)[number], i: number) => (
+    <li key={v.id} data-kinds={v.kinds} data-source={v.source}>
       <a
         href={"#" + v.id}
         aria-current={v.id === current ? "true" : undefined}
@@ -130,51 +88,17 @@ export function VersionNav({
         onClick={(event) => go(event, v.id)}
       >
         <b className="figures">v{v.version}</b>
+        <small className="cl-nav-source">{v.sourceLabel}</small>
         <span>{v.date}</span>
-        {v.note && <small>{v.note}</small>}
+        {v.note && <small className="cl-nav-note">{v.note}</small>}
       </a>
     </li>
   );
   return (
-    <nav className="cl-nav" aria-label={label} data-ready={mark ? "" : undefined}>
-      {mark && (
-        <>
-          <span
-            className="cl-nav-fill"
-            style={{
-              left: `${mark.x + 3.5}px`,
-              top: `${mark.start}px`,
-              bottom: `${Math.max(12, mark.line - mark.y)}px`,
-              transform: `scaleY(${Math.min(1, Math.max(0, (mark.y - mark.start) / Math.max(1, mark.line - mark.start - 12)))})`,
-            }}
-            aria-hidden="true"
-          />
-          <span className="cl-nav-dot" style={{ left: `${mark.x}px`, transform: `translateY(${mark.y}px)` }} aria-hidden="true" />
-        </>
-      )}
-      <ol ref={list}>
-        <li className="cl-nav-heading" data-branch="argus"><strong>{branches.argus}</strong></li>
-        {forkAt < 0 ? mainline.map((v, i) => entry(v, i)) : <>
-          {mainline.slice(0, forkAt).map((v, i) => entry(v, i))}
-          <li className="cl-nav-fork" data-branch="argus">
-            <a
-              className="cl-nav-fork-point"
-              href={"#" + mainline[forkAt].id}
-              aria-current={mainline[forkAt].id === current ? "true" : undefined}
-              data-read={forkAt < at ? "" : undefined}
-              onClick={(event) => go(event, mainline[forkAt].id)}
-            >
-              <b className="figures">v{mainline[forkAt].version}</b>
-              <span>{mainline[forkAt].date}</span>
-              {mainline[forkAt].note && <small>{mainline[forkAt].note}</small>}
-            </a>
-            <ol className="cl-nav-branch">
-              <li className="cl-nav-heading" data-branch="nexus"><strong>{branches.nexus}</strong></li>
-              {nexus.map((v, i) => entry(v, forkAt + 1 + i, true))}
-            </ol>
-          </li>
-          {mainline.slice(forkAt + 1).map((v, i) => entry(v, forkAt + nexus.length + 1 + i))}
-        </>}
+    <nav className="cl-nav" aria-label={label}>
+      <strong className="cl-nav-label">{label}</strong>
+      <ol>
+        {versions.map(entry)}
       </ol>
     </nav>
   );
