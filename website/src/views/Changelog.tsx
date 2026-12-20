@@ -178,7 +178,7 @@ export function Changelog({ lang }: { lang: Language }) {
                       v{note.version}
                     </a>
                   </h2>
-                  {note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
+                  {note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Argus Nexus" : localize(lang, "Latest Nexus")}</span>}
                   {!isNexus(note) && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
                   {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
                   <time dateTime={note.date}>{longDate(note.date, lang)}</time>

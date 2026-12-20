@@ -747,26 +747,14 @@
   position: relative;
   display: grid;
   gap: 18px;
-  padding: 0 0 clamp(48px, 6vw, 72px) 30px;
-  border-left: 1px solid var(--stroke-2);
+  padding: 0 0 clamp(48px, 6vw, 72px);
   scroll-margin-top: calc(var(--header) + 32px);
 }
 .cl-release::after {
   display: none;
 }
 .cl-release-head::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: -36px;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--release-source, var(--ink-3));
-  box-shadow: 0 0 0 1px var(--stroke-2);
-  transform: translateY(-50%);
-  pointer-events: none;
+  display: none;
 }
 .cl-release.is-upstream {
   --release-source: var(--series-io);
@@ -775,8 +763,8 @@
   --release-source: var(--accent);
 }
 .cl-release.is-nexus-latest {
-  margin: 0 0 44px -12px;
-  padding: 22px 22px 28px 41px;
+  margin: 0 0 44px;
+  padding: 22px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--stroke));
   border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 5%, var(--surface));
@@ -786,12 +774,7 @@
   display: none;
 }
 .cl-release.is-nexus-latest .cl-release-head::after {
-  top: 50%;
-  left: -36px;
-  width: 11px;
-  height: 11px;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, var(--surface));
+  display: none;
 }
 .release-badge.is-nexus-latest {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--stroke));
@@ -874,18 +857,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .cl-release.is-arrived .cl-release-head h2 a {
     animation: cl-arrive 1.6s var(--ease);
-  }
-  .cl-release.is-arrived .cl-release-head::before {
-    content: "";
-    position: absolute;
-    top: 0.35em;
-    bottom: 0.35em;
-    left: -18px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--release-source, var(--accent));
-    transform-origin: top;
-    animation: cl-arrive-bar 1.6s var(--ease) both;
   }
 }
 @keyframes cl-arrive {
@@ -1143,9 +1114,6 @@
   }
   .cl-nav a[aria-current] {
     border-color: color-mix(in srgb, var(--accent) 50%, var(--stroke));
-  }
-  .cl-release.is-arrived .cl-release-head::before {
-    left: -12px;
   }
   .cl-cards {
     grid-template-columns: minmax(0, 1fr);
