@@ -68,7 +68,9 @@ fn publish_refresh(pending: &mut Option<Instant>, observed: Option<Instant>) -> 
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BackgroundPolicy {
+    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
     pub(crate) enabled: bool,
+    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
     pub(crate) monitor: Option<argus_core::hardware::HardwareDemand>,
 }
 

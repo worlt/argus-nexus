@@ -443,3 +443,7 @@ Task 1.21 仍未全部验收。最新 live-tests 有 10 个组通过、34 项测
 已构建包含该策略的 x64 Release，并通过 Argus Nexus 自带管理员维护模式更新受保护服务。已安装 `argus-service.exe` 版本 `0.8.0+1859.ge2c2ac9`，SHA-256 与 `target/release/argus.exe` 相同，为 `FEBB3AAA17BFF0B38DD436DF8B624419822826571D7BB82D43639DE71A6C8A71`。本机 SCM 复核为 3600 秒计数重置、5/30/60/120/300 秒重启，非崩溃退出恢复开启；服务当前 Running，PID 25656。
 
 另已启用仅针对 `argus-service.exe` 的 Windows Error Reporting 本地小型转储，最多保留 2 个，位置 `%LOCALAPPDATA%\Argus Nexus\service-crash-dumps`。目录 ACL 仅允许 SYSTEM、Administrators 与当前账户访问。转储可能包含服务内存中的敏感数据，定位完成后应删除转储并移除对应 HKLM LocalDumps 配置。未人为终止服务做故障注入，避免主动中断当前传感器服务。历史退出根因仍未由现有事件还原；若再次崩溃，下一次应检查该目录中的转储。没有运行安装包、没有卸载旧 Argus/PawnIO、未提交或推送。
+
+## 2026-12-20 发布前检查状态
+
+本地发布前检查已完成。修复了 macOS 目标 Clippy 暴露的后台策略字段死代码和两个符号链接判断的跨平台 Clippy 问题。Windows 本机的完整 Rust、Node、文档、翻译、第三方声明和版本发布预检均通过。当前仅剩远端 macOS 目标交叉检查无法在本机复现，因为本机没有该 Rust target。推送前不再进行其他功能改动。

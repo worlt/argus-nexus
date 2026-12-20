@@ -1480,3 +1480,9 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - 新策略已通过 Argus Nexus 管理员维护模式应用到本机服务。已安装服务版本 `0.8.0+1859.ge2c2ac9`，与当前 Release 哈希相同：`FEBB3AAA17BFF0B38DD436DF8B624419822826571D7BB82D43639DE71A6C8A71`。SCM 查询确认新恢复延迟与非崩溃恢复开启；服务当前 Running。
 - 已为 `argus-service.exe` 配置 Windows 小型崩溃转储，最多 2 个，存于 `%LOCALAPPDATA%\Argus Nexus\service-crash-dumps`，ACL 限制为 SYSTEM、Administrators 与当前账户。转储可能含进程内存敏感信息，排障后需清理转储和 HKLM LocalDumps 配置。
 - 服务历史异常退出根因仍未知。没有人为终止服务验证，避免人为中断传感器服务。后续若再发生异常，自动恢复会按递增间隔执行，转储用于进一步定位。未运行安装包、未卸载旧 Argus/PawnIO、未提交或推送。
+
+## 2026-12-20 发布前跨平台检查修复
+
+- 在 macOS 目标 Clippy 预检中发现并修复 3 处跨平台问题。后台策略字段在非 Windows 目标保留为接口数据，两个导入模块的符号链接判断改为同时适配 Windows 重解析点和其他系统的符号链接。
+- 本机已完成发布前检查。前端格式、文档、九语翻译、292 项 Node 测试、Rust 格式、workspace Clippy、workspace 测试、第三方声明、发布版本核对和差异检查均通过。
+- 本机没有可用的 `aarch64-apple-darwin` Rust target。macOS 目标检查仍交由 GitHub Actions 做最终交叉目标验证。
