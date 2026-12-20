@@ -78,7 +78,9 @@ export function VersionNav({
     const branch = link.closest(".cl-nav-branch");
     const start = branch ? branch.getBoundingClientRect().top - navTop + nav.scrollTop + 7 : 12;
     const line = nav.scrollHeight;
-    const x = branch ? branch.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft + 11 : 1;
+    const x = branch
+      ? branch.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft + 12
+      : link.getBoundingClientRect().right - nav.getBoundingClientRect().left + nav.scrollLeft - 12;
     setMark((m) => (m && m.y === y && m.line === line && m.start === start && m.x === x ? m : { y, line, start, x }));
   };
   useEffect(() => {
@@ -156,6 +158,7 @@ export function VersionNav({
           {mainline.slice(0, forkAt).map((v, i) => entry(v, i))}
           <li className="cl-nav-fork" data-branch="argus">
             <a
+              className="cl-nav-fork-point"
               href={"#" + mainline[forkAt].id}
               aria-current={mainline[forkAt].id === current ? "true" : undefined}
               data-read={forkAt < at ? "" : undefined}
