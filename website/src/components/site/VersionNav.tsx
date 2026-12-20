@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { landOn } from "./HashLanding";
 
 // The changelog's version index: it follows the release being read, the last
@@ -9,9 +9,13 @@ export function VersionNav({
   versions,
 }: {
   label: string;
-  versions: { id: string; version: string; date: string; note?: string; kinds: string; source: "argus" | "nexus"; sourceLabel: string }[];
+  versions: { id: string; version: string; date: string; note?: string; kinds: string }[];
 }) {
   const [current, setCurrent] = useState(versions[0]?.id);
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const list = useRef<HTMLOListElement>(null);
+  const [mark, setMark] = useState<{ y: number; line: number } | null>(null);
   const going = useRef<string | null>(null);
   const cleanupGoing = useRef<(() => void) | null>(null);
 
@@ -22,7 +26,6 @@ export function VersionNav({
       const el = document.getElementById(v.id);
       if (el) nodes.push([v.id, el]);
     }
-    nodes.sort((a, b) => (a[1].compareDocumentPosition(b[1]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     const update = () => {
       frame = 0;
       if (going.current) return;
@@ -52,6 +55,28 @@ export function VersionNav({
     };
   }, [versions]);
 
+  // Keep one persistent ResizeObserver rather than recreating it on every current change.
+  const measure = useRef(() => {});
+  measure.current = () => {
+    const ol = list.current;
+    if (!ol) return;
+    const link = ol.querySelector<HTMLElement>(`a[href="#${currentRef.current}"]`);
+    if (!link || !link.offsetParent) return setMark(null);
+    const y = link.offsetTop + 14;
+    const line = ol.offsetHeight;
+    setMark((m) => (m && m.y === y && m.line === line ? m : { y, line }));
+  };
+  useEffect(() => {
+    const ol = list.current;
+    if (!ol) return;
+    const observer = new ResizeObserver(() => measure.current());
+    observer.observe(ol);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    measure.current();
+  }, [current]);
+
   const go = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id);
     if (!target || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -79,25 +104,33 @@ export function VersionNav({
     cleanupGoing.current = cancel;
   };
   const at = versions.findIndex((v) => v.id === current);
-  const entry = (v: (typeof versions)[number], i: number) => (
-    <li key={v.id} data-kinds={v.kinds} data-source={v.source}>
-      <a
-        href={"#" + v.id}
-        aria-current={v.id === current ? "true" : undefined}
-        data-read={i < at ? "" : undefined}
-        onClick={(event) => go(event, v.id)}
-      >
-        <span className="cl-nav-version"><b className="figures">v{v.version}</b><small className="cl-nav-source">{v.sourceLabel}</small></span>
-        <span className="cl-nav-date">{v.date}</span>
-        {v.note && <small className="cl-nav-note">{v.note}</small>}
-      </a>
-    </li>
-  );
   return (
-    <nav className="cl-nav" aria-label={label}>
-      <strong className="cl-nav-label">{label}</strong>
-      <ol>
-        {versions.map(entry)}
+    <nav className="cl-nav" aria-label={label} data-ready={mark ? "" : undefined}>
+      {mark && (
+        <>
+          <span
+            className="cl-nav-fill"
+            style={{ transform: `scaleY(${Math.min(1, Math.max(0, (mark.y + 4.5 - 12) / Math.max(1, mark.line - 24)))})` }}
+            aria-hidden="true"
+          />
+          <span className="cl-nav-dot" style={{ transform: `translateY(${mark.y}px)` }} aria-hidden="true" />
+        </>
+      )}
+      <ol ref={list}>
+        {versions.map((v, i) => (
+          <li key={v.id} data-kinds={v.kinds}>
+            <a
+              href={"#" + v.id}
+              aria-current={v.id === current ? "true" : undefined}
+              data-read={i < at ? "" : undefined}
+              onClick={(event) => go(event, v.id)}
+            >
+              <b className="figures">v{v.version}</b>
+              <span>{v.date}</span>
+              {v.note && <small>{v.note}</small>}
+            </a>
+          </li>
+        ))}
       </ol>
     </nav>
   );

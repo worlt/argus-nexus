@@ -468,12 +468,6 @@
 .cl-head h1 {
   font-size: clamp(2.25rem, 1.5rem + 2.2vw, 3.5rem);
 }
-.cl-head > p:not(.release-language) {
-  max-width: 780px;
-  margin: 14px auto 0;
-  color: var(--ink-2);
-  line-height: 1.7;
-}
 .cl-facts {
   display: flex;
   flex-wrap: wrap;
@@ -485,27 +479,6 @@
   color: var(--ink-3);
   font-size: 0.875rem;
 }
-.cl-facts li {
-  padding: 6px 10px;
-  border: 1px solid var(--stroke);
-  border-radius: 999px;
-  background: var(--surface);
-}
-.cl-source {
-  max-width: 820px;
-  color: var(--ink-3) !important;
-  font-size: 0.875rem;
-  line-height: 1.7;
-}
-.cl-source a {
-  margin-left: 6px;
-  color: var(--accent-text);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.cl-source a:hover {
-  text-decoration: underline;
-}
 .cl-actions {
   display: flex;
   flex-wrap: wrap;
@@ -515,33 +488,13 @@
 }
 .cl-body {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: clamp(32px, 5vw, 72px);
   align-items: start;
 }
 .cl-nav {
   position: sticky;
   top: calc(var(--header) + 40px);
-  max-height: calc(100vh - var(--header) - 64px);
-  padding: 14px 12px 14px 10px;
-  border: 1px solid var(--stroke);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 86%, var(--bg));
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 5%, transparent);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-}
-.cl-nav-label {
-  display: block;
-  margin: 0 0 10px;
-  padding: 0 8px 10px;
-  border-bottom: 1px solid var(--stroke);
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.035em;
 }
 .cl-nav ol {
   position: relative;
@@ -550,17 +503,44 @@
   padding: 0;
   list-style: none;
 }
-.cl-nav li {
-  min-width: 0;
+/* The line, filled in the accent down to the release being read, where a dot
+   rests; the dot slides along it as the reading moves on. */
+.cl-nav::before,
+.cl-nav-fill {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 4.5px;
+  width: 1px;
+  background: var(--stroke-2);
+}
+.cl-nav-fill {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  transform-origin: top;
+  transition: transform 420ms var(--ease);
+}
+.cl-nav-dot {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  box-sizing: content-box;
+  box-shadow: 0 0 0 4px var(--glow);
+  transition: transform 420ms var(--ease);
+  pointer-events: none;
 }
 .cl-nav a {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 12px;
-  row-gap: 2px;
-  min-height: 58px;
-  padding: 9px 10px 9px 18px;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  padding: 7px 10px 7px 24px;
   border-radius: var(--radius-sm);
   color: var(--ink-2);
   text-decoration: none;
@@ -572,7 +552,7 @@
   content: "";
   position: absolute;
   top: 14px;
-  left: 3px;
+  left: 1px;
   width: 7px;
   height: 7px;
   border: 1px solid var(--bg);
@@ -589,10 +569,8 @@
 }
 .cl-nav a[aria-current] {
   color: var(--ink);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
 }
-.cl-nav a[aria-current]::before {
+.cl-nav:not([data-ready]) a[aria-current]::before {
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--glow);
 }
@@ -602,53 +580,26 @@
 .cl-nav b {
   font-weight: 600;
 }
-.cl-nav a > span {
+.cl-nav span {
+  grid-column: 1 / -1;
   color: var(--ink-3);
   font-size: 0.75rem;
-}
-.cl-nav-version {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-.cl-nav-date {
-  justify-self: end;
-  color: var(--ink-3) !important;
-  font-size: 0.75rem !important;
-  white-space: nowrap;
 }
 .cl-nav small {
   align-self: center;
   color: var(--ink-3);
   font-size: 0.6875rem;
 }
-.cl-nav-source {
-  justify-self: start;
-  padding: 2px 7px;
-  border: 1px solid var(--stroke);
-  border-radius: 999px;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.cl-nav li[data-source="nexus"] .cl-nav-source {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--stroke));
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-  color: var(--accent-text);
-}
-.cl-nav-note {
-  grid-column: 1 / -1;
-  color: var(--series-red) !important;
-}
 .cl-main {
   display: grid;
   gap: 28px;
   min-width: 0;
 }
-.cl-history {
+.cl-list {
   display: grid;
   min-width: 0;
 }
+
 /* The kinds of entries to show, as a segmented control with a sliding pill. */
 .cl-filter {
   position: relative;
@@ -734,7 +685,7 @@
   position: relative;
   display: grid;
   gap: 18px;
-  padding: 0 0 clamp(48px, 6vw, 72px) 34px;
+  padding: 0 0 clamp(48px, 6vw, 72px) 30px;
   border-left: 1px solid var(--stroke-2);
   scroll-margin-top: calc(var(--header) + 32px);
 }
@@ -775,11 +726,6 @@
   color: var(--accent-text);
   font-weight: 650;
 }
-.release-badge.is-nexus {
-  border-color: color-mix(in srgb, var(--accent) 32%, var(--stroke));
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-  color: var(--accent-text);
-}
 .release-badge.is-upstream {
   border-color: color-mix(in srgb, var(--series-io) 38%, var(--stroke));
   background: color-mix(in srgb, var(--series-io) 8%, var(--surface));
@@ -793,9 +739,6 @@
   padding-top: clamp(40px, 5vw, 56px);
   border-top: 1px solid var(--stroke);
 }
-.cl-release:not(.is-nexus-latest) {
-  padding-right: clamp(12px, 2vw, 28px);
-}
 .cl-release:not([hidden]).is-nexus-latest {
   padding-top: 22px;
   border-top-color: color-mix(in srgb, var(--accent) 45%, var(--stroke));
@@ -806,7 +749,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  padding-bottom: 2px;
 }
 /* A link to the release, offered beside its date under the pointer. */
 .cl-copy {
@@ -1048,7 +990,7 @@
   margin-right: 0.5em;
   color: var(--ink);
 }
-.cl-history a:not(.cl-release-head a),
+.cl-list a:not(.cl-release-head a),
 .dl-release a {
   color: var(--accent-text);
 }
@@ -1057,7 +999,7 @@
   gap: 18px;
   margin-top: 10px;
 }
-.cl-history code,
+.cl-list code,
 .dl-release code {
   padding: 0.1em 0.35em;
   border-radius: 4px;
@@ -1073,37 +1015,30 @@
   /* The index becomes a row of versions that scrolls sideways. */
   .cl-nav {
     position: static;
-    max-height: none;
     margin: 0 calc(-1 * var(--pad));
-    padding: 0 var(--pad) 4px;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    padding: 0 var(--pad);
     overflow-x: auto;
-    overflow-y: hidden;
     scrollbar-width: none;
   }
   .cl-nav ol {
     display: flex;
     gap: 6px;
   }
+  .cl-nav::before,
+  .cl-nav-fill,
+  .cl-nav-dot,
   .cl-nav a[data-read]::before {
     display: none;
   }
   .cl-nav a {
     display: inline-flex;
-    width: auto !important;
-    min-height: 0;
     padding: 6px 12px;
     border: 1px solid var(--stroke);
     border-radius: 999px;
     white-space: nowrap;
-    text-align: left !important;
   }
   .cl-nav a::before,
-  .cl-nav-date,
-  .cl-nav-note {
+  .cl-nav span {
     display: none;
   }
   .cl-nav a[aria-current] {
@@ -1118,10 +1053,5 @@
   .cl-links {
     margin-left: 0;
     flex-basis: 100%;
-  }
-  .cl-nav-source {
-    border: 0;
-    background: none !important;
-    padding: 0;
   }
 }

@@ -46,13 +46,13 @@ function ReleaseBody({ note, lang }: { note: ReleaseNote; lang: Language }) {
 const copy = {
   zh: {
     title: "Argus Nexus 更新日志",
-    description: "Argus Nexus 各版本的新功能、修复、性能改进与升级提示，来自项目的更新日志。",
+    description: "Argus Nexus 各版本的新功能、修复、性能改进与升级提示，取自项目的更新日志。",
     h1: "更新日志",
     download: "下载",
     rss: "订阅发布",
     releases: "GitHub Releases",
     index: "版本",
-    latest: "最新版",
+    latest: "最新",
     withdrawn: "已撤回",
     page: "发布页",
     compare: "与上一版比较",
@@ -61,12 +61,10 @@ const copy = {
     copyLink: "复制此版本的链接",
     copied: "已复制链接",
     facts: (nexus: number, upstream: number, first: string) => [`${nexus} 个 Argus Nexus 版本`, `${upstream} 个 Argus 原版历史版本`, `Nexus 首个版本发布于 ${first}`],
-    nexusSource: "Argus Nexus",
-    originSource: "Argus 原版",
   },
   en: {
     title: "Argus Nexus changelog",
-    description: "New features, fixes, performance work and upgrade notes in each Argus Nexus release, from the project changelog.",
+    description: "New features, fixes, performance work and upgrade notes in each Argus Nexus release, from the project's changelog.",
     h1: "Changelog",
     download: "Download",
     rss: "Subscribe",
@@ -81,9 +79,7 @@ const copy = {
     copyLink: "Copy a link to this release",
     copied: "Link copied",
     facts: (nexus: number, upstream: number, first: string) => [`${nexus} Argus Nexus releases`, `${upstream} original Argus releases`, `First Nexus release ${first}`],
-    nexusSource: "Argus Nexus",
-    originSource: "Original Argus",
-    sourceNote: "Argus Nexus is based on Argus v0.8.0. Release notes are listed by version and labeled by source. Original Argus releases are refreshed during the site build, with archived notes retained when the network is unavailable.",
+    sourceNote: "Releases are shown by date across two branches, Argus Nexus and original Argus. Upstream releases are refreshed during the site build, with checked-in history retained when the network is unavailable.",
     sourceLink: "Argus Releases",
   },
 };
@@ -93,20 +89,10 @@ export const changelogMetadata = (lang: Language) =>
 
 export function Changelog({ lang }: { lang: Language }) {
   const t = copyFor(lang, copy),
-    notes = [...site.changelog[lang]],
+    notes = [...site.changelog[lang]].sort((a, b) => b.date.localeCompare(a.date) || b.version.localeCompare(a.version)),
     r = site.release;
   const ownNotes = nexusReleases(lang);
-  const isNexusRelease = (note: ReleaseNote) => note.compare.startsWith(repo + "/compare/");
-  const byVersion = (a: ReleaseNote, b: ReleaseNote) => {
-    const av = a.version.split(".").map(Number), bv = b.version.split(".").map(Number);
-    for (let i = 0; i < Math.max(av.length, bv.length); i++) {
-      const difference = (bv[i] ?? 0) - (av[i] ?? 0);
-      if (difference) return difference;
-    }
-    return b.date.localeCompare(a.date);
-  };
-  const releases = [...notes].sort(byVersion);
-  const branchId = (note: ReleaseNote) => `${isNexusRelease(note) ? "nexus" : "argus"}-v${note.version}`;
+  const ownVersions = new Set(ownNotes.map((note) => note.version));
   const first = ownNotes.at(-1);
   // The kinds of entries in any release, new features first, with their
   // titles and how many entries each has across all releases.
@@ -121,25 +107,6 @@ export function Changelog({ lang }: { lang: Language }) {
   const options = [...kinds.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const total = options.reduce((sum, k) => sum + k.count, 0);
   const kindsOf = (note: ReleaseNote) => [...new Set(note.groups.map((g) => g.kind))].join(" ");
-  const renderRelease = (note: ReleaseNote, isNexus: boolean) => {
-    const id = branchId(note);
-    return <article key={id} id={id} className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!isNexus ? " is-upstream" : "") + (note.version === r.version && isNexus ? " is-nexus-latest" : "")} data-kinds={kindsOf(note)}>
-      <header className="cl-release-head" data-rise="">
-        <h2><a href={"#" + id} className="figures">v{note.version}</a></h2>
-        {isNexus && note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Argus Nexus · 最新版" : localize(lang, "Latest Nexus")}</span>}
-        {isNexus && note.version !== r.version && <span className="release-badge is-nexus">{t.nexusSource}</span>}
-        {!isNexus && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
-        {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
-        <time dateTime={note.date}>{longDate(note.date, lang)}</time>
-        <CopyButton className="cl-copy" icon="link" text={origin + localized(lang, "/changelog/") + "#" + id} label={t.copyLink} done={t.copied} />
-        <span className="cl-links">
-          {note.version === r.version && <a href={repo + "/releases/tag/v" + note.version}>{t.page} <Icon name="external" size={13} /></a>}
-          {note.compare?.startsWith(repo) && <a href={note.compare}>{t.compare} <Icon name="external" size={13} /></a>}
-        </span>
-      </header>
-      <ReleaseBody note={note} lang={lang} />
-    </article>;
-  };
   return (
     <SiteFrame lang={lang} path="/changelog/" title={t.title}>
       <div className="site-wrap changelog">
@@ -152,7 +119,7 @@ export function Changelog({ lang }: { lang: Language }) {
               <li key={fact}>{fact}</li>
             ))}
           </ul>}
-          {!nexusPreview && <p className="cl-source">{lang === "zh" ? <>Argus Nexus 基于 Argus v0.8.0 独立发展。下方记录按版本号排列，并标明每个版本的来源；原版发布记录在构建时从上游获取，网络不可用时使用仓库内归档。<a href="https://github.com/Ray-lea/Argus/releases">查看 Argus 原版发布</a></> : <>{t.sourceNote} <a href="https://github.com/Ray-lea/Argus/releases">{t.sourceLink}</a>.</>}</p>}
+          {!nexusPreview && <p className="cl-source">{lang === "zh" ? <>Argus Nexus 基于 Argus v0.8.0 独立发展。原版发布记录在构建时从上游获取，网络不可用时使用仓库内归档。<a href="https://github.com/Ray-lea/Argus/releases">查看 Argus 原版发布</a></> : <>{t.sourceNote} <a href="https://github.com/Ray-lea/Argus/releases">{t.sourceLink}</a>.</>}</p>}
           <div className="cl-actions">
             {!nexusPreview && <DownloadButton
               primary
@@ -177,20 +144,57 @@ export function Changelog({ lang }: { lang: Language }) {
         <div className="cl-body">
           {!nexusPreview && <VersionNav
             label={t.index}
-            versions={releases.map((note) => ({
-              id: branchId(note),
+            versions={notes.map((note) => ({
+              id: "v" + note.version,
               version: note.version,
               date: longDate(note.date, lang),
               note: note.withdrawn ? t.withdrawn : undefined,
               kinds: kindsOf(note),
-              source: isNexusRelease(note) ? "nexus" as const : "argus" as const,
-              sourceLabel: isNexusRelease(note) ? t.nexusSource : t.originSource,
             }))}
           />}
           <div className="cl-main">
           {!nexusPreview && <KindFilter label={t.filter} options={[{ kind: "", title: t.all, count: total }, ...options]} />}
-          {!nexusPreview && <div className="cl-history" aria-label={t.h1}>
-            {releases.map((note) => renderRelease(note, isNexusRelease(note)))}
+          {!nexusPreview && <div className="cl-list">
+            {notes.map((note) => (
+              <article
+                key={note.version}
+                id={"v" + note.version}
+                className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!ownVersions.has(note.version) ? " is-upstream" : "") + (note.version === r.version ? " is-nexus-latest" : "")}
+                data-kinds={kindsOf(note)}
+              >
+                <header className="cl-release-head" data-rise="">
+                  <h2>
+                    <a href={"#v" + note.version} className="figures">
+                      v{note.version}
+                    </a>
+                  </h2>
+                  {note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
+                  {!ownVersions.has(note.version) && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
+                  {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
+                  <time dateTime={note.date}>{longDate(note.date, lang)}</time>
+                  <CopyButton
+                    className="cl-copy"
+                    icon="link"
+                    text={origin + localized(lang, "/changelog/") + "#v" + note.version}
+                    label={t.copyLink}
+                    done={t.copied}
+                  />
+                  <span className="cl-links">
+                    {note.version === r.version && (
+                      <a href={repo + "/releases/tag/v" + note.version}>
+                        {t.page} <Icon name="external" size={13} />
+                      </a>
+                    )}
+                    {note.compare && note.compare.startsWith(repo) && (
+                      <a href={note.compare}>
+                        {t.compare} <Icon name="external" size={13} />
+                      </a>
+                    )}
+                  </span>
+                </header>
+                <ReleaseBody note={note} lang={lang} />
+              </article>
+            ))}
           </div>}
           </div>
         </div>
