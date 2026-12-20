@@ -126,6 +126,24 @@ export function Changelog({ lang }: { lang: Language }) {
   const options = [...kinds.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const total = options.reduce((sum, k) => sum + k.count, 0);
   const kindsOf = (note: ReleaseNote) => [...new Set(note.groups.map((g) => g.kind))].join(" ");
+  const renderRelease = (note: ReleaseNote, isNexus: boolean) => {
+    const id = branchId(note);
+    return <article key={id} id={id} className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!isNexus ? " is-upstream" : "") + (note.version === r.version && isNexus ? " is-nexus-latest" : "")} data-kinds={kindsOf(note)}>
+      <header className="cl-release-head" data-rise="">
+        <h2><a href={"#" + id} className="figures">v{note.version}</a></h2>
+        {isNexus && note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
+        {!isNexus && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
+        {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
+        <time dateTime={note.date}>{longDate(note.date, lang)}</time>
+        <CopyButton className="cl-copy" icon="link" text={origin + localized(lang, "/changelog/") + "#" + id} label={t.copyLink} done={t.copied} />
+        <span className="cl-links">
+          {note.version === r.version && <a href={repo + "/releases/tag/v" + note.version}>{t.page} <Icon name="external" size={13} /></a>}
+          {note.compare?.startsWith(repo) && <a href={note.compare}>{t.compare} <Icon name="external" size={13} /></a>}
+        </span>
+      </header>
+      <ReleaseBody note={note} lang={lang} />
+    </article>;
+  };
   return (
     <SiteFrame lang={lang} path="/changelog/" title={t.title}>
       <div className="site-wrap changelog">
@@ -164,73 +182,30 @@ export function Changelog({ lang }: { lang: Language }) {
           {!nexusPreview && <VersionNav
             label={t.index}
             branches={{ nexus: t.nexusBranch, argus: t.originBranch }}
-            versions={[...nexusBranch, ...originBranch].map((note) => ({
+            mainline={originBranch.map((note) => ({
               id: branchId(note),
               version: note.version,
               date: longDate(note.date, lang),
               note: note.withdrawn ? t.withdrawn : undefined,
               kinds: kindsOf(note),
-              branch: isNexusRelease(note) ? "nexus" as const : "argus" as const,
             }))}
+            nexus={nexusBranch.map((note) => ({
+              id: branchId(note), version: note.version, date: longDate(note.date, lang),
+              note: note.withdrawn ? t.withdrawn : undefined, kinds: kindsOf(note),
+            }))}
+            forkId="argus-v0.8.0"
           />}
           <div className="cl-main">
           {!nexusPreview && <KindFilter label={t.filter} options={[{ kind: "", title: t.all, count: total }, ...options]} />}
-          {!nexusPreview && <div className="cl-branch-map" aria-label={t.branchMap}>
-            <div className="cl-map-root"><span className="cl-map-node" /><b className="figures">Argus v0.8.0</b><small>{t.forkPoint}</small></div>
-            <div className="cl-map-branches">
-              <div className="cl-map-origin"><span className="cl-map-node" />{t.originBranch}<b className="figures">v{originBranch[0]?.version ?? "0.8.0"}</b></div>
-              <div className="cl-map-nexus"><span className="cl-map-node" />{t.nexusBranch}<b className="figures">v{nexusBranch[0]?.version ?? r.version}</b></div>
-            </div>
-          </div>}
-          {!nexusPreview && <div className="cl-branches">
-            {([
-              { id: "nexus", title: t.nexusBranch, releases: nexusBranch },
-              { id: "argus", title: t.originBranch, releases: originBranch },
-            ] as const).map((branch) => <section className={`cl-branch cl-branch-${branch.id}`} key={branch.id}>
-              <h2 className="cl-branch-title">{branch.title}</h2>
-              <div className="cl-list">
-            {branch.releases.map((note) => (
-              <article
-                key={branchId(note)}
-                id={branchId(note)}
-                className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (branch.id === "argus" ? " is-upstream" : "") + (note.version === r.version && branch.id === "nexus" ? " is-nexus-latest" : "")}
-                data-kinds={kindsOf(note)}
-              >
-                <header className="cl-release-head" data-rise="">
-                  <h2>
-                    <a href={"#" + branchId(note)} className="figures">
-                      v{note.version}
-                    </a>
-                  </h2>
-                  {branch.id === "nexus" && note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
-                  {branch.id === "argus" && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
-                  {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
-                  <time dateTime={note.date}>{longDate(note.date, lang)}</time>
-                  <CopyButton
-                    className="cl-copy"
-                    icon="link"
-                    text={origin + localized(lang, "/changelog/") + "#" + branchId(note)}
-                    label={t.copyLink}
-                    done={t.copied}
-                  />
-                  <span className="cl-links">
-                    {note.version === r.version && (
-                      <a href={repo + "/releases/tag/v" + note.version}>
-                        {t.page} <Icon name="external" size={13} />
-                      </a>
-                    )}
-                    {note.compare && note.compare.startsWith(repo) && (
-                      <a href={note.compare}>
-                        {t.compare} <Icon name="external" size={13} />
-                      </a>
-                    )}
-                  </span>
-                </header>
-                <ReleaseBody note={note} lang={lang} />
-              </article>
-            ))}
-              </div>
-            </section>)}
+          {!nexusPreview && <div className="cl-history" aria-label={t.branchMap}>
+            {originBranch.flatMap((note) => {
+              const upstream = renderRelease(note, false);
+              if (note.version !== "0.8.0") return [upstream];
+              return [upstream, <div className="cl-fork-track" key="nexus-fork" aria-label={t.nexusBranch}>
+                <div className="cl-fork-label">{t.nexusBranch}</div>
+                {nexusBranch.map((nexusNote) => renderRelease(nexusNote, true))}
+              </div>];
+            })}
           </div>}
           </div>
         </div>

@@ -508,6 +508,23 @@
   padding: 0;
   list-style: none;
 }
+.cl-nav-branch {
+  margin: 0 0 8px 10px !important;
+  padding-left: 10px !important;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 55%, var(--stroke));
+}
+.cl-nav-fork {
+  position: relative;
+}
+.cl-nav-fork::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 4px;
+  width: 17px;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 55%, var(--stroke));
+}
 .cl-nav-heading {
   position: relative;
   padding: 10px 8px 4px 24px;
@@ -628,147 +645,38 @@
   gap: 28px;
   min-width: 0;
 }
-.cl-branch-map {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
-  min-height: 124px;
-  padding: 16px 20px;
-  overflow: hidden;
-  border: 1px solid var(--stroke);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-.cl-branch-map::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 21%;
-  left: 12%;
-  height: 2px;
-  background: var(--stroke-2);
-}
-.cl-map-root,
-.cl-map-origin,
-.cl-map-nexus {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--stroke);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.cl-map-root {
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 12px 1fr;
-  gap: 4px 9px;
-  margin-right: 20px;
-}
-.cl-map-root .cl-map-node {
-  grid-row: 1 / span 2;
-}
-.cl-map-root small {
-  color: var(--ink-3);
-  font-size: 0.75rem;
-}
-.cl-map-origin b,
-.cl-map-nexus b {
-  margin-left: auto;
-  color: var(--ink);
-}
-.cl-map-node,
-.cl-map-origin-node {
-  z-index: 1;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--series-io);
-  box-shadow: 0 0 0 1px var(--series-io);
-}
-.cl-map-fork {
-  display: none;
-}
-.cl-map-branches {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  padding-left: 24px;
-}
-.cl-map-branches::before {
-  content: "";
-  position: absolute;
-  top: 18px;
-  bottom: 18px;
-  left: 5px;
-  width: 2px;
-  background: var(--stroke-2);
-}
-.cl-map-origin::before,
-.cl-map-nexus::before {
-  content: "";
-  position: absolute;
-  left: -19px;
-  width: 19px;
-  height: 2px;
-  background: var(--stroke-2);
-}
-.cl-map-nexus::before {
-  background: var(--accent);
-}
-.cl-map-nexus {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--stroke));
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-}
-.cl-map-nexus .cl-map-node {
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.cl-branches {
-  display: grid;
-  gap: 40px;
-}
-.cl-branch-title {
-  position: relative;
-  margin: 0 0 22px;
-  padding: 0 0 12px 20px;
-  border-bottom: 1px solid var(--stroke);
-  color: var(--ink);
-  font-size: 1.125rem;
-}
-.cl-branch-title::before {
-  content: "";
-  position: absolute;
-  top: 0.3em;
-  left: 0;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--series-io);
-  box-shadow: 0 0 0 1px var(--series-io);
-}
-.cl-branch-nexus .cl-branch-title::before {
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.cl-branch-nexus .cl-release {
-  border-left-color: color-mix(in srgb, var(--accent) 40%, var(--stroke));
-}
-.cl-branch-nexus .cl-release::after {
-  background: var(--accent);
-}
-.cl-list {
+.cl-history {
   display: grid;
   min-width: 0;
+}
+.cl-fork-track {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  margin: -22px 0 8px 30px;
+  padding-left: 20px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 65%, var(--stroke));
+}
+.cl-fork-track::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -32px;
+  width: 30px;
+  height: 2px;
+  background: color-mix(in srgb, var(--accent) 65%, var(--stroke));
+}
+.cl-fork-label {
+  margin: 0 0 14px;
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.cl-fork-track .cl-release {
+  border-left-color: transparent;
+}
+.cl-fork-track .cl-release::after {
+  background: var(--accent);
 }
 
 /* The kinds of entries to show, as a segmented control with a sliding pill. */
@@ -1161,7 +1069,7 @@
   margin-right: 0.5em;
   color: var(--ink);
 }
-.cl-list a:not(.cl-release-head a),
+.cl-history a:not(.cl-release-head a),
 .dl-release a {
   color: var(--accent-text);
 }
@@ -1170,7 +1078,7 @@
   gap: 18px;
   margin-top: 10px;
 }
-.cl-list code,
+.cl-history code,
 .dl-release code {
   padding: 0.1em 0.35em;
   border-radius: 4px;
@@ -1236,20 +1144,22 @@
     margin-left: 0;
     flex-basis: 100%;
   }
-  .cl-branch-map {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+  .cl-nav-branch {
+    display: flex;
+    gap: 6px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0;
   }
-  .cl-branch-map::before,
-  .cl-map-branches::before,
-  .cl-map-origin::before,
-  .cl-map-nexus::before {
+  .cl-nav-fork::after {
     display: none;
   }
-  .cl-map-root {
-    margin: 0;
+  .cl-fork-track {
+    margin-left: 14px;
+    padding-left: 14px;
   }
-  .cl-map-branches {
-    padding-left: 0;
+  .cl-fork-track::before {
+    left: -16px;
+    width: 14px;
   }
 }

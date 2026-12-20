@@ -1,5 +1,12 @@
 # Argus Nexus 会话交接
 
+## 2026-12-20 更新日志 Git 式分叉效果（最新）
+
+- 用户明确要求以 Argus `v0.8.0` 为分叉节点，页面要表现为一条原版主线从此处分出 Nexus 支线。已撤掉并列分组与独立分支说明卡，改为原版版本流中嵌入 Nexus 支线，版本目录同步嵌套显示；各支线按版本号倒序，Nexus `v0.8.1` 保留醒目标记。
+- `corepack pnpm --dir website run build:vercel` 通过，318 个页面生成；`corepack pnpm --dir website run check:vercel` 通过，14 项测试、185 个 HTML 文件与 17,953 个内部链接/锚点校验通过；`git diff --check` 通过。
+- 浏览器检查未能生成截图。项目 Chrome/Edge 检查器启动后进程立即退出，与此前环境故障相同。临时预览端口 `4388` 已关闭。
+- 这批分叉图改动尚需推送，并核对新提交的 Vercel 部署状态。构建期间 GitHub Release 资产请求失败，本机构建依照现有逻辑使用仓库回退数据，动态 Release 拉取未由本机构建覆盖。
+
 ## 2026-12-20 更新日志分支视觉修复（最新）
 
 - 更新日志现以 Argus `v0.8.0` 为分叉点，呈现 Argus 原版主线与 Argus Nexus 支线。两条记录按版本号由新到旧排列，Nexus 当前版 `v0.8.1` 保持醒目。
