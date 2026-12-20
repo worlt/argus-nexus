@@ -94,6 +94,7 @@ export function Changelog({ lang }: { lang: Language }) {
   const ownNotes = nexusReleases(lang);
   const ownVersions = new Set(ownNotes.map((note) => note.version));
   const first = ownNotes.at(-1);
+  const isNexus = (note: ReleaseNote) => note.compare.startsWith(repo + "/compare/");
   // The kinds of entries in any release, new features first, with their
   // titles and how many entries each has across all releases.
   const kinds = new Map<string, { kind: string; title: string; count: number }>();
@@ -107,7 +108,7 @@ export function Changelog({ lang }: { lang: Language }) {
   const options = [...kinds.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const total = options.reduce((sum, k) => sum + k.count, 0);
   const kindsOf = (note: ReleaseNote) => [...new Set(note.groups.map((g) => g.kind))].join(" ");
-  const sourceLabel = (note: ReleaseNote) => ownVersions.has(note.version) ? "AGN" : "AG";
+  const sourceLabel = (note: ReleaseNote) => isNexus(note) ? "AGN" : "AG";
   return (
     <SiteFrame lang={lang} path="/changelog/" title={t.title}>
       <div className="site-wrap changelog">
@@ -155,7 +156,7 @@ export function Changelog({ lang }: { lang: Language }) {
               date: longDate(note.date, lang),
               note: note.withdrawn ? t.withdrawn : undefined,
               kinds: kindsOf(note),
-              source: ownVersions.has(note.version) ? "agn" : "ag",
+              source: isNexus(note) ? "agn" : "ag",
               sourceLabel: sourceLabel(note),
             }))}
           />}
@@ -166,7 +167,7 @@ export function Changelog({ lang }: { lang: Language }) {
               <article
                 key={note.version}
                 id={changelogHash(note).slice(1)}
-                className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!ownVersions.has(note.version) ? " is-upstream" : "") + (note.version === r.version ? " is-nexus-latest" : "")}
+                className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!isNexus(note) ? " is-upstream" : "") + (note.version === r.version ? " is-nexus-latest" : "")}
                 data-kinds={kindsOf(note)}
               >
                 <header className="cl-release-head" data-rise="">
@@ -176,7 +177,7 @@ export function Changelog({ lang }: { lang: Language }) {
                     </a>
                   </h2>
                   {note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
-                  {!ownVersions.has(note.version) && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
+                  {!isNexus(note) && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
                   {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
                   <time dateTime={note.date}>{longDate(note.date, lang)}</time>
                   <CopyButton
