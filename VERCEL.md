@@ -6,6 +6,6 @@
 2. 在 GitHub 仓库列表中找到并导入 `worlt/argus-nexus`。
 3. 保持仓库中的默认设置，点击 **Deploy**。
 
-无需填写环境变量。预览保留完整网站与应用界面演示，下载页会说明 Nexus 尚无可下载发行版。此预览期间，更新日志页显示 Nexus 发布状态，避免将 Argus 上游的历史发行记录展示成 Nexus 版本。部分应用演示和历史文档源自 Argus 上游，仓库保留了相应来源及许可信息。
+无需填写环境变量。Vercel 使用与官网相同的 Nexus 发布元数据和静态校验。下载页链接到 Nexus GitHub Releases 中的安装版和免安装版，更新日志只展示 Nexus 自身的发行信息；GitHub 元数据暂不可用时，构建使用仓库内的 Nexus 回退数据。部分应用演示和历史文档源自 Argus 上游，仓库保留了相应来源及许可信息。
 
 如果 Vercel 要求手动填写，项目根目录请选择仓库根目录，构建命令为 `corepack pnpm --dir website build:vercel`，输出目录为 `target/official-web/dist/site`。不要配置 Argus 上游域名、签名密钥或 Cloudflare 项目。
