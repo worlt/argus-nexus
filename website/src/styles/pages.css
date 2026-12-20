@@ -600,14 +600,16 @@
   transform: scale(1.22);
   box-shadow:
     0 0 0 3px var(--surface),
-    0 0 0 6px color-mix(in srgb, var(--source-agn) 34%, transparent);
+    0 0 0 6px color-mix(in srgb, var(--source-agn) 52%, transparent),
+    0 0 12px color-mix(in srgb, var(--source-agn) 28%, transparent);
 }
 .cl-nav li[data-source="ag"] a[aria-current]::before {
   background: var(--source-ag);
   transform: scale(1.22);
   box-shadow:
     0 0 0 3px var(--surface),
-    0 0 0 6px color-mix(in srgb, var(--source-ag) 34%, transparent);
+    0 0 0 6px color-mix(in srgb, var(--source-ag) 52%, transparent),
+    0 0 12px color-mix(in srgb, var(--source-ag) 28%, transparent);
 }
 .cl-nav a[data-read]::before {
   background: var(--ink-3);
@@ -755,7 +757,7 @@
 .cl-release-head::after {
   content: "";
   position: absolute;
-  top: 0.48rem;
+  top: 50%;
   left: -36px;
   width: 9px;
   height: 9px;
@@ -763,6 +765,7 @@
   border-radius: 50%;
   background: var(--release-source, var(--ink-3));
   box-shadow: 0 0 0 1px var(--stroke-2);
+  transform: translateY(-50%);
   pointer-events: none;
 }
 .cl-release.is-upstream {
@@ -783,7 +786,7 @@
   display: none;
 }
 .cl-release.is-nexus-latest .cl-release-head::after {
-  top: 0.48rem;
+  top: 50%;
   left: -36px;
   width: 11px;
   height: 11px;
@@ -904,6 +907,7 @@
   }
 }
 .cl-release-head h2 {
+  margin: 0;
   font-family: var(--display);
   font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
   letter-spacing: -0.01em;
