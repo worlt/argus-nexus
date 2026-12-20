@@ -384,9 +384,9 @@ function inline(text, rewrite) {
       if (part.type === "link_open") part.attrSet("href", rewrite(part.attrGet("href")));
   return markdown.renderer.render(tokens, markdown.options, {});
 }
-export function releaseNotes(text, tag) {
+export function releaseNotes(text, tag, sourceRepo = repo) {
   const rewrite = (href) =>
-    /^[a-z]+:/i.test(href) || href.startsWith("#") ? href : repo + "/blob/" + tag + "/" + href;
+    /^[a-z]+:/i.test(href) || href.startsWith("#") ? href : sourceRepo + "/blob/" + tag + "/" + href;
   return text
     .replace(/\r\n/g, "\n")
     .split(/^## /m)
@@ -438,6 +438,19 @@ function compareSemver(a, b) {
   return 0;
 }
 
+export function upstreamReleaseSections(body) {
+  const section = (heading) => {
+    const marker = "## " + heading;
+    const start = body.indexOf(marker);
+    if (start < 0) return "";
+    const contentStart = body.indexOf("\n", start + marker.length);
+    if (contentStart < 0) return "";
+    const next = body.indexOf("\n## ", contentStart + 1);
+    return body.slice(contentStart + 1, next < 0 ? body.length : next).trim();
+  };
+  return { zh: section("简体中文"), en: section("English") };
+}
+
 // Every language's release notes by site language from changelog/<locale>.md,
 // filtered to versions <= the latest published release so shallow clones work.
 async function changelogs(release, at) {
@@ -472,6 +485,45 @@ async function changelogs(release, at) {
       ...note,
       withdrawn: withdrawn.has(note.version),
     }));
+  }
+  // Refresh upstream history at build time. If GitHub is unavailable, the
+  // checked-in changelog above remains the complete offline fallback.
+  try {
+    const response = await fetch("https://api.github.com/repos/Ray-lea/Argus/releases?per_page=30", {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "Argus-Nexus-website-build" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw Error("GitHub returned " + response.status);
+    const upstreamReleases = await response.json();
+    const upstreamRepo = "https://github.com/Ray-lea/Argus";
+    const additions = { zh: [], en: [] };
+    for (let index = 0; index < upstreamReleases.length; index++) {
+      const item = upstreamReleases[index];
+      if (item.draft || item.prerelease || !item.body) continue;
+      const sections = upstreamReleaseSections(item.body);
+      const previous = upstreamReleases[index + 1]?.tag_name;
+      if (!previous) continue;
+      for (const language of ["zh", "en"]) {
+        if (!sections[language]) continue;
+        const heading = `## [${item.tag_name.replace(/^v/, "")}](${upstreamRepo}/compare/${previous}...${item.tag_name}) - ${item.published_at.slice(0, 10)}`;
+        const parsed = releaseNotes(heading + "\n\n" + sections[language], item.tag_name, upstreamRepo)[0];
+        if (parsed) additions[language].push({ ...parsed, sourceLanguage: language });
+      }
+    }
+    const latest = (lang) => {
+      const existing = result[lang] ?? [];
+      const latestExisting = existing.filter((note) => note.compare.startsWith(upstreamRepo + "/compare/")).reduce((date, note) => Math.max(date, Date.parse(note.date) || 0), 0);
+      return additions[lang].filter((note) => (Date.parse(note.date) || 0) > latestExisting);
+    };
+    const zhLatest = latest("zh");
+    const enLatest = latest("en");
+    for (const { id } of languages) {
+      const current = result[id] ?? [];
+      const live = id === "zh" || id === "zh-TW" ? zhLatest : enLatest;
+      result[id] = [...current, ...live.filter((note) => !current.some((old) => old.version === note.version))];
+    }
+  } catch (error) {
+    console.warn("[website] Upstream release refresh unavailable; using checked-in history: " + error.message);
   }
   return result;
 }

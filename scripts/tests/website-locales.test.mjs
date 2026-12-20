@@ -5,6 +5,7 @@ import { choiceKeys, languages, localized, languageOfPath, notesLanguage, offere
 import { translateValue } from "../../website/src/lib/translate.ts";
 import { labelTables, translateHtml } from "../../website/scripts/translate-html.mjs";
 import { prepareReplicaCatalogs } from "../../website/scripts/locales.mjs";
+import { releaseNotes, upstreamReleaseSections } from "../../website/scripts/content.mjs";
 import { textErrors } from "../lib/locale-validation.mjs";
 
 test("website routes round-trip and missing release notes fall back to a source language", () => {
@@ -14,6 +15,16 @@ test("website routes round-trip and missing release notes fall back to a source 
     assert.equal(notesLanguage(id), ["zh", "zh-TW"].includes(id) ? "zh" : "en");
   }
   assert.equal(languageOfPath("/docs/dev/"), "zh");
+});
+test("upstream release bodies retain separate Chinese and English notes", () => {
+  const sections = upstreamReleaseSections("**简体中文** · **English**\n\n## 简体中文\n\n### 修复\n\n- **问题修复**：中文说明。\n\n## English\n\n### Fixes\n\n- **Bug fix**: English details.\n\n## 下载文件说明\n\nNot part of the notes.");
+  assert.match(sections.zh, /中文说明/);
+  assert.doesNotMatch(sections.zh, /English details|下载文件说明/);
+  assert.match(sections.en, /English details/);
+  assert.doesNotMatch(sections.en, /Not part of the notes/);
+  const note = releaseNotes("## [0.9.1](https://github.com/Ray-lea/Argus/compare/v0.9.0...v0.9.1) - 2026-12-17\n\n" + sections.zh, "v0.9.1", "https://github.com/Ray-lea/Argus")[0];
+  assert.equal(note.version, "0.9.1");
+  assert.match(note.groups[0].items[0].html, /中文说明/);
 });
 test("the demo's system choice follows the first supported browser language", () => {
   assert.equal(preferredLanguage(["it-IT", "de-AT", "en-US"]), "de");

@@ -1,5 +1,13 @@
 # Argus Nexus 会话交接
 
+## 2026-12-20 官网更新日志来源分支与隐私修正
+
+- `website/src/views/Changelog.tsx` 将 Nexus 和 Argus 原版发布统一按日期排序，以来源标记区分两条历史，并单独突出 Nexus 当前最新版。更新日志保留项目内历史；构建时从 Argus GitHub Releases 同步中英文正文，失败回退本地存档。
+- `PRIVACY.md` 已更新 Nexus 独立更新线路、Vercel 托管和 `worlt/argus-nexus` 反馈入口；七种网站语言翻译一并更新。
+- 验证通过：`corepack pnpm --dir website run check:vercel`（14 项测试、185 个 HTML 页面和 17,953 个内部链接/锚点）、`corepack pnpm --dir website run build:vercel`（318 页）、`corepack pnpm docs:lint`、`git diff --check`。
+- 本机匿名 GitHub API 返回 403 额度限制，静态预览因此使用 13 条归档历史，没能展示在线拉取的 Argus `v0.9.x`。正文解析逻辑用合成中英文案例覆盖。无头 Edge 启动即退出，无法做浏览器截图。
+- 仍需推送当前网站改动并监控 Vercel。部署完成后查看线上 `/changelog/` 是否按日期排序、Nexus v0.8.1 是否高亮、Argus 新版本是否出现，并检查中英文及其他语言隐私页。
+
 ## 2026-12-20 官网内容与稳定文档复核
 
 - 修正稳定文档来源：本地未指定覆盖项时，`/docs/` 读取当前正式发行标签（现为 `v0.8.1`），`/docs/dev/` 读取工作区；分别指定 `ARGUS_DOCS_STABLE_REF` 和 `ARGUS_DOCS_DEV_REF` 时按指定提交读取。

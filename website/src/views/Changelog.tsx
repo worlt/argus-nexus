@@ -7,13 +7,13 @@ import { KindFilter } from "@/components/site/KindFilter";
 import { SiteFrame } from "@/components/site/SiteFrame";
 import { VersionNav } from "@/components/site/VersionNav";
 import { pageMetadata } from "@/lib/page";
-import { changelogLanguage, localized, nexusPreview, origin, repo, site, text, type Language, type ReleaseNote } from "@/lib/site";
+import { changelogLanguage, localized, nexusPreview, nexusReleases, origin, repo, site, text, type Language, type ReleaseNote } from "@/lib/site";
 import { languageInfo } from "@/lib/languages";
 
 // A release's notice, intro and groups of entries; new features as cards.
 function ReleaseBody({ note, lang }: { note: ReleaseNote; lang: Language }) {
   return (
-    <div lang={languageInfo(changelogLanguage(lang)).tag} className="release-content">
+    <div lang={languageInfo(note.sourceLanguage ?? changelogLanguage(lang)).tag} className="release-content">
       {note.notice && (
         <p className="cl-notice">
           <Icon name="alert" size={16} />
@@ -60,7 +60,7 @@ const copy = {
     all: "全部",
     copyLink: "复制此版本的链接",
     copied: "已复制链接",
-    facts: (count: number, first: string) => [`${count} 个版本`, `首个版本发布于 ${first}`],
+    facts: (nexus: number, upstream: number, first: string) => [`${nexus} 个 Argus Nexus 版本`, `${upstream} 个 Argus 原版历史版本`, `Nexus 首个版本发布于 ${first}`],
   },
   en: {
     title: "Argus Nexus changelog",
@@ -78,7 +78,9 @@ const copy = {
     all: "All",
     copyLink: "Copy a link to this release",
     copied: "Link copied",
-    facts: (count: number, first: string) => [`${count} releases`, `First released ${first}`],
+    facts: (nexus: number, upstream: number, first: string) => [`${nexus} Argus Nexus releases`, `${upstream} original Argus releases`, `First Nexus release ${first}`],
+    sourceNote: "Releases are shown by date across two branches, Argus Nexus and original Argus. Upstream releases are refreshed during the site build, with checked-in history retained when the network is unavailable.",
+    sourceLink: "Argus Releases",
   },
 };
 
@@ -87,9 +89,11 @@ export const changelogMetadata = (lang: Language) =>
 
 export function Changelog({ lang }: { lang: Language }) {
   const t = copyFor(lang, copy),
-    notes = site.changelog[lang],
+    notes = [...site.changelog[lang]].sort((a, b) => b.date.localeCompare(a.date) || b.version.localeCompare(a.version)),
     r = site.release;
-  const first = notes.at(-1);
+  const ownNotes = nexusReleases(lang);
+  const ownVersions = new Set(ownNotes.map((note) => note.version));
+  const first = ownNotes.at(-1);
   // The kinds of entries in any release, new features first, with their
   // titles and how many entries each has across all releases.
   const kinds = new Map<string, { kind: string; title: string; count: number }>();
@@ -108,13 +112,14 @@ export function Changelog({ lang }: { lang: Language }) {
       <div className="site-wrap changelog">
         <header className="cl-head">
           <h1>{t.h1}</h1>
-          {lang !== changelogLanguage(lang) && <p className="release-language">{localize(lang, changelogLanguage(lang) === "zh" ? "Release notes are shown in Simplified Chinese." : "Release notes are shown in English.")}</p>}
+          {lang !== "zh" && lang !== "zh-TW" && lang !== "en" && notes.some((note) => note.sourceLanguage === "en") && <p className="release-language">{localize(lang, "Recent Argus original release notes are shown in English.")}</p>}
           {nexusPreview && <p>{lang === "zh" ? "Nexus 尚无已发布版本或更新日志。界面资料取自 Argus 上游。" : "Nexus has no published releases or release notes yet. Interface information is based on Argus upstream."}</p>}
           {!nexusPreview && <ul className="cl-facts figures">
-            {t.facts(notes.length, first ? longDate(first.date, lang) : "").map((fact) => (
+            {t.facts(ownNotes.length, notes.length - ownNotes.length, first ? longDate(first.date, lang) : "").map((fact) => (
               <li key={fact}>{fact}</li>
             ))}
           </ul>}
+          {!nexusPreview && <p className="cl-source">{lang === "zh" ? <>??????????????Argus Nexus ? Argus ???????????????????????????????????????????? <a href="https://github.com/Ray-lea/Argus/releases">Argus Releases</a>?</> : <>{t.sourceNote} <a href="https://github.com/Ray-lea/Argus/releases">{t.sourceLink}</a>.</>}</p>}
           <div className="cl-actions">
             {!nexusPreview && <DownloadButton
               primary
@@ -150,11 +155,11 @@ export function Changelog({ lang }: { lang: Language }) {
           <div className="cl-main">
           {!nexusPreview && <KindFilter label={t.filter} options={[{ kind: "", title: t.all, count: total }, ...options]} />}
           {!nexusPreview && <div className="cl-list">
-            {notes.map((note, i) => (
+            {notes.map((note) => (
               <article
                 key={note.version}
                 id={"v" + note.version}
-                className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "")}
+                className={"cl-release" + (note.withdrawn ? " is-withdrawn" : "") + (!ownVersions.has(note.version) ? " is-upstream" : "") + (note.version === r.version ? " is-nexus-latest" : "")}
                 data-kinds={kindsOf(note)}
               >
                 <header className="cl-release-head" data-rise="">
@@ -163,7 +168,8 @@ export function Changelog({ lang }: { lang: Language }) {
                       v{note.version}
                     </a>
                   </h2>
-                  {i === 0 && <span className="release-badge">{t.latest}</span>}
+                  {note.version === r.version && <span className="release-badge is-nexus-latest">{lang === "zh" ? "Nexus 最新版" : localize(lang, "Latest Nexus")}</span>}
+                  {!ownVersions.has(note.version) && <span className="release-badge is-upstream">{lang === "zh" ? "Argus 原版" : localize(lang, "Original Argus")}</span>}
                   {note.withdrawn && <span className="release-badge is-muted">{t.withdrawn}</span>}
                   <time dateTime={note.date}>{longDate(note.date, lang)}</time>
                   <CopyButton

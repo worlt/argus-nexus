@@ -87,6 +87,7 @@ export interface FeatureDemo {
 export interface ReleaseNote {
   version: string;
   date: string;
+  sourceLanguage?: "zh" | "en";
   // GitHub's comparison with the previous release; empty for the first.
   compare: string;
   notice: string;
