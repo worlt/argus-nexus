@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { landOn } from "./HashLanding";
 
 // The changelog's version index: it follows the release being read, the last
@@ -14,9 +14,6 @@ export function VersionNav({
   const [current, setCurrent] = useState(versions[0]?.id);
   const currentRef = useRef(current);
   currentRef.current = current;
-  const list = useRef<HTMLOListElement>(null);
-  const [mark, setMark] = useState<{ y: number } | null>(null);
-  const [segments, setSegments] = useState<{ top: number; height: number; source: "ag" | "agn" }[]>([]);
   const going = useRef<string | null>(null);
   const cleanupGoing = useRef<(() => void) | null>(null);
 
@@ -56,49 +53,6 @@ export function VersionNav({
     };
   }, [versions]);
 
-  // Keep one persistent ResizeObserver rather than recreating it on every current change.
-  const measure = useRef(() => {});
-  measure.current = () => {
-    const ol = list.current;
-    if (!ol) return;
-    const centers = versions.map((version) => {
-      const link = ol.querySelector<HTMLElement>(`a[href="#${version.id}"]`);
-      if (!link || !link.offsetParent) return null;
-      return link.offsetTop + link.offsetHeight / 2;
-    });
-    const currentIndex = versions.findIndex((version) => version.id === currentRef.current);
-    const currentCenter = currentIndex >= 0 ? centers[currentIndex] : null;
-    if (currentCenter == null) {
-      setMark(null);
-    } else {
-      const y = currentCenter - 4.5;
-      setMark((m) => (m && m.y === y ? m : { y }));
-    }
-    const nextSegments = versions.slice(0, -1).flatMap((version, index) => {
-      const start = centers[index];
-      const end = centers[index + 1];
-      if (start == null || end == null || end <= start) return [];
-      return [{ top: start, height: end - start, source: version.source }];
-    });
-    setSegments((previous) => {
-      if (previous.length === nextSegments.length && previous.every((segment, index) => {
-        const next = nextSegments[index];
-        return segment.top === next.top && segment.height === next.height && segment.source === next.source;
-      })) return previous;
-      return nextSegments;
-    });
-  };
-  useEffect(() => {
-    const ol = list.current;
-    if (!ol) return;
-    const observer = new ResizeObserver(() => measure.current());
-    observer.observe(ol);
-    return () => observer.disconnect();
-  }, []);
-  useLayoutEffect(() => {
-    measure.current();
-  }, [current]);
-
   const go = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id);
     if (!target || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -130,25 +84,9 @@ export function VersionNav({
     <nav
       className="cl-nav"
       aria-label={label}
-      data-ready={mark ? "" : undefined}
       data-source={versions.find((v) => v.id === current)?.source}
-      data-first-source={versions[0]?.source}
     >
-      {mark && (
-        <>
-          <span className="cl-nav-dot" style={{ transform: `translateY(${mark.y}px)` }} aria-hidden="true" />
-        </>
-      )}
-      <ol ref={list}>
-        {segments.map((segment, index) => (
-          <span
-            className="cl-nav-segment"
-            data-source={segment.source}
-            key={`${segment.source}-${index}-${segment.top}`}
-            style={{ top: `${segment.top}px`, height: `${segment.height}px` }}
-            aria-hidden="true"
-          />
-        ))}
+      <ol>
         {versions.map((v, i) => (
           <li key={v.id} data-kinds={v.kinds} data-source={v.source}>
             <a
