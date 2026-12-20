@@ -108,7 +108,9 @@ export function Changelog({ lang }: { lang: Language }) {
   const options = [...kinds.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const total = options.reduce((sum, k) => sum + k.count, 0);
   const kindsOf = (note: ReleaseNote) => [...new Set(note.groups.map((g) => g.kind))].join(" ");
-  const sourceLabel = (note: ReleaseNote) => isNexus(note) ? "AGN" : "AG";
+  const sourceLabel = (note: ReleaseNote) => isNexus(note)
+    ? (lang === "zh" ? "Argus Nexus" : "Argus Nexus")
+    : (lang === "zh" ? "Argus 原版" : "Original Argus");
   return (
     <SiteFrame lang={lang} path="/changelog/" title={t.title}>
       <div className="site-wrap changelog">

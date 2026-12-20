@@ -465,6 +465,10 @@
   padding: clamp(48px, 7vw, 88px) 0 clamp(40px, 5vw, 64px);
   text-align: center;
 }
+.changelog {
+  --source-agn: color-mix(in srgb, var(--accent) 82%, #315a7d);
+  --source-ag: color-mix(in srgb, var(--series-io) 78%, #7a5a28);
+}
 .cl-head h1 {
   font-size: clamp(2.25rem, 1.5rem + 2.2vw, 3.5rem);
 }
@@ -545,9 +549,12 @@
   background: var(--stroke-2);
 }
 .cl-nav-fill {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--source-agn) 70%, transparent);
   transform-origin: top;
   transition: transform 420ms var(--ease);
+}
+.cl-nav[data-source="ag"] .cl-nav-fill {
+  background: color-mix(in srgb, var(--source-ag) 72%, transparent);
 }
 .cl-nav-dot {
   position: absolute;
@@ -558,11 +565,15 @@
   height: 7px;
   border: 1px solid var(--bg);
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--source-agn);
   box-sizing: content-box;
   box-shadow: 0 0 0 4px var(--glow);
   transition: transform 420ms var(--ease);
   pointer-events: none;
+}
+.cl-nav[data-source="ag"] .cl-nav-dot {
+  background: var(--source-ag);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--source-ag) 16%, var(--surface));
 }
 .cl-nav a {
   position: relative;
@@ -593,10 +604,10 @@
     box-shadow 160ms ease;
 }
 .cl-nav li[data-source="agn"] a::before {
-  background: var(--accent);
+  background: var(--source-agn);
 }
 .cl-nav li[data-source="ag"] a::before {
-  background: var(--series-io);
+  background: var(--source-ag);
 }
 .cl-nav a:hover {
   background: var(--surface-2);
@@ -608,6 +619,10 @@
 .cl-nav:not([data-ready]) a[aria-current]::before {
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--glow);
+}
+.cl-nav[data-source="ag"] a[aria-current]::before {
+  background: var(--source-ag);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--source-ag) 16%, var(--surface));
 }
 .cl-nav a[data-read]::before {
   background: color-mix(in srgb, var(--accent) 55%, var(--ink-3));
@@ -623,19 +638,22 @@
 .cl-nav em {
   grid-column: 2;
   justify-self: start;
-  padding: 1px 5px;
-  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--stroke));
+  width: max-content;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--source-agn) 58%, var(--stroke));
   border-radius: 999px;
-  color: var(--accent-text);
-  font-size: 0.625rem;
+  background: color-mix(in srgb, var(--source-agn) 9%, transparent);
+  color: var(--source-agn);
+  font-size: 0.6875rem;
   font-style: normal;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.2;
 }
 .cl-nav li[data-source="ag"] em {
-  border-color: color-mix(in srgb, var(--series-io) 42%, var(--stroke));
-  color: color-mix(in srgb, var(--series-io) 78%, var(--ink));
+  border-color: color-mix(in srgb, var(--source-ag) 58%, var(--stroke));
+  background: color-mix(in srgb, var(--source-ag) 10%, transparent);
+  color: var(--source-ag);
 }
 .cl-nav small {
   align-self: center;
@@ -868,7 +886,7 @@
     left: -18px;
     width: 3px;
     border-radius: 2px;
-    background: var(--accent);
+    background: var(--release-source, var(--accent));
     transform-origin: top;
     animation: cl-arrive-bar 1.6s var(--ease) both;
   }

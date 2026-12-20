@@ -105,7 +105,12 @@ export function VersionNav({
   };
   const at = versions.findIndex((v) => v.id === current);
   return (
-    <nav className="cl-nav" aria-label={label} data-ready={mark ? "" : undefined}>
+    <nav
+      className="cl-nav"
+      aria-label={label}
+      data-ready={mark ? "" : undefined}
+      data-source={versions.find((v) => v.id === current)?.source}
+    >
       {mark && (
         <>
           <span
