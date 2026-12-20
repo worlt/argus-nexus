@@ -87,9 +87,8 @@ export function VersionNav({
         data-read={i < at ? "" : undefined}
         onClick={(event) => go(event, v.id)}
       >
-        <b className="figures">v{v.version}</b>
-        <small className="cl-nav-source">{v.sourceLabel}</small>
-        <span>{v.date}</span>
+        <span className="cl-nav-version"><b className="figures">v{v.version}</b><small className="cl-nav-source">{v.sourceLabel}</small></span>
+        <span className="cl-nav-date">{v.date}</span>
         {v.note && <small className="cl-nav-note">{v.note}</small>}
       </a>
     </li>
