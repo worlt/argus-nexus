@@ -98,6 +98,44 @@ test("all site catalogs have matching keys, placeholders and protected identifie
     }
   }
 });
+
+test("site catalogs contain no replacement-question-mark or damaged MB words", async () => {
+  for (const { id } of languages.filter(item => !["zh", "en"].includes(item.id))) {
+    const catalog = JSON.parse(await readFile(new URL(`../../website/src/locales/${id}.json`, import.meta.url), "utf8"));
+    for (const [key, value] of Object.entries(catalog)) {
+      if (typeof value !== "string") continue;
+      assert.doesNotMatch(value, /\?{2,}|[A-Za-z]\?[A-Za-z]|\bMB[a-z]/, `${id}: ${key}`);
+    }
+  }
+});
+
+test("site locale JSON does not repeat translation keys", async () => {
+  for (const { id } of languages.filter(item => !["zh", "en"].includes(item.id))) {
+    const source = await readFile(new URL(`../../website/src/locales/${id}.json`, import.meta.url), "utf8");
+    const keys = new Set();
+    for (const match of source.matchAll(/^\s*"((?:[^"\\]|\\.)*)"\s*:/gm)) {
+      const key = JSON.parse(`"${match[1]}"`);
+      assert.ok(!keys.has(key), `${id} repeats ${key}`);
+      keys.add(key);
+    }
+  }
+});
+
+test("new curve comparison copy is translated in every non-English site catalog", async () => {
+  const keys = [
+    "Documentation (Simplified Chinese)",
+    "Median time from the mouse click until the window shows the target content.",
+    "The same sample load is drawn two ways: Argus Nexus moves the curve at the display's refresh rate, Task Manager jumps once per update.",
+  ];
+  for (const { id } of languages.filter(item => !["zh", "en"].includes(item.id))) {
+    const catalog = JSON.parse(await readFile(new URL(`../../website/src/locales/${id}.json`, import.meta.url), "utf8"));
+    for (const key of keys) {
+      assert.ok(catalog[key], `${id} is missing ${key}`);
+      assert.notEqual(catalog[key], key, `${id} falls back to English for ${key}`);
+    }
+  }
+});
+
 test("demo dictionaries cover each language without untranslated fallbacks", async () => {
   const result = await prepareReplicaCatalogs();
   assert.deepEqual(result.missing, []);
