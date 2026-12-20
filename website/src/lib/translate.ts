@@ -3,6 +3,11 @@ const patterns = new WeakMap<Messages, { match: RegExp; names: string[]; text: s
 
 export function translate(messages: Messages, source: string): string {
   if (Object.hasOwn(messages, source)) return messages[source];
+  // Website copy occasionally changes the product attribution from the
+  // upstream name to the Nexus name. Keep old catalog entries usable while
+  // the catalog is being refreshed, then prefer the current wording above.
+  const legacySource = source.replace(/\bArgus Nexus\b/g, "Argus");
+  if (legacySource !== source && Object.hasOwn(messages, legacySource)) return messages[legacySource].replace(/\bArgus\b(?! Nexus)/g, "Argus Nexus");
   const core = source.trim();
   if (core !== source && Object.hasOwn(messages, core)) return source.replace(core, messages[core]);
   let rules = patterns.get(messages);
