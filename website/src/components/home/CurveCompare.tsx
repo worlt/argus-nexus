@@ -7,28 +7,28 @@ import { sampleAt, span } from "../replica/model";
 
 const text = {
   zh: {
-    argus: "Argus",
+    argus: "Argus Nexus",
     argusNote: "连续流动",
     native: "任务管理器",
     nativeNote: "每次刷新跳一格",
     rate: (hz: number) =>
-      `此屏幕约 ${hz} Hz：Argus 的曲线每秒移动 ${hz} 次，任务管理器每秒移动 1 次。`,
+      `此屏幕约 ${hz} Hz：Argus Nexus 的曲线每秒移动 ${hz} 次，任务管理器每秒移动 1 次。`,
     measuring: "正在测量此屏幕的刷新率…",
   },
   en: {
-    argus: "Argus",
+    argus: "Argus Nexus",
     argusNote: "Flows continuously",
     native: "Task Manager",
     nativeNote: "Jumps once per update",
     rate: (hz: number) =>
-      `This display runs at about ${hz} Hz: the Argus curve moves ${hz} times a second, Task Manager's once.`,
+      `This display runs at about ${hz} Hz: the Argus Nexus curve moves ${hz} times a second, Task Manager's once.`,
     measuring: "Measuring this display's refresh rate…",
   },
 };
 const compareReadout = { format: (v: number) => Math.round(v) + "%" };
 const common = [48, 50, 60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 280, 360];
 
-// The same recorded CPU load drawn both ways, side by side.
+// The same deterministic demo CPU load drawn both ways, side by side.
 export default function CurveCompare({ lang }: { lang: Language }) {
   const t = useSiteCopy(text);
   const root = useRef<HTMLDivElement>(null);

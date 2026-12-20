@@ -163,6 +163,8 @@
   "基础字号 11–20 px，标题与辅助文字按比例调整。": "settings.json:appearance.fontDesc",
   "登录 Windows 时启动": "onboarding.json:background.autostart",
   "在托盘中静默启动。": "settings.json:startup.autostart.desc",
+  "极轻量后台模式": "settings.json:startup.ultraLightweight.title",
+  "关闭窗口后仅按已开启的组件保活，跳过进程明细采样，启用低功耗调度并回收内存": "settings.json:startup.ultraLightweight.desc",
   "默认页面": "settings.json:startup.startPage.title",
   "启动 Argus 后首次显示窗口时打开的页面。": "settings.json:startup.startPage.desc",
   "关闭窗口时保留在托盘": "onboarding.json:background.closeToTray",

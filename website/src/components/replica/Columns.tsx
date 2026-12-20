@@ -249,7 +249,7 @@ export const visibleColumns = (p: ColumnPrefs) => p.selected.map((key) => byKey.
 const MB = 1024 * 1024;
 const TB = 1024 ** 4;
 const priorityBase: Record<string, number> = { 实时: 24, 高: 13, 高于正常: 10, 正常: 8, 低于正常: 6, 低: 4 };
-const quiet = new Set(["cargo.exe", "rustc.exe", "rust-analyzer.exe", "rust-analyzer-proc-macro-srv.exe", "argus.exe"]);
+const quiet = new Set(["cargo.exe", "rustc.exe", "rust-analyzer.exe", "rust-analyzer-proc-macro-srv.exe", "ArgusNexus.exe"]);
 const isQuiet = (p: Process) => quiet.has(p.exe) || p.exe.startsWith("argus-service-");
 const userTime = (p: Process) => Math.round(p.cpuTime * (0.58 + noise(p.pid * 3 + 1, 0) * 0.3));
 const describe = (p: Process) =>
@@ -279,7 +279,7 @@ const products: Record<string, [string, string]> = {
   "WindowsTerminal.exe": ["Windows Terminal", "1.21.3231.0"],
   "mspaint.exe": ["Microsoft Paint", "11.2410.28.0"],
   "Notepad.exe": ["Windows Notepad", "11.2410.21.0"],
-  "argus.exe": ["Argus", appVersion],
+  "ArgusNexus.exe": ["Argus Nexus", appVersion],
   "pwsh.exe": ["PowerShell", "7.4.6.500"],
   "node.exe": ["Node.js", "22.12.0"],
   "OneDrive.exe": ["Microsoft OneDrive", "24.226.1110.0004"],
@@ -318,7 +318,7 @@ export const versionInfo = (p: Process): [string, string] | null =>
     : (products[p.exe] ?? (p.path.startsWith("C:\\Windows\\") ? ["Microsoft® Windows® Operating System", "10.0.26100.2605"] : null));
 export const architecture = (p: Process) => (p.glyph === "kernel" ? "" : "64 位 (x64)");
 /** The demo runs as administrator: Argus and the system's accounts hold elevated tokens. */
-export const elevatedOf = (p: Process) => (p.glyph === "kernel" ? "" : p.exe === "argus.exe" || p.user.startsWith("NT AUTHORITY") ? "是" : "否");
+export const elevatedOf = (p: Process) => (p.glyph === "kernel" ? "" : p.exe === "ArgusNexus.exe" || p.user.startsWith("NT AUTHORITY") ? "是" : "否");
 export const commandLine = (p: Process) =>
   p.glyph === "kernel" ? "" : `"${p.path}"` + (p.args ? " " + p.args : "");
 const addressSpace = (p: Process) => {

@@ -14,7 +14,7 @@ export async function GET() {
       .map((page) => [page.data.source, page]),
   );
   const parts = [
-    `# Argus Nexus documentation (${stable.label})\n\n> ${about.en.description}\n\nThe documentation is written in Chinese. ${nexusPreview ? "以下为 Argus 上游文档全文。" : "以下为 Argus 稳定版文档全文。"}`,
+    `# Argus Nexus documentation (${stable.label})\n\n> ${about.en.description}\n\nThe documentation is written in Chinese. 以下为 Argus Nexus 稳定版文档全文。`,
   ];
   {
     for (const item of stable.nav.flatMap((group) => chapterPages(group.items))) {

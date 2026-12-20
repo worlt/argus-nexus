@@ -75,7 +75,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             {
               type: "icon",
               text: "下载",
-              label: site.nexusPreview ? "Nexus 下载状态" : "下载 Argus " + site.release.tag,
+              label: "下载 Argus Nexus " + site.release.tag,
               url: "/download/",
               icon: <DocIcon name="Download" />,
             },

@@ -40,6 +40,8 @@ const homeDocs = nativeStable ? stable : development;
 export const docs = (file: string, hash = "") =>
   (homeDocs.routes[file] ?? development.routes[file] ?? homeDocs.base) + (hash ? "#" + hash : "");
 
+// The current Nexus UI contrasted with Task Manager. Historical latency values
+// are separately labelled as Argus 0.3.4 in Home.tsx and LatencyBoard.tsx.
 // Only rows where the two tools differ; each names the place in the window
 // that shows it (ShowPage.tsx): a page, a view of the process list, or a
 // device of the performance page.
@@ -59,6 +61,7 @@ export const differences = (lang: Language): Difference[] =>
         ["Performance and efficiency cores", "Filter the per-core view by P and E cores with separate clocks", "Logical processors without core types", "cpu-cores"],
         ["GPU power and clocks", "The Performance page shows GPU power draw, core and memory clocks and each engine's load", "Utilization, memory and temperature only", "gpu"],
         ["Battery health", "The Performance page shows health, cycle count, design capacity and charge or discharge power", "Not shown", "battery"],
+        ["Ultra-lightweight background mode", "Closes the UI process when hidden in the tray, keeping resident memory under 10 MB while sampling continues", "Keeps the full UI process in memory when minimized", null],
       ]
     : [
         ["哪个进程占用了端口", "连接页列出 TCP、UDP 端点，可按端口精确搜索、断开连接", "无，需要资源监视器或命令行", "connections"],
@@ -73,48 +76,33 @@ export const differences = (lang: Language): Difference[] =>
         ["性能核与能效核", "多核视图按 P 核、E 核筛选，分别显示频率", "逻辑处理器不区分核心类型", "cpu-cores"],
         ["显卡功耗与频率", "性能页显示显卡功耗、核心与显存频率，以及各引擎的占用", "只有占用率、显存与温度", "gpu"],
         ["电池健康度", "性能页显示健康度、循环次数、设计容量与充放电功率", "不显示", "battery"],
+        ["极轻量后台模式", "隐藏到托盘后可释放界面进程，将常驻内存降至 10 MB 以内并继续后台采集", "最小化后仍保留完整界面进程", null],
       ]);
 
 type Question = [string, string, string, string];
 export const questions = (lang: Language): Question[] =>
-  nexusPreview
-    ? localize(lang, lang !== "zh"
-      ? [
-          ["status", "Is Argus Nexus available to download?", "No. This site is a preview and no Nexus installer or release has been published.", localized(lang, "/download/")],
-          ["demo-source", "Is the interface demo a Nexus release?", "No. It reproduces the inherited Argus interface for demonstration. Its source and license are documented in the repository.", repo + "/blob/main/UPSTREAM.md"],
-          ["license", "Where are the source and license notices?", "The Nexus source repository contains the project license and upstream attribution, including the notices for inherited code and documentation.", repo + "/blob/main/UPSTREAM.md"],
-          ["privacy", "What data does this website collect?", "The preview has no custom analytics or advertising. The hosting provider processes request data to deliver and protect the site. See the privacy page for details.", localized(lang, "/privacy/")],
-          ["contact", "How do I contact the project?", "Use GitHub Issues for questions and suggestions. Security reports should use the private reporting route when GitHub makes it available.", repo + "/issues"],
-        ]
-      : [
-          ["status", "Argus Nexus 可以下载了吗？", "还不能。当前是网站预览，Nexus 尚未发布安装包或发行版。", localized(lang, "/download/")],
-          ["demo-source", "界面演示是 Nexus 发行版吗？", "不是。演示复现了继承自 Argus 的应用界面，仅用于展示。来源和许可记录在项目仓库中。", repo + "/blob/main/UPSTREAM.md"],
-          ["license", "在哪里查看源码与许可声明？", "Nexus 源代码仓库包含项目许可证和上游来源说明，其中列出继承代码与文档的声明。", repo + "/blob/main/UPSTREAM.md"],
-          ["privacy", "网站会收集哪些数据？", "预览网站没有自建分析或广告代码。网站托管服务商会为提供和保护网站处理请求数据，详情见隐私说明。", localized(lang, "/privacy/")],
-          ["contact", "如何联系项目？", "一般问题与建议请通过 GitHub Issues 提交。安全问题请在 GitHub 提供私密报告入口时使用该入口。", repo + "/issues"],
-        ])
-    : localize(lang, lang !== "zh"
+  localize(lang, lang !== "zh"
     ? [
-        ["replace", "Can Argus replace the Windows Task Manager?", "Yes. Turn on the replacement in Settings → Permissions and Ctrl+Shift+Esc, the taskbar menu and taskmgr open Argus. It needs the optional privileged service and one administrator approval; turning it off restores Task Manager.", docs("docs/architecture/task-manager.md")],
-        ["antivirus", "Why does security software flag the Task Manager replacement?", "The replacement hands taskmgr.exe launches to Argus through the IFEO Debugger value, a mechanism some malware also uses, so Kaspersky, Malwarebytes and others may report that registry value. Exclusions for files or folders do not cover this detection. Report a false positive to the vendor, or restore Task Manager in Settings → Permissions and open Argus with its global shortcut, Ctrl+Alt+Esc by default.", docs("docs/guide/settings/task-manager.md", "安全软件的拦截")],
+        ["replace", "Can Argus Nexus replace the Windows Task Manager?", "Yes. Turn on the replacement in Settings → Permissions and Ctrl+Shift+Esc, the taskbar menu and taskmgr open Argus Nexus. It needs the optional privileged service and one administrator approval; turning it off restores Task Manager.", docs("docs/architecture/task-manager.md")],
+        ["antivirus", "Why does security software flag the Task Manager replacement?", "The replacement hands taskmgr.exe launches to Argus Nexus through the IFEO Debugger value, a mechanism some malware also uses, so Kaspersky, Malwarebytes and others may report that registry value. Exclusions for files or folders do not cover this detection. Report a false positive to the vendor, or restore Task Manager in Settings → Permissions and open Argus Nexus with its global shortcut, Ctrl+Alt+Esc by default.", docs("docs/guide/settings/task-manager.md", "安全软件的拦截")],
         ["admin", "Does it need to run as administrator?", "Standard rights are enough to view processes and resource use. The optional privileged service handles operations and collection that require additional permissions, including controlling services and collecting per-process network traffic. Installing it requires administrator approval; the interface can keep standard rights.", docs("docs/guide/settings/permissions.md")],
         ["windows", "Which versions of Windows are supported?", "Windows 10 22H2 (build 19045) and later, including Windows 11, on x64 and ARM64, with a DirectX 11 capable graphics device and driver.", docs("docs/guide/hardware-data.md", "系统兼容范围")],
-        ["background", "How much does it cost to keep running?", "Hidden in the tray, the window stops drawing; sampling, history and rules continue. The tray and minimized states each have their own sampling interval, five seconds by default. While the desktop or taskbar monitor is on, sampling keeps the refresh rate of the visible window.", docs("docs/guide/resident-mode.md")],
-        ["temperature", "Why is the CPU temperature missing?", "Windows does not report processor temperature directly. With kernel sensors turned on in Settings → Permissions, Argus reads temperatures, power and per-core values through the privileged service and the signed PawnIO driver.", docs("docs/guide/hardware-data.md")],
+        ["background", "How much does it cost to keep running?", "Hidden in the tray, the window stops drawing while sampling, history and rules continue. Turning on ultra-lightweight background mode in Settings → Startup closes the UI process when hidden and keeps resident memory under 10 MB.", docs("docs/guide/resident-mode.md")],
+        ["temperature", "Why is the CPU temperature missing?", "Windows does not report processor temperature directly. With kernel sensors turned on in Settings → Permissions, Argus Nexus reads temperatures, power and per-core values through the privileged service and the signed PawnIO driver.", docs("docs/guide/hardware-data.md")],
         ["ai-data", "What can AI clients read?", "With Settings → AI access turned on, AI clients on this computer can read processes, performance, history, services and startup items through MCP; they cannot end processes or change settings. Command lines, window titles, account names, network connections and addresses, serial numbers and SMART data are not given to them. An AI client may send query results to the model service it uses; check its privacy terms before turning this on.", docs("docs/guide/settings/ai-access.md")],
-        ["privacy", "Does Argus upload anything?", "Process lists, history and settings stay on the computer. Argus has no usage telemetry, ad tracking or automatic crash reporting. Network access covers update checks and downloads, optional PawnIO downloads, and external links opened on request. Update checks can be switched to manual in Settings. With AI access turned on, whether the data an AI client reads is uploaded depends on that client.", localized(lang, "/privacy/")],
+        ["privacy", "Does Argus Nexus upload anything?", "Process lists, history and settings stay on the computer. Argus Nexus has no usage telemetry, ad tracking or automatic crash reporting. Network access covers update checks and downloads from GitHub Releases, optional PawnIO downloads, and external links opened on request. Update checks can be switched to manual in Settings.", localized(lang, "/privacy/")],
         ["portable", "Installer or portable?", "The installed version goes in Program Files and supports in-app updates. The portable version is a single EXE that runs directly, shares settings and history with the installed version, and requires manual updates.", localized(lang, "/download/")],
-        ["program-files", "Why are there Argus folders in Program Files when it is installed elsewhere?", "The privileged service, “Run as administrator” and kernel sensors run as SYSTEM or administrator without asking each time, so wherever Argus is installed, their files are kept in Program Files, which only administrators can change. They are created only when these features are turned on.", docs("docs/guide/settings/permissions.md")],
+        ["program-files", "Why are there Argus Nexus folders in Program Files when it is installed elsewhere?", "The privileged service, “Run as administrator” and kernel sensors run as SYSTEM or administrator without asking each time, so wherever Argus Nexus is installed, their files are kept in Program Files, which only administrators can change. They are created only when these features are turned on.", docs("docs/guide/settings/permissions.md")],
       ]
     : [
-        ["replace", "Argus 能替代系统任务管理器吗？", "可以。在“设置 → 权限”中开启替换后，Ctrl+Shift+Esc、任务栏菜单和运行 taskmgr 都会打开 Argus。该功能依赖可选的特权服务，需一次管理员授权；关闭后恢复系统任务管理器。", docs("docs/architecture/task-manager.md")],
-        ["antivirus", "开启替换后，安全软件为什么提示风险？", "替换通过 IFEO 的 Debugger 值把 taskmgr.exe 的启动转给 Argus，部分恶意程序也使用这一机制，卡巴斯基、Malwarebytes 等因此可能报告该注册表值。按文件或文件夹添加的排除不覆盖这类检测。可向厂商提交误报，或在“设置 → 权限”中恢复 Windows 任务管理器，改用全局快捷键（默认 Ctrl+Alt+Esc）打开 Argus。", docs("docs/guide/settings/task-manager.md", "安全软件的拦截")],
+        ["replace", "Argus Nexus 能替代系统任务管理器吗？", "可以。在“设置 → 权限”中开启替换后，Ctrl+Shift+Esc、任务栏菜单和运行 taskmgr 都会打开 Argus Nexus。该功能依赖可选的特权服务，需一次管理员授权；关闭后恢复系统任务管理器。", docs("docs/architecture/task-manager.md")],
+        ["antivirus", "开启替换后，安全软件为什么提示风险？", "替换通过 IFEO 的 Debugger 值把 taskmgr.exe 的启动转给 Argus Nexus，部分恶意程序也使用这一机制，卡巴斯基、Malwarebytes 等因此可能报告该注册表值。按文件或文件夹添加的排除不覆盖这类检测。可向厂商提交误报，或在“设置 → 权限”中恢复 Windows 任务管理器，改用全局快捷键（默认 Ctrl+Alt+Esc）打开 Argus Nexus。", docs("docs/guide/settings/task-manager.md", "安全软件的拦截")],
         ["admin", "需要以管理员身份运行吗？", "标准权限下即可查看进程与资源占用。控制服务、统计每进程网络流量等需要额外权限的操作与采集可交由特权服务执行；安装服务需要管理员授权，界面可继续保持标准权限。", docs("docs/guide/settings/permissions.md")],
         ["windows", "支持哪些 Windows 版本？", "Windows 10 22H2（内部版本 19045）及以上版本，含 Windows 11，支持 x64 与 ARM64；需要支持 DirectX 11 的图形设备与驱动。", docs("docs/guide/hardware-data.md", "系统兼容范围")],
-        ["background", "常驻后台占用多少资源？", "隐藏到托盘后窗口停止绘制，采样、历史记录和规则继续运行。托盘与最小化状态的采样间隔可分别设置，默认均为 5 秒。开启桌面监控或任务栏监控时，采样保持窗口显示时的刷新频率。", docs("docs/guide/resident-mode.md")],
-        ["temperature", "为什么看不到 CPU 温度？", "Windows 不直接提供处理器温度。在“设置 → 权限”开启内核传感器后，Argus 通过特权服务和签名的 PawnIO 驱动读取温度、功耗与每核读数。", docs("docs/guide/hardware-data.md")],
+        ["background", "常驻后台占用多少资源？", "隐藏到托盘后窗口停止绘制，采样、历史记录和规则继续运行。在“设置 → 启动”中开启极轻量后台模式后，隐藏到托盘时会释放界面进程，常驻内存可控制在 10 MB 以内。", docs("docs/guide/resident-mode.md")],
+        ["temperature", "为什么看不到 CPU 温度？", "Windows 不直接提供处理器温度。在“设置 → 权限”开启内核传感器后，Argus Nexus 通过特权服务和签名的 PawnIO 驱动读取温度、功耗与每核读数。", docs("docs/guide/hardware-data.md")],
         ["ai-data", "AI 客户端能读取哪些数据？", "开启“设置 → AI 访问”后，本机的 AI 客户端可通过 MCP 只读查询进程、性能、历史记录、服务与启动项，不能结束进程或更改设置。命令行、窗口标题、账户名、网络连接与地址、序列号与 SMART 数据不提供给 AI 客户端。AI 客户端可能把查询结果发送给其使用的模型服务，开启前请确认该客户端的隐私规则。", docs("docs/guide/settings/ai-access.md")],
-        ["privacy", "Argus 会上传数据吗？", "进程列表、历史记录和设置保存在本机。Argus 未内置使用遥测、广告追踪或自动崩溃上报。联网包括更新检查与下载、按需下载 PawnIO，以及主动打开的外部链接；更新检查可在设置中改为手动。开启 AI 访问后，AI 客户端读取的数据是否上传，取决于该客户端。", localized(lang, "/privacy/")],
+        ["privacy", "Argus Nexus 会上传数据吗？", "进程列表、历史记录和设置保存在本机。Argus Nexus 未内置使用遥测、广告追踪或自动崩溃上报。联网仅涵盖来自 GitHub Releases 的更新检查与下载、按需下载 PawnIO，以及主动打开的外部链接；更新检查可在设置中改为手动。", localized(lang, "/privacy/")],
         ["portable", "安装版和免安装版怎么选？", "安装版安装到 Program Files，支持应用内更新。免安装版是单个 EXE，直接运行，与安装版共用设置和历史数据，需要手动更新。", localized(lang, "/download/")],
-        ["program-files", "安装到其他位置后，为什么 Program Files 中仍有 Argus 的文件夹？", "特权服务、管理员运行与内核传感器的程序无需每次确认即以 SYSTEM 或管理员身份运行，因此无论 Argus 安装在哪里，它们的文件都放在只有管理员能修改的 Program Files，仅在开启这些功能后创建。", docs("docs/guide/settings/permissions.md")],
+        ["program-files", "安装到其他位置后，为什么 Program Files 中仍有 Argus Nexus 的文件夹？", "特权服务、管理员运行与内核传感器的程序无需每次确认即以 SYSTEM 或管理员身份运行，因此无论 Argus Nexus 安装在哪里，它们的文件都放在只有管理员能修改的 Program Files，仅在开启这些功能后创建。", docs("docs/guide/settings/permissions.md")],
       ]);

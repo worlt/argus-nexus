@@ -125,7 +125,7 @@ CPU 温度与功耗的来源可悬停查看；GPU 功耗优先显示瓦数，仅
 
 ## 历史
 
-历史页显示 Argus 运行时每 5 秒记录一帧的系统读数，以及当时占用最高的进程。记录默认保存在 `%LOCALAPPDATA%\dev.argus.taskmanager\history`；需要保留旧记录时，先备份该文件夹。记录内容、图表操作、保留策略与文件格式见[历史](history.md)。
+历史页显示 Argus Nexus 运行时每 5 秒记录一帧的系统读数，以及当时占用最高的进程。记录默认保存在 `%LOCALAPPDATA%\dev.worlt.argusnexus\history`；需要保留旧记录时，先备份该文件夹。记录内容、图表操作、保留策略与文件格式见[历史](history.md)。
 
 ## 运行新任务
 
@@ -270,16 +270,16 @@ Windows 触摸屏支持点按按钮、选择列表项，以及双击展开或折
 
 版本号与发行版相同。从未发布的提交构建的测试版本，在版本号后附加提交数与提交的短哈希，例如 `0.3.4+583.g4c638d7`，便于确认所用的构建。
 
-版本信息下方的两张卡片分别链接 [Argus 官网](https://argustask.com/) 和 [GitHub 仓库](https://github.com/Ray-lea/Argus)。单击卡片打开对应的首页，卡片底部的按钮直接打开常用页面：
+版本信息下方的入口分别链接 Argus Nexus 的 [GitHub 项目](https://github.com/worlt/argus-nexus) 与 [问题反馈](https://github.com/worlt/argus-nexus/issues)。单击入口打开对应页面，卡片底部的按钮提供常用入口：
 
-- **官网**：**下载**、**使用指南**、**更新日志**。下载与更新日志页按界面语言打开，使用指南仅有中文版。
-- **GitHub**：**问题反馈**（选择问题类型的页面）、**讨论区**和**发行版**。
+- **项目**：**发行版**、仓库主页与源码。
+- **问题反馈**：提交缺陷或功能建议，也可在 [GitHub Discussions](https://github.com/worlt/argus-nexus/discussions) 交流。
 
-**交流与反馈**可打开 QQ 群邀请或复制群号 `453803497`；**Telegram 频道**可打开频道页面或复制频道链接 [t.me/argustask](https://t.me/argustask)。**第三方组件**列出开源组件及许可证。
+Argus Nexus 目前通过 GitHub 提供问题反馈与社区讨论入口。**第三方组件**列出开源组件及许可证。
 
 ### 日志
 
-单击**打开日志文件夹**可查看 `%LOCALAPPDATA%\dev.argus.taskmanager\logs\diagnostics`。`argus.log` 记录系统版本、渲染器、传感器和特权功能状态，以及运行程序的 SHA-256，可用来区分同版本号的不同构建。失败记录包含具体步骤、系统错误码及相关路径。
+单击**打开日志文件夹**可查看 `%LOCALAPPDATA%\dev.worlt.argusnexus\logs\diagnostics`。`argus.log` 记录系统版本、渲染器、传感器和特权功能状态，以及运行程序的 SHA-256，可用来区分同版本号的不同构建。失败记录包含具体步骤、系统错误码及相关路径。
 
 日志仅保存在本机，不记录命令行、凭据或文件内容。时间戳包含本地日期、毫秒及 UTC 偏移，时区查询失败时使用 `+00:00`。
 

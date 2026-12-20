@@ -22,7 +22,7 @@ import { SiteFrame } from "@/components/site/SiteFrame";
 import { SiteLink } from "@/components/site/SiteLink";
 import { differences, docs, fastest, latency, questions } from "@/lib/home-content";
 import { pageMetadata } from "@/lib/page";
-import { about, localized, mebibytes, nexusPreview, origin, releases, site, softwareSchema, stable, text, type Language } from "@/lib/site";
+import { about, development, localized, mebibytes, nexusPreview, origin, releases, site, softwareSchema, stable, text, type Language } from "@/lib/site";
 
 const r = site.release,
   installer = r.files.installer,
@@ -36,47 +36,47 @@ const copy = {
   en: {
     h1: ["A fast, modern,", "information-rich Windows task manager"],
     pill: ["Released ", "What's new"],
-    replace: ["Replaces Task Manager", "opens Argus"],
+    replace: ["Replaces Task Manager", "opens Argus Nexus"],
     download: "Download for Windows",
     other: "Portable and checksums",
     facts: ["Windows 10 / 11 · x64 · ARM64", "installer " + mebibytes(installer.size) + " MiB", "Open source · AGPL-3.0"],
-    intro: ["Made for finding what is wrong.", " Pages appear within tens of milliseconds and curves move with the display; ports, file locks, per-process disk I/O, disk health and 30 days of history are available in one place."],
-    fast: ["Fast", "From a click to the page on screen, Argus needs a fraction of Task Manager's time.", " Back from CPU to Processes: " + fastest.argus + " ms against " + fastest.native + " ms."],
+    intro: ["Made for finding what is wrong.", " Pages appear within tens of milliseconds and curves move with the display; ports, file locks, per-process disk I/O, disk health, ultra-lightweight background mode and 30 days of history are available in one place."],
+    fast: ["Historical timings", "This historical comparison uses Argus 0.3.4 and does not represent current Argus Nexus performance.", " CPU → Processes: " + fastest.argus + " ms for Argus 0.3.4 against " + fastest.native + " ms for Task Manager."],
     note: "Median time from the mouse click until the window shows the target content.",
     raw: "Raw data",
     modern: ["Modern", "A native window drawn by the GPU, in step with every frame of the display.", " Look, accent and theme follow Windows."],
-    curves: ["Curves that flow", "The same recorded load drawn two ways: Argus moves the curve at the display's refresh rate, Task Manager jumps once per update."],
-    keys: ["Show or hide it any time", "The global shortcut can be changed or turned off. Hidden in the tray, the window stops drawing while sampling, history and rules continue."],
+    curves: ["Curves that flow", "The same sample load is drawn two ways: Argus Nexus moves the curve at the display's refresh rate, Task Manager jumps once per update."],
+    keys: ["Show or hide it any time", "The global shortcut can be changed or turned off. Hidden in the tray, the window stops drawing — or exits completely in ultra-lightweight mode — while sampling, history and rules continue."],
     native: ["Native from end to end", "Rust and GPUI Kit power the interface. Process and hardware data come from NT and Win32 interfaces; Direct3D 11 draws the window and DirectComposition composes it."],
     pipe: [["Collect", "NT · Win32"], ["Draw", "Direct3D 11"], ["Compose", "DirectComposition"], ["Display", "Refresh rate"]],
     rich: ["Information-rich", "What Task Manager leaves to other tools, or does not show.", " Only the rows where the two differ."],
-    head: ["When you need", "Argus", "Task Manager"],
+    head: ["When you need", "Argus Nexus", "Task Manager"],
     ai: ["AI access", "AI clients on this computer can read processes, performance, history, services and startup items through MCP.", " Off by default and without a network port; clients cannot end processes or change settings."],
-    ask: ["Ask an AI client", "The client calls Argus's tools and answers from the latest sample and the saved history; queries do not make Argus sample more.", "Sample conversations and data are made up and do not stand for any particular AI client."],
+    ask: ["Ask an AI client", "The client calls Argus Nexus's tools and answers from the latest sample and the saved history; queries do not make Argus Nexus sample more.", "Sample conversations and data are made up and do not stand for any particular AI client."],
     askCopy: { client: "AI client", samples: "Sample questions", enabled: "Enabled", disabled: "Disabled" },
     // Chip, question, what each call found, answer; the calls are in `askCalls`.
     chats: [
-      ["Why was it slow yesterday?", "Why did the PC suddenly slow down yesterday afternoon?", ["1 period: 15:05–15:20, CPU 94% on average, up to 92 °C"], "From 15:05 to 15:20 yesterday, CPU usage stayed above 90% and the temperature reached 92 °C, mostly from **HandBrakeCLI.exe** (71% on average), then Code.exe (9%). Right-click it in Argus to lower its priority or turn on efficiency mode, so encoding does not slow down other work."],
+      ["Why was it slow yesterday?", "Why did the PC suddenly slow down yesterday afternoon?", ["1 period: 15:05–15:20, CPU 94% on average, up to 92 °C"], "From 15:05 to 15:20 yesterday, CPU usage stayed above 90% and the temperature reached 92 °C, mostly from **HandBrakeCLI.exe** (71% on average), then Code.exe (9%). Right-click it in Argus Nexus to lower its priority or turn on efficiency mode, so encoding does not slow down other work."],
       ["What uses the most memory?", "Which program is using the most memory right now?", ["4 programs, by memory, highest first"], "Counted by program, **msedge.exe** uses the most: 2.67 GB across 14 processes, then Code.exe with 1.34 GB and Photoshop.exe with 1.02 GB. Closing browser tabs that are not in use frees memory."],
-      ["What runs at startup?", "Which programs run automatically when Windows starts?", ["14 items, 8 of them enabled"], "There are 14 startup items and 8 of them are enabled, including OneDrive, Discord, PowerToys and Microsoft Teams. Through Argus they can only be read, not changed; to speed up startup, disable rarely used items on Argus's Startup page."],
+      ["What runs at startup?", "Which programs run automatically when Windows starts?", ["14 items, 8 of them enabled"], "There are 14 startup items and 8 of them are enabled, including OneDrive, Discord, PowerToys and Microsoft Teams. Through Argus Nexus they can only be read, not changed; to speed up startup, disable rarely used items on Argus Nexus's Startup page."],
     ],
     guard: {
       title: "Read-only, on this computer only",
       facts: [
         ["Read-only", "Processes, performance, history, services and startup items can be read; clients cannot end processes or change services, startup items or settings."],
-        ["This computer only", "Clients reach Argus through a named pipe that answers only unsandboxed programs of the same Windows user; no network port is opened."],
+        ["This computer only", "Clients reach Argus Nexus through a named pipe that answers only unsandboxed programs of the same Windows user; no network port is opened."],
         ["Off by default", "Turn it on in Settings → AI access; the status card shows the client and time of the latest query."],
         ["Left out", "Command lines, window titles, account names, network connections and addresses, serial numbers, disk details and SMART data. User folders in paths appear as environment variables."],
       ],
       privacy: "An AI client may send query results to the model service it uses; check its privacy terms before turning this on.",
     },
     setup: {
-      title: "Add Argus to an AI client",
+      title: "Add Argus Nexus to an AI client",
       text: "Turn on AI access in Settings, then send the instruction to an AI client that can run commands or edit files, or add the configuration by hand.",
       manual: "Add by hand",
       path: "The program path is the one shown on the settings card; for the portable version it is where the program is.",
     },
-    setupCopy: { ways: "Ways to add Argus", copy: "Copy", copied: "Copied", failed: "Could not copy" },
+    setupCopy: { ways: "Ways to add Argus Nexus", copy: "Copy", copied: "Copied", failed: "Could not copy" },
     guide: "Guide (Chinese)",
     demo: "See it in the demo",
     changelog: [
@@ -84,39 +84,39 @@ const copy = {
       releases("en").length + " releases since the first on " + longDate(releases("en").at(-1)?.date ?? "", "en") + ".",
       " Every change is recorded in the changelog.",
     ],
-    oss: ["Open source", "Argus is developed in the open on GitHub under AGPL-3.0.", " Code, issues and releases are public; feedback and contributions are welcome."],
+    oss: ["Open source", "Argus Nexus is developed in the open on GitHub under AGPL-3.0.", " Code, issues and releases are public; feedback and contributions are welcome."],
     faq: "Questions",
     more: "Read more",
     moreChinese: "Read more (Chinese)",
     rotate: "Turn your phone sideways to see the full desktop",
-    cta: ["Get Argus", "Free and open source. The installer downloads updates in the background and verifies each signature before installing."],
+    cta: ["Get Argus Nexus", "Free and open source. The installer downloads updates in the background and verifies Ed25519 + ML-DSA-65 signatures before installing."],
     install: "Download installer",
   },
   zh: {
     h1: ["快速、现代、信息丰富的", "Windows 任务管理器"],
     pill: ["发布于 ", "查看更新内容"],
-    replace: ["可替换系统任务管理器", "即打开 Argus"],
+    replace: ["可替换系统任务管理器", "即打开 Argus Nexus"],
     download: "下载 Windows 版",
     other: "免安装版与校验值",
     facts: ["Windows 10 / 11 · x64 · ARM64", "安装版 " + mebibytes(installer.size) + " MiB", "开源 · AGPL-3.0"],
-    intro: ["为排查而生的任务管理器。", "从单击到画面出现只需几十毫秒，曲线随屏幕刷新率流动；端口、文件占用、每进程磁盘读写、磁盘健康和最近 30 天的历史，均可在同一窗口查看。"],
-    fast: ["快速", "从单击到目标画面出现，Argus 只需要系统任务管理器的一小部分时间。", "从 CPU 性能回到进程页：" + fastest.argus + " 毫秒对 " + fastest.native + " 毫秒。"],
+    intro: ["为排查而生的任务管理器。", "从单击到画面出现只需几十毫秒，曲线随屏幕刷新率流动；端口、文件占用、每进程磁盘读写、磁盘健康、极轻量后台模式与最近 30 天的历史，均可在同一窗口查看。"],
+    fast: ["历史交互耗时", "这组历史数据对比 Argus 0.3.4 与系统任务管理器，采集于 Nexus 独立演进之前，不代表当前 Argus Nexus 的性能。", "CPU 性能回到进程页：Argus 0.3.4 为 " + fastest.argus + " 毫秒，系统任务管理器为 " + fastest.native + " 毫秒。"],
     note: "中位耗时：从鼠标单击开始，到窗口画面出现目标内容为止。",
     raw: "原始数据",
     modern: ["现代", "原生界面由 GPU 绘制，跟上显示器的每一帧。", "外观、强调色与深浅主题跟随 Windows。"],
-    curves: ["曲线连续流动", "同一段实测负载的两种画法：Argus 按显示器的刷新率平移曲线，任务管理器每次刷新跳一格。"],
-    keys: ["随时呼出，随时隐藏", "全局快捷键可更改或停用。隐藏到托盘后窗口停止绘制，采样、历史记录与规则继续运行。"],
+    curves: ["曲线连续流动", "同一段演示负载的两种画法：Argus Nexus 按显示器的刷新率平移曲线，任务管理器每次刷新跳一格。"],
+    keys: ["随时呼出，随时隐藏", "全局快捷键可更改或停用。隐藏到托盘后窗口停止绘制，开启极轻量后台模式更可释放界面进程，采样、历史记录与规则继续运行。"],
     native: ["从采集到绘制都是原生", "界面采用 Rust 与 GPUI Kit，进程与硬件数据直接来自 NT 与 Win32 接口，窗口由 Direct3D 11 绘制、DirectComposition 合成。"],
     pipe: [["采集", "NT · Win32"], ["绘制", "Direct3D 11"], ["合成", "DirectComposition"], ["显示", "随刷新率"]],
     rich: ["信息丰富", "任务管理器需要另开工具或无法查看的信息。", "下表只列出两者不同的地方。"],
-    head: ["排查需求", "Argus", "任务管理器"],
+    head: ["排查需求", "Argus Nexus", "任务管理器"],
     ai: ["AI 访问", "本机的 AI 客户端可通过 MCP 只读查询进程、性能、历史记录、服务与启动项。", "默认关闭，不开放网络端口，不能结束进程或更改设置。"],
-    ask: ["向 AI 客户端提问", "AI 客户端调用 Argus 的工具，读取最近一次采样与已保存的历史记录作答，查询不会让 Argus 额外采样。", "示例对话与数据均为虚构，不代表任何特定的 AI 客户端。"],
+    ask: ["向 AI 客户端提问", "AI 客户端调用 Argus Nexus 的工具，读取最近一次采样与已保存的历史记录作答，查询不会让 Argus Nexus 额外采样。", "示例对话与数据均为虚构，不代表任何特定的 AI 客户端。"],
     askCopy: { client: "AI 客户端", samples: "示例问题", enabled: "已启用", disabled: "已禁用" },
     chats: [
-      ["昨天下午为什么卡", "昨天下午电脑突然变卡，是什么原因？", ["1 个时段：15:05–15:20，CPU 平均 94%，温度最高 92 °C"], "昨天 15:05–15:20，CPU 占用持续高于 90%，温度最高 92 °C，主要来自 **HandBrakeCLI.exe**（平均 71%），其次是 Code.exe（9%）。可在 Argus 中右键单击该进程，降低优先级或开启效率模式，避免转码拖慢其他操作。"],
+      ["昨天下午为什么卡", "昨天下午电脑突然变卡，是什么原因？", ["1 个时段：15:05–15:20，CPU 平均 94%，温度最高 92 °C"], "昨天 15:05–15:20，CPU 占用持续高于 90%，温度最高 92 °C，主要来自 **HandBrakeCLI.exe**（平均 71%），其次是 Code.exe（9%）。可在 Argus Nexus 中右键单击该进程，降低优先级或开启效率模式，避免转码拖慢其他操作。"],
       ["哪个程序最占内存", "现在哪个程序占用内存最多？", ["4 个程序，按内存从高到低"], "按程序合并后，**msedge.exe** 占用最多：14 个进程共 2.67 GB；其次是 Code.exe 1.34 GB、Photoshop.exe 1.02 GB。关闭暂不使用的浏览器标签页可释放内存。"],
-      ["开机自动运行哪些程序", "开机时自动运行的程序有哪些？", ["14 项，其中 8 项已启用"], "共有 14 个启动项，其中 8 个已启用，包括 OneDrive、Discord、PowerToys 与 Microsoft Teams。通过 Argus 只能查询，无法更改；如需加快开机，可在 Argus 的启动页禁用不常用的项目。"],
+      ["开机自动运行哪些程序", "开机时自动运行的程序有哪些？", ["14 项，其中 8 项已启用"], "共有 14 个启动项，其中 8 个已启用，包括 OneDrive、Discord、PowerToys 与 Microsoft Teams。通过 Argus Nexus 只能查询，无法更改；如需加快开机，可在 Argus Nexus 的启动页禁用不常用的项目。"],
     ],
     guard: {
       title: "只读，仅限本机",
@@ -129,7 +129,7 @@ const copy = {
       privacy: "AI 客户端可能把查询结果发送给其使用的模型服务，开启前请确认该客户端的隐私规则。",
     },
     setup: {
-      title: "在 AI 客户端中添加 Argus",
+      title: "在 AI 客户端中添加 Argus Nexus",
       text: "在设置中开启 AI 访问后，把指令发给可执行命令或编辑文件的 AI 客户端，由其写入自身的 MCP 配置；也可手动添加配置。",
       manual: "手动添加",
       path: "程序路径以设置页卡片中显示的为准；免安装版为程序所在位置。",
@@ -142,11 +142,11 @@ const copy = {
       "自 " + longDate(releases("zh").at(-1)?.date ?? "", "zh") + " 发布首个版本以来，已发布 " + releases("zh").length + " 个正式版本。",
       "每个版本的变更均记录在更新日志中。",
     ],
-    oss: ["开源", "Argus 以 AGPL-3.0 许可在 GitHub 开源。", "代码、问题与发布记录全部公开，欢迎反馈与贡献。"],
+    oss: ["开源", "Argus Nexus 以 AGPL-3.0 许可在 GitHub 开源。", "代码、问题与发布记录全部公开，欢迎反馈与贡献。"],
     faq: "常见问题",
     more: "详细说明",
     rotate: "横屏查看完整的桌面预览",
-    cta: ["下载 Argus", "免费开源。安装版在后台下载更新，安装前校验更新签名。"],
+    cta: ["下载 Argus Nexus", "免费开源。安装版在后台下载更新，安装前验证 Ed25519 + ML-DSA-65 双重签名。"],
     install: "下载安装版",
   },
 };
@@ -174,7 +174,7 @@ const homeSchema = (lang: Language) => [
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": origin + "/#website",
-    name: "Argus",
+    name: "Argus Nexus",
     url: origin + "/",
     description: about[lang].description,
     inLanguage: languages.map(item => item.tag),
@@ -332,6 +332,39 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
             ? (lang === "zh" ? "网站展示项目状态、文档与上游界面演示。Nexus 发行版尚未发布。" : "This site presents project status, documentation and an upstream interface demo. No Nexus release is available yet.")
             : t.intro[1]}</span>
         </p>
+      </section>
+
+      <section className="site-wrap section nexus-lightweight" id="ultra-lightweight" aria-labelledby="ultra-lightweight-title">
+        <header className="section-head">
+          <h2 id="ultra-lightweight-title" data-rise="">
+            {lang === "zh" ? "极轻量后台模式" : localize(lang, "Ultra-lightweight background mode")}
+          </h2>
+          <p data-rise="2">
+            {lang === "zh"
+              ? "这是 Argus Nexus 的新增功能。关闭窗口并进入托盘后，界面进程退出，只按已开启的组件保留后台工作。"
+              : localize(lang, "An Argus Nexus addition. When the window closes to the tray, the UI process exits while only enabled components keep running.")}
+          </p>
+        </header>
+        <div className="lightweight-proof" data-rise="3">
+          <div className="lightweight-reading">
+            <span>{lang === "zh" ? "普通模式" : localize(lang, "Regular mode")}</span>
+            <strong>101.9 <small>MB</small></strong>
+          </div>
+          <div className="lightweight-arrow" aria-hidden="true">→</div>
+          <div className="lightweight-reading lightweight-reading-result">
+            <span>{lang === "zh" ? "极轻量模式" : localize(lang, "Ultra-lightweight mode")}</span>
+            <strong>12.5 <small>MB</small></strong>
+          </div>
+          <p className="lightweight-note">
+            {lang === "zh"
+              ? "同一台 Windows 电脑单次测量，两项 Argus Nexus 进程合计内存减少 89.4 MB（约 87.7%）。实际结果因设备和监控设置而异。"
+              : localize(lang, "One measurement on one Windows PC, totaling both Argus Nexus processes. Memory fell by 89.4 MB (about 87.7%). Results vary by device and monitoring settings.")}
+            {" "}
+            <SiteLink lang={lang} className="text-link" href={development.routes["docs/guide/settings/startup.md"] + "#极轻量后台模式"}>
+              {lang === "zh" ? "了解设置方式" : localize(lang, "How to enable it")} <Icon name="arrow" size={14} />
+            </SiteLink>
+          </p>
+        </div>
       </section>
 
       {!nexusPreview && <section className="site-wrap section" id="fast" aria-labelledby="fast-title">

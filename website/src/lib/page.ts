@@ -17,7 +17,7 @@ export interface PageInfo {
 // The link preview: the process page of the documented build.
 export const previewImage = (lang: Language) => ({
   url: origin + "/assets/preview-" + notesLanguage(lang) + "-dark.png",
-  alt: localize(lang, lang === "zh" ? "基于 Argus 上游的应用界面演示" : "App interface demo based on Argus upstream"),
+  alt: localize(lang, lang === "zh" ? "Argus Nexus 进程页面截图" : "Argus Nexus Processes view"),
 });
 
 // Head tags of the site's own pages: canonical and language alternates,
@@ -45,7 +45,7 @@ export function pageMetadata({
     // A page's openGraph replaces the layout's, so the shared fields repeat here.
     openGraph: {
       type: "website",
-      siteName: nexusPreview ? "Argus Nexus" : "Argus",
+      siteName: "Argus Nexus",
       title,
       description,
       url,

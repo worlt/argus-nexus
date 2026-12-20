@@ -1,5 +1,22 @@
 # Argus Nexus 会话交接
 
+## 2026-12-20 官网内容与稳定文档复核
+
+- 修正稳定文档来源：本地未指定覆盖项时，`/docs/` 读取当前正式发行标签（现为 `v0.8.1`），`/docs/dev/` 读取工作区；分别指定 `ARGUS_DOCS_STABLE_REF` 和 `ARGUS_DOCS_DEV_REF` 时按指定提交读取。
+- 修正用户指南中旧 Argus 官网、QQ/Telegram 联系方式、旧应用数据目录和原版简称。对照文档明确标出 2026-11-03 的 Argus 0.3.4 历史测量不代表 Nexus 当前性能；首页图表和七种译文同步标注历史版本，首页曲线说明改为演示负载。
+- 重写网站开发文档，反映当前 GitHub Releases 直链、静态校验和本地 Vercel 兼容检查；标明现存 Cloudflare 配置使用上游域名，不能直接作为 Nexus 生产部署流程。
+- 最新 `website build`、`website check`、`website check:vercel`、`docs:lint` 与 `git diff --check` 通过。最终静态检查覆盖 185 个 HTML 文件、17,971 个内部链接与锚点；13 项网站语言/下载测试通过。九种语言的首页、下载、更新日志和隐私页、文档及机器可读接口均从 `localhost:4321` 返回 HTTP 200。
+- Release 版本为 `v0.8.1`。最新构建因本机连接 GitHub 超时使用仓库内回退元数据，`fallback=true`。四个发布文件的本地元数据检查通过，但无法下载文件本体重算哈希。
+- 无头浏览器检查器启动即退出，截图视觉检查未完成。预览运行于 `http://localhost:4321/`。未部署、推送或提交。
+
+## 2026-12-20 官网直链校验修复与预览
+
+- 根据 GitHub Releases 当前发布形态移除静态下载镜像校验前提，网站构建与校验现在使用发布资产直链、SHA-256 元数据和更新清单签名字段；离线回退数据也能通过静态校验。
+- `corepack pnpm --dir website build`、`corepack pnpm --dir website check`、`corepack pnpm --dir website check:vercel` 均通过。完整静态检查通过 185 个 HTML 页面和 18,009 个内部链接/锚点。
+- 本地预览服务已在 `http://localhost:4321/` 运行，首页、下载页和 `/docs/dev/guide/settings/startup/` 返回 200。首页已呈现极轻量模式说明。
+- 无头 Chrome 与 Edge 均启动即退出，视觉截图未完成。未部署或推送。继续时优先核查这批尚未提交的官网改动，并用可用浏览器完成视觉复核；不要覆盖既有工作区改动。
+- 本轮通过 GitHub API 确认 `worlt/argus-nexus` 的 `v0.8.1` Release 已公开，更新时间为 `2026-12-20 04:28:40 UTC`。
+
 ## 2026-12-20 v0.8.1 发布等待跨平台 Clippy 修正
 
 - `main` 与 `v0.8.1` 目前指向 `350478e3`。上个 CI Rust 版本夹具和 Windows 字符串比较问题均已修复，之后完整 workspace 测试通过。

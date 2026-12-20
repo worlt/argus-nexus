@@ -33,6 +33,7 @@ function pattern(template) {
   return { names, regex: new RegExp("^" + body + "$", "s") };
 }
 const fill = (template, args) => template.replace(/\{(\w+)\}/g, (hole, key) => args[key] ?? hole);
+const resolveProduct = value => typeof value === "string" ? value.replaceAll("{product}", "Argus Nexus") : value;
 // How the language joins a date and a time, and the ends of a span, and how
 // it names the months; the history page reads them from format.json
 // (history/mod.rs `date_time`, `times_span`, `dates_span`, `month_day`), and
@@ -48,15 +49,15 @@ async function formats(tag) {
 }
 const unrelatedUpstreamContact = text => /argustask\.com|ray-lea\/argus|t\.me\/argustask|453803497|@argustask\.com|qq\s*(?:群|group)|telegram|group number|channel link|feedback and community|copy group number|join channel|copied the (?:group number|channel link)|群号|频道链接|交流与反馈|复制群号|复制链接|加入频道|已复制群号|已复制频道链接/i.test(text);
 
-export async function prepareReplicaCatalogs({ strict = true, nexusPreview = false } = {}) {
+export async function prepareReplicaCatalogs({ strict = true } = {}) {
   const mapping = JSON.parse(await readFile(join(websiteRoot, "src/components/replica/i18n/catalog-map.json"), "utf8"));
   const source = await appCatalog("zh-CN");
   const templates = Object.entries(source).filter(([, value]) => typeof value === "string" && /\{\w+\}/.test(value) && value.replace(/\{\w+\}/g, "").trim().length >= 2)
     .sort((a,b) => b[1].replace(/\{\w+\}/g, "").length - a[1].replace(/\{\w+\}/g, "").length)
     .map(([key, value]) => ({ key, ...pattern(value) }));
   const tagOf = id => languages.find(item => item.id === id).tag;
-  const englishExact = nexusPreview ? Object.fromEntries(Object.entries(exact).filter(([from, value]) => !unrelatedUpstreamContact(`${from} ${value}`))) : exact;
-  const englishPatterns = nexusPreview ? patterns.filter(([from, value]) => !unrelatedUpstreamContact(`${from} ${value}`)) : patterns;
+  const englishExact = Object.fromEntries(Object.entries(exact).filter(([from, value]) => !unrelatedUpstreamContact(`${from} ${value}`)));
+  const englishPatterns = patterns.filter(([from, value]) => !unrelatedUpstreamContact(`${from} ${value}`));
   const all = { zh: { exact: {}, patterns: [], ...(await formats(tagOf("zh"))) }, en: { exact: englishExact, patterns: englishPatterns, ...(await formats(tagOf("en"))) } }, missing = new Set();
   for (const { id, tag } of languages.filter(item => !["zh", "en"].includes(item.id))) {
     const app = await appCatalog(tag), messages = JSON.parse(await readFile(join(websiteRoot, "src/locales", id + ".json"), "utf8"));
@@ -66,8 +67,12 @@ export async function prepareReplicaCatalogs({ strict = true, nexusPreview = fal
       const mapped = mapping[from];
       const base = mapped && (Object.hasOwn(source, mapped) ? mapped : mapped.replace(/\.(one|few|many|other)$/, ""));
       let value = base && app[base];
-      if (value && patterned && isPlural(value)) { dictionary.plurals[from] = value; return value.other; }
-      if (typeof value === "string") return value;
+      if (value && patterned && isPlural(value)) {
+        const resolved = Object.fromEntries(Object.entries(value).map(([form, text]) => [form, resolveProduct(text)]));
+        dictionary.plurals[from] = resolved;
+        return resolved.other;
+      }
+      if (typeof value === "string") return resolveProduct(value);
       const plain = from.replace(/^[a-zA-Z][\w-]*:/, "");
       for (const candidate of templates) {
         const found = candidate.regex.exec(plain);
@@ -76,23 +81,23 @@ export async function prepareReplicaCatalogs({ strict = true, nexusPreview = fal
         if (Object.values(args).some(value => /[\u3400-\u9fff]/.test(value))) continue;
         value = app[candidate.key];
         if (isPlural(value)) value = value[new Intl.PluralRules(tag).select(Number(args.count))] ?? value.other;
-        if (typeof value === "string") return fill(value,args);
+        if (typeof value === "string") return resolveProduct(fill(value,args));
       }
-      if (Object.hasOwn(messages, english)) return messages[english];
-      if (!/[\u3400-\u9fff]/.test(from)) return english;
+      if (Object.hasOwn(messages, english)) return resolveProduct(messages[english]);
+      if (!/[\u3400-\u9fff]/.test(from)) return resolveProduct(english);
       missing.add(english);
       return english;
     };
     for (const [from, english] of Object.entries(exact)) {
-      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english}`)) continue;
+      if (unrelatedUpstreamContact(`${from} ${english}`)) continue;
       const translated = pick(from, english, false);
-      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
+      if (unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
       dictionary.exact[from] = translated;
     }
     for (const [from, english] of patterns) {
-      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english}`)) continue;
+      if (unrelatedUpstreamContact(`${from} ${english}`)) continue;
       const translated = pick(from, english, true);
-      if (nexusPreview && unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
+      if (unrelatedUpstreamContact(`${from} ${english} ${translated}`)) continue;
       dictionary.patterns.push([from, translated]);
     }
     all[id] = dictionary;

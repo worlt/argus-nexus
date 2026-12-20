@@ -1599,7 +1599,7 @@ export default function Replica({
         <div className="a-titlebar" onDoubleClick={e=>{if(!(e.target as Element).closest("button,input,label"))setMaximized(v=>!v)}} role="toolbar" aria-label="工具栏">
           <div className="a-brand">
             <Logo size={24} />
-            <span>Argus</span>
+            <span>Argus Nexus</span>
           </div>
           {searchBox}
           <div className="a-caption">

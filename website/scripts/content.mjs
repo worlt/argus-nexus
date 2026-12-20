@@ -318,20 +318,25 @@ async function prepareEdition({ id, label, requested, worktree, snapshotDir }, w
 }
 
 // The development edition follows the working tree locally and the deployed main commit in CI.
-export function prepareDevelopmentEdition(written, worktree = !process.env.ARGUS_DOCS_DEV_REF, nexusPreview = false) {
+export function prepareDevelopmentEdition(written, worktree = !process.env.ARGUS_DOCS_DEV_REF) {
   return prepareEdition(
     {
       id: "dev",
-      label: nexusPreview ? "Argus Nexus 开发文档" : "开发版",
+      label: "开发版",
       requested: worktree ? "HEAD" : process.env.ARGUS_DOCS_DEV_REF,
       worktree,
     },
     written,
   );
 }
-export function prepareStableEdition(written, release, nexusPreview = false) {
+export function prepareStableEdition(written, release, worktree = !process.env.ARGUS_DOCS_STABLE_REF) {
   return prepareEdition(
-    { id: "stable", label: nexusPreview ? "Argus 原版文档 v0.8.0" : "稳定版 " + release.tag, requested: release.sourceCommit ?? release.tag, worktree: false, snapshotDir: release.snapshotDocs ? join(websiteRoot, "upstream/v0.8.0") : undefined },
+    {
+      id: "stable",
+      label: "稳定版 " + release.tag,
+      requested: worktree ? "HEAD" : process.env.ARGUS_DOCS_STABLE_REF || release.tag,
+      worktree,
+    },
     written,
   );
 }
@@ -423,32 +428,34 @@ export function releaseNotes(text, tag) {
     });
 }
 
-// Every language's release notes by site language: its changelog at the stable
-// tag (tags before the changelog/ folder have the Chinese and English ones at
-// the repository root). A language the tag has no edition of takes its entries
-// for the released versions from the development commit, so a translation
-// shows before the next release; one without any is left out, and the site
-// shows the source language instead. Withdrawn releases are those of the
-// Chinese changelog.
+function compareSemver(a, b) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+// Every language's release notes by site language from changelog/<locale>.md,
+// filtered to versions <= the latest published release so shallow clones work.
 async function changelogs(release, at) {
-  const legacy = { "zh-CN": "CHANGELOG.md", "en-US": "CHANGELOG.en.md" };
-  const files = (ref) =>
-    new Set(git(["ls-tree", "-r", "--name-only", ref, "--", "changelog", ...Object.values(legacy)]).toString().split("\n"));
-  const stable = files(release.tag);
-  const development = at.worktree ? null : files(at.ref);
-  const atStable = (locale) => {
-    const file = [`changelog/${locale}.md`, legacy[locale]].find((name) => name && stable.has(name));
-    return file ? fileAt(release.tag, file).toString() : null;
-  };
-  const atDevelopment = async (locale) => {
+  const development = at.worktree
+    ? null
+    : new Set(git(["ls-tree", "-r", "--name-only", at.ref, "--", "changelog"]).toString().split("\n"));
+  const readChangelog = async (locale) => {
     const file = `changelog/${locale}.md`;
     if (at.worktree) return readFile(join(root, file), "utf8").catch(() => null);
     return development.has(file) ? fileAt(at.ref, file).toString() : null;
   };
-  const source = releaseNotes(atStable("zh-CN"), release.tag);
+  const zhText = await readChangelog("zh-CN");
+  if (!zhText) return {};
+  const source = releaseNotes(zhText, release.tag).filter(
+    (note) => compareSemver(note.version, release.version) <= 0,
+  );
   const released = new Set(source.map((note) => note.version));
   const withdrawn = new Set(source.filter((note) => note.withdrawn).map((note) => note.version));
-  // The released entries alone: the development commit may hold one written ahead of a release.
   const releasedOnly = (text) =>
     text
       .replace(/\r\n/g, "\n")
@@ -457,9 +464,14 @@ async function changelogs(release, at) {
       .join("");
   const result = {};
   for (const { id, tag } of languages) {
-    const text = atStable(tag) ?? (await atDevelopment(tag).then((dev) => dev && releasedOnly(dev)));
+    const text = await readChangelog(tag);
     if (!text) continue;
-    result[id] = releaseNotes(text, release.tag).map((note) => ({ ...note, withdrawn: withdrawn.has(note.version) }));
+    const filtered = releasedOnly(text);
+    if (!filtered.trim()) continue;
+    result[id] = releaseNotes(filtered, release.tag).map((note) => ({
+      ...note,
+      withdrawn: withdrawn.has(note.version),
+    }));
   }
   return result;
 }
@@ -546,47 +558,84 @@ async function previews(at, assetsWritten) {
 const fromReadme = (readmeFile, href) =>
   /^([a-z][\w+.-]*:|#|\/)/i.test(href) ? href : posix.normalize(posix.join(posix.dirname(readmeFile), href));
 
-export async function prepareContent(release, { worktree = !process.env.ARGUS_DOCS_DEV_REF, nexusPreview = false } = {}) {
-  await prepareReplicaCatalogs({ nexusPreview });
+export async function prepareContent(release, { worktree = !process.env.ARGUS_DOCS_DEV_REF } = {}) {
+  await prepareReplicaCatalogs();
   const written = new Set();
   const assetsWritten = new Set();
   const putAsset = async (rel, data) => {
     await putIfChanged(assetsDir, rel, data);
     assetsWritten.add(join(assetsDir, rel));
   };
+  const stableWorktree = worktree && !process.env.ARGUS_DOCS_STABLE_REF;
+  const developmentWorktree = worktree && !process.env.ARGUS_DOCS_DEV_REF;
   const editions = [
-    await prepareStableEdition(written, release, nexusPreview),
-    await prepareDevelopmentEdition(written, worktree, nexusPreview),
+    await prepareStableEdition(written, release, stableWorktree),
+    await prepareDevelopmentEdition(written, developmentWorktree),
   ];
   const docs = editions[1];
-  // The download page and the English capture describe the build about to ship, as main does.
-  const at = { ref: docs.ref, worktree };
+  const at = { ref: docs.ref, worktree: developmentWorktree };
   const privacy = await readFile(join(root, "PRIVACY.md"), "utf8");
   const translations = {};
-  const privacyEnglish = render(section(privacy, "English"), href => href.startsWith("docs/") ? repo + "/blob/main/" + href : href);
+  const privacyEnglish = render(section(privacy, "English"), (href) =>
+    href.startsWith("docs/") ? repo + "/blob/main/" + href : href,
+  );
+  const signingZh = render(
+    [
+      "Argus Nexus 的应用内更新采用 **Ed25519 + ML-DSA-65** 双重签名校验：安装版在下载更新包与更新说明后，会使用内置公钥依次验证传统 Ed25519 签名和后量子 ML-DSA-65 签名，任一校验失败均不会执行安装。",
+      "",
+      "每个 GitHub Release 同时提供 `SHA256SUMS.txt` 校验清单，可供下载后手动核对安装包与免安装版的 SHA-256 哈希值。",
+      "",
+      "当前 Argus Nexus 安装包与可执行文件尚未使用商业 Windows Authenticode 代码签名证书，首次运行时 Windows SmartScreen 可能出现“未知发布者”提示。构建工作流、校验清单与更新信任配置均公开在仓库中：",
+      "",
+      `- [Nexus 更新信任配置（resources/nexus-update.json）](${repo}/blob/main/resources/nexus-update.json)`,
+      `- [GitHub Releases 发布页](${repo}/releases)`,
+      "- [隐私政策](/privacy/)",
+    ].join("\n"),
+    (href) => href,
+  );
+  const signingEn = (prefix) =>
+    render(
+      [
+        "In-app updates for Argus Nexus are verified with dual **Ed25519 + ML-DSA-65** signatures. Before installing an update, the app verifies both the classical Ed25519 signature and the post-quantum ML-DSA-65 signature against the embedded Nexus public keys.",
+        "",
+        "Every GitHub Release also publishes `SHA256SUMS.txt` so installers and portable executables can be verified manually after download.",
+        "",
+        "Argus Nexus executables do not currently carry a commercial Windows Authenticode certificate, so Windows SmartScreen may show an unknown publisher prompt on first launch. The release workflows, checksums and update trust configuration are public in the repository:",
+        "",
+        `- [Nexus update trust configuration (resources/nexus-update.json)](${repo}/blob/main/resources/nexus-update.json)`,
+        `- [GitHub Releases](${repo}/releases)`,
+        `- [Privacy Policy](${prefix}/privacy/)`,
+      ].join("\n"),
+      (href) => href,
+    );
   for (const { id: lang, readme: readmeFile, requirements: heading } of languages) {
     const en = lang === "en";
     const prefix = lang === "zh" ? "" : "/" + lang;
     const readme = (await source(at, readmeFile)).toString();
-    // The Nexus landing README is concise. Keep the inherited system
-    // requirements in its complete, attributed local archive.
-    const requirementsReadme = nexusPreview && lang === "zh"
+    const requirementsReadme = lang === "zh"
       ? (await source(at, "README.argus-v0.8.0.md")).toString()
       : readme;
     const requirements = section(requirementsReadme, heading);
     if (!requirements.trim()) throw Error("Missing system requirements: " + readmeFile);
-    const messages = ["zh", "en"].includes(lang) ? {} : JSON.parse(await readFile(join(websiteRoot, "src/locales", lang + ".json"), "utf8"));
-    // The Nexus landing README avoids Argus-branded upstream screenshots. The
-    // website still uses the archived upstream README for its inherited-feature cards.
-    const featureReadme = nexusPreview && lang === "zh"
+    const messages = ["zh", "en"].includes(lang)
+      ? {}
+      : JSON.parse(await readFile(join(websiteRoot, "src/locales", lang + ".json"), "utf8"));
+    const featureReadme = lang === "zh"
       ? (await source(at, "README.argus-v0.8.0.md")).toString()
       : readme;
     const features = featureDemos(featureReadme, readmeFile);
     for (const { light, dark } of features)
       for (const file of [light, dark])
-        await putAsset("feature-stills/" + file, stillFrame((await source(at, "docs/images/features/" + file)).toString(), file));
+        await putAsset(
+          "feature-stills/" + file,
+          stillFrame((await source(at, "docs/images/features/" + file)).toString(), file),
+        );
     translations[lang] = {
-      features: features.map((demo) => ({ ...demo, light: "/assets/feature-stills/" + demo.light, dark: "/assets/feature-stills/" + demo.dark })),
+      features: features.map((demo) => ({
+        ...demo,
+        light: "/assets/feature-stills/" + demo.light,
+        dark: "/assets/feature-stills/" + demo.dark,
+      })),
       operatingSystem:
         requirements
           .match(/^[-*]\s+\*\*[^*]+\*\*\s*[:：]\s*(.+)$/m)?.[1]
@@ -598,11 +647,16 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
           ? docs.routes[target] + (fragment ? "#" + fragment : "")
           : href;
       }),
-      privacy: nexusPreview ? "" : labelTables(lang === "zh" ? render(section(privacy, "简体中文"), href => href.startsWith("docs/") ? repo + "/blob/main/" + href : href) : en ? privacyEnglish : translateHtml(privacyEnglish, messages)),
-      signing: nexusPreview ? "" : render(section(readme, "code signing policy"), (link) => {
-        const href = fromReadme(readmeFile, link);
-        return href.startsWith("PRIVACY.md") ? prefix + "/privacy/" : href;
-      }),
+      privacy: labelTables(
+        lang === "zh"
+          ? render(section(privacy, "简体中文"), (href) =>
+              href.startsWith("docs/") ? repo + "/blob/main/" + href : href,
+            )
+          : en
+            ? privacyEnglish
+            : translateHtml(privacyEnglish, messages),
+      ),
+      signing: lang === "zh" ? signingZh : en ? signingEn(prefix) : translateHtml(signingEn(prefix), messages),
     };
   }
   await putAsset("argus.svg", await readFile(join(root, "resources/logo.svg")));
@@ -610,18 +664,6 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
   // `logo`): the demo window's title bar and About page use them.
   for (const size of [24, 30, 36, 40, 42, 48])
     await putAsset(`logo-${size}.svg`, await readFile(join(root, `resources/icons/logo-${size}.svg`)));
-  // Supporters' avatars and externalized signature SVGs for the thanks cards.
-  const avatars = join(websiteRoot, "src/data/supporters");
-  if (!nexusPreview) {
-    for (const file of await readdir(avatars)) await putAsset("supporters/" + file, await readFile(join(avatars, file)));
-    const supportersList = JSON.parse(await readFile(join(websiteRoot, "src/data/supporters.json"), "utf8"));
-    for (const s of supportersList) {
-      if (!s.signature) continue;
-      const { left, top, right, bottom, d } = s.signature;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${-top} ${right - left} ${top + bottom}"><path fill="#000" d="${d}"/></svg>`;
-      await putAsset(`supporters/${s.id}-sig.svg`, svg);
-    }
-  }
   // Browsers ask for /favicon.ico regardless of the declared icon.
   await putIfChanged(join(websiteRoot, "public"), "favicon.ico", await readFile(join(root, "resources/icons/icon.ico")));
   await putAsset(
@@ -629,14 +671,11 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     await readFile(new URL("./LICENSE", import.meta.resolve("@fontsource-variable/geist"))),
   );
   await previews(at, assetsWritten);
-  const contact = JSON.parse(
-    await readFile(join(websiteRoot, "public-settings.json"), "utf8"),
-  ).emailRoutingVerified;
   // Root folders are listed in the order of the switcher.
   await putIfChanged(contentDir, "docs/meta.json", JSON.stringify({ title: "文档", pages: editions.map((e) => e.folder) }, null, 2));
   written.add(join(contentDir, "docs/meta.json"));
   await prune(join(contentDir, "docs"), written);
-  const changelog = nexusPreview ? {} : await changelogs(release, at);
+  const changelog = await changelogs(release, at);
   // The released version's notes in each language that has them, read by the
   // demo window's What's new dialog when it opens.
   for (const [id, notes] of Object.entries(changelog)) {
@@ -651,14 +690,14 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
       {
         format: siteFormat,
         release,
-        softwareLanguages: nexusPreview ? (await readdir(join(root, "locales"))).filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)) : git(["ls-tree", "--name-only", release.tag + ":locales"]).toString().trim().split("\n").filter(tag => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
+        softwareLanguages: (await readdir(join(root, "locales"))).filter((tag) => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
         translations,
         editions,
-        contact: nexusPreview ? false : contact,
+        contact: false,
         changelog,
         activity: activity(docs.ref),
-        repository: await repository(nexusPreview),
-        nexusPreview,
+        repository: await repository(false),
+        nexusPreview: false,
       },
       null,
       2,

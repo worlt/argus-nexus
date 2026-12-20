@@ -3,7 +3,7 @@
 // instruction in the page's language, the client's configuration and the
 // command line. The home page's setup cell shows the same text; a plain module,
 // so the server can read it too.
-export const aiProgram = "C:\\Program Files\\Argus\\argus.exe";
+export const aiProgram = "C:\\Program Files\\Argus Nexus\\ArgusNexus.exe";
 export const aiArgs = "--mcp";
 // settings.json `ai.prompt.text`; the demo dictionaries map it to each language's.
 export const aiPromptTemplate =

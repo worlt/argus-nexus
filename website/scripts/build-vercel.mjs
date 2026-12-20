@@ -1,3 +1,2 @@
-// Vercel preview build with no upstream release, signing, mirror, or Cloudflare dependency.
-process.env.NEXUS_WEBSITE_PREVIEW = "1";
+// Vercel build for the published Argus Nexus website (direct GitHub Releases, no Cloudflare mirror).
 await import("./build.mjs");

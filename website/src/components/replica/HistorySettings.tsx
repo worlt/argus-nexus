@@ -39,7 +39,7 @@ const description: Record<string, string> = {
   "进程：显存与计数": "专用显存、线程数、句柄数",
 };
 const details = ["保留全部 5 秒记录", "7 天后合并为每分钟", "30 天后合并为每分钟"];
-const defaultPlace = "%LOCALAPPDATA%\\dev.argus.taskmanager\\history";
+const defaultPlace = "%LOCALAPPDATA%\\com.worlt.argus-nexus\\history";
 // What a day of records takes now (MB), and a merged day beside it (12.8 %).
 const PER_DAY = 2.4,
   MERGED = 0.13;

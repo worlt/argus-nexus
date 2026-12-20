@@ -1,64 +1,26 @@
-# 官网与发行镜像
+# 官网与发布
 
-本页说明官网 `argustask.com` 与发行镜像的组成、页面内容、构建与部署，以及面向搜索引擎和语言模型的输出、邮件与软件源清单。
+本页说明 Argus Nexus 官网的内容来源、静态构建、本地预览与检查。站点源码位于 [`website/`](../../website/)，使用 Next.js 静态导出与 Fumadocs 文档组件。官网展示 Nexus 自有 GitHub 仓库和发布文件，不能沿用上游 Argus 的域名、联系入口、发布清单或 Cloudflare 项目。
 
-## 站点组成
-
-`argustask.com` 由四个 Workers Static Assets 服务组成。站点使用 Free 套餐，只发布静态文件和重定向规则；区域上另有一条按 `Accept` 改写路径的规则，见[搜索引擎与语言模型](#搜索引擎与语言模型)。
-
-服务配置在 [`website/`](../../website/)，构建产物位于 `target/official-web/dist/`。各域名提供的内容：
-
-| 域名 | 内容 |
-| --- | --- |
-| `argustask.com` | 九语言首页、下载、更新日志、政策、稳定版与开发版文档、文档搜索、`/llms.txt` 和 `/.well-known/security.txt` |
-| `www.argustask.com` | 永久跳转到主域名的相同路径 |
-| `dl.argustask.com` | 按版本提供安装包、免安装版和 `SHA256SUMS.txt` |
-| `update.argustask.com` | `latest.json` 与 `beta.json`，缓存时间为两分钟 |
-
-主域名的首页含常见问题与交互演示，`/llms.txt` 供语言模型读取。早先的 `/questions/` 地址永久跳转到首页的常见问题。
-
-## 页面内容
-
-各部分内容的来源如下：
+## 页面与内容来源
 
 | 内容 | 来源 |
 | --- | --- |
-| `/docs/` | 稳定版标签 |
-| `/docs/dev/`、下载页的系统要求、链接预览图 | 部署时读取的同一 `main` 提交 |
-| 首页数据 | 见[采样说明](../../website/src/data/README.md) |
-| 首页、下载页和更新日志页的版本说明 | 稳定版标签中各语言的 `changelog/<语言标签>.md` |
-| 提交统计 | 开发版提交 |
-| GitHub 星标、复刻与下载次数 | 构建时读取 GitHub API |
+| 多语言首页、下载、更新日志与政策页 | `website/src/` 与 `website/src/locales/` |
+| 稳定版文档 `/docs/` | 当前稳定版标签中的 `docs/` |
+| 开发版文档 `/docs/dev/` | 本地工作区；CI 构建时由 `ARGUS_DOCS_DEV_REF` 固定到指定提交 |
+| 发行版本、下载地址、文件大小与 SHA-256 | `worlt/argus-nexus` 的 GitHub Releases 与 `SHA256SUMS.txt` |
+| 首页交互耗时与测量条件 | `website/src/data/`；显示结果前需确认测试对象与日期确实适用于 Nexus |
 
-稳定版标签早于 `changelog/` 目录时，版本说明读取根目录的中英文两份。稳定版标签缺少某种语言时，取 `main` 提交中该语言已发布版本的条目。
+构建时读取 GitHub Releases 的稳定版更新清单，并将 Nexus 安装包直接链接到对应版本的 Release。网络不可用时会使用 `website/src/data/release-fallback.json`，构建日志会明确提示回退。发布或更新该快照前，须从公开 Release 核实版本、资产名称、大小和 SHA-256。
 
-本地预览每小时最多读取一次 GitHub API，读取失败时沿用上次结果；没有结果时，页面不显示星标、复刻与下载次数。
+首页演示使用虚构进程与读数，不能将演示数据描述为实时采集。性能对照须同时展示采样日期、应用版本、测试设备与计时条件；上游 Argus 的历史数据不能直接用来证明当前 Nexus 的性能。
 
-### 文档
+## 本地开发与构建
 
-文档使用 Fumadocs，搜索索引只包含文档，稳定版与开发版各导出一份精简格式的索引（`docs-search/stable.json`、`docs-search/dev.json`），在 Web Worker 中下载与搜索，不占用页面主线程。文档页加载完成后，在浏览器空闲时预先下载正在阅读的版本，首次搜索无需等待下载；其他页面在打开搜索框时才下载。索引的缓存允许过期后先用旧副本再后台更新（`stale-while-revalidate`），读到格式不符的旧副本时绕过缓存重新下载。
+Windows 可运行仓库根目录的 `start-website.bat`，默认开发地址为 `http://localhost:4321`。编辑页面、组件、样式或 `docs/` 下的 Markdown 后，检查对应页面和视口。开发服务器将工作区文档映射到 `/docs/dev/`，稳定版路由读取稳定标签。
 
-搜索按所选版本进行；清除版本筛选时同时搜索两版，两版各占一半结果名额，正在阅读的版本在前。文档侧栏顶部可切换到另一版本的同一篇。官网与文档共用跟随系统、浅色和深色的主题偏好。
-
-文档引用的图片在构建时随页面复制，由 Fumadocs 与页面一同打包，带尺寸并按内容命名。按主题提供的截图（`<picture>`）显示为与站点当前主题相同的一张；页面的 Markdown 副本只保留浅色的一张，链接到 GitHub 上的原文件。
-
-### 多语言
-
-官网支持简体中文、繁体中文、英文、西班牙文、德文、日文、韩文、法文和俄文；详细文档保持简体中文。各语言 README 顶部互相链接。
-
-每种语言有独立网址，简体中文不带前缀。官网不按浏览器语言自动跳转：根地址仅对选择过其他语言的访客转到该语言首页；页面语言与访客的语言不同时，在页头下方提示对应版本。
-
-更新日志正文使用各语言自己的译文。缺少译文时，繁体中文页面回退为简体中文，其余语言回退为英文，并在正文前说明。日期与页面控件按所选语言显示。
-
-## 构建与部署
-
-本地开发运行仓库根目录的 `start-website.bat`，默认地址为 `http://localhost:4321`。开发服务器将工作区的 Markdown 映射到 `/docs/dev/`，保存后可在浏览器查看；`/docs/` 保留稳定版文档。
-
-依次运行 `start-website.bat build` 和 `start-website.bat preview`，可预览完整的静态站点。目录分工、本地预览和浏览器检查命令见 [website/README.md](../../website/README.md)。
-
-### 构建
-
-在具有完整发行标签的检出目录执行以下命令：
+在仓库根目录运行：
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -66,98 +28,34 @@ pnpm site:build
 pnpm site:check
 ```
 
-Next.js 以经校验的发行数据静态导出下载页和版本信息，构建脚本再为每个页面写入只允许其内联脚本哈希的内容安全策略。
-
-### 发行镜像
-
-构建按公开 SHA-256 核对两种 EXE，并用客户端的公钥校验安装包及签名发布说明；清单带有 [ML-DSA 签名](release.md#后量子签名)时一并校验。当前通道的文件优先由镜像提供；超过 25 MiB 的单个文件及历史版本，链接回相同版本的 GitHub 发行文件。Free 额度变化时，同步核对 [Cloudflare 限制](https://developers.cloudflare.com/workers/platform/limits/)。
-
-构建产物 `release.json` 保留稳定版与测试版通道的下载元数据。本地静态校验与部署后的 `downloads` 公网校验，均检查两个通道引用的安装包和免安装版，包括大小、SHA-256 与大文件的上游重定向；两个通道指向同一版本时只检查一次。
-
-测试版文件缺失或损坏会使下载镜像阶段失败，后续更新清单与官网部署随之停止。
-
-### 部署
-
-生产配置为 `website/cloudflare/<服务>.jsonc`。依次部署 `downloads`、`updates`、`site`、`www`，每一步使用 `node website/scripts/verify.mjs <服务>` 从公网验证结果，再继续下一步；官网页面须与本次构建逐字节一致。
-
-部署前可先试运行：
+也可在网站包目录直接运行：
 
 ```powershell
-pnpm dlx wrangler@4.156.2 deploy --dry-run --config website/cloudflare/site.jsonc
+pnpm --dir website build
+pnpm --dir website check
+pnpm --dir website check:vercel
 ```
 
-正式部署使用相同命令，去掉 `--dry-run`。
+构建产物位于 `target/official-web/dist/`。`check` 与 `check:vercel` 均检查类型、网站语言和下载测试，以及同一份静态构建产物；`check:vercel` 不是线上部署验证。
 
-撤回发布后，从最新正式发布重新运行构建与部署，并视需要在 Cloudflare 清除被撤回的缓存文件。
+运行 `pnpm --dir website check:browser http://127.0.0.1:4321` 可在独立无头浏览器中检查首页交互、主题与语言记忆、文档导航和搜索，并在 `target/official-web/review/` 保存截图。需要时可用 `CHROME_PATH` 指定独立安装的 Chrome 或 Edge。修改共享布局、导航、主题或响应式行为后，复核本轮截图再记录结论。
 
-### 部署工作流
+## 下载校验
 
-工作流通过 `website/scripts/deploy.mjs` 调用固定版本的 Wrangler。对 429、部分 5xx 网关错误及明确的连接超时，最多尝试三次，间隔 5 秒、15 秒。认证、权限与配置错误立即终止；部署成功后，仍逐阶段进行公网校验。
+网站校验从 Nexus GitHub Release 元数据读取安装版与免安装版的地址、文件大小和 SHA-256，并检查稳定版、测试版清单中的签名字段。下载地址必须属于 `worlt/argus-nexus` 对应版本的 Release。静态检查覆盖生成的 HTML、内部链接与锚点；公网下载字节校验由 `website/scripts/verify-downloads.mjs` 实施，需要网络可用。
 
-GitHub Actions 使用 Secret `CLOUDFLARE_API_TOKEN` 和变量 `CLOUDFLARE_ACCOUNT_ID`。部署令牌对四个 `argustask-*` Worker 使用 `Individual Workers Editor`，对 `argustask.com` 使用 `Workers Routes Write`。
+不要为通过静态检查而生成空的下载重定向规则、伪造镜像资产或修改发布校验的预期值。若发布资产或清单结构改变，应先核对 GitHub Release 与应用更新器实际接受的格式，再增加相应夹具和测试。
 
-`ARGUS_WEBSITE_DEPLOY=true` 时，GitHub Release 发布完成后调用 [`website.yml`](../../.github/workflows/website.yml)；也可从 Actions 对 `main` 手动部署。工作流只从 `main` 或版本标签发布，来源不符或缺少令牌、账户 ID 时，在构建前终止。
+## 发布边界
 
-## 搜索引擎与语言模型
+生产部署只按用户已配置并核实的 Nexus 托管资源进行。仓库中的 `.github/workflows/website.yml` 仍包含 Cloudflare 多服务部署步骤，配置目录为 `website/cloudflare/`，其中有上游 Argus 的域名和服务标识。该路径不能直接作为 Nexus 的生产部署配置；在独立域名、Cloudflare 项目、令牌权限和各服务名称核验完成前，不得启用或执行该部署流程。
 
-页面的标题、描述、规范地址、语言互链和结构化数据在构建时生成。结构化数据按页面声明：
+GitHub Actions 的网站作业受仓库变量 `NEXUS_WEBSITE_ENABLED` 控制，并且需要对应凭据。构建与静态检查可在本地完成，不代表线上部署成功。推送、发布或部署遵守项目根目录与 `.github/AGENTS.md` 的规则，必须等用户明确要求。
 
-- 首页声明网站、应用及常见问题
-- 下载页声明应用
-- 文档页声明文章与面包屑
+## 搜索与机器可读内容
 
-开发版中稳定版也有的页面，以稳定版为规范地址；只在开发版中的页面，以自身为规范地址。站点地图只列出规范地址，并以发布日期或文档最后提交日期标注更新时间。
-
-文档的描述取正文第一段，截至 150 字以内的最后一个完整句子。
-
-### 供工具读取的文件
-
-`/llms.txt` 按 [llms.txt](https://llmstxt.org/) 的格式汇总首页的介绍、与任务管理器的差异、常见问题和稳定版各文档的 Markdown 地址。内容取自首页与文档的数据，随构建更新。`/llms-full.txt` 是稳定版文档全文。
-
-各文档的 Markdown 副本（`/llms.mdx/docs/…/content.md`）供工具读取，响应头 `X-Robots-Tag: noindex` 使副本不出现在搜索结果中。
-
-`robots.txt` 允许抓取全部页面，仅排除 Next.js 的导航数据文件和下文的 `index.md`。它按 [Content Signals](https://contentsignals.org/) 声明 `ai-train=yes, search=yes, ai-input=yes`：内容可用于搜索、AI 回答和 AI 训练，与提供 `/llms.txt` 的用意一致。
-
-### Markdown 协商
-
-请求头 `Accept` 含 `text/markdown` 时，页面的地址返回该页的 Markdown。
-
-Cloudflare 的 Markdown for Agents 仅限 Pro 及以上套餐；Worker 的 `run_worker_first` 在 Free 额度用尽后对匹配的请求返回 429，会使整站不可用。因此，构建时由 `website/scripts/markdown.mjs` 在每个页面旁写入 `index.md`：
-
-- 文档沿用 `/llms.mdx/` 下的副本。
-- 其他页面转换 `<main>` 的内容，跳过控件、隐藏元素和带 `data-markdown="skip"` 的交互演示。
-- 开头的 YAML 写明标题、描述和地址。
-
-`_headers` 为页面和副本加上 `Vary: Accept`。请求由区域上的一条 URL 重写规则转到 `index.md`，创建方法见[创建 URL 重写规则](#创建-url-重写规则)。
-
-不带结尾斜杠的地址先由静态资源服务跳转到带斜杠的地址，再按该规则改写。部署后的 `site` 校验以 `/en/download/` 检查协商结果；规则缺失时只输出警告，不中止部署。
-
-新增页面时同样会生成副本，含交互演示的区块加 `data-markdown="skip"`。
-
-### 创建 URL 重写规则
-
-> [!IMPORTANT]
-> 该规则不随部署发布，须在官网部署出 `index.md` 之后创建一次。先于部署创建时，Markdown 请求会得到 404。
-
-在 Cloudflare 控制台的 `argustask.com` 区域中，按以下步骤创建 URL Rewrite Rule：
-
-1. 依次选择 **Rules → Overview**，再选择 **Create rule → URL Rewrite Rule**。
-2. 匹配方式选择 **Custom filter expression**，在 **Edit expression** 中填入以下表达式。表达式限定主域名，避免改写同一区域下 `dl`、`update` 与 `www` 的请求。
-
-   ```text
-   http.host eq "argustask.com" and any(http.request.headers["accept"][*] contains "text/markdown") and ends_with(http.request.uri.path, "/")
-   ```
-
-3. **Path** 选择 **Rewrite to → Dynamic**，填入以下表达式；**Query** 保持不变。
-
-   ```text
-   concat(http.request.uri.path, "index.md")
-   ```
+构建会生成 `sitemap.xml`、按文档版本分开的搜索索引、`llms.txt`、`llms-full.txt` 和文档 Markdown 副本。文档副本应与页面正文一致，页面标题、链接、规范地址和发布日期须指向 Nexus 内容。新增交互区块时检查其 Markdown 输出，避免把模拟界面状态误写成真实产品能力。
 
 ## 邮件与分发清单
 
-`contact@argustask.com` 接收一般联系，`security@argustask.com` 接收私密漏洞报告。两个地址通过 Cloudflare Email Routing 转发至已验证的收件箱，目的地址在 Cloudflare 中管理。
-
-`website/public-settings.json` 中的 `emailRoutingVerified` 控制各语言页脚、安全报告页和 `security.txt` 的邮件入口。`security.txt` 的有效期在构建时刷新。
-
-构建同时在 `target/official-web/dist/packages/` 生成 WinGet 和 Scoop 清单草案，使用版本化的上游 URL 和相应文件的 SHA-256。WinGet 清单可用 `winget validate --manifest <清单目录>` 核对。软件源审核合并并验证安装后，再公布相应安装命令。
+Nexus 官网当前不显示上游 Argus 的联系邮箱或软件源安装清单。公开反馈入口使用 Nexus GitHub Issues 与 Discussions，安全问题使用仓库的 GitHub Security Advisories。新增邮件、软件源或镜像发布前，先核验 Nexus 专属服务和托管配置。

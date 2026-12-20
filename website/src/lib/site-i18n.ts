@@ -19,8 +19,8 @@ const clientKeys = new Set([
   ...Object.keys(chineseDocsLabels).map(key => key.split("(")[0]),
   "Sunny", "Start", "Search", "Task view", "File Explorer", "Browser", "Terminal", "Show hidden icons", "Memory",
   "Task Manager", "Replay at measured speed", "{count} ms sooner", "{count} s sooner",
-  "{label}: Argus {argus} ms, Task Manager {native} ms.", "Flows continuously", "Jumps once per update",
-  "This display runs at about {count} Hz: the Argus curve moves {count} times a second, Task Manager's once.",
+  "{label}: Argus 0.3.4 {argus} ms, Task Manager {native} ms.", "Flows continuously", "Jumps once per update",
+  "This display runs at about {count} Hz: the Argus Nexus curve moves {count} times a second, Task Manager's once.",
   "Measuring this display's refresh rate…", "Search documentation in Simplified Chinese", "Stable", "Development", "Select", "Open",
 ]);
 export const clientMessagesFor = (lang: Language): Messages => Object.fromEntries(Object.entries(messagesFor(lang)).filter(([key]) => clientKeys.has(key)));

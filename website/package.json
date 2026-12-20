@@ -5,8 +5,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:vercel": "node scripts/build-vercel.mjs",
-    "check:vercel": "next typegen && tsc --noEmit -p . && node --test ../scripts/tests/website-locales.test.mjs && node scripts/verify-vercel.mjs",
-    "check": "next typegen && tsc --noEmit -p . && node --test ../scripts/tests/website-locales.test.mjs && node scripts/verify.mjs",
+    "check:vercel": "next typegen && tsc --noEmit -p . && node --test ../scripts/tests/website-locales.test.mjs ../scripts/tests/website-downloads.test.mjs && node scripts/verify-vercel.mjs",
+    "check": "next typegen && tsc --noEmit -p . && node --test ../scripts/tests/website-locales.test.mjs ../scripts/tests/website-downloads.test.mjs && node scripts/verify.mjs",
     "check:browser": "node scripts/check-navigation.mjs",
     "dev": "node scripts/serve.mjs",
     "preview": "node scripts/preview.mjs"

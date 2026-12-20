@@ -13,8 +13,8 @@ import { changelogLanguage, downloadOrigin, localized, mebibytes, nexusPreview, 
 const title = (lang: Language) => localize(lang, lang !== "zh" ? "Download Argus Nexus" : "下载 Argus Nexus");
 const description = (lang: Language) =>
   localize(lang, lang !== "zh"
-    ? "Preview the Argus Nexus project website. Nexus installers have not been released yet."
-    : "浏览 Argus Nexus 项目网站预览。Nexus 安装包尚未发布。");
+    ? "Download Argus Nexus for Windows: installer and portable edition for x64 and ARM64, SHA-256 checksums and system requirements."
+    : "下载 Argus Nexus Windows 安装版与免安装版（x64 / ARM64）、SHA-256 校验值与系统要求。");
 
 export const downloadMetadata = (lang: Language) =>
   pageMetadata({ lang, path: "/download/", title: title(lang), description: description(lang) });
@@ -31,8 +31,8 @@ const copy = {
     after: ["安装之后", "从下载到随时呼出，只需几步。"],
     steps: [
       ["运行安装程序", "安装到 Program Files 并创建开始菜单快捷方式；免安装版直接运行即可。"],
-      ["完成首次引导", "依次设置语言、外观、常驻与快捷键、更新方式，以及可选的特权服务；任何一步都可跳过。"],
-      ["随时呼出", "按 Ctrl+Alt+Esc 显示或隐藏窗口；在“设置 → 权限”开启替换后，Ctrl+Shift+Esc 也会打开 Argus。"],
+      ["完成首次引导", "依次设置语言、外观、常驻与快捷键、更新方式，以及可选的特权服务；如曾安装 Argus，还可一键导入原有数据。"],
+      ["随时呼出", "按 Ctrl+Alt+Esc 显示或隐藏窗口；在“设置 → 权限”开启替换后，Ctrl+Shift+Esc 也会打开 Argus Nexus。"],
     ],
     notes: "更新内容",
     all: "完整更新日志",
@@ -54,8 +54,8 @@ const copy = {
     after: ["After installation", "A few steps from the download to a window that is always one key away."],
     steps: [
       ["Run the installer", "It installs to Program Files and adds a Start menu shortcut. The portable edition simply runs."],
-      ["Finish the first-run guide", "Language, appearance, tray and shortcut, updates and the optional privileged service; every step can be skipped."],
-      ["Open it any time", "Ctrl+Alt+Esc shows or hides the window. With the replacement on in Settings → Permissions, Ctrl+Shift+Esc opens Argus too."],
+      ["Finish the first-run guide", "Language, appearance, tray and shortcut, updates and the optional privileged service; existing Argus data can also be imported."],
+      ["Open it any time", "Ctrl+Alt+Esc shows or hides the window. With the replacement on in Settings → Permissions, Ctrl+Shift+Esc opens Argus Nexus too."],
     ],
     notes: "What's new",
     all: "Full changelog",
@@ -267,14 +267,14 @@ export function Download({ lang }: { lang: Language }) {
               <h2>{t.requirements}</h2>
               <div dangerouslySetInnerHTML={{ __html: site.translations[lang].requirements }} />
             </section>}
-            {!nexusPreview && <p className="dl-fine">
+            <p className="dl-fine">
               {t.checks}
-              <a href={downloadOrigin + "/" + r.tag + "/SHA256SUMS.txt"}>{t.sums}</a>
+              <a href={repo + "/releases/download/" + r.tag + "/SHA256SUMS.txt"}>{t.sums}</a>
               <SiteLink lang={lang} href={localized(lang, "/signing/")}>
                 {text[lang].signing}
               </SiteLink>
               <a href={repo}>{t.source}</a>
-            </p>}
+            </p>
           </div>
         </div>
       </div>

@@ -15,21 +15,21 @@ interface Props {
 }
 const text = {
   zh: {
-    argus: "Argus",
+    argus: "Argus 0.3.4",
     native: "任务管理器",
     replay: "按实测耗时重放",
     saved: (ms: number) => (ms >= 1000 ? `少等 ${(ms / 1000).toFixed(2)} 秒` : `少等 ${ms} 毫秒`),
     scale: "毫秒",
     caption: (row: Latency) =>
-      `${row.label}：Argus ${row.argus} 毫秒，任务管理器 ${row.native} 毫秒。`,
+      `${row.label}：Argus 0.3.4 ${row.argus} 毫秒，任务管理器 ${row.native} 毫秒。`,
   },
   en: {
-    argus: "Argus",
+    argus: "Argus 0.3.4",
     native: "Task Manager",
     replay: "Replay at measured speed",
     saved: (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s sooner` : `${ms} ms sooner`),
     scale: "ms",
-    caption: (row: Latency) => `${row.label}: Argus ${row.argus} ms, Task Manager ${row.native} ms.`,
+    caption: (row: Latency) => `${row.label}: Argus 0.3.4 ${row.argus} ms, Task Manager ${row.native} ms.`,
   },
 };
 const ticks = [0, 500, 1000, 1500];

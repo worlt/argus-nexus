@@ -2,8 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { buildRelease } from "./release.mjs";
-import { writeDistribution } from "./distribution.mjs";
+import { fetchNexusRelease, origin, repo } from "./release.mjs";
 import { prepareContent } from "./content.mjs";
 import { secureHtml } from "./csp.mjs";
 import { writeMarkdown } from "./markdown.mjs";
@@ -14,7 +13,6 @@ import {
   workDir as work,
   put,
 } from "./paths.mjs";
-import { origin, repo } from "./release.mjs";
 
 const output = join(work, "dist");
 await mkdir(work, { recursive: true });
@@ -28,32 +26,8 @@ const dir = Object.fromEntries(
 await Promise.all(
   Object.values(dir).map((path) => mkdir(path, { recursive: true })),
 );
-const nexusPreview = process.env.NEXUS_WEBSITE_PREVIEW === "1";
-if (nexusPreview && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-  process.env.NEXUS_WEBSITE_ORIGIN = "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL;
-} else if (nexusPreview && process.env.VERCEL_URL) {
-  process.env.NEXUS_WEBSITE_ORIGIN = "https://" + process.env.VERCEL_URL;
-}
-const release = nexusPreview
-  ? {
-      available: false,
-      nexusPreview: true,
-      version: "0.0.0",
-      tag: "Nexus upstream docs v0.8.0",
-      published: new Date().toISOString(),
-      beta: "0.0.0",
-      files: {
-        installer: { name: "", size: 0, sha256: "", url: "/download/" },
-        portable: { name: "", size: 0, sha256: "", url: "/download/" },
-      },
-      downloads: [],
-      // The licensed documentation snapshot is committed with the website so
-      // Vercel builds do not depend on upstream tags or Git history.
-      snapshotDocs: true,
-    }
-  : await buildRelease(root, join(work, "cache"), dir.downloads, dir.updates);
-if (!nexusPreview) await writeDistribution(root, dir, release);
-await prepareContent(release, { nexusPreview });
+const release = await fetchNexusRelease();
+await prepareContent(release);
 await put(stage, "release.json", JSON.stringify(release, null, 2) + "\n");
 await put(dir.input, "site.json", await readFile(join(contentDir, "site.json")));
 
@@ -64,7 +38,12 @@ const next = spawnSync(
   {
     cwd: websiteRoot,
     stdio: "inherit",
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ARGUS_NEXT_DIR: process.env.ARGUS_NEXT_DIR || "", NEXT_PUBLIC_NEXUS_WEBSITE_PREVIEW: nexusPreview ? "1" : "0" },
+    env: {
+      ...process.env,
+      NEXT_TELEMETRY_DISABLED: "1",
+      ARGUS_NEXT_DIR: process.env.ARGUS_NEXT_DIR || "",
+      NEXT_PUBLIC_NEXUS_WEBSITE_PREVIEW: "0",
+    },
   },
 );
 if (next.status !== 0) throw Error("next build failed");
@@ -136,8 +115,4 @@ try {
   throw error;
 }
 if (saved) await rm(previous, { recursive: true, force: true });
-console.log(
-  nexusPreview
-    ? `Built the Nexus website preview in ${output}`
-    : `Built the Argus website and both verified update channels for ${release.tag} in ${output}`,
-);
+console.log(`Built the Argus Nexus website for ${release.tag} in ${output}`);

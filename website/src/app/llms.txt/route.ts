@@ -25,7 +25,7 @@ export function GET() {
       ]
     : [];
   const lines = [
-    nexusPreview ? "# Argus Nexus website preview" : "# Argus",
+    "# Argus Nexus",
     "",
     "> " + about.en.description,
     "",
@@ -33,43 +33,34 @@ export function GET() {
     "",
     "中文简介：" + about.zh.description,
     "",
-    ...(nexusPreview ? ["- Nexus release: none published yet"] : [`- Latest release: ${r.tag}, released ${released}`]),
-    ...(!nexusPreview ? ["- System requirements: " + site.translations.en.operatingSystem, "- Price and license: free and open source under AGPL-3.0"] : []),
-    ...(nexusPreview ? ["- Nexus installers: not available yet", "- The interface demo is based on the Argus upstream project."] : [
-      `- Installer: ${installer.url} (${mebibytes(installer.size)} MiB, SHA-256 ${installer.sha256})`,
-      `- Portable edition: ${portable.url} (${mebibytes(portable.size)} MiB, SHA-256 ${portable.sha256})`,
-    ]),
+    `- Latest release: ${r.tag}, released ${released}`,
+    "- System requirements: " + site.translations.en.operatingSystem,
+    "- Price and license: free and open source under AGPL-3.0",
+    `- Installer: ${installer.url} (${mebibytes(installer.size)} MiB, SHA-256 ${installer.sha256})`,
+    `- Portable edition: ${portable.url} (${mebibytes(portable.size)} MiB, SHA-256 ${portable.sha256})`,
     ...arm64Lines,
     "- Source code: " + repo,
-    nexusPreview
-      ? "- Any interface measurements shown on this site describe the Argus upstream project, not a Nexus release."
-      : `- Measured speed: ${latency("en").find((row) => row.id === fastest.id)?.label} takes ${fastest.argus} ms in Argus and ${fastest.native} ms in Task Manager (median time from the click until the window shows the target content)`,
-    ...(!nexusPreview ? [""] : []),
-    ...(!nexusPreview ? ["Compared with the Windows Task Manager (only the differences):", ""] : []),
-    ...(!nexusPreview ? differences("en").map(([need, argus, native]) => `- ${need}: Argus — ${argus}. Task Manager — ${native}.`) : []),
-    ...(!nexusPreview ? [""] : []),
-    ...(!nexusPreview ? ["Questions:", ""] : []),
-    ...(!nexusPreview ? questions("en").map(([, question, answer, link]) => `- ${question} ${answer} (${absolute(link)})`) : []),
+    `- Measured speed: ${latency("en").find((row) => row.id === fastest.id)?.label} takes ${fastest.argus} ms in Argus Nexus and ${fastest.native} ms in Task Manager (median time from the click until the window shows the target content)`,
     "",
-    nexusPreview
-      ? "Documentation is inherited from the Argus upstream project. See the source and license notes in the Nexus repository."
-      : `The documentation is written in Chinese. The sections after Website link to the Markdown of each page in the stable edition, released with ${r.tag}.`,
+    "Compared with the Windows Task Manager (only the differences):",
+    "",
+    ...differences("en").map(([need, argus, native]) => `- ${need}: Argus Nexus — ${argus}. Task Manager — ${native}.`),
+    "",
+    "Questions:",
+    "",
+    ...questions("en").map(([, question, answer, link]) => `- ${question} ${answer} (${absolute(link)})`),
+    "",
+    `The documentation is written in Chinese. The sections after Website link to the Markdown of each page in the stable edition, released with ${r.tag}.`,
     "",
     "## Website",
     "",
-    `- [Home](${origin}/en/): ${nexusPreview ? "Nexus website preview in English; the Chinese homepage is " + origin + "/" : "overview in English; the Chinese home page is " + origin + "/"}`,
-    nexusPreview
-      ? `- [Download](${origin}/en/download/): Nexus installers have not been released yet.`
-      : `- [Download](${origin}/en/download/): installer, portable edition, system requirements and checksums`,
-    nexusPreview
-      ? `- [Release status](${origin}/en/changelog/): no Nexus release notes yet.`
-      : `- [Changelog](${origin}/en/changelog/): new features, fixes and upgrade notes in every release`,
-    nexusPreview
-      ? `- [Privacy](${origin}/en/privacy/): inherited application privacy information; this website preview does not request updates or downloads.`
-      : `- [Privacy](${origin}/en/privacy/): local data, update requests and network connections`,
-    ...(nexusPreview ? [] : [`- [Security](${origin}/en/security/): reporting a vulnerability`]),
+    `- [Home](${origin}/en/): overview in English; the Chinese home page is ${origin}/`,
+    `- [Download](${origin}/en/download/): installer, portable edition, system requirements and checksums`,
+    `- [Changelog](${origin}/en/changelog/): new features, fixes and upgrade notes in every release`,
+    `- [Privacy](${origin}/en/privacy/): local data, update requests and network connections`,
+    `- [Security](${origin}/en/security/): reporting a vulnerability`,
     "",
-    ...(nexusPreview ? [] : stable.nav.flatMap((group) => [
+    ...stable.nav.flatMap((group) => [
       "## " + group.label,
       "",
       ...group.items.flatMap((item) => [
@@ -79,14 +70,13 @@ export function GET() {
         ),
       ]),
       "",
-    ])),
+    ]),
     "## Optional",
     "",
-    nexusPreview
-      ? `- [Upstream documentation](${repo}/blob/main/UPSTREAM.md): source and license notes`
-      : `- [Full documentation](${origin}/llms-full.txt): every page above in one file, in Chinese`,
-    ...(!nexusPreview ? [`- [Development documentation](${origin + development.base}): the main branch, with changes not yet released`] : []),
-    ...(!nexusPreview ? [`- [Interaction latency](${origin}/benchmarks/windows-interaction.json): the raw measurements behind the speed figure`] : []),
+    `- [Full documentation](${origin}/llms-full.txt): every page above in one file, in Chinese`,
+    `- [Development documentation](${origin + development.base}): the main branch, with changes not yet released`,
+    `- [Interaction latency](${origin}/benchmarks/windows-interaction.json): the raw measurements behind the speed figure`,
+    `- [Upstream notice](${repo}/blob/main/NOTICE.md): attribution and AGPL-3.0 license details`,
     `- [简体中文首页](${origin + localized("zh")}): the home page in Chinese`,
   ];
   return new Response(lines.join("\n") + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });

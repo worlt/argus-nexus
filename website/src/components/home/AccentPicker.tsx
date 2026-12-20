@@ -40,7 +40,7 @@ export default function AccentPicker() {
         </div>
         {[
           ["Windows 资源管理器", "explorer.exe", "0.4", "169.4 MB", false],
-          ["Argus", "argus.exe", "0.3", "17.8 MB", true],
+          ["Argus Nexus", "ArgusNexus.exe", "0.3", "17.8 MB", true],
           ["记事本", "Notepad.exe", "0.1", "48.0 MB", false],
         ].map(([name, exe, cpu, mem, selected]) => (
           <div className={"accent-row a-tr" + (selected ? " is-selected" : "")} key={String(exe)}>

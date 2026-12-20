@@ -1,9 +1,18 @@
 import data from "../../content/site.json";
-import { downloadOrigin, origin, repo } from "../../scripts/release.mjs";
 import { languages, localized, notesLanguage, languageInfo, type Language } from "./languages";
 import { withLanguages } from "./site-i18n";
 
-export { downloadOrigin, origin, repo };
+// Keep browser/server page code independent of the Node-only release builder.
+export const repo = "https://github.com/worlt/argus-nexus";
+export const origin = process.env.NEXUS_WEBSITE_ORIGIN
+  ? process.env.NEXUS_WEBSITE_ORIGIN
+  : process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : process.env.VERCEL_URL
+      ? "https://" + process.env.VERCEL_URL
+      : "http://localhost:4321";
+export const downloadOrigin = "";
+
 
 export type { Language } from "./languages";
 export { localized } from "./languages";
@@ -161,19 +170,19 @@ export const text = withLanguages({
     themeOptions: { auto: "System", light: "Light", dark: "Dark" },
   },
 });
-// What Argus is: the home page's head tags and lead, the structured data and llms.txt.
+// What Argus Nexus is: the home page's head tags and lead, the structured data and llms.txt.
 export const about = withLanguages({
   zh: {
-    title: "Argus Nexus · Windows 系统监控项目",
+    title: "Argus Nexus · 快速、现代、信息丰富的 Windows 任务管理器",
     description:
-      "Argus Nexus 是基于 Argus v0.8.0 开发的独立衍生项目。当前网站展示项目状态、文档和注明来源的应用界面演示，Nexus 安装包尚未发布。",
-    lead: "这里介绍 Argus Nexus 项目、文档与网站预览。应用界面演示和部分文档沿用 Argus 上游内容，并在相应页面注明来源。Nexus 尚无可供下载的发行版。",
+      "快速、现代、信息丰富的 Windows 任务管理器，支持极轻量后台模式、端口与文件占用排查、30 天历史记录与本地只读 AI 访问。开源，AGPL-3.0。",
+    lead: "为排查而生的 Windows 任务管理器，基于 Argus v0.8.0 独立演进。原生 GPU 绘制、曲线随刷新率流动，并新增极轻量后台模式与 Argus 数据导入。免费开源。",
   },
   en: {
-    title: "Argus Nexus · Windows system monitoring project",
+    title: "Argus Nexus · A fast, modern, information-rich Windows task manager",
     description:
-      "Argus Nexus is an independent derivative project based on Argus v0.8.0. This site presents project status, documentation and an attributed interface demo. No Nexus installer has been released.",
-    lead: "Explore the Argus Nexus project, documentation and website preview. The interface demo and some documentation are inherited from Argus and attributed on the relevant pages. No Nexus release is available to download.",
+      "A fast, modern, information-rich task manager for Windows with an ultra-lightweight background mode, port and file lock lookup, 30 days of history and read-only local AI access. Open source under AGPL-3.0.",
+    lead: "A Windows task manager built for finding what is wrong, independently evolved from Argus v0.8.0. GPU-drawn with smooth curves, plus an ultra-lightweight background mode and Argus data import. Free and open source.",
   },
 });
 export const jsonLd = (data: unknown) =>
@@ -185,20 +194,11 @@ export const releases = (lang: Language) => site.changelog[lang].filter((note) =
 // The same entity on every page that describes it; the home page adds its features.
 export function softwareSchema(lang: Language, features?: string[]) {
   const { release } = site;
-  if (nexusPreview) return {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Argus Nexus preview",
-    url: origin + localized(lang),
-    description: about[lang].description,
-    inLanguage: site.softwareLanguages,
-    sameAs: [repo],
-  };
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "@id": origin + "/#software",
-    name: nexusPreview ? "Argus Nexus preview" : "Argus",
+    name: "Argus Nexus",
     url: origin + localized(lang),
     description: about[lang].description,
     image: origin + "/assets/argus.svg",
@@ -206,20 +206,16 @@ export function softwareSchema(lang: Language, features?: string[]) {
     applicationCategory: "UtilitiesApplication",
     operatingSystem: site.translations[lang].operatingSystem,
     inLanguage: site.softwareLanguages,
-    ...(nexusPreview ? {} : {
     softwareVersion: release.version,
     datePublished: releases(lang).at(-1)?.date,
     dateModified: release.published.slice(0, 10),
     downloadUrl: release.files.installer.url,
-    }),
     installUrl: origin + localized(lang, "/download/"),
-    ...(nexusPreview ? {} : { fileSize: mebibytes(release.files.installer.size) + " MiB" }),
-    ...(nexusPreview ? {} : {
+    fileSize: mebibytes(release.files.installer.size) + " MiB",
     releaseNotes: origin + localized(lang, "/changelog/"),
     softwareHelp: { "@type": "CreativeWork", url: origin + stable.base },
     featureList: features,
     license: repo + "/blob/" + release.tag + "/LICENSE",
-    }),
     isAccessibleForFree: true,
     sameAs: [repo],
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },

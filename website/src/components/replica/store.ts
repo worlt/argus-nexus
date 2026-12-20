@@ -160,7 +160,7 @@ let state: State = {
     days: 30,
     size: 2048,
     detail: "7 天后合并为每分钟",
-    location: "%LOCALAPPDATA%\\dev.argus.taskmanager\\history",
+    location: "%LOCALAPPDATA%\\com.worlt.argus-nexus\\history",
   },
   historyBand: true,
   leakHints: true,

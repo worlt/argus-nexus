@@ -17,8 +17,8 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
     {
       title: localize(lang, en ? "Documentation (Chinese)" : "文档"),
       links: [
-        [stable.base, nexusPreview ? "Argus 原版文档 · v0.8.0" : localize(lang, en ? "Stable" : "稳定版") + " " + site.release.tag],
-        [development.base, nexusPreview ? "Nexus 开发文档" : localize(lang, en ? "Development" : "开发版")],
+        [stable.base, localize(lang, en ? "Stable" : "稳定版") + " " + site.release.tag],
+        [development.base, localize(lang, en ? "Development" : "开发版")],
         [
           (stable.nav.find((group) => group.label === "使用指南") ?? stable.nav[0])?.items[0]?.path ?? stable.base,
           localize(lang, en ? "User guide" : "使用指南"),
@@ -47,12 +47,10 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
       <div className="footer-brand">
         <SiteLink lang={lang} className="brand" href={localized(lang)}>
           <img src="/assets/argus.svg" width="22" height="22" alt="" />
-          {nexusPreview ? "Argus Nexus" : "Argus"}
+          Argus Nexus
         </SiteLink>
         <p>
-          {nexusPreview ? (en
-            ? "Argus Nexus website preview. Read the upstream v0.8.0 documentation archive or current repository development docs."
-            : "Argus Nexus 网站预览。可查阅 Argus v0.8.0 原版文档存档与当前仓库的开发文档。") : localize(lang, en
+          {localize(lang, en
             ? "A fast, modern, information-rich task manager for Windows."
             : "快速、现代、信息丰富的 Windows 任务管理器。")}
         </p>
@@ -70,9 +68,7 @@ export function Footer({ lang = "zh" }: { lang?: Language }) {
         ))}
       </nav>
       <p className="footer-fine">
-        {nexusPreview
-          ? <><a href={repo + "/blob/main/UPSTREAM.md"}>{localize(lang, en ? "Upstream source and license" : "上游来源与许可")}</a> · <a href={repo + "/issues"}>GitHub Issues</a></>
-          : <>© Argus contributors · <a href={site.contact ? "mailto:contact@argustask.com" : repo + "/issues"}>{t.contact}</a></>}
+        <>© Argus Nexus (worlt) · <a href={repo + "/blob/main/NOTICE.md"}>{localize(lang, en ? "Upstream source and license" : "上游来源与许可")}</a> · <a href={repo + "/issues"}>{t.contact}</a></>
       </p>
     </footer>
   );

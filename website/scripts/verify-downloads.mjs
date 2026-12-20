@@ -1,49 +1,50 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { assetLimit, downloadOrigin, filenames, readChecksums, repo } from "./release.mjs";
+import { filenames, repo, repoSlug } from "./release.mjs";
 
 function channelDownloads(release) {
   assert(Array.isArray(release.downloads), "Missing channel download metadata; rebuild the website");
-  const versions = new Map(release.downloads.map(item => [item.version, item]));
-  return [...new Set([release.version, release.beta])].map(version => {
+  const versions = new Map(release.downloads.map((item) => [item.version, item]));
+  return [...new Set([release.version, release.beta])].map((version) => {
     assert(versions.has(version), `Missing downloads for channel version ${version}`);
     const item = versions.get(version);
-    const hasArm64 =
-      "installerArm64" in (item.files ?? {}) || "portableArm64" in (item.files ?? {});
-    const expected = filenames(version, hasArm64);
+    const expected = filenames(version, "installerArm64" in (item.files ?? {}));
     assert.equal(Object.keys(item.files ?? {}).length, Object.keys(expected).length, `Incomplete download metadata for ${version}`);
     for (const [kind, name] of Object.entries(expected)) {
       const file = item.files?.[kind];
       assert(file && file.name === name, `Missing ${kind} download metadata for ${version}`);
       assert(Number.isSafeInteger(file.size) && file.size > 0, `Invalid size metadata for ${version}/${kind}`);
       assert(/^[0-9a-f]{64}$/.test(file.sha256 ?? ""), `Invalid checksum metadata for ${version}/${kind}`);
-      assert.equal(file.url, `${downloadOrigin}/v${version}/${name}`, `Invalid mirror metadata for ${version}/${kind}`);
-      assert.equal(file.upstream, `${repo}/releases/download/v${version}/${name}`, `Invalid upstream metadata for ${version}/${kind}`);
+      const expectedUrl = `${repo}/releases/download/v${version}/${name}`;
+      assert.equal(file.url, expectedUrl, `Invalid GitHub release URL for ${version}/${kind}`);
+      assert.equal(file.upstream, expectedUrl, `Invalid upstream metadata for ${version}/${kind}`);
     }
     return item;
   });
 }
 
-export async function verifyLocalDownloads(dist, release) {
-  const redirects = await readFile(join(dist, "downloads", "_redirects"), "utf8");
-  for (const { version, files } of channelDownloads(release)) {
-    const tag = "v" + version;
-    const sums = readChecksums(
-      await readFile(join(dist, "downloads", tag, "SHA256SUMS.txt"), "utf8"),
-      Object.values(files).map(file => file.name),
-    );
-    for (const file of Object.values(files)) {
-      assert.equal(sums.get(file.name), file.sha256, `${tag}/${file.name}: checksum metadata mismatch`);
-      if (file.size <= assetLimit) {
-        const body = await readFile(join(dist, "downloads", tag, file.name));
-        assert.equal(body.length, file.size, `${tag}/${file.name}: size mismatch`);
-        assert.equal(createHash("sha256").update(body).digest("hex"), file.sha256, `${tag}/${file.name}: checksum mismatch`);
-      } else {
-        assert(redirects.split(/\r?\n/).includes(`/${tag}/${file.name} ${file.upstream} 302`), `${tag}/${file.name}: missing upstream redirect`);
-      }
+export async function verifyLocalDownloads(_dist, release) {
+  const versions = channelDownloads(release);
+  for (const item of versions) {
+    for (const [kind, file] of Object.entries(item.files)) {
+      const url = new URL(file.url);
+      assert.equal(url.protocol, "https:");
+      assert.equal(url.hostname, "github.com");
+      assert.equal(url.pathname, `/${repoSlug}/releases/download/v${item.version}/${file.name}`);
+      assert.equal(file.sha256.length, 64, `Missing SHA-256 for ${kind}`);
+    }
+  }
+  for (const channel of release.fallback ? [] : ["latest", "beta"]) {
+    const manifest = release.channels?.[channel];
+    assert(manifest, `Missing ${channel} update manifest metadata`);
+    assert.equal(manifest.version, release.version, `Invalid ${channel} manifest version`);
+    for (const [platform, item] of Object.entries(manifest.platforms ?? {})) {
+      assert(item.signature, `Missing ${channel} signature for ${platform}`);
+      const url = new URL(item.url);
+      assert.equal(url.protocol, "https:");
+      assert.equal(url.hostname, "github.com");
+      assert(url.pathname.startsWith(`/${repoSlug}/releases/download/v${release.version}/`));
     }
   }
 }
@@ -64,8 +65,16 @@ export async function verifyOnlineDownloads(release, {
             await response.body?.cancel();
             throw Error(`${response.status} fetching ${file.url}`);
           }
-          if (file.size <= assetLimit)
-            assert.equal(new URL(response.url).origin, downloadOrigin, `${file.url}: expected a mirrored asset`);
+          if (response.url) {
+            const final = new URL(response.url);
+            assert.equal(final.protocol, "https:");
+            assert(
+              final.hostname === "github.com" ||
+                final.hostname === "githubusercontent.com" ||
+                final.hostname.endsWith(".githubusercontent.com"),
+              `${file.url}: unexpected download host`,
+            );
+          }
           const digest = createHash("sha256");
           let size = 0;
           for await (const block of response.body) {

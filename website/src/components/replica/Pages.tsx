@@ -41,7 +41,6 @@ import {
   type VisibilityRules,
 } from "./model";
 import { Button, FeatureCard, scaleOf, Segments, Select, Switch, useIsoLayoutEffect } from "./widgets";
-import { nexusPreview } from "@/lib/preview";
 
 export type ServiceFilter = "all" | "running" | "stopped";
 export type ServiceState = "running" | "stopped" | "startPending" | "stopPending";
@@ -1367,6 +1366,7 @@ export function Settings({
   const [ruleDraft, setRuleDraft] = useState("");
   const [values, setValues] = useState({
     autostart: false,
+    ultraLightweight: true,
     tray: true,
     hotkey: true,
     windowMotion: true,
@@ -1519,6 +1519,9 @@ export function Settings({
           <h2>启动与后台</h2>
           <Setting icon="power" title="登录 Windows 时启动" desc="在托盘中静默启动。">
             <Switch state label="登录 Windows 时启动" checked={values.autostart} onChange={(v) => set("autostart", v)} />
+          </Setting>
+          <Setting icon="leaf" title="极轻量后台模式" desc="关闭窗口后仅按已开启的组件保活，跳过进程明细采样，启用低功耗调度并回收内存">
+            <Switch state label="极轻量后台模式" checked={values.ultraLightweight} onChange={(v) => set("ultraLightweight", v)} />
           </Setting>
           <Setting icon={startGlyph} title="默认页面" desc="启动 Argus 后首次显示窗口时打开的页面。">
             <Select
@@ -2043,20 +2046,6 @@ export function About({
   onWelcome: () => void;
   onWhatsNew: () => void;
 }) {
-  const previewCopy = (zh: string, en: string) => (language() === "zh" || language() === "zh-TW" ? zh : en);
-  if (nexusPreview) return (
-    <div className="a-page a-about a-scroll"><div className="a-about-inner">
-      <div className="a-about-hero"><Hundred tick={tick} /><div className="a-about-text">
-        <div className="a-about-name"><strong>Argus Nexus</strong><small>{previewCopy("界面演示 · 非正式发行版", "Interface demo · not a release")}</small></div>
-        <p>{previewCopy("此演示复现自 Argus 上游应用界面，仅用于展示。Argus Nexus 尚未发布可下载的应用。", "This demo reproduces the Argus upstream interface for reference. Argus Nexus has no application available for download yet.")}</p>
-        <span>{previewCopy("来源、许可证与第三方声明请查看项目仓库。", "See the repository for source, license and third-party notices.")}</span>
-      </div><div className="a-setting-controls"><Button onClick={onWhatsNew}>{previewCopy("更新状态", "Release status")}</Button><Button onClick={onQuit}>{previewCopy("关闭演示", "Close demo")}</Button></div></div>
-      <div className="a-about-links"><LinkCard repo href="https://github.com/worlt/argus-nexus" mark={<span className="a-link-mark"><Icon name="github" size={24} /></span>} title={previewCopy("Argus Nexus 仓库", "Argus Nexus repository")} address="github.com/worlt/argus-nexus" pages={[["issue", previewCopy("问题反馈", "Questions and issues"), "https://github.com/worlt/argus-nexus/issues"], ["document", previewCopy("上游来源与许可", "Upstream source and license"), "https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md"]]} /></div>
-      <h2>{previewCopy("项目说明", "Project information")}</h2>
-      <Setting icon="document" title={previewCopy("许可证与来源", "License and source")} desc={previewCopy("本项目包含基于 Argus 上游的代码和材料，具体来源、许可证及第三方声明见仓库文件。", "This project includes code and materials based on Argus upstream. Source, license and third-party notices are documented in the repository.")}><a href="https://github.com/worlt/argus-nexus/blob/main/LICENSE">{previewCopy("查看许可证", "View license")}</a></Setting>
-      <Setting icon="document" title={previewCopy("安全问题", "Security issues")} desc={previewCopy("请勿在公开问题中提交密钥或个人信息。请先检查仓库是否提供私密漏洞报告入口。", "Do not post secrets or personal data in public issues. Check whether private vulnerability reporting is enabled for this repository.")}><a href="https://github.com/worlt/argus-nexus/security/advisories/new">{previewCopy("安全报告入口", "Security reporting")}</a></Setting>
-    </div></div>
-  );
   return (
     <div className="a-page a-about a-scroll">
       <div className="a-about-inner">
@@ -2064,46 +2053,46 @@ export function About({
           <Hundred tick={tick} />
           <div className="a-about-text">
             <div className="a-about-name">
-              <strong>Argus</strong>
+              <strong>Argus Nexus</strong>
               <small>
                 {appVersion} · <span>稳定版</span>
               </small>
             </div>
             <p>快速、现代、信息丰富的 Windows 任务管理器。</p>
             <span>正在以管理员身份运行。</span>
-            <span>© 2026 Argus contributors</span>
+            <span>© 2026 worlt · 基于 Argus (AGPL-3.0)</span>
           </div>
           <div className="a-setting-controls">
             <Button onClick={onWhatsNew}>更新内容</Button>
-            <Button onClick={onQuit}>退出 Argus</Button>
+            <Button onClick={onQuit}>退出 Argus Nexus</Button>
           </div>
         </div>
         <div className="a-about-links">
           <LinkCard
-            href="https://argustask.com/"
+            href="/"
             mark={<Logo size={40} className="a-link-mark" />}
-            title="Argus 官网"
-            address="argustask.com"
+            title="Argus Nexus 官网"
+            address="argus-nexus"
             pages={[
-              ["download", "下载", "https://argustask.com" + localized(language(), "/download/")],
-              ["guide", "使用指南", "https://argustask.com/docs/guide/"],
-              ["notes", "更新日志", "https://argustask.com" + localized(language(), "/changelog/")],
+              ["download", "下载", localized(language(), "/download/")],
+              ["guide", "使用指南", "/docs/guide/"],
+              ["notes", "更新日志", localized(language(), "/changelog/")],
             ]}
           />
           <LinkCard
             repo
-            href="https://github.com/Ray-lea/Argus"
+            href="https://github.com/worlt/argus-nexus"
             mark={
               <span className="a-link-mark">
                 <Icon name="github" size={24} />
               </span>
             }
             title="GitHub 仓库"
-            address="github.com/Ray-lea/Argus"
+            address="github.com/worlt/argus-nexus"
             pages={[
-              ["issue", "问题反馈", "https://github.com/Ray-lea/Argus/issues/new/choose"],
-              ["discussion", "讨论区", "https://github.com/Ray-lea/Argus/discussions"],
-              ["release", "发行版", "https://github.com/Ray-lea/Argus/releases"],
+              ["issue", "问题反馈", "https://github.com/worlt/argus-nexus/issues/new/choose"],
+              ["document", "上游与许可", "https://github.com/worlt/argus-nexus/blob/main/UPSTREAM.md"],
+              ["release", "发行版", "https://github.com/worlt/argus-nexus/releases"],
             ]}
           />
         </div>
@@ -2113,21 +2102,13 @@ export function About({
             复制诊断信息
           </Button>
         </Setting>
-        <Setting icon="chat" title="交流与反馈" desc="加入 QQ 群 453803497，反馈问题、提出建议或交流使用心得。">
-          <Button onClick={() => onCopy("453803497", "群号")}>复制群号</Button>
-          <Button tone="accent">加入 QQ 群</Button>
-        </Setting>
-        <Setting icon="channel" title="Telegram 频道" desc="加入 Telegram 频道 t.me/argustask，获取版本更新与项目动态。">
-          <Button onClick={() => onCopy("https://t.me/argustask", "频道链接")}>复制链接</Button>
-          <Button tone="accent">加入频道</Button>
-        </Setting>
         <Setting icon="sparkle" title="首次启动引导" desc="重新查看常用设置与使用提示。">
           <Button onClick={onWelcome}>打开引导</Button>
         </Setting>
         <Setting
           icon="document"
           title="许可证"
-          desc="Argus 是自由软件，依据 GNU Affero General Public License 第 3 版或任何更高版本（AGPL-3.0-or-later）发布，可按该许可证的条款再分发和修改。Argus 不提供任何担保。"
+          desc="Argus Nexus 是自由软件，依据 GNU Affero General Public License 第 3 版或任何更高版本（AGPL-3.0-or-later）发布，可按该许可证的条款再分发和修改。Argus Nexus 不提供任何担保。"
         >
           <Button>查看许可证</Button>
         </Setting>

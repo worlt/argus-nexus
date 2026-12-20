@@ -2,6 +2,8 @@
 // wherever the demo shows the same text, and translations of the rest.
 // Generated once from the demo's Chinese strings; edit by hand from here on.
 export const exact: Record<string, string> = {
+  "极轻量后台模式": "Ultra-lightweight background mode",
+  "关闭窗口后仅按已开启的组件保活，跳过进程明细采样，启用低功耗调度并回收内存": "When closed to the tray, keep only opted-in components alive, skip per-process sampling, enable efficiency mode, and trim memory",
   "不在图表上显示": "Remove curve from the chart",
   "在图表上显示曲线": "Show curve on the chart",
   "复制名称与 PID": "Copy name and PID",

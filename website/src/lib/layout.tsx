@@ -9,7 +9,7 @@ import { clientMessagesFor } from "./site-i18n";
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
   icons: { icon: { url: "/assets/argus.svg", type: "image/svg+xml" } },
-  openGraph: { type: "website", siteName: nexusPreview ? "Argus Nexus" : "Argus" },
+  openGraph: { type: "website", siteName: "Argus Nexus" },
   twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = {

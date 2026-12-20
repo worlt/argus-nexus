@@ -45,10 +45,10 @@ function ReleaseBody({ note, lang }: { note: ReleaseNote; lang: Language }) {
 // the side, each release with its intro and its groups of entries.
 const copy = {
   zh: {
-    title: nexusPreview ? "Argus Nexus 更新状态" : "Argus 更新日志",
-    description: nexusPreview ? "Argus Nexus 预览状态。Nexus 尚未发布安装包或更新日志。" : "Argus 各版本的新功能、修复、性能改进与升级提示，取自项目的更新日志。",
+    title: "Argus Nexus 更新日志",
+    description: "Argus Nexus 各版本的新功能、修复、性能改进与升级提示，取自项目的更新日志。",
     h1: "更新日志",
-    download: nexusPreview ? "查看下载状态" : "下载",
+    download: "下载",
     rss: "订阅发布",
     releases: "GitHub Releases",
     index: "版本",
@@ -63,10 +63,10 @@ const copy = {
     facts: (count: number, first: string) => [`${count} 个版本`, `首个版本发布于 ${first}`],
   },
   en: {
-    title: nexusPreview ? "Argus Nexus release status" : "Argus changelog",
-    description: nexusPreview ? "Argus Nexus preview status. Nexus installers and release notes have not been published." : "New features, fixes, performance work and upgrade notes in each Argus release, from the project's changelog.",
-    h1: nexusPreview ? "Nexus release status" : "Changelog",
-    download: nexusPreview ? "View download status" : "Download",
+    title: "Argus Nexus changelog",
+    description: "New features, fixes, performance work and upgrade notes in each Argus Nexus release, from the project's changelog.",
+    h1: "Changelog",
+    download: "Download",
     rss: "Subscribe",
     releases: "GitHub Releases",
     index: "Versions",
@@ -174,10 +174,12 @@ export function Changelog({ lang }: { lang: Language }) {
                     done={t.copied}
                   />
                   <span className="cl-links">
-                    <a href={repo + "/releases/tag/v" + note.version}>
-                      {t.page} <Icon name="external" size={13} />
-                    </a>
-                    {note.compare && (
+                    {note.version === r.version && (
+                      <a href={repo + "/releases/tag/v" + note.version}>
+                        {t.page} <Icon name="external" size={13} />
+                      </a>
+                    )}
+                    {note.compare && note.compare.startsWith(repo) && (
                       <a href={note.compare}>
                         {t.compare} <Icon name="external" size={13} />
                       </a>

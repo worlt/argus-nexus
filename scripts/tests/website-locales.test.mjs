@@ -88,13 +88,27 @@ test("all site catalogs have matching keys, placeholders and protected identifie
   }
 });
 test("demo dictionaries cover each language without untranslated fallbacks", async () => {
-  const result = await prepareReplicaCatalogs({ nexusPreview: true });
+  const result = await prepareReplicaCatalogs();
   assert.deepEqual(result.missing, []);
   const base = result.dictionaries.en;
   for (const { id } of languages.filter(item => item.id !== "zh")) {
     assert.deepEqual(Object.keys(result.dictionaries[id].exact).sort(), Object.keys(base.exact).sort());
     assert.deepEqual(result.dictionaries[id].patterns.map(row => row[0]), base.patterns.map(row => row[0]));
   }
+  for (const { id } of languages) {
+    const dictionary = result.dictionaries[id];
+    const strings = [
+      ...Object.values(dictionary.exact),
+      ...dictionary.patterns.map(([, value]) => value),
+      ...Object.values(dictionary.plurals ?? {}).flatMap(forms => Object.values(forms)),
+    ];
+    assert.ok(strings.every(value => !value.includes("{product}")), `${id} demo dictionary has an unresolved product placeholder`);
+    if (id !== "zh") {
+      assert.ok(dictionary.exact["极轻量后台模式"], `${id} demo dictionary lacks the ultra-lightweight setting title`);
+      assert.ok(dictionary.exact["关闭窗口后仅按已开启的组件保活，跳过进程明细采样，启用低功耗调度并回收内存"], `${id} demo dictionary lacks the ultra-lightweight setting description`);
+    }
+  }
+  assert.equal(result.dictionaries.en.exact["极轻量后台模式"], "Ultra-lightweight background mode");
   // The history page joins dates, times and spans and names months as the application does.
   for (const { id, tag } of languages) {
     const format = JSON.parse(await readFile(new URL(`../../locales/${tag}/format.json`, import.meta.url), "utf8"));

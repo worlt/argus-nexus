@@ -104,7 +104,7 @@ function Conversation({ chat, step, tag, copy }: { chat: AskChat; step: number; 
         <div className={"ask-tool" + on(call)} key={name}>
           <div className="ask-tool-head">
             {step > call ? <Icon name="check" size={14} /> : <i className="ask-spin" aria-hidden="true" />}
-            <code translate="no">argus · {name}</code>
+            <code translate="no">argus-nexus · {name}</code>
             <code className="ask-args" translate="no">{args}</code>
           </div>
           <p className={"ask-result" + on(call + 1)}>{keep(result)}</p>
@@ -174,7 +174,7 @@ export default function AskAi({ chats, copy, tag }: { chats: AskChat[]; copy: As
         <div className="ask-top">
           <Icon name="chat" size={16} />
           {copy.client}
-          <span className="ask-server" translate="no">argus</span>
+          <span className="ask-server" translate="no">argus-nexus</span>
         </div>
         {/* All conversations share one cell, so switching does not move the page. */}
         <div className="ask-body">

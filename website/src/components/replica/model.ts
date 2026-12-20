@@ -307,7 +307,7 @@ export const processes: Process[] = [
   p(12880, 6120, "终端", "WindowsTerminal.exe", "app", "terminal", 96, { cpu: 0.3, gpu: 0.4, path: terminalPackage + "WindowsTerminal.exe", threads: 44, handles: 980 }),
   p(14868, 6120, "画图", "mspaint.exe", "app", "paint", 134.2, { cpu: 0.2, path: "C:\\Program Files\\WindowsApps\\Microsoft.Paint_11.2410.28.0_x64__8wekyb3d8bbwe\\PaintApp\\mspaint.exe" }),
   p(15204, 6120, "记事本", "Notepad.exe", "app", "note", 48, { cpu: 0.1, path: "C:\\Program Files\\WindowsApps\\Microsoft.WindowsNotepad_11.2410.21.0_x64__8wekyb3d8bbwe\\Notepad\\Notepad.exe" }),
-  p(16072, 6120, "Argus", "argus.exe", "app", "argus", 17.8, { cpu: 0.4, gpu: 0.6, path: "C:\\Program Files\\Argus\\argus.exe", threads: 28, handles: 610 }),
+  p(16072, 6120, "Argus Nexus", "ArgusNexus.exe", "app", "argus", 17.8, { cpu: 0.4, gpu: 0.6, path: "C:\\Program Files\\Argus Nexus\\ArgusNexus.exe", threads: 28, handles: 610 }),
   p(17320, 1196, "设置", "SystemSettings.exe", "app", "gear", 31, { suspended: true, path: "C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe", integrity: "低" }),
   p(16800, 6120, "Microsoft Teams", "ms-teams.exe", "app", "app", 118, { cpu: 0.3, net: 0.6, path: teams, threads: 58, handles: 1840 }),
   p(16840, 16800, "WebView2：Microsoft Teams", "msedgewebview2.exe", "app", "browser", 92, { cpu: 0.2, net: 1.8, path: webview, args: "--embedded-browser-webview=1 --webview-exe-name=ms-teams.exe", threads: 46, handles: 1320 }),
@@ -790,7 +790,7 @@ export interface StartupItem {
   blocked?: "managed" | "unavailable";
 }
 export const startupItems: StartupItem[] = [
-  { name: "Argus", publisher: "Argus contributors", enabled: true, location: "注册表（当前用户）", command: '"C:\\Program Files\\Argus\\argus.exe" --hidden', glyph: "argus" },
+  { name: "Argus Nexus", publisher: "worlt", enabled: true, location: "注册表（当前用户）", command: '"C:\\Program Files\\Argus Nexus\\ArgusNexus.exe" --hidden', glyph: "argus" },
   { name: "Contoso Updater", publisher: "—", enabled: true, location: "注册表（所有用户，32 位）", command: '"C:\\Program Files (x86)\\Contoso\\updater.exe" /silent', missing: true, glyph: "app" },
   { name: "OneDrive", publisher: "Microsoft Corporation", enabled: true, location: "注册表（当前用户）", command: '"C:\\Users\\demo\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe" /background', glyph: "cloud" },
   { name: "SecurityHealth", publisher: "Microsoft Corporation", enabled: true, location: "注册表（所有用户）", command: "C:\\WINDOWS\\system32\\SecurityHealthSystray.exe", glyph: "shield" },

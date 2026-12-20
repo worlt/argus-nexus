@@ -8,9 +8,6 @@ import { setTimeout as delay } from "node:timers/promises";
 import { languages, localized } from "../src/lib/languages.ts";
 import {
   assetLimit,
-  downloadOrigin,
-  feedOrigin,
-  filenames,
   origin,
   repo,
 } from "./release.mjs";
@@ -258,7 +255,7 @@ async function local() {
   }
   const llms = await readFile(join(dir, "llms.txt"), "utf8");
   assert(
-    llms.startsWith("# Argus\n\n> ") && llms.includes(release.files.installer.url),
+    llms.startsWith("# Argus Nexus\n\n> ") && llms.includes(release.files.installer.url),
     "Invalid llms.txt",
   );
   for (const [, url] of llms.matchAll(/\]\((https:[^)]+)\)/g)) {
@@ -296,21 +293,6 @@ async function local() {
       );
   }
   await verifyLocalDownloads(dist, release);
-  for (const channel of ["latest", "beta"]) {
-    const m = JSON.parse(
-      await readFile(join(dist, "updates", channel + ".json"), "utf8"),
-    );
-    const hasArm64 = Boolean(m.platforms["windows-aarch64"]);
-    const names = filenames(m.version, hasArm64);
-    const expected = `${downloadOrigin}/v${m.version}/${names.installer}`;
-    for (const key of ["windows-x86_64", "windows-x86_64-nsis"])
-      assert.equal(m.platforms[key].url, expected);
-    if (names.installerArm64) {
-      const expectedArm64 = `${downloadOrigin}/v${m.version}/${names.installerArm64}`;
-      for (const key of ["windows-aarch64", "windows-aarch64-nsis"])
-        assert.equal(m.platforms[key].url, expectedArm64);
-    }
-  }
   console.log(
     `Validated ${pages.size} HTML files, ${links} internal links and anchors, verified downloads and Free limits.`,
   );
@@ -318,10 +300,18 @@ async function local() {
 
 async function online(service) {
   if (service === "downloads") return verifyOnlineDownloads(release);
+  if (service === "updates") {
+    for (const channel of ["latest", "beta"]) {
+      const url = `${repo}/releases/download/${release.tag}/${channel}.json`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      assert.equal(response.status, 200, url);
+      assert.deepEqual(await response.json(), release.channels[channel]);
+      console.log(`Verified ${url}`);
+    }
+    return;
+  }
   const targets =
-    service === "updates"
-      ? ["latest", "beta"].map((c) => [`${feedOrigin}/${c}.json`, null])
-      : service === "www"
+    service === "www"
         ? [["https://www.argustask.com/download/", null]]
         : [
             ...languages.flatMap(({ id }) => ["/", "/download/", "/changelog/"].map(path => [origin + localized(id, path), null])),
@@ -346,13 +336,7 @@ async function online(service) {
           assert.equal(res.headers.get("location"), origin + "/download/");
         } else {
           assert.equal(res.status, 200, url);
-          if (service === "updates") {
-            const name = new URL(url).pathname.slice(1);
-            assert.deepEqual(
-              await res.json(),
-              JSON.parse(await readFile(join(dist, "updates", name), "utf8")),
-            );
-          } else {
+          {
             if (url.endsWith("/"))
               assert(
                 res.headers.get("cache-control")?.includes("no-transform"),

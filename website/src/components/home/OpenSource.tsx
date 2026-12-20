@@ -4,7 +4,6 @@ import { Icon, type IconName } from "@/components/site/Icon";
 import { SiteLink } from "@/components/site/SiteLink";
 import { localized, repo, site, type Language } from "@/lib/site";
 import { dateLocale } from "@/lib/languages";
-import { Supporters } from "./Supporters";
 
 // The project in figures and in the open: GitHub's counts (left out when the
 // build could not fetch them), the published releases, the commit history and
@@ -59,49 +58,10 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
   const recent = days.reduce((sum, [, n]) => sum + n, 0);
   const tags = ["Rust", "GPUI", "Direct3D 11", "NT API", "Windows 11"];
   const community: [string, string, string][] = localize(lang, [
-    ...(localize(lang, en ? [] : ([["QQ 群 453803497", "反馈问题、提出建议或交流使用心得", "https://qm.qq.com/q/97YqJAQRNK"]] as [string, string, string][]))),
-    [localize(lang, en ? "Telegram channel" : "Telegram 频道"), localize(lang, en ? "Get release updates and project news" : "获取版本更新与项目动态"), "https://t.me/argustask"],
     [localize(lang, en ? "GitHub Issues" : "GitHub 问题"), localize(lang, en ? "Report a bug or suggest a feature" : "报告缺陷或提出功能建议"), repo + "/issues/new/choose"],
     [localize(lang, en ? "Security reports" : "安全报告"), localize(lang, en ? "Report a vulnerability privately" : "私下报告安全漏洞"), localized(lang, "/security/")],
+    [localize(lang, en ? "Upstream notice" : "上游来源声明"), localize(lang, en ? "Attribution and AGPL-3.0 license details" : "基于 Argus v0.8.0 的声明与 AGPL-3.0 许可说明"), repo + "/blob/main/NOTICE.md"],
   ]);
-  if (site.nexusPreview) {
-    const links: [string, string, string][] = localize(lang, [
-      ["GitHub Issues", en ? "Questions, bug reports and suggestions" : "问题反馈、缺陷报告与建议", repo + "/issues"],
-      [localize(lang, en ? "Security reports" : "安全报告"), localize(lang, en ? "Use the private reporting option when available" : "通过 GitHub 的私密漏洞报告入口提交安全问题"), localized(lang, "/security/")],
-    ]);
-    return (
-      <div className="oss-grid">
-        <article className="cell cell-repo" data-spotlight="" data-rise="">
-          <div className="repo-head">
-            <span className="repo-mark"><Icon name="github" size={22} /></span>
-            <div>
-              <a href={repo}>worlt / argus-nexus</a>
-              <small>{localize(lang, en ? "Argus Nexus source repository" : "Argus Nexus 源代码仓库")}</small>
-            </div>
-          </div>
-          <ul className="repo-stats figures"><li><Icon name="scale" size={15} />AGPL-3.0-or-later</li></ul>
-          <ul className="repo-tags">{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
-          <div className="repo-actions">
-            <a className="btn is-primary" href={repo}><Icon name="github" size={16} />{localize(lang, en ? "View source" : "查看源代码")}</a>
-            <a className="btn" href={repo + "/blob/main/UPSTREAM.md"}>{localize(lang, en ? "Source and license" : "来源与许可")}</a>
-          </div>
-        </article>
-        <article className="cell cell-build" data-spotlight="" data-rise="2">
-          <h3>{localize(lang, en ? "Build from source" : "从源码构建")}</h3>
-          <p>{localize(lang, en ? "Development instructions and the project's current status are maintained in the repository." : "开发说明和项目当前状态记录在仓库中。")}</p>
-          <SiteLink lang={lang} className="text-link" href={guide}>{localize(lang, en ? "Development documentation (Chinese)" : "开发文档") } <Icon name="arrow" size={14} /></SiteLink>
-        </article>
-        <article className="cell cell-community" data-spotlight="" data-rise="3">
-          <h3>{localize(lang, en ? "Contact and security" : "反馈与安全问题")}</h3>
-          <ul className="community">
-            {links.map(([title, note, href]) => (
-              <li key={title}><SiteLink lang={lang} href={href}><span><b>{title}</b><small>{note}</small></span><Icon name={href.startsWith("/") ? "arrow" : "external"} size={15} /></SiteLink></li>
-            ))}
-          </ul>
-        </article>
-      </div>
-    );
-  }
   return (
     <div className="oss-grid">
       <article className="cell cell-repo" data-spotlight="" data-rise="">
@@ -110,8 +70,8 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
             <Icon name="github" size={22} />
           </span>
           <div>
-            <a href={repo}>{site.nexusPreview ? "worlt / argus-nexus" : "Ray-lea / Argus"}</a>
-            <small>{site.nexusPreview ? (en ? "Nexus preview based on the Argus upstream project" : "基于 Argus 上游项目的 Nexus 网站预览") : localize(lang, en ? "A fast, modern, information-rich Windows task manager" : "快速、现代、信息丰富的 Windows 任务管理器")}</small>
+            <a href={repo}>worlt / argus-nexus</a>
+            <small>{localize(lang, en ? "A fast, modern, information-rich Windows task manager" : "快速、现代、信息丰富的 Windows 任务管理器")}</small>
           </div>
         </div>
         <ul className="repo-stats figures">
@@ -151,7 +111,7 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
       <article className="cell cell-activity" data-spotlight="" data-rise="2">
         <h3>{localize(lang, en ? "Built in the open" : "持续开发")}</h3>
         <p>
-          {site.nexusPreview ? (en ? "Nexus development is tracked in this repository. The application interface demo follows the Argus upstream project." : "Nexus 开发记录在本仓库中。应用界面演示沿用 Argus 上游项目。") : localize(lang, recent === total
+          {localize(lang, recent === total
             ? en
               ? `${number(total)} commits since development began on ${shortDate(days[0][0], lang)}.`
               : `自 ${shortDate(days[0][0], lang)}开始开发以来提交 ${number(total)} 次。`
@@ -179,11 +139,11 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
         <pre className="terminal">
           <code>
             <span className="term-line">git clone {repo}.git</span>
-            <span className="term-line">cd {site.nexusPreview ? "argus-nexus" : "Argus"}</span>
+            <span className="term-line">cd argus-nexus</span>
             <span className="term-line">rustup override set stable-x86_64-pc-windows-msvc</span>
             <span className="term-line">pnpm install</span>
             <span className="term-line">start.bat build</span>
-            <span className="term-out">{localize(lang, en ? "# Writes target\\release\\argus.exe" : "# 生成 target\\release\\argus.exe")}</span>
+            <span className="term-out">{localize(lang, en ? "# Writes target\\release\\ArgusNexus.exe" : "# 生成 target\\release\\ArgusNexus.exe")}</span>
           </code>
         </pre>
         <SiteLink lang={lang} className="text-link" href={guide}>
@@ -206,7 +166,6 @@ export function OpenSource({ lang, guide }: { lang: Language; guide: string }) {
           ))}
         </ul>
       </article>
-      <Supporters lang={lang} />
     </div>
   );
 }
