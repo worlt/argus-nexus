@@ -2,14 +2,13 @@ import { copyFor, localize } from "@/lib/site-i18n";
 import type { CSSProperties } from "react";
 import { Icon, type IconName } from "@/components/site/Icon";
 import { SiteLink } from "@/components/site/SiteLink";
-import { localized, repo, site, type Language } from "@/lib/site";
+import { localized, nexusReleases, repo, site, type Language } from "@/lib/site";
 import { dateLocale } from "@/lib/languages";
 
 // The project in figures and in the open: GitHub's counts (left out when the
 // build could not fetch them), the published releases, the commit history and
 // how to build, report and talk about Argus.
 export const compact = (n: number) => (n < 1000 ? String(n) : (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, "") + "k");
-const released = (lang: Language) => site.changelog[lang].filter((note) => !note.withdrawn);
 const shortDate = (date: string, lang: Language) => {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(dateLocale(lang), { month: "short", day: "numeric", timeZone: "UTC" });
@@ -19,7 +18,7 @@ export function ProjectStats({ lang }: { lang: Language }) {
   const number = (n: number) => n.toLocaleString(dateLocale(lang));
   const en = lang !== "zh",
     gh = site.repository,
-    versions = released(lang),
+    versions = nexusReleases(lang),
     { activity } = site;
   const first = versions.at(-1)?.date ?? "";
   const stats: [string, string, IconName, string][] = gh
