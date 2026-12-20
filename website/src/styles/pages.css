@@ -597,11 +597,17 @@
 }
 .cl-nav li[data-source="agn"] a[aria-current]::before {
   background: var(--source-agn);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--source-agn) 16%, var(--surface));
+  transform: scale(1.22);
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 6px color-mix(in srgb, var(--source-agn) 34%, transparent);
 }
 .cl-nav li[data-source="ag"] a[aria-current]::before {
   background: var(--source-ag);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--source-ag) 16%, var(--surface));
+  transform: scale(1.22);
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 6px color-mix(in srgb, var(--source-ag) 34%, transparent);
 }
 .cl-nav a[data-read]::before {
   background: var(--ink-3);
@@ -744,19 +750,20 @@
   scroll-margin-top: calc(var(--header) + 32px);
 }
 .cl-release::after {
+  display: none;
+}
+.cl-release-head::after {
   content: "";
   position: absolute;
   top: 0.48rem;
-  left: -5px;
+  left: -36px;
   width: 9px;
   height: 9px;
   border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--ink-3);
+  background: var(--release-source, var(--ink-3));
   box-shadow: 0 0 0 1px var(--stroke-2);
-}
-.cl-release.is-upstream::after {
-  background: var(--series-io);
+  pointer-events: none;
 }
 .cl-release.is-upstream {
   --release-source: var(--series-io);
@@ -773,12 +780,15 @@
   box-shadow: 0 12px 36px color-mix(in srgb, var(--accent) 9%, transparent);
 }
 .cl-release.is-nexus-latest::after {
-  top: 29px;
-  left: 12px;
+  display: none;
+}
+.cl-release.is-nexus-latest .cl-release-head::after {
+  top: 0.48rem;
+  left: -36px;
   width: 11px;
   height: 11px;
   background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, var(--surface));
 }
 .release-badge.is-nexus-latest {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--stroke));
