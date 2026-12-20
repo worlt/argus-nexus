@@ -22,7 +22,7 @@ import { SiteFrame } from "@/components/site/SiteFrame";
 import { SiteLink } from "@/components/site/SiteLink";
 import { differences, docs, fastest, latency, questions } from "@/lib/home-content";
 import { pageMetadata } from "@/lib/page";
-import { about, development, localized, mebibytes, nexusPreview, origin, releases, site, softwareSchema, stable, text, type Language } from "@/lib/site";
+import { about, development, localized, mebibytes, nexusPreview, nexusReleases, origin, releases, site, softwareSchema, stable, text, type Language } from "@/lib/site";
 
 const r = site.release,
   installer = r.files.installer,
@@ -81,7 +81,7 @@ const copy = {
     demo: "See it in the demo",
     changelog: [
       "Always improving",
-      releases("en").length + " releases since the first on " + longDate(releases("en").at(-1)?.date ?? "", "en") + ".",
+      nexusReleases("en").length + " releases since the first on " + longDate(nexusReleases("en").at(-1)?.date ?? "", "en") + ".",
       " Every change is recorded in the changelog.",
     ],
     oss: ["Open source", "Argus Nexus is developed in the open on GitHub under AGPL-3.0.", " Code, issues and releases are public; feedback and contributions are welcome."],
@@ -139,7 +139,7 @@ const copy = {
     demo: "在演示中查看",
     changelog: [
       "持续更新",
-      "自 " + longDate(releases("zh").at(-1)?.date ?? "", "zh") + " 发布首个版本以来，已发布 " + releases("zh").length + " 个正式版本。",
+      "自 " + longDate(nexusReleases("zh").at(-1)?.date ?? "", "zh") + " 发布首个版本以来，已发布 " + nexusReleases("zh").length + " 个正式版本。",
       "每个版本的变更均记录在更新日志中。",
     ],
     oss: ["开源", "Argus Nexus 以 AGPL-3.0 许可在 GitHub 开源。", "代码、问题与发布记录全部公开，欢迎反馈与贡献。"],
@@ -208,7 +208,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
   const nativeLabel = t.head[2] + (["zh", "zh-TW", "ja"].includes(lang) ? "：" : lang === "fr" ? "\u202f: " : ": ");
   const releaseSummary = nexusPreview
     ? (lang === "zh" ? "Nexus 安装包尚未发布" : "Nexus installers have not been released")
-    : lang === "zh" ? t.changelog[1] : localize(lang, `${releases(lang).length} releases since the first on ${longDate(releases(lang).at(-1)?.date ?? "", lang)}.`);
+    : lang === "zh" ? t.changelog[1] : localize(lang, `${nexusReleases(lang).length} releases since the first on ${longDate(nexusReleases(lang).at(-1)?.date ?? "", lang)}.`);
   const heroFacts = nexusPreview
     ? (lang === "zh" ? ["Nexus 网站预览", "暂无 Nexus 安装包", "上游应用演示"] : ["Nexus website preview", "No Nexus installer yet", "Upstream app demo"])
     : t.facts;
@@ -555,7 +555,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
             <span>{t.changelog[2]}</span>
           </p>
         </header>
-        <Releases notes={site.changelog[lang]} lang={lang} count={3} />
+        <Releases notes={nexusReleases(lang)} lang={lang} count={3} />
       </section>
 
       <section className="site-wrap section" id="open-source" aria-labelledby="oss-title">

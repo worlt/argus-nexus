@@ -191,6 +191,9 @@ export const sourceFor = (lang: Language) => languageInfo(lang).tag;
 export const mebibytes = (bytes: number) => (bytes / 1048576).toFixed(1);
 // The withdrawn releases are left out; the last entry is the first release.
 export const releases = (lang: Language) => site.changelog[lang].filter((note) => !note.withdrawn);
+// The changelog also preserves Argus history, whose versions are not Nexus releases.
+export const nexusReleases = (lang: Language) =>
+  releases(lang).filter((note) => note.compare.startsWith(repo + "/compare/"));
 // The same entity on every page that describes it; the home page adds its features.
 export function softwareSchema(lang: Language, features?: string[]) {
   const { release } = site;
