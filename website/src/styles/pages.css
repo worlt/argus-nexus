@@ -505,7 +505,7 @@
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
   scrollbar-gutter: stable;
-  padding-right: 5px;
+  padding: 0 5px 0 8px;
 }
 .cl-nav::-webkit-scrollbar {
   width: 4px;
@@ -536,30 +536,22 @@
   padding: 0;
   list-style: none;
 }
-/* The line, filled in the accent down to the release being read, where a dot
-   rests; the dot slides along it as the reading moves on. */
-.cl-nav::before,
-.cl-nav-fill {
-  content: "";
+.cl-nav-segment {
   position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 4.5px;
+  z-index: 0;
+  left: 8.5px;
   width: 1px;
-  background: var(--stroke-2);
-}
-.cl-nav-fill {
+  display: block;
   background: color-mix(in srgb, var(--source-agn) 70%, transparent);
-  transform-origin: top;
-  transition: transform 420ms var(--ease);
+  pointer-events: none;
 }
-.cl-nav[data-source="ag"] .cl-nav-fill {
+.cl-nav-segment[data-source="ag"] {
   background: color-mix(in srgb, var(--source-ag) 72%, transparent);
 }
 .cl-nav-dot {
   position: absolute;
   top: 0;
-  left: 1px;
+  left: 12.5px;
   z-index: 1;
   width: 7px;
   height: 7px;
@@ -577,6 +569,7 @@
 }
 .cl-nav a {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: 8px;
@@ -592,7 +585,7 @@
   content: "";
   position: absolute;
   top: 14px;
-  left: 1px;
+  left: 4.5px;
   width: 7px;
   height: 7px;
   border: 1px solid var(--bg);
@@ -617,15 +610,21 @@
   color: var(--ink);
 }
 .cl-nav:not([data-ready]) a[aria-current]::before {
-  background: var(--accent);
-  box-shadow: 0 0 0 4px var(--glow);
+  background: var(--source-agn);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--source-agn) 16%, var(--surface));
 }
 .cl-nav[data-source="ag"] a[aria-current]::before {
   background: var(--source-ag);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--source-ag) 16%, var(--surface));
 }
 .cl-nav a[data-read]::before {
-  background: color-mix(in srgb, var(--accent) 55%, var(--ink-3));
+  background: var(--ink-3);
+}
+.cl-nav li[data-source="agn"] a[data-read]::before {
+  background: var(--source-agn);
+}
+.cl-nav li[data-source="ag"] a[data-read]::before {
+  background: var(--source-ag);
 }
 .cl-nav b {
   font-weight: 600;
@@ -1128,9 +1127,8 @@
     display: flex;
     gap: 6px;
   }
-  .cl-nav::before,
-  .cl-nav-fill,
   .cl-nav-dot,
+  .cl-nav-segment,
   .cl-nav a[data-read]::before {
     display: none;
   }

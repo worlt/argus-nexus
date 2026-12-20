@@ -15,7 +15,8 @@ export function VersionNav({
   const currentRef = useRef(current);
   currentRef.current = current;
   const list = useRef<HTMLOListElement>(null);
-  const [mark, setMark] = useState<{ y: number; line: number } | null>(null);
+  const [mark, setMark] = useState<{ y: number } | null>(null);
+  const [segments, setSegments] = useState<{ top: number; height: number; source: "ag" | "agn" }[]>([]);
   const going = useRef<string | null>(null);
   const cleanupGoing = useRef<(() => void) | null>(null);
 
@@ -60,11 +61,32 @@ export function VersionNav({
   measure.current = () => {
     const ol = list.current;
     if (!ol) return;
-    const link = ol.querySelector<HTMLElement>(`a[href="#${currentRef.current}"]`);
-    if (!link || !link.offsetParent) return setMark(null);
-    const y = link.offsetTop + 14;
-    const line = ol.offsetHeight;
-    setMark((m) => (m && m.y === y && m.line === line ? m : { y, line }));
+    const centers = versions.map((version) => {
+      const link = ol.querySelector<HTMLElement>(`a[href="#${version.id}"]`);
+      if (!link || !link.offsetParent) return null;
+      return link.offsetTop + link.offsetHeight / 2;
+    });
+    const currentIndex = versions.findIndex((version) => version.id === currentRef.current);
+    const currentCenter = currentIndex >= 0 ? centers[currentIndex] : null;
+    if (currentCenter == null) {
+      setMark(null);
+    } else {
+      const y = currentCenter - 4.5;
+      setMark((m) => (m && m.y === y ? m : { y }));
+    }
+    const nextSegments = versions.slice(0, -1).flatMap((version, index) => {
+      const start = centers[index];
+      const end = centers[index + 1];
+      if (start == null || end == null || end <= start) return [];
+      return [{ top: start, height: end - start, source: version.source }];
+    });
+    setSegments((previous) => {
+      if (previous.length === nextSegments.length && previous.every((segment, index) => {
+        const next = nextSegments[index];
+        return segment.top === next.top && segment.height === next.height && segment.source === next.source;
+      })) return previous;
+      return nextSegments;
+    });
   };
   useEffect(() => {
     const ol = list.current;
@@ -110,18 +132,23 @@ export function VersionNav({
       aria-label={label}
       data-ready={mark ? "" : undefined}
       data-source={versions.find((v) => v.id === current)?.source}
+      data-first-source={versions[0]?.source}
     >
       {mark && (
         <>
-          <span
-            className="cl-nav-fill"
-            style={{ transform: `scaleY(${Math.min(1, Math.max(0, (mark.y + 4.5 - 12) / Math.max(1, mark.line - 24)))})` }}
-            aria-hidden="true"
-          />
           <span className="cl-nav-dot" style={{ transform: `translateY(${mark.y}px)` }} aria-hidden="true" />
         </>
       )}
       <ol ref={list}>
+        {segments.map((segment, index) => (
+          <span
+            className="cl-nav-segment"
+            data-source={segment.source}
+            key={`${segment.source}-${index}-${segment.top}`}
+            style={{ top: `${segment.top}px`, height: `${segment.height}px` }}
+            aria-hidden="true"
+          />
+        ))}
         {versions.map((v, i) => (
           <li key={v.id} data-kinds={v.kinds} data-source={v.source}>
             <a

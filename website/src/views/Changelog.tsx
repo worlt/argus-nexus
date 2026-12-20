@@ -54,7 +54,7 @@ const copy = {
     index: "版本",
     latest: "最新",
     withdrawn: "已撤回",
-    page: "发布页",
+    page: "发布页面",
     compare: "与上一版比较",
     filter: "按类别筛选",
     all: "全部",
@@ -117,7 +117,7 @@ export function Changelog({ lang }: { lang: Language }) {
         <header className="cl-head">
           <h1>{t.h1}</h1>
           {lang !== "zh" && lang !== "zh-TW" && lang !== "en" && notes.some((note) => note.sourceLanguage === "en") && <p className="release-language">{localize(lang, "Recent Argus original release notes are shown in English.")}</p>}
-          {nexusPreview && <p>{lang === "zh" ? "Nexus 尚无已发布版本或更新日志。界面资料取自 Argus 上游。" : "Nexus has no published releases or release notes yet. Interface information is based on Argus upstream."}</p>}
+          {nexusPreview && <p>{lang === "zh" ? "Nexus 尚无已发布版本或更新日志，界面资料取自 Argus 上游。" : "Nexus has no published releases or release notes yet. Interface information is based on Argus upstream."}</p>}
           {!nexusPreview && <ul className="cl-facts figures">
             {t.facts(ownNotes.length, notes.length - ownNotes.length, first ? longDate(first.date, lang) : "").map((fact) => (
               <li key={fact}>{fact}</li>
