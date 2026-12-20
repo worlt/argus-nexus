@@ -1,15 +1,17 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { landOn } from "./HashLanding";
 
 // The changelog's version index: it follows the release being read, the last
 // one whose top has passed the upper third of the window.
 export function VersionNav({
   label,
+  branches,
   versions,
 }: {
   label: string;
-  versions: { id: string; version: string; date: string; note?: string; kinds: string }[];
+  branches: { nexus: string; argus: string };
+  versions: { id: string; version: string; date: string; note?: string; kinds: string; branch: "nexus" | "argus" }[];
 }) {
   const [current, setCurrent] = useState(versions[0]?.id);
   const currentRef = useRef(current);
@@ -118,18 +120,25 @@ export function VersionNav({
       )}
       <ol ref={list}>
         {versions.map((v, i) => (
-          <li key={v.id} data-kinds={v.kinds}>
-            <a
-              href={"#" + v.id}
-              aria-current={v.id === current ? "true" : undefined}
-              data-read={i < at ? "" : undefined}
-              onClick={(event) => go(event, v.id)}
-            >
-              <b className="figures">v{v.version}</b>
-              <span>{v.date}</span>
-              {v.note && <small>{v.note}</small>}
-            </a>
-          </li>
+          <Fragment key={v.id}>
+            {(i === 0 || versions[i - 1]?.branch !== v.branch) && (
+              <li className="cl-nav-heading" data-branch={v.branch}>
+                <strong>{branches[v.branch]}</strong>
+              </li>
+            )}
+            <li data-kinds={v.kinds} data-branch={v.branch}>
+              <a
+                href={"#" + v.id}
+                aria-current={v.id === current ? "true" : undefined}
+                data-read={i < at ? "" : undefined}
+                onClick={(event) => go(event, v.id)}
+              >
+                <b className="figures">v{v.version}</b>
+                <span>{v.date}</span>
+                {v.note && <small>{v.note}</small>}
+              </a>
+            </li>
+          </Fragment>
         ))}
       </ol>
     </nav>

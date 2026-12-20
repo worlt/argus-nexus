@@ -8,7 +8,7 @@ import { SiteFrame } from "@/components/site/SiteFrame";
 import { SiteLink } from "@/components/site/SiteLink";
 import { pageMetadata } from "@/lib/page";
 import { languageInfo } from "@/lib/languages";
-import { changelogLanguage, downloadOrigin, localized, mebibytes, nexusPreview, origin, repo, site, softwareSchema, text, type Language } from "@/lib/site";
+import { changelogHash, changelogLanguage, downloadOrigin, localized, mebibytes, nexusPreview, origin, repo, site, softwareSchema, text, type Language } from "@/lib/site";
 
 const title = (lang: Language) => localize(lang, lang !== "zh" ? "Download Argus Nexus" : "下载 Argus Nexus");
 const description = (lang: Language) =>
@@ -238,7 +238,7 @@ export function Download({ lang }: { lang: Language }) {
                 <h2>
                   {r.tag} {t.notes}
                 </h2>
-                <SiteLink lang={lang} className="text-link" href={localized(lang, "/changelog/") + "#v" + current.version}>
+                <SiteLink lang={lang} className="text-link" href={localized(lang, "/changelog/") + changelogHash(current)}>
                   {t.all} <Icon name="arrow" size={14} />
                 </SiteLink>
               </header>
@@ -250,8 +250,8 @@ export function Download({ lang }: { lang: Language }) {
               <h3 className="dl-history-title">{t.history[0]}</h3>
               <ul className="dl-history">
                 {notes.slice(1).map((note) => (
-                  <li key={note.version}>
-                    <SiteLink lang={lang} className="figures" href={localized(lang, "/changelog/") + "#v" + note.version}>
+                  <li key={changelogHash(note)}>
+                    <SiteLink lang={lang} className="figures" href={localized(lang, "/changelog/") + changelogHash(note)}>
                       v{note.version}
                     </SiteLink>
                     <time dateTime={note.date}>{longDate(note.date, lang)}</time>

@@ -195,6 +195,8 @@ export const releases = (lang: Language) => site.changelog[lang].filter((note) =
 // The changelog also preserves Argus history, whose versions are not Nexus releases.
 export const nexusReleases = (lang: Language) =>
   releases(lang).filter((note) => note.compare.startsWith(repo + "/compare/"));
+export const changelogHash = (note: ReleaseNote) =>
+  `#${note.compare.startsWith(repo + "/compare/") ? "nexus" : "argus"}-v${note.version}`;
 // The same entity on every page that describes it; the home page adds its features.
 export function softwareSchema(lang: Language, features?: string[]) {
   const { release } = site;

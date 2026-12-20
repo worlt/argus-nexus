@@ -1,6 +1,6 @@
 import { Icon } from "@/components/site/Icon";
 import { SiteLink } from "@/components/site/SiteLink";
-import { changelogLanguage, localized, repo, type Language, type ReleaseNote } from "@/lib/site";
+import { changelogHash, changelogLanguage, localized, repo, type Language, type ReleaseNote } from "@/lib/site";
 import ReleasePoints from "./ReleasePoints";
 import { copyFor, localize } from "@/lib/site-i18n";
 import { dateLocale, languageInfo } from "@/lib/languages";
@@ -39,9 +39,9 @@ export default function Releases({ notes, lang, count = 5 }: { notes: ReleaseNot
             .flatMap((g) => g.items.filter((item) => item.label).map((item) => ({ kind: g.kind, label: item.label })));
           const counted = note.groups.filter((g) => g.kind === "feature" || g.kind === "fix" || g.kind === "performance");
           return (
-            <li key={note.version} className={"release" + (i === 0 ? " is-latest" : "") + (note.withdrawn ? " is-withdrawn" : "")} data-rise="">
+            <li key={changelogHash(note)} className={"release" + (i === 0 ? " is-latest" : "") + (note.withdrawn ? " is-withdrawn" : "")} data-rise="">
               <div className="release-meta">
-                <SiteLink lang={lang} className="release-tag figures" href={page + "#v" + note.version}>
+                <SiteLink lang={lang} className="release-tag figures" href={page + changelogHash(note)}>
                   v{note.version}
                 </SiteLink>
                 <time dateTime={note.date}>{longDate(note.date, lang)}</time>

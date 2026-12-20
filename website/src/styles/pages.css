@@ -495,6 +495,11 @@
 .cl-nav {
   position: sticky;
   top: calc(var(--header) + 40px);
+  max-height: calc(100vh - var(--header) - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 .cl-nav ol {
   position: relative;
@@ -502,6 +507,34 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.cl-nav-heading {
+  position: relative;
+  padding: 10px 8px 4px 24px;
+  color: var(--ink);
+  font-size: 0.75rem;
+  letter-spacing: 0.025em;
+}
+.cl-nav-heading[data-branch="nexus"] {
+  color: var(--accent-text);
+}
+.cl-nav-heading[data-branch="nexus"]::before,
+.cl-nav li[data-branch="nexus"] a::before {
+  background: var(--accent);
+}
+.cl-nav-heading[data-branch="argus"]::before,
+.cl-nav li[data-branch="argus"] a::before {
+  background: var(--series-io);
+}
+.cl-nav-heading::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 1px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--bg);
+  border-radius: 50%;
 }
 /* The line, filled in the accent down to the release being read, where a dot
    rests; the dot slides along it as the reading moves on. */
@@ -594,6 +627,144 @@
   display: grid;
   gap: 28px;
   min-width: 0;
+}
+.cl-branch-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  min-height: 124px;
+  padding: 16px 20px;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.cl-branch-map::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 21%;
+  left: 12%;
+  height: 2px;
+  background: var(--stroke-2);
+}
+.cl-map-root,
+.cl-map-origin,
+.cl-map-nexus {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.cl-map-root {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 4px 9px;
+  margin-right: 20px;
+}
+.cl-map-root .cl-map-node {
+  grid-row: 1 / span 2;
+}
+.cl-map-root small {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+.cl-map-origin b,
+.cl-map-nexus b {
+  margin-left: auto;
+  color: var(--ink);
+}
+.cl-map-node,
+.cl-map-origin-node {
+  z-index: 1;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--series-io);
+  box-shadow: 0 0 0 1px var(--series-io);
+}
+.cl-map-fork {
+  display: none;
+}
+.cl-map-branches {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+}
+.cl-map-branches::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 5px;
+  width: 2px;
+  background: var(--stroke-2);
+}
+.cl-map-origin::before,
+.cl-map-nexus::before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  width: 19px;
+  height: 2px;
+  background: var(--stroke-2);
+}
+.cl-map-nexus::before {
+  background: var(--accent);
+}
+.cl-map-nexus {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--stroke));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.cl-map-nexus .cl-map-node {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.cl-branches {
+  display: grid;
+  gap: 40px;
+}
+.cl-branch-title {
+  position: relative;
+  margin: 0 0 22px;
+  padding: 0 0 12px 20px;
+  border-bottom: 1px solid var(--stroke);
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+.cl-branch-title::before {
+  content: "";
+  position: absolute;
+  top: 0.3em;
+  left: 0;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--series-io);
+  box-shadow: 0 0 0 1px var(--series-io);
+}
+.cl-branch-nexus .cl-branch-title::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.cl-branch-nexus .cl-release {
+  border-left-color: color-mix(in srgb, var(--accent) 40%, var(--stroke));
+}
+.cl-branch-nexus .cl-release::after {
+  background: var(--accent);
 }
 .cl-list {
   display: grid;
@@ -1015,9 +1186,11 @@
   /* The index becomes a row of versions that scrolls sideways. */
   .cl-nav {
     position: static;
+    max-height: none;
     margin: 0 calc(-1 * var(--pad));
     padding: 0 var(--pad);
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
   }
   .cl-nav ol {
@@ -1037,6 +1210,15 @@
     border-radius: 999px;
     white-space: nowrap;
   }
+  .cl-nav-heading {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+  .cl-nav-heading::before {
+    display: none;
+  }
   .cl-nav a::before,
   .cl-nav span {
     display: none;
@@ -1053,5 +1235,21 @@
   .cl-links {
     margin-left: 0;
     flex-basis: 100%;
+  }
+  .cl-branch-map {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cl-branch-map::before,
+  .cl-map-branches::before,
+  .cl-map-origin::before,
+  .cl-map-nexus::before {
+    display: none;
+  }
+  .cl-map-root {
+    margin: 0;
+  }
+  .cl-map-branches {
+    padding-left: 0;
   }
 }
