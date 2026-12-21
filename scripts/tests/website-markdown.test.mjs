@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { pageMarkdown } from "../../website/scripts/markdown.mjs";
+import { origin } from "../../website/scripts/release.mjs";
 
 const require = createRequire(new URL("../../website/package.json", import.meta.url));
 const MarkdownIt = require("markdown-it");
@@ -15,8 +16,8 @@ test("exported table cells preserve pipes, literal backslashes and adjacent colu
       [`<strong>${value}</strong>`, `<strong>${value}</strong>`],
       [`<code>${value}</code>`, `<code>${value}</code>`],
       [`<kbd>${value}</kbd>`, `<code>${value}</code>`],
-      [`<a href="/a|b" aria-label="${value}"></a>`, `<a href="https://argustask.com/a%7Cb">${value}</a>`],
-      [`<img src="/a|b" alt="${value}">`, `<img src="https://argustask.com/a%7Cb" alt="${value}">`],
+      [`<a href="/a|b" aria-label="${value}"></a>`, `<a href="${origin}/a%7Cb">${value}</a>`],
+      [`<img src="/a|b" alt="${value}">`, `<img src="${origin}/a%7Cb" alt="${value}">`],
     ];
     const rows = cells.map(([source]) => `<tr><td>${source}</td><td>end</td></tr>`).join("");
     const markdown = pageMarkdown(`<main><table><tr><th>Value</th><th>Next</th></tr>${rows}</table></main>`, "");
