@@ -80,6 +80,12 @@
       "option": "Leistung",
       "tag": "Leist."
     },
+    "totalPower": {
+      "name": "Gesamtleistung (Sch?tzung)",
+      "short": "Leistung",
+      "option": "CPU + dedizierte GPU (Sch?tzung)",
+      "tag": "CPU + dedizierte GPU"
+    },
     "memory": {
       "name": "Arbeitsspeicher",
       "short": "RAM",
@@ -148,6 +154,12 @@
       "name": "Akku",
       "short": "Akku",
       "option": "Ladezustand"
+    },
+    "chargePower": {
+      "name": "Lade-/Entladeleistung",
+      "short": "Leistung",
+      "option": "Lade-/Entladeleistung",
+      "tag": "Lade-/Entladeleistung"
     },
     "uptime": {
       "name": "Betriebszeit",

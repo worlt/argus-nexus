@@ -15,6 +15,8 @@ pub enum Metric {
     CpuClock,
     /// The CPU package's power, or its cores' where there is no package figure.
     CpuPower,
+    /// The measured CPU power plus available discrete GPU board power.
+    TotalPower,
     /// Memory in use, percent.
     Memory,
     /// Memory in use, bytes.
@@ -36,6 +38,8 @@ pub enum Metric {
     Network,
     /// The battery's charge.
     Battery,
+    /// Power flowing into the battery while it is charging.
+    ChargePower,
     /// Time since Windows started.
     Uptime,
 }
@@ -43,11 +47,12 @@ pub enum Metric {
 impl Metric {
     /// Every metric, in the order the components page offers them and the
     /// monitors show them: by device.
-    pub const ALL: [Metric; 18] = [
+    pub const ALL: [Metric; 20] = [
         Metric::Cpu,
         Metric::CpuTemperature,
         Metric::CpuClock,
         Metric::CpuPower,
+        Metric::TotalPower,
         Metric::Memory,
         Metric::MemoryUsed,
         Metric::Gpu,
@@ -61,6 +66,7 @@ impl Metric {
         Metric::DiskTemperature,
         Metric::Network,
         Metric::Battery,
+        Metric::ChargePower,
         Metric::Uptime,
     ];
 

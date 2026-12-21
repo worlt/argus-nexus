@@ -80,6 +80,12 @@
       "option": "전력",
       "tag": "전력"
     },
+    "totalPower": {
+      "name": "총 전력(추정)",
+      "short": "전력",
+      "option": "CPU + 외장 GPU(추정)",
+      "tag": "CPU + 외장 GPU"
+    },
     "memory": {
       "name": "메모리",
       "short": "RAM",
@@ -148,6 +154,12 @@
       "name": "배터리",
       "short": "배터리",
       "option": "잔량"
+    },
+    "chargePower": {
+      "name": "배터리 전력",
+      "short": "전력",
+      "option": "충전/방전 전력",
+      "tag": "충전/방전 전력"
     },
     "uptime": {
       "name": "가동 시간",

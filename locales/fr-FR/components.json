@@ -80,6 +80,12 @@
       "option": "Puissance",
       "tag": "Puiss."
     },
+    "totalPower": {
+      "name": "Puissance totale (estimation)",
+      "short": "Puissance",
+      "option": "CPU + GPU d?di?e (estimation)",
+      "tag": "CPU + GPU d?di?e"
+    },
     "memory": {
       "name": "Mémoire",
       "short": "RAM",
@@ -148,6 +154,12 @@
       "name": "Batterie",
       "short": "Batt.",
       "option": "Niveau de charge"
+    },
+    "chargePower": {
+      "name": "Puissance de la batterie",
+      "short": "Puissance",
+      "option": "Puissance de charge/d?charge",
+      "tag": "Puissance de charge/d?charge"
     },
     "uptime": {
       "name": "Durée de fonctionnement",

@@ -80,6 +80,12 @@
       "option": "功耗",
       "tag": "功耗"
     },
+    "totalPower": {
+      "name": "總功耗（粗略估算）",
+      "short": "功耗",
+      "option": "CPU 功耗 + 獨顯功耗（粗略估算）",
+      "tag": "CPU + 獨顯"
+    },
     "memory": {
       "name": "記憶體",
       "short": "記憶體",
@@ -148,6 +154,12 @@
       "name": "電池",
       "short": "電池",
       "option": "電量"
+    },
+    "chargePower": {
+      "name": "充電功率",
+      "short": "功率",
+      "option": "充電功率（放電為負）",
+      "tag": "充電功率"
     },
     "uptime": {
       "name": "運作時間",

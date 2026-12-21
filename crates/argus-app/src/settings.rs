@@ -501,10 +501,14 @@ impl Settings {
             match reading.metric {
                 Cpu | Memory | MemoryUsed | Uptime => (),
                 CpuTemperature | CpuClock | CpuPower => d.cpu = true,
+                TotalPower => {
+                    d.cpu = true;
+                    d.gpu = true;
+                }
                 Disk | DiskActive | DiskTemperature => d.disks = true,
                 Network => d.network = true,
                 Gpu | GpuTemperature | GpuMemory | GpuClock | GpuPower | GpuFan => d.gpu = true,
-                Battery => d.battery = true,
+                Battery | ChargePower => d.battery = true,
             }
         }
         crate::sampler::BackgroundPolicy {

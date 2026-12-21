@@ -80,6 +80,12 @@
       "option": "消費電力",
       "tag": "電力"
     },
+    "totalPower": {
+      "name": "合計消費電力（概算）",
+      "short": "電力",
+      "option": "CPU + dGPU（概算）",
+      "tag": "CPU + dGPU"
+    },
     "memory": {
       "name": "メモリ",
       "short": "メモリ",
@@ -148,6 +154,12 @@
       "name": "バッテリー",
       "short": "電池",
       "option": "充電レベル"
+    },
+    "chargePower": {
+      "name": "バッテリー電力",
+      "short": "電力",
+      "option": "充電/放電電力",
+      "tag": "充電/放電電力"
     },
     "uptime": {
       "name": "稼働時間",

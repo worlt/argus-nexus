@@ -80,6 +80,12 @@
       "option": "Power",
       "tag": "Power"
     },
+    "totalPower": {
+      "name": "Total power (estimate)",
+      "short": "Power",
+      "option": "CPU + discrete GPU (estimate)",
+      "tag": "CPU + discrete GPU"
+    },
     "memory": {
       "name": "Memory",
       "short": "RAM",
@@ -148,6 +154,12 @@
       "name": "Battery",
       "short": "Batt",
       "option": "Charge level"
+    },
+    "chargePower": {
+      "name": "Battery power",
+      "short": "Power",
+      "option": "Charge/discharge power",
+      "tag": "Charge/discharge power"
     },
     "uptime": {
       "name": "Up time",

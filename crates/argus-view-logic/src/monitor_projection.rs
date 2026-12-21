@@ -126,6 +126,7 @@ pub fn metric_key(metric: Metric) -> &'static str {
         Metric::CpuTemperature => "cpuTemperature",
         Metric::CpuClock => "cpuClock",
         Metric::CpuPower => "cpuPower",
+        Metric::TotalPower => "totalPower",
         Metric::Memory => "memory",
         Metric::MemoryUsed => "memoryUsed",
         Metric::Gpu => "gpu",
@@ -139,6 +140,7 @@ pub fn metric_key(metric: Metric) -> &'static str {
         Metric::DiskTemperature => "diskTemperature",
         Metric::Network => "network",
         Metric::Battery => "battery",
+        Metric::ChargePower => "chargePower",
         Metric::Uptime => "uptime",
     }
 }
@@ -375,6 +377,7 @@ pub const KINDS: [(&str, &[Metric]); 6] = [
             Metric::CpuTemperature,
             Metric::CpuClock,
             Metric::CpuPower,
+            Metric::TotalPower,
         ],
     ),
     ("memory", &[Metric::Memory, Metric::MemoryUsed]),
@@ -394,7 +397,10 @@ pub const KINDS: [(&str, &[Metric]); 6] = [
         &[Metric::Disk, Metric::DiskActive, Metric::DiskTemperature],
     ),
     ("network", &[Metric::Network]),
-    ("other", &[Metric::Battery, Metric::Uptime]),
+    (
+        "other",
+        &[Metric::Battery, Metric::ChargePower, Metric::Uptime],
+    ),
 ];
 
 fn kind_of(metric: Metric) -> usize {
@@ -600,6 +606,31 @@ pub fn main_gpu_key(snapshot: Option<&argus_core::Snapshot>, gpus: &[Device]) ->
     gpus.iter()
         .find(|gpu| matches!(gpu.sample, DeviceSample::Gpu(sample) if std::ptr::eq(sample, main)))
         .map(|gpu| gpu.key.clone())
+}
+
+/// The total measured power available to the monitor. CPU package power can
+/// include integrated graphics, so only discrete GPU board power is added.
+fn total_power_watts(hardware: &argus_core::hardware::Hardware) -> Option<f64> {
+    let cpu = hardware
+        .power
+        .package
+        .or(hardware.power.cores)
+        .map(f64::from)
+        .filter(|value| value.is_finite() && *value >= 0.);
+    let gpu = hardware
+        .gpus
+        .iter()
+        .filter(|gpu| !gpu.info.intel_integrated)
+        .filter_map(|gpu| gpu.board_power)
+        .map(f64::from)
+        .filter(|value| value.is_finite() && *value >= 0.)
+        .reduce(|sum, value| sum + value);
+    match (cpu, gpu) {
+        (Some(cpu), Some(gpu)) => Some(cpu + gpu),
+        (Some(cpu), None) => Some(cpu),
+        (None, Some(gpu)) => Some(gpu),
+        (None, None) => None,
+    }
 }
 
 /// `value` as its limits are written: whole, or to tenths once one of them
@@ -867,6 +898,7 @@ pub fn gauges(
                 Metric::CpuPower => watts_shown(
                     hardware.and_then(|h| h.power.package.or(h.power.cores).map(f64::from)),
                 ),
+                Metric::TotalPower => watts_shown(hardware.and_then(total_power_watts)),
                 Metric::Memory => percent(system.and_then(|s| {
                     let total = s.mem_total as f64;
                     (total > 0.).then(|| s.mem_used as f64 / total * 100.)
@@ -979,6 +1011,13 @@ pub fn gauges(
                         Unit::Percent,
                         charge,
                     )
+                }
+                Metric::ChargePower => {
+                    let power = hardware
+                        .and_then(|h| h.batteries.first())
+                        .and_then(|battery| battery.rate)
+                        .map(|rate| f64::from(rate) / 1000.);
+                    watts_shown(power)
                 }
                 Metric::Uptime => single(
                     system
@@ -1096,7 +1135,7 @@ pub fn gauges(
                             Scale::Percent,
                         )
                     }),
-                    Metric::Uptime => None,
+                    Metric::Uptime | Metric::TotalPower | Metric::ChargePower => None,
                 };
             let pair = match metric {
                 Metric::Disk => Some([
@@ -1391,9 +1430,11 @@ pub fn scaled(values: &[Option<f64>], (bottom, top): (f64, f64)) -> Vec<f32> {
 /// The colour a metric's readings take on the taskbar: its device's.
 pub fn tone(metric: Metric) -> TaskbarTone {
     match metric {
-        Metric::Cpu | Metric::CpuTemperature | Metric::CpuClock | Metric::CpuPower => {
-            TaskbarTone::Cpu
-        }
+        Metric::Cpu
+        | Metric::CpuTemperature
+        | Metric::CpuClock
+        | Metric::CpuPower
+        | Metric::TotalPower => TaskbarTone::Cpu,
         Metric::Memory | Metric::MemoryUsed => TaskbarTone::Memory,
         Metric::Gpu
         | Metric::GpuTemperature
@@ -1403,7 +1444,7 @@ pub fn tone(metric: Metric) -> TaskbarTone {
         | Metric::GpuFan => TaskbarTone::Gpu,
         Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => TaskbarTone::Disk,
         Metric::Network => TaskbarTone::Network,
-        Metric::Battery => TaskbarTone::Battery,
+        Metric::Battery | Metric::ChargePower => TaskbarTone::Battery,
         Metric::Uptime => TaskbarTone::Plain,
     }
 }
@@ -1559,9 +1600,13 @@ pub fn panel_width(style: DeskStyle) -> f32 {
 /// started is a group of its own.
 fn family(metric: Metric) -> u8 {
     match metric {
-        Metric::Cpu | Metric::CpuTemperature | Metric::CpuClock | Metric::CpuPower => 0,
+        Metric::Cpu
+        | Metric::CpuTemperature
+        | Metric::CpuClock
+        | Metric::CpuPower
+        | Metric::TotalPower => 0,
         Metric::Memory | Metric::MemoryUsed => 1,
-        Metric::Battery => 5,
+        Metric::Battery | Metric::ChargePower => 5,
         Metric::Uptime => 6,
         metric => match device_kind(metric) {
             Some("gpu") => 2,
@@ -2492,7 +2537,10 @@ mod tests {
             key(&kinds),
             ["other", "disk", "cpu", "memory", "gpu", "network"]
         );
-        assert_eq!(kinds[0].metrics, [Metric::Uptime, Metric::Battery]);
+        assert_eq!(
+            kinds[0].metrics,
+            [Metric::Uptime, Metric::Battery, Metric::ChargePower]
+        );
         assert_eq!(
             kinds[1].metrics,
             [Metric::DiskTemperature, Metric::Disk, Metric::DiskActive]
@@ -2511,17 +2559,18 @@ mod tests {
                 Metric::CpuPower,
                 Metric::CpuTemperature,
                 Metric::CpuClock,
-                Metric::Cpu
+                Metric::Cpu,
+                Metric::TotalPower
             ]
         );
         let other = with_metrics(&order, &[Metric::Battery]);
         assert_eq!(
             arranged(&other)[0].metrics,
-            [Metric::Uptime, Metric::Battery]
+            [Metric::Uptime, Metric::Battery, Metric::ChargePower]
         );
         assert_eq!(
             arranged(&with_metrics(&order, &[Metric::Battery, Metric::Uptime]))[0].metrics,
-            [Metric::Battery, Metric::Uptime]
+            [Metric::Battery, Metric::Uptime, Metric::ChargePower]
         );
     }
 

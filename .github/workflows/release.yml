@@ -222,6 +222,8 @@ jobs:
           node scripts/release.mjs check-signature "$VERSION" "$x64_setup" "$x64_setup.sig"
           node scripts/release.mjs check-signature "$VERSION" "$arm64_setup" "$arm64_setup.sig"
           node scripts/release.mjs check-signature "$VERSION" incoming/x64/release-notes.json incoming/x64/release-notes.json.sig
+          cp "$x64_setup" publication/assets/
+          cp "$arm64_setup" publication/assets/
           cp "$x64_setup" "incoming/x64/${ARTIFACT_PREFIX}_${VERSION}_x64.exe" publication/assets/
           cp "$arm64_setup" "incoming/arm64/${ARTIFACT_PREFIX}_${VERSION}_arm64.exe" publication/assets/
           (cd publication/assets && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)

@@ -27,6 +27,8 @@ test("public Release remains disabled until Nexus distribution is enabled", () =
   assert.match(releaseWorkflow, /if:\s*\$\{\{\s*vars\.NEXUS_DISTRIBUTION_ENABLED\s*==\s*'true'\s*\}\}/);
   assert.match(releaseWorkflow, /MAIN_BINARY_NAME/);
   assert.match(releaseWorkflow, /LEGACY_BINARY_NAME/);
+  assert.match(releaseWorkflow, /cp \"\$x64_setup\" publication\/assets\//);
+  assert.match(releaseWorkflow, /cp \"\$arm64_setup\" publication\/assets\//);
 });
 
 test("service and signing workflows follow the active installed executable name", () => {

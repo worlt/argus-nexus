@@ -31,7 +31,11 @@ impl Device {
     /// time since Windows started have none.
     pub fn of(metric: Metric) -> Option<Self> {
         Some(match metric {
-            Metric::Cpu | Metric::CpuTemperature | Metric::CpuClock | Metric::CpuPower => Self::Cpu,
+            Metric::Cpu
+            | Metric::CpuTemperature
+            | Metric::CpuClock
+            | Metric::CpuPower
+            | Metric::TotalPower => Self::Cpu,
             Metric::Memory | Metric::MemoryUsed => Self::Memory,
             Metric::Gpu
             | Metric::GpuTemperature
@@ -41,7 +45,7 @@ impl Device {
             | Metric::GpuFan => Self::Gpu,
             Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => Self::Disk,
             Metric::Network => Self::Network,
-            Metric::Battery | Metric::Uptime => return None,
+            Metric::Battery | Metric::ChargePower | Metric::Uptime => return None,
         })
     }
 
