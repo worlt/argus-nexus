@@ -72,6 +72,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           // Icon links only, beside the page's actions, as on fumadocs.dev; the title leads home.
           links={[
             { type: "icon", text: "官网首页", label: "官网首页", url: "/", icon: <DocIcon name="House" /> },
+            { type: "icon", text: "English", label: "Read the documentation in English", url: "/en/docs/", icon: <DocIcon name="Languages" /> },
             {
               type: "icon",
               text: "下载",

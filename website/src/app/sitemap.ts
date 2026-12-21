@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { canonicalPath } from "@/lib/docs";
 import { origin, policies, site } from "@/lib/site";
 import { pathOf, source } from "@/lib/source";
+import { englishPathOf, englishSource } from "@/lib/source-en";
+import { canonicalPath as englishCanonicalPath } from "@/lib/docs-en";
 import { languages, localized as languagePath } from "@/lib/languages";
 
 export const dynamic = "force-static";
@@ -30,5 +32,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .getPages()
     .filter((page) => canonicalPath(page) === pathOf(page))
     .map((page) => ({ url: origin + pathOf(page), lastModified: page.data.updated || undefined }));
-  return [...localized, ...docs];
+  const englishDocs = englishSource
+    .getPages()
+    .filter((page) => englishCanonicalPath(page) === englishPathOf(page))
+    .map((page) => ({ url: origin + englishPathOf(page), lastModified: page.data.updated || undefined }));
+  return [...localized, ...docs, ...englishDocs];
 }

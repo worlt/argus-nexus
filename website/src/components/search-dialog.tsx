@@ -19,7 +19,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { chineseDocsLabels } from "@/lib/document-labels";
 import { languageInfo } from "@/lib/languages";
-import type { Edition } from "@/lib/search-index";
+import type { DocsLanguage, Edition } from "@/lib/search-index";
 import { translate } from "@/lib/translate";
 import type { SearchResultItem, SearchWorkerRequest, SearchWorkerResponse } from "./search.worker";
 import { DocsLink } from "./site/DocsLink";
@@ -36,7 +36,7 @@ const SEARCH_COPY = {
     open: "打开",
   },
   en: {
-    search: "Search documentation in Simplified Chinese",
+    search: "Search English documentation",
     stable: "Stable",
     dev: "Development",
     select: "Select",
@@ -73,20 +73,20 @@ function getWorker(): Worker | null {
   return sharedWorker;
 }
 
-function warmEdition(edition: Edition) {
+function warmEdition(edition: Edition, language: DocsLanguage) {
   const worker = getWorker();
   if (!worker) return;
-  const req: SearchWorkerRequest = { type: "warm", edition };
+  const req: SearchWorkerRequest = { type: "warm", edition, language };
   worker.postMessage(req);
 }
 
-function queryWorker(query: string, editions: Edition[]): Promise<SearchResultItem[]> {
+function queryWorker(query: string, editions: Edition[], language: DocsLanguage): Promise<SearchResultItem[]> {
   const worker = getWorker();
   if (!worker) return Promise.reject(new Error("Search needs Web Workers"));
   const id = nextRequestId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    const req: SearchWorkerRequest = { type: "search", id, query, editions };
+    const req: SearchWorkerRequest = { type: "search", id, query, editions, language };
     worker.postMessage(req);
   });
 }
@@ -113,7 +113,7 @@ export default function DocsSearch({ standalone, ...props }: DocsSearchProps) {
     [lang, messages],
   );
   const path = usePathname();
-  const current: Edition = path === "/docs/dev" || path.startsWith("/docs/dev/") ? "dev" : "stable";
+  const current: Edition = path === "/docs/dev" || path.startsWith("/docs/dev/") || path === "/en/docs/dev" || path.startsWith("/en/docs/dev/") ? "dev" : "stable";
   const [edition, setEdition] = useState<string | undefined>(current);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -126,8 +126,8 @@ export default function DocsSearch({ standalone, ...props }: DocsSearchProps) {
   useEffect(() => {
     if (!props.open) return;
     setEdition(current);
-    warmEdition(current);
-  }, [props.open, current]);
+    warmEdition(current, lang === "en" ? "en" : "zh");
+  }, [props.open, current, lang]);
 
   // Pre-warm the current docs edition in the Web Worker during idle time in
   // production (static JSON file); in local `next dev`, warm only on dialog open
@@ -138,7 +138,7 @@ export default function DocsSearch({ standalone, ...props }: DocsSearchProps) {
     let timerId: ReturnType<typeof setTimeout> | undefined;
     let idleId: number | undefined;
     const warm = () => {
-      if (live) warmEdition(current);
+      if (live) warmEdition(current, lang === "en" ? "en" : "zh");
     };
     const schedule = () => {
       timerId = setTimeout(() => {
@@ -155,7 +155,7 @@ export default function DocsSearch({ standalone, ...props }: DocsSearchProps) {
       if (timerId !== undefined) clearTimeout(timerId);
       if (idleId !== undefined && typeof cancelIdleCallback === "function") cancelIdleCallback(idleId);
     };
-  }, [standalone, current]);
+  }, [standalone, current, lang]);
 
   const onSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -179,7 +179,7 @@ export default function DocsSearch({ standalone, ...props }: DocsSearchProps) {
           : ["stable", "dev"];
     setIsLoading(true);
     setError(undefined);
-    queryWorker(trimmed, order)
+    queryWorker(trimmed, order, lang === "en" ? "en" : "zh")
       .then((items) => {
         if (seq !== seqRef.current) return;
         setData({ query: search, items });
@@ -190,7 +190,7 @@ export default function DocsSearch({ standalone, ...props }: DocsSearchProps) {
         setError(err instanceof Error ? err : new Error(String(err)));
         setIsLoading(false);
       });
-  }, [search, edition, current]);
+  }, [search, edition, current, lang]);
 
   const dialog = (
     <SearchDialog

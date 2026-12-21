@@ -2,9 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Node, Root } from "fumadocs-core/page-tree";
 import GithubSlugger from "github-slugger";
-import { development, stable, type Edition as SiteEdition } from "@/lib/site";
+import { development, englishDevelopment, englishStable, stable, type Edition as SiteEdition } from "@/lib/site";
 
 export type Edition = "stable" | "dev";
+export type DocsLanguage = "zh" | "en";
 
 // [headingId, headingTitle, paragraphs[]]
 export type CompactSearchSection = [string, string, string[]];
@@ -162,10 +163,10 @@ function devBreadcrumbs(ed: SiteEdition): Map<string, string[]> {
 
 // Lightweight raw-Markdown indexer used only in `next dev` without importing
 // `@/lib/source` (fumadocs-mdx), avoiding spawning 10-20 esbuild/Node workers.
-async function buildDevEditionIndex(edition: Edition): Promise<CompactSearchIndex> {
-  const ed = edition === "dev" ? development : stable;
+async function buildDevEditionIndex(edition: Edition, language: DocsLanguage): Promise<CompactSearchIndex> {
+  const ed = language === "en" ? (edition === "dev" ? englishDevelopment : englishStable) : edition === "dev" ? development : stable;
   const crumbs = devBreadcrumbs(ed);
-  const rootDir = join(process.cwd(), "content", "docs", ed.folder);
+  const rootDir = join(process.cwd(), "content", language === "en" ? "docs-en" : "docs", ed.folder);
   const entries = await readdir(rootDir, { recursive: true });
   const mdFiles = entries.filter((f) => f.endsWith(".md")).sort();
   const pages: CompactSearchPage[] = [];
@@ -183,7 +184,7 @@ async function buildDevEditionIndex(edition: Edition): Promise<CompactSearchInde
   return { v: 1, edition, pages };
 }
 
-const devCache = new Map<Edition, { at: number; payload: CompactSearchIndex }>();
+const devCache = new Map<string, { at: number; payload: CompactSearchIndex }>();
 
 function breadcrumbsMap(tree: Root): Map<string, string[]> {
   const map = new Map<string, string[]>();
@@ -217,17 +218,18 @@ function breadcrumbsMap(tree: Root): Map<string, string[]> {
 
 // Each edition is exported to its own compact JSON file (app/docs-search/),
 // indexed off the main thread in search.worker.ts.
-export function editionIndex(edition: Edition) {
+export function editionIndex(edition: Edition, language: DocsLanguage = "zh") {
   return async () => {
     if (process.env.NODE_ENV !== "production") {
-      const hit = devCache.get(edition);
+      const key = language + ":" + edition;
+      const hit = devCache.get(key);
       if (hit && Date.now() - hit.at < 5000) return Response.json(hit.payload);
-      const payload = await buildDevEditionIndex(edition);
-      devCache.set(edition, { at: Date.now(), payload });
+      const payload = await buildDevEditionIndex(edition, language);
+      devCache.set(key, { at: Date.now(), payload });
       return Response.json(payload);
     }
 
-    const { pathOf, source } = await import("@/lib/source");
+    const { pathOf, source } = language === "en" ? await import("@/lib/source-en").then(m => ({ pathOf: m.englishPathOf, source: m.englishSource })) : await import("@/lib/source");
     const crumbs = breadcrumbsMap(source.getPageTree());
     const editionPages = source.getPages().filter((page) => editionOf(page.slugs) === edition);
     const pages: CompactSearchPage[] = [];

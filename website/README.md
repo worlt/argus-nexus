@@ -4,12 +4,12 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| `src/app/` | 公共 URL：`(zh)/` 为简中页面与文档（`docs/`），`zh-TW/`、`en/`、`es/`、`de/`、`ja/`、`ko/`、`fr/`、`ru/` 为对应语言页面，另有搜索索引、Markdown 视图、站点地图与供语言模型读取的 `llms.txt`、`llms-full.txt` |
+| `src/app/` | 公共 URL：`(zh)/` 为简中页面与文档（`docs/`），`en/` 提供英文页面与文档（`/en/docs/`），`zh-TW/`、`es/`、`de/`、`ja/`、`ko/`、`fr/`、`ru/` 为对应语言页面，另有分语言搜索索引、Markdown 视图、站点地图与供语言模型读取的 `llms.txt`、`llms-full.txt` |
 | `src/views/` | 首页、下载、更新日志与政策页的内容和组合 |
 | `src/components/` | 页头、页脚、主题与搜索；`replica/` 是应用窗口演示，`home/` 是首页的其他交互部分 |
 | `src/lib/`、`src/styles/` | 站点与首页数据、文档来源与链接解析、设计变量与样式：`app.css` 全站共用，首页和下载、更新日志页各自的样式经 `home-route.css`、`pages-route.css` 只随这些页面加载；`docs.css` 把 Fumadocs 的强调色和字体换成应用的 |
 | `src/locales/` | 官网及演示专用译文；软件已有译文通过映射键复用 |
-| `content/`、`public/assets/` | 由脚本生成，不纳入版本控制：两个版本的文档、站点数据 `site.json` 与预览图 |
+| `content/`、`public/assets/` | 由脚本生成，不纳入版本控制：中英文文档的稳定版和开发版、站点数据 `site.json` 与预览图 |
 | `src/data/` | 首页交互耗时数据及测量条件，见[采样说明](src/data/README.md) |
 | `scripts/` | GitHub Release 元数据、文档准备、静态构建与内容安全策略、Markdown 副本、预览及检查 |
 | `public/` | 随官网分发的静态配置：缓存与安全响应头、旧地址重定向 |

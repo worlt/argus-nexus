@@ -64,6 +64,8 @@ interface Snapshot {
     }
   >;
   editions: Edition[];
+  /** English translation drafts, not historically versioned in release tags. */
+  englishEditions: Edition[];
   contact: boolean;
   // Each language that has release notes; the others fall back to changelogLanguage.
   changelog: Partial<Record<Language, ReleaseNote[]>>;
@@ -125,6 +127,7 @@ export const site = {
 };
 export const nexusPreview = snapshot.nexusPreview === true;
 export const [stable, development] = site.editions;
+export const [englishStable, englishDevelopment] = site.englishEditions;
 // The first native release documents the interface demonstrated on the home page.
 const [releaseMajor, releaseMinor] = site.release.version.split(".").map(Number);
 export const nativeStable = releaseMajor > 0 || (releaseMajor === 0 && releaseMinor >= 4);

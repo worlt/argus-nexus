@@ -129,6 +129,7 @@ async function local() {
       pages.set(file, inspectPage(await readFile(join(dir, file), "utf8")));
   }
   let links = 0;
+  const brokenAnchors = [];
   for (const [file, page] of pages) {
     const from = origin + "/" + file.replace(/index\.html$/, "");
     checkPageShell(page, from);
@@ -151,14 +152,12 @@ async function local() {
         decodeURIComponent(url.pathname).slice(1) +
         (url.pathname.endsWith("/") ? "index.html" : "");
       assert(siteFiles.has(target), file + ": missing " + href);
-      if (url.hash && pages.has(target))
-        assert(
-          pages.get(target).ids.has(decodeURIComponent(url.hash.slice(1))),
-          file + ": missing anchor " + href,
-        );
+      if (url.hash && pages.has(target) && !pages.get(target).ids.has(decodeURIComponent(url.hash.slice(1))))
+        brokenAnchors.push(file + ": missing anchor " + href);
       links++;
     }
   }
+  assert.deepEqual(brokenAnchors, [], "Broken in-site anchors:\n" + brokenAnchors.join("\n"));
   for (const path of [
     "",
     "download/",
@@ -197,6 +196,8 @@ async function local() {
     editions.map((edition) => edition.base),
     ["/docs/", "/docs/dev/"],
   );
+  const { englishEditions } = JSON.parse(await readFile(join(dist, "input/site.json"), "utf8"));
+  assert.deepEqual(englishEditions.map((edition) => edition.base), ["/en/docs/", "/en/docs/dev/"]);
   const sitemap = await readFile(join(dir, "sitemap.xml"), "utf8");
   for (const edition of editions) {
     const index = pages.get(edition.base.slice(1) + "index.html");
@@ -213,6 +214,8 @@ async function local() {
     for (const [file, url] of Object.entries(edition.routes)) {
       const page = pages.get(url.slice(1) + "index.html");
       assert(page, "Missing document " + url);
+      assert.equal(page.alternates.get("zh-CN"), origin + url, url + ": incorrect Chinese alternate");
+      assert(page.alternates.has("en-US"), url + ": missing English alternate");
       // Development pages that the stable edition also has defer to it.
       const canonical =
         (edition.id === "dev" && editions[0].routes[file]) || url;
@@ -228,6 +231,21 @@ async function local() {
       assert(siteFiles.has("llms.mdx" + url + "content.md"), "Missing Markdown for " + url);
     }
   }
+  for (const edition of englishEditions) {
+    for (const [file, url] of Object.entries(edition.routes)) {
+      const page = pages.get(url.slice(1) + "index.html");
+      assert(page, "Missing English document " + url);
+      assert.equal(page.alternates.get("en-US"), origin + url, url + ": incorrect English alternate");
+      assert(page.alternates.has("zh-CN"), url + ": missing Chinese alternate");
+      if (file !== "docs/README.md")
+        assert(page.schemas.some((schema) => schema["@type"] === "TechArticle" && schema.inLanguage === "en"), url + ": missing English article metadata");
+      const canonical = edition.id === "dev" && englishEditions[0].routes[file] || url;
+      assert.equal(page.canonical, origin + canonical);
+      assert.equal(sitemap.includes("<loc>" + origin + url + "</loc>"), canonical === url, "English sitemap entry for " + url);
+      assert(page.schemas.some((schema) => schema["@type"] === "BreadcrumbList"), url);
+      assert(siteFiles.has("llms.mdx/docs/en/" + url.replace(/^\/en\/docs\//, "") + "content.md"), "Missing English Markdown for " + url);
+    }
+  }
   const moved = await readFile(join(dir, "_redirects"), "utf8");
   // Each old address also redirects as index.md, where requests for Markdown arrive.
   for (const from of ["/questions/", "/en/questions/", "/search/"].flatMap((path) => [path, path + "index.md"]))
@@ -236,8 +254,9 @@ async function local() {
       "Missing redirect for " + from,
     );
   // The search dialog loads one exported compact index per edition.
-  for (const edition of ["stable", "dev"]) {
-    const index = JSON.parse(await readFile(join(dir, "docs-search", edition + ".json"), "utf8"));
+  for (const language of ["zh", "en"]) for (const edition of ["stable", "dev"]) {
+    const indexPath = language === "en" ? join(dir, "docs-search", "en", edition + ".json") : join(dir, "docs-search", edition + ".json");
+    const index = JSON.parse(await readFile(indexPath, "utf8"));
     const pagesList = Array.isArray(index.pages) ? index.pages : [];
     assert(
       index.v === 1 &&
@@ -248,9 +267,9 @@ async function local() {
             typeof url === "string" &&
             typeof title === "string" &&
             Array.isArray(sections) &&
-            (url === "/docs/dev/" || url.startsWith("/docs/dev/")) === (edition === "dev"),
+            (url === (language === "en" ? "/en/docs/dev/" : "/docs/dev/") || url.startsWith(language === "en" ? "/en/docs/dev/" : "/docs/dev/")) === (edition === "dev"),
         ),
-      "Invalid search index for the " + edition + " edition",
+      "Invalid search index for the " + language + " " + edition + " edition",
     );
   }
   const llms = await readFile(join(dir, "llms.txt"), "utf8");
@@ -270,6 +289,7 @@ async function local() {
       );
   }
   assert(siteFiles.has("llms-full.txt"), "Missing llms-full.txt");
+  assert(siteFiles.has("en/llms-full.txt"), "Missing English llms-full.txt");
   const robots = await readFile(join(dir, "robots.txt"), "utf8");
   assert(
     /^User-agent: \*\nContent-Signal: ai-train=(?:yes|no), search=(?:yes|no), ai-input=(?:yes|no)\n/.test(robots) &&

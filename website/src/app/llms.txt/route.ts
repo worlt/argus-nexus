@@ -1,5 +1,5 @@
 import { differences, fastest, latency, questions } from "@/lib/home-content";
-import { about, development, localized, mebibytes, nexusPreview, origin, repo, site, stable } from "@/lib/site";
+import { about, development, englishDevelopment, englishStable, localized, mebibytes, nexusPreview, origin, repo, site, stable } from "@/lib/site";
 
 export const dynamic = "force-static";
 
@@ -11,6 +11,7 @@ const absolute = (href: string) => {
   return origin + ((file && stable.routes[file]) || path) + (hash ? "#" + hash : "");
 };
 const markdown = (path: string) => origin + "/llms.mdx" + path + "content.md";
+const englishMarkdown = (path: string) => origin + "/llms.mdx/docs/en/" + path.replace(/^\/en\/docs\//, "") + "content.md";
 
 // The site for language models (llmstxt.org): what Argus is, the facts the home
 // page states, and the stable documentation as Markdown.
@@ -50,7 +51,7 @@ export function GET() {
     "",
     ...questions("en").map(([, question, answer, link]) => `- ${question} ${answer} (${absolute(link)})`),
     "",
-    `The documentation is written in Chinese. The sections after Website link to the Markdown of each page in the stable edition, released with ${r.tag}.`,
+    `The Simplified Chinese documentation tracks the stable release and development branch. An English translation draft is also available, with its source and version limitations disclosed on the documentation pages.`,
     "",
     "## Website",
     "",
@@ -71,9 +72,23 @@ export function GET() {
       ]),
       "",
     ]),
+    "## English documentation (translation draft)",
+    "",
+    ...englishStable.nav.flatMap((group) => [
+      "### " + group.label,
+      "",
+      ...group.items.flatMap((item) => [
+        `- [${item.label}](${englishMarkdown(item.path)})` + (item.note ? ": " + item.note : ""),
+        ...(item.children ?? []).map((child) => `  - [${child.label}](${englishMarkdown(child.path)})` + (child.note ? ": " + child.note : "")),
+      ]),
+      "",
+    ]),
     "## Optional",
     "",
     `- [Full documentation](${origin}/llms-full.txt): every page above in one file, in Chinese`,
+    `- [English documentation](${origin}/en/docs/): English translation draft`,
+    `- [Full English documentation](${origin}/en/llms-full.txt): English translation draft`,
+    `- [English development documentation](${origin + englishDevelopment.base})`,
     `- [Development documentation](${origin + development.base}): the main branch, with changes not yet released`,
     `- [Interaction latency](${origin}/benchmarks/windows-interaction.json): the raw measurements behind the speed figure`,
     `- [Upstream notice](${repo}/blob/main/NOTICE.md): attribution and AGPL-3.0 license details`,

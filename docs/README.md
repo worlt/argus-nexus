@@ -2,7 +2,7 @@
 
 本页是 Argus Nexus 的文档索引。Argus Nexus 基于 Argus v0.8.0 独立演进，继承上游功能，并增加极轻量后台模式、Argus 数据导入与 Nexus 更新签名。初次使用从[快速入门](start/quick-start.md)开始；日常操作见[使用指南](guide/README.md)，参与开发见[开发指南](development/README.md)。
 
-项目介绍与下载指引：[简体中文](../README.md) · [繁體中文](../readme/README.zh-TW.md) · [English](../readme/README.en.md) · [Español](../readme/README.es.md) · [Deutsch](../readme/README.de.md) · [日本語](../readme/README.ja.md) · [한국어](../readme/README.ko.md) · [Français](../readme/README.fr.md) · [Русский](../readme/README.ru.md)。详细文档使用中文。
+项目介绍与下载指引：[简体中文](../README.md) · [繁體中文](../readme/README.zh-TW.md) · [English](../readme/README.en.md) · [Español](../readme/README.es.md) · [Deutsch](../readme/README.de.md) · [日本語](../readme/README.ja.md) · [한국어](../readme/README.ko.md) · [Français](../readme/README.fr.md) · [Русский](../readme/README.ru.md)。详细文档提供[简体中文](/docs/)和[英文翻译草稿](https://argus-nexus-silk.vercel.app/en/docs/)，英文稿基于当前中文文档，仍可能有遗漏或术语不一致。
 
 ## 入门
 

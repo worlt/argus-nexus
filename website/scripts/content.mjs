@@ -27,6 +27,7 @@ const git = (args) =>
 const fileAt = (ref, file) => git(["show", ref + ":" + file]);
 const markdown = new MarkdownIt({ html: false });
 export const bases = { stable: "/docs/", dev: "/docs/dev/" };
+export const englishBases = { stable: "/en/docs/", dev: "/en/docs/dev/" };
 // Folders in parentheses add nothing to the URL: the stable edition lives at /docs/.
 export const folders = { stable: "(stable)", dev: "dev" };
 const notes = { stable: "随正式版发布", dev: "main 分支 · 含未发布改动" };
@@ -52,8 +53,8 @@ const pageName = (file) =>
   file.slice("docs/".length).replace(/(^|\/)README\.md$/, "$1index.md").replace(/\.md$/, "");
 // A page that opens a folder of its pages (folderPages) is that folder's index:
 // its address does not change.
-export const contentFile = (file, id, opensFolder = false) =>
-  "docs/" + folders[id] + "/" + pageName(file) + (opensFolder ? "/index" : "") + ".md";
+export const contentFile = (file, id, opensFolder = false, language = "zh") =>
+  (language === "en" ? "docs-en/" : "docs/") + folders[id] + "/" + pageName(file) + (opensFolder ? "/index" : "") + ".md";
 
 // Sidebar icons (lucide names, resolved in src/lib/source.ts); a new document simply has none.
 const pageIcons = {
@@ -261,22 +262,24 @@ export function editionMetas(edition) {
   return metas;
 }
 
-async function prepareEdition({ id, label, requested, worktree, snapshotDir }, written) {
-  const base = bases[id];
+async function prepareEdition({ id, label, requested, worktree, snapshotDir, language = "zh" }, written) {
+  const base = language === "en" ? englishBases[id] : bases[id];
+  const sourceRoot = language === "en" ? "docs-en" : "docs";
   const ref = snapshotDir ? "snapshot:v0.8.0" : git(["rev-parse", "--verify", requested + "^{commit}"]).toString().trim();
   const docs = { ref, worktree, snapshotDir };
   const names = (
     snapshotDir
-      ? await workspaceDocuments(snapshotDir)
+      ? (await Array.fromAsync(glob(sourceRoot + "/**/*.md", { cwd: snapshotDir }))).map((name) => name.replaceAll("\\", "/"))
       : worktree
-      ? await workspaceDocuments()
-      : git(["ls-tree", "-r", "-z", "--name-only", ref, "--", "docs"])
+      ? (await Array.fromAsync(glob(sourceRoot + "/**/*.md", { cwd: root }))).map((name) => name.replaceAll("\\", "/"))
+      : git(["ls-tree", "-r", "-z", "--name-only", ref, "--", sourceRoot])
           .toString()
           .split("\0")
-  ).filter((f) => f.startsWith("docs/") && f.endsWith(".md") && !f.endsWith("/AGENTS.md"));
-  const routes = Object.fromEntries(names.map((file) => [file, routeFor(file, base)]));
+  ).filter((f) => f.startsWith(sourceRoot + "/") && f.endsWith(".md") && !f.endsWith("/AGENTS.md"));
+  const indexFile = sourceRoot + "/README.md";
+  const routes = Object.fromEntries(names.map((file) => [file.replace(sourceRoot + "/", "docs/"), routeFor(file.replace(sourceRoot + "/", "docs/"), base)]));
   if (!routes["docs/README.md"]) throw Error("Missing " + label + " documentation index");
-  const nav = navigation((await source(docs, "docs/README.md")).toString(), routes);
+  const nav = navigation((await source(docs, indexFile)).toString(), routes);
   const labels = new Map(
     nav.flatMap((group) => group.items.flatMap((i) => [i, ...(i.children ?? [])])).map((i) => [i.file, i.label]),
   );
@@ -291,26 +294,52 @@ async function prepareEdition({ id, label, requested, worktree, snapshotDir }, w
     else if (line && !updated[line]) updated[line] = date;
   }
   for (const file of names) {
-    const page = documentPage(file, (await source(docs, file)).toString(), id, {
+    const canonicalFile = file.replace(sourceRoot + "/", "docs/");
+    let text = (await source(docs, file)).toString();
+    const page = documentPage(canonicalFile, text, id, {
       updated: updated[file] ?? "",
-      label: file === "docs/README.md" ? "文档首页" : labels.get(file),
+      label: file === indexFile ? (language === "en" ? "Documentation" : "文档首页") : labels.get(canonicalFile),
       opensFolder: opensFolder.has(file),
     });
-    await putIfChanged(contentDir, page.file, page.markdown);
-    written.add(join(contentDir, page.file));
+    const generatedFile = contentFile(canonicalFile, id, opensFolder.has(file), language);
+    await putIfChanged(contentDir, generatedFile, page.markdown);
+    written.add(join(contentDir, generatedFile));
     // Each image sits where its path leads from the page's new place (a page
     // that opens a folder lives a level down), and Fumadocs imports it there.
     for (const href of imagesOf(page.markdown)) {
       const image = posix.join(posix.dirname(file), href);
       if (!image.startsWith("docs/images/")) throw Error(file + " shows " + href + ": images belong in docs/images/");
-      const copy = posix.join(posix.dirname(page.file), href);
-      await putIfChanged(contentDir, copy, await source(docs, image));
+      const copy = posix.join(posix.dirname(generatedFile), href);
+      let imageData;
+      try {
+        imageData = await source(docs, image);
+      } catch (error) {
+        if (language !== "en" || !image.includes("-en-")) throw error;
+        const fallback = image.replaceAll("-en-", "-");
+        imageData = await source(docs, fallback);
+        page.markdown = page.markdown.replace(/(<img\b[^>]*\balt=")(.*?)(")/g, "$1$2 (interface labels shown in Chinese)$3");
+      }
+      await putIfChanged(contentDir, copy, imageData);
       written.add(join(contentDir, copy));
     }
+    await putIfChanged(contentDir, generatedFile, page.markdown);
   }
-  const edition = { id, label, note: notes[id], ref, base, folder: folders[id], routes, nav };
+  const edition = {
+    id,
+    label,
+    note: language === "en"
+      ? id === "stable"
+        ? "English translation draft based on the current documentation"
+        : "English translation draft based on the main branch"
+      : notes[id],
+    ref,
+    base,
+    folder: folders[id],
+    routes,
+    nav,
+  };
   for (const [path, json] of Object.entries(editionMetas(edition))) {
-    const meta = "docs/" + folders[id] + "/" + path;
+    const meta = (language === "en" ? "docs-en/" : "docs/") + folders[id] + "/" + path;
     await putIfChanged(contentDir, meta, json);
     written.add(join(contentDir, meta));
   }
@@ -339,6 +368,25 @@ export function prepareStableEdition(written, release, worktree = !process.env.A
     },
     written,
   );
+}
+export async function prepareEnglishEditions(written, release, worktree = !process.env.ARGUS_DOCS_DEV_REF) {
+  // English translations currently live in docs-en/ on the active Nexus branch.
+  // They do not exist in historical release tags, so never pretend they were
+  // published with that release. Both English trees are generated from this
+  // translation snapshot and the stable page discloses that limitation.
+  const chineseFiles = await workspaceDocuments();
+  const englishFiles = (await Array.fromAsync(glob("docs-en/**/*.md", { cwd: root })))
+    .map((name) => name.replaceAll("\\", "/").replace(/^docs-en\//, "docs/"))
+    .filter((name) => !name.endsWith("/AGENTS.md"))
+    .sort();
+  if (JSON.stringify(chineseFiles) !== JSON.stringify(englishFiles)) {
+    const missing = chineseFiles.filter((name) => !englishFiles.includes(name));
+    const extra = englishFiles.filter((name) => !chineseFiles.includes(name));
+    throw Error("English docs do not match the Chinese document set. Missing: " + missing.join(", ") + ". Extra: " + extra.join(", "));
+  }
+  const stableEdition = await prepareEdition({ id: "stable", language: "en", label: "English translation draft", requested: "HEAD", worktree: true }, written);
+  const developmentEdition = await prepareEdition({ id: "dev", language: "en", label: "Development edition · English translation draft", requested: "HEAD", worktree: true }, written);
+  return [stableEdition, developmentEdition];
 }
 
 function section(text, heading) {
@@ -624,6 +672,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     await prepareStableEdition(written, release, stableWorktree),
     await prepareDevelopmentEdition(written, developmentWorktree),
   ];
+  const englishEditions = await prepareEnglishEditions(written, release);
   const docs = editions[1];
   const at = { ref: docs.ref, worktree: developmentWorktree };
   const privacy = await readFile(join(root, "PRIVACY.md"), "utf8");
@@ -727,6 +776,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
   await putIfChanged(contentDir, "docs/meta.json", JSON.stringify({ title: "文档", pages: editions.map((e) => e.folder) }, null, 2));
   written.add(join(contentDir, "docs/meta.json"));
   await prune(join(contentDir, "docs"), written);
+  await prune(join(contentDir, "docs-en"), written);
   const changelog = await changelogs(release, at);
   // The released version's notes in each language that has them, read by the
   // demo window's What's new dialog when it opens.
@@ -745,6 +795,7 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
         softwareLanguages: (await readdir(join(root, "locales"))).filter((tag) => /^[a-z]{2}-[A-Z]{2}$/.test(tag)),
         translations,
         editions,
+        englishEditions,
         contact: false,
         changelog,
         activity: activity(docs.ref),

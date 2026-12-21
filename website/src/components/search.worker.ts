@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import type { CompactSearchIndex, Edition } from "@/lib/search-index";
+import type { CompactSearchIndex, DocsLanguage, Edition } from "@/lib/search-index";
 
 export type SearchResultItem = {
   id: string;
@@ -10,8 +10,8 @@ export type SearchResultItem = {
 };
 
 export type SearchWorkerRequest =
-  | { type: "warm"; edition: Edition }
-  | { type: "search"; id: number; query: string; editions: Edition[] };
+  | { type: "warm"; edition: Edition; language: DocsLanguage }
+  | { type: "search"; id: number; query: string; editions: Edition[]; language: DocsLanguage };
 
 export type SearchWorkerResponse = {
   type: "results";
@@ -120,13 +120,13 @@ function flatten(raw: CompactSearchIndex): LoadedEdition {
   return { pages, entries };
 }
 
-const cache = new Map<Edition, Promise<LoadedEdition>>();
+const cache = new Map<string, Promise<LoadedEdition>>();
 
 const isCompact = (raw: unknown): raw is CompactSearchIndex =>
   !!raw && typeof raw === "object" && (raw as CompactSearchIndex).v === 1 && Array.isArray((raw as CompactSearchIndex).pages);
 
-async function fetchIndex(edition: Edition, init?: RequestInit): Promise<unknown> {
-  const res = await fetch("/docs-search/" + edition + ".json", init);
+async function fetchIndex(edition: Edition, language: DocsLanguage, init?: RequestInit): Promise<unknown> {
+  const res = await fetch("/docs-search/" + (language === "en" ? "en/" : "") + edition + ".json", init);
   if (!res.ok) throw new Error("Failed to load search index: " + res.status);
   return res.json();
 }
@@ -134,24 +134,25 @@ async function fetchIndex(edition: Edition, init?: RequestInit): Promise<unknown
 // The index is served with stale-while-revalidate (public/_headers), so right
 // after a release the browser may hand back the copy from before it, possibly in
 // an older format: that one is fetched again past the cache.
-async function freshIndex(edition: Edition): Promise<CompactSearchIndex> {
-  const first = await fetchIndex(edition);
+async function freshIndex(edition: Edition, language: DocsLanguage): Promise<CompactSearchIndex> {
+  const first = await fetchIndex(edition, language);
   if (isCompact(first)) return first;
-  const second = await fetchIndex(edition, { cache: "reload" });
+  const second = await fetchIndex(edition, language, { cache: "reload" });
   if (isCompact(second)) return second;
   throw new Error("Unexpected search index format");
 }
 
-function loadEdition(edition: Edition): Promise<LoadedEdition> {
-  let pending = cache.get(edition);
+function loadEdition(edition: Edition, language: DocsLanguage): Promise<LoadedEdition> {
+  const key = language + ":" + edition;
+  let pending = cache.get(key);
   if (!pending) {
-    pending = freshIndex(edition)
+    pending = freshIndex(edition, language)
       .then(flatten)
       .catch((error) => {
-        cache.delete(edition);
+        cache.delete(key);
         throw error;
       });
-    cache.set(edition, pending);
+    cache.set(key, pending);
   }
   return pending;
 }
@@ -250,12 +251,12 @@ function searchEdition(index: LoadedEdition, query: string, maxPages = 16, maxPe
 self.addEventListener("message", (event: MessageEvent<SearchWorkerRequest>) => {
   const msg = event.data;
   if (msg.type === "warm") {
-    void loadEdition(msg.edition).catch(() => {});
+    void loadEdition(msg.edition, msg.language).catch(() => {});
     return;
   }
   if (msg.type === "search") {
-    const { id, query, editions } = msg;
-    Promise.all(editions.map((ed) => loadEdition(ed)))
+    const { id, query, editions, language } = msg;
+    Promise.all(editions.map((ed) => loadEdition(ed, language)))
       .then((loaded) => {
         // With the edition filter cleared, each edition gets its own share, so
         // the first one cannot fill the list and push the other out.

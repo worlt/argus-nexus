@@ -25,7 +25,7 @@ import {
   resolveHref,
 } from "@/lib/docs";
 import { previewImage } from "@/lib/page";
-import { development, jsonLd, nexusPreview, origin, repo, stable } from "@/lib/site";
+import { development, englishDevelopment, englishStable, jsonLd, nexusPreview, origin, repo, stable } from "@/lib/site";
 import { pathOf, source } from "@/lib/source";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -181,6 +181,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = source.getPage((await params).slug);
   if (!page) notFound();
+  const edition = editionOf(page);
+  const englishEdition = edition === development ? englishDevelopment : englishStable;
   const home = page.data.source === "docs/README.md";
   const title = pageTitle(page);
   const description = pageDescription(page);
@@ -189,6 +191,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: {
       canonical: origin + canonicalPath(page),
+      languages: {
+        "zh-CN": origin + pathOf(page),
+        "en-US": origin + (englishEdition.routes[page.data.source] || englishEdition.base),
+      },
       // The same page as Markdown, for language models and other tools.
       types: home ? undefined : { "text/markdown": origin + markdownUrl(page) },
     },

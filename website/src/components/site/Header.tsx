@@ -20,9 +20,10 @@ export function Header({ lang, path, alternate = true, wide = false }: Props) {
     en = lang !== "zh";
   const docsLabel = lang === "zh"
     ? "文档（简体中文）"
-    : localize(lang, "Documentation (Simplified Chinese)");
+    : localize(lang, lang === "en" ? "Documentation (English)" : "Documentation (Simplified Chinese)");
+  const docsPath = lang === "en" ? "/en/docs/" : "/docs/";
   const links = [
-    { href: "/docs/", label: docsLabel, current: path.startsWith("/docs/") },
+    { href: docsPath, label: docsLabel, current: path.startsWith(docsPath) },
     { href: localized(lang, "/download/"), label: t.download, current: path === "/download/" },
     { href: localized(lang, "/changelog/"), label: t.changelog, current: path === "/changelog/" },
     { href: localized(lang, "/#faq"), label: t.questions, current: false },
