@@ -102,6 +102,7 @@ try {
   process.exit(1);
 }
 const scratch = mkdtempSync(join(tmpdir(), "argus-acceptance-"));
+const assetNames = name => name.startsWith("Argus Nexus_") ? [name, name.replace("Argus Nexus_", "Argus.Nexus_")] : [name];
 try {
   for (const published of versions) {
     if (!hasCheck(published)) {
@@ -119,6 +120,7 @@ try {
         manifests: feeds,
         folder: scratch,
         download: name => fetchBytes(`${releases}/download/v${published}/${name}`),
+        assetNames,
         checkSignature,
         extract,
       });

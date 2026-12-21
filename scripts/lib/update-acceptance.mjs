@@ -151,16 +151,29 @@ export function installerEntry(manifests, version, arch) {
  * version), and `extract` must find this very program in it. Returns the
  * executable's path; throws why not.
  */
-export async function fetchPublished(version, arch, { manifests, folder, download, checkSignature, extract }) {
+export async function fetchPublished(version, arch, { manifests, folder, download, assetNames, checkSignature, extract }) {
+  const downloadAsset = async (name) => {
+    const candidates = assetNames ? assetNames(name) : [name];
+    let lastError;
+    for (const candidate of candidates) {
+      try {
+        return { name: candidate, data: await download(candidate) };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError;
+  };
   const name = portableName(version, arch);
-  const image = await download(name);
-  const expected = checksumOf((await download("SHA256SUMS.txt")).toString("utf8"), name);
+  const portable = await downloadAsset(name);
+  const image = portable.data;
+  const expected = checksumOf((await download("SHA256SUMS.txt")).toString("utf8"), portable.name);
   if (createHash("sha256").update(image).digest("hex") !== expected)
-    throw Error(t(`${name} 与发布的 SHA256SUMS.txt 不符`, `${name} does not match the published SHA256SUMS.txt`));
+    throw Error(t(`${portable.name} 与发布的 SHA256SUMS.txt 不符`, `${portable.name} does not match the published SHA256SUMS.txt`));
   const entry = installerEntry(manifests, version, arch);
   // check-signature finds the signatures beside the installer, by its release name.
   const setup = join(folder, installerName(version, arch));
-  writeFileSync(setup, await download(installerName(version, arch)));
+  writeFileSync(setup, (await downloadAsset(installerName(version, arch))).data);
   writeFileSync(`${setup}.sig`, entry.signature);
   if (typeof entry.pqSignature === "string") writeFileSync(`${setup}.pqsig`, entry.pqSignature);
   checkSignature(version, setup);
