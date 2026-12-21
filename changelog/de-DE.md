@@ -8,7 +8,7 @@ Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsn
 
 ### Neue Funktionen
 
-- Der Taskleistenmonitor zeigt jetzt **Leistung** und **Ladeleistung** an. Die Leistung ist eine grobe Sch?tzung aus CPU-Paketleistung und verf?gbarer Leistung der dedizierten GPU. Die Ladeleistung beh?lt die Batterierichtung bei, mit positiven Werten beim Laden und negativen Werten beim Entladen. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+- Der Taskleistenmonitor zeigt jetzt **Leistung** und **Ladeleistung** an. Die Leistung ist eine grobe Schätzung aus CPU-Paketleistung und verfügbarer Leistung der dedizierten GPU. Die Ladeleistung behält die Batterierichtung bei, mit positiven Werten beim Laden und negativen beim Entladen. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
 
 ### Fehlerbehebungen
 

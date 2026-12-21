@@ -10,7 +10,7 @@ An independent project based on Argus 0.8.0, maintained by **worlt**
 
 [简体中文](../README.md) · [繁體中文](README.zh-TW.md) · **English** · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
-[Nexus features](#argus-nexus-features) · [Memory comparison](#memory-test-on-one-pc) · [Downloads](#downloads) · [Documentation](#documentation)
+[Nexus features](#argus-nexus-features) · [Memory comparison](#memory-test-on-one-pc) · [Argus upstream](https://github.com/Ray-lea/Argus) · [Downloads](#downloads) · [Documentation](#documentation)
 
 <a href="https://github.com/worlt/argus-nexus/releases/latest"><img src="https://img.shields.io/github/v/release/worlt/argus-nexus?label=latest%20release&color=2ea44f" alt="Latest Argus Nexus release"></a>
 <a href="../docs/guide/hardware-data.md"><img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64%20%2F%20ARM64)-0078D4" alt="Windows 10 and 11, x64 and ARM64"></a>

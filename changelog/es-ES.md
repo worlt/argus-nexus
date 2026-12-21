@@ -8,11 +8,11 @@ Cambios visibles para el usuario en cada versión de Argus. La numeración sigue
 
 ### Nuevas funciones
 
-- Se a?adieron las lecturas **Potencia** y **Potencia de carga** al monitor de la barra de tareas. La potencia es una estimaci?n aproximada de la potencia del paquete de la CPU m?s la potencia de la GPU dedicada disponible. La potencia de carga conserva el sentido de la bater?a, con valores positivos al cargar y negativos al descargar. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+- Se añadieron las lecturas **Potencia** y **Potencia de carga** al monitor de la barra de tareas. La potencia es una estimación aproximada de la potencia del paquete de la CPU más la potencia de la GPU dedicada disponible. La potencia de carga conserva el sentido de la batería, con valores positivos al cargar y negativos al descargar. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
 
 ### Correcciones
 
-- Se corrigi? el fallo de las actualizaciones integradas al descargar el instalador. Los activos de la versi?n ahora incluyen instaladores y versiones port?tiles. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+- Se corrigió el fallo de las actualizaciones integradas al descargar el instalador. Los activos de la versión ahora incluyen instaladores y versiones portátiles. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
 
 ## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-19
 

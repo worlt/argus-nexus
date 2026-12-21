@@ -17,7 +17,7 @@
 
 **简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README-Nexus-en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
 
-[Nexus 新增功能](#argus-nexus-新增功能) · [极轻量模式实测](#极轻量模式内存实测) · [Argus 上游基线](#argus-v080-上游基线) · [下载](#下载) · [文档](#文档)
+[Nexus 新增功能](#argus-nexus-新增功能) · [极轻量模式实测](#极轻量模式内存实测) · [Argus 上游](https://github.com/Ray-lea/Argus) · [下载](#下载) · [文档](#文档)
 
 </div>
 
