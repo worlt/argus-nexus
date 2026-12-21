@@ -4,6 +4,16 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
+
+### Features
+
+- Added **Power** and **Charge power** readings to the taskbar monitor. Power is a rough estimate of CPU package power plus available discrete GPU board power. Charge power keeps the battery direction, with charging positive and discharging negative. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+
+### Fixes
+
+- Fixed in-app updates failing to download the installer. Release assets now include both installers and portable builds. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+
 ## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-19
 
 The first official release of Argus Nexus, independently maintained from Argus 0.8.0 with its own installer identity, update channel, and signing trust chain. Upstream authorship and license information are preserved.

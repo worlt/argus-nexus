@@ -4,6 +4,16 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
+
+### Neue Funktionen
+
+- Der Taskleistenmonitor zeigt jetzt **Leistung** und **Ladeleistung** an. Die Leistung ist eine grobe Sch?tzung aus CPU-Paketleistung und verf?gbarer Leistung der dedizierten GPU. Die Ladeleistung beh?lt die Batterierichtung bei, mit positiven Werten beim Laden und negativen Werten beim Entladen. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+
+### Fehlerbehebungen
+
+- Ein Fehler beim Herunterladen des Installers durch In-App-Updates wurde behoben. Die Release-Assets enthalten jetzt Installer und portable Versionen. ([8c97670](https://github.com/worlt/argus-nexus/commit/8c976704eba0f4bb5afb3dc0233fe96e00c04e39))
+
 ## [0.8.1](https://github.com/worlt/argus-nexus/compare/v0.8.0...v0.8.1) - 2026-12-19
 
 Erste offizielle Version von Argus Nexus, unabhängig auf Basis von Argus 0.8.0 gepflegt, mit eigener Installationsidentität, eigenem Updatekanal und eigener Signatur-Vertrauenskette. Upstream-Urheberschaft und Lizenz bleiben erhalten.
