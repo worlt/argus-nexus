@@ -167,7 +167,10 @@ export async function fetchPublished(version, arch, { manifests, folder, downloa
   const name = portableName(version, arch);
   const portable = await downloadAsset(name);
   const image = portable.data;
-  const expected = checksumOf((await download("SHA256SUMS.txt")).toString("utf8"), portable.name);
+  const sums = (await download("SHA256SUMS.txt")).toString("utf8");
+  const expected = [portable.name, name, ...(assetNames ? assetNames(name) : [])]
+    .map(candidate => checksumOf(sums, candidate))
+    .find(Boolean);
   if (createHash("sha256").update(image).digest("hex") !== expected)
     throw Error(t(`${portable.name} 与发布的 SHA256SUMS.txt 不符`, `${portable.name} does not match the published SHA256SUMS.txt`));
   const entry = installerEntry(manifests, version, arch);
