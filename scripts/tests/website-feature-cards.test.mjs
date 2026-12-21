@@ -37,7 +37,7 @@ test("every README's feature table names demos that exist", () => {
   const readmes = [
     "README.md",
     ...readdirSync(join(root, "readme"))
-      .filter((name) => /^README\.[\w-]+\.md$/.test(name))
+      .filter((name) => /^README\.argus-v0\.8\.0\.[\w-]+\.md$/.test(name))
       .map((name) => "readme/" + name),
   ];
   assert.ok(readmes.length > 1);

@@ -721,9 +721,10 @@ export async function prepareContent(release, { worktree = !process.env.ARGUS_DO
     const messages = ["zh", "en"].includes(lang)
       ? {}
       : JSON.parse(await readFile(join(websiteRoot, "src/locales", lang + ".json"), "utf8"));
-    const featureReadme = lang === "zh"
-      ? (await source(at, "README.argus-v0.8.0.md")).toString()
-      : readme;
+    const upstreamReadme = lang === "zh"
+      ? "README.argus-v0.8.0.md"
+      : "readme/README.argus-v0.8.0." + (lang === "zh-TW" ? "zh-TW" : lang) + ".md";
+    const featureReadme = (await source(at, upstreamReadme)).toString();
     const features = featureDemos(featureReadme, readmeFile);
     for (const { light, dark } of features)
       for (const file of [light, dark])

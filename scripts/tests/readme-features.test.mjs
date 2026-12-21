@@ -29,7 +29,7 @@ test("every demo draws in every README language from the locale strings, within 
 });
 
 test("each README shows the demos of its own language, and the files exist", () => {
-  const files = { "zh-CN": "README.md", "zh-TW": "readme/README.zh-TW.md", en: "readme/README.en.md", es: "readme/README.es.md", de: "readme/README.de.md", ja: "readme/README.ja.md", ko: "readme/README.ko.md", fr: "readme/README.fr.md", ru: "readme/README.ru.md" };
+  const files = { "zh-CN": "README.argus-v0.8.0.md", "zh-TW": "readme/README.argus-v0.8.0.zh-TW.md", en: "readme/README.argus-v0.8.0.en.md", es: "readme/README.argus-v0.8.0.es.md", de: "readme/README.argus-v0.8.0.de.md", ja: "readme/README.argus-v0.8.0.ja.md", ko: "readme/README.argus-v0.8.0.ko.md", fr: "readme/README.argus-v0.8.0.fr.md", ru: "readme/README.argus-v0.8.0.ru.md" };
   for (const { lang } of languages) {
     // The concise Nexus README intentionally uses only Nexus-branded screenshots.
     const file = lang === "zh-CN" ? "README.argus-v0.8.0.md" : files[lang];

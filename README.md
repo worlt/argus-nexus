@@ -114,7 +114,7 @@
 <details>
 <summary>原作多语言 README 与官网演示</summary>
 
-[简体中文](README.argus-v0.8.0.md) · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.argus-v0.8.0.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
+[简体中文](README.argus-v0.8.0.md) · [繁體中文](readme/README.argus-v0.8.0.zh-TW.md) · [English](readme/README.argus-v0.8.0.en.md) · [Español](readme/README.argus-v0.8.0.es.md) · [Deutsch](readme/README.argus-v0.8.0.de.md) · [日本語](readme/README.argus-v0.8.0.ja.md) · [한국어](readme/README.argus-v0.8.0.ko.md) · [Français](readme/README.argus-v0.8.0.fr.md) · [Русский](readme/README.argus-v0.8.0.ru.md)
 
 以下为上游 Argus 的官网与在线演示。
 

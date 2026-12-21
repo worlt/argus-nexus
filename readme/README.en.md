@@ -1,247 +1,101 @@
-> [!IMPORTANT]
-> This file preserves the upstream Argus 0.8.0 documentation. For the independently maintained Nexus project, see the [Nexus overview in English](README-Nexus-en.md) or [Simplified Chinese](../README.md), and the [source notice](../NOTICE.md). Upstream downloads, website, community, signatures, and contributor statistics belong to Argus.
-
 <div align="center">
 
-<img src="upstream-argus-v0.8.0/logo.svg" width="112" height="112" alt="Argus logo">
+<img src="../resources/logo.svg" width="112" height="112" alt="Argus Nexus logo">
 
-# Argus
+# Argus Nexus
 
 **A fast, modern, information-rich Windows task manager**
 
+An independent project based on Argus 0.8.0, maintained by **worlt**
+
 [简体中文](../README.md) · [繁體中文](README.zh-TW.md) · **English** · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
-<a href="https://argustask.com/en/"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/website/en-dark.svg"><img src="../docs/images/website/en-light.svg" alt="Website &amp; Live Demo"></picture></a>
+[Nexus features](#argus-nexus-features) · [Memory comparison](#memory-test-on-one-pc) · [Argus upstream](https://github.com/Ray-lea/Argus) · [Downloads](#downloads) · [Documentation](#documentation) · [Website](https://argus-nexus-silk.vercel.app)
 
-Try the full interactive interface and guided tour right in your browser on the [official website](https://argustask.com/en/) — no installation required
-
-[![Latest release](https://img.shields.io/github/v/release/Ray-lea/Argus?include_prereleases&sort=semver&label=release&color=2f80ed)](https://github.com/Ray-lea/Argus/releases)
-[![Downloads](https://img.shields.io/github/downloads/Ray-lea/Argus/total?label=downloads&color=2ea44f)](https://github.com/Ray-lea/Argus/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64%20%C2%B7%20ARM64)-0078D4)](#-system-requirements)
-[![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white)](../LICENSE)
-
-<a href="https://trendshift.io/repositories/310031?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-310031" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/310031/daily" alt="Ray-lea/Argus | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/310031?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-310031" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/310031/daily?language=Rust" alt="Ray-lea/Argus | Trendshift Rust" width="250" height="55"/></a>
-
-[Features](#-features) · [Download](#-download) · [Build from source](#-build-from-source) · [Keyboard shortcuts](#-keyboard-shortcuts) · [Documentation](#-documentation) · [Community](#-community)
+<a href="https://github.com/worlt/argus-nexus/releases/latest"><img src="https://img.shields.io/github/v/release/worlt/argus-nexus?label=latest%20release&color=2ea44f" alt="Latest Argus Nexus release"></a>
+<a href="../docs/guide/hardware-data.md"><img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64%20%2F%20ARM64)-0078D4" alt="Windows 10 and 11, x64 and ARM64"></a>
+<a href="../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white" alt="AGPL-3.0-or-later license"></a>
 
 </div>
 
-<br>
+Argus Nexus builds on Argus 0.8.0 and is maintained independently. This page separates Nexus additions from features inherited from upstream Argus.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="The Argus Processes page with apps sorted by name. Charts above the list show the last minute of CPU, memory, disk, network and GPU activity.">
-</picture>
+## Argus Nexus features
 
-<br>
+### Ultra-lightweight background mode
 
-Argus queries Windows native APIs directly in Rust, with an interface built on GPUI Kit native components and charts that flow smoothly at the display's refresh rate. The project is named after Argus Panoptes, the hundred-eyed giant of Greek mythology.
+When the main window is hidden, this mode releases interface resources while keeping enabled background monitoring active. Switch it from **Settings → Startup and background**, the tray quick panel, or the system tray menu.
 
-## ⭐ Star history
+<p align="center"><img src="../docs/images/nexus/ultra-lightweight-settings.png" width="100%" alt="Argus Nexus Startup and background settings with the ultra-lightweight mode option"></p>
 
-If Argus is useful in your daily workflow, please consider giving it a star on GitHub. It is the most direct way to support the project and helps more people discover it.
+### Memory test on one PC
 
-<a href="https://www.star-history.com/#Ray-lea/Argus&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Ray-lea/Argus&type=Date&theme=dark">
-    <img src="https://api.star-history.com/svg?repos=Ray-lea/Argus&type=Date" alt="Number of stars on Argus over time">
-  </picture>
-</a>
+These Task Manager screenshots were captured on the same Windows PC. The two Argus Nexus processes used about **101.9 MB** combined in normal mode and **12.5 MB** in ultra-lightweight mode, a difference of about **89.4 MB (87.7%)** in this test.
 
-## ✨ Features
-
-<table>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/processes-en-dark.svg"><img src="../docs/images/features/processes-en-light.svg" width="390" alt="The Processes page switches from the apps view to the process tree; a search for code then leaves Visual Studio Code and its child processes"></picture><br><b>Processes</b>: browse by app, process tree, or list; search, sort, and end a whole tree. Select multiple processes to end them or change their priority together.</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/performance-en-dark.svg"><img src="../docs/images/features/performance-en-light.svg" width="390" alt="The Performance page shows CPU utilization, speed, temperature, and power, with a chart for each P-core and E-core"></picture><br><b>Performance</b>: per-core CPU load, speed, temperature, and power, plus memory, disks, network, and GPU</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/history-en-dark.svg"><img src="../docs/images/features/history-en-light.svg" width="390" alt="On the History page, 3 days is chosen from the time range list, then two periods on the chart are clicked in turn, and the busiest processes in each are listed below"></picture><br><b>History</b>: choose a time range and click any moment on the chart to see the busiest processes at that time</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/files-en-dark.svg"><img src="../docs/images/features/files-en-light.svg" width="390" alt="A spreadsheet is dropped onto the window; a dialog lists Excel and Windows Explorer as using it, and one of them is ended"></picture><br><b>File locks</b>: drop a file or folder onto the window to list the processes using it</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/rules-en-dark.svg"><img src="../docs/images/features/rules-en-light.svg" width="390" alt="HandBrake is right-clicked, its priority is set to Low, and then Efficiency mode is turned on"></picture><br><b>Context menu</b>: set priority, turn on Efficiency mode, or add a rule that applies at every start</td>
-<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/ports-en-dark.svg"><img src="../docs/images/features/ports-en-light.svg" width="390" alt="A search for 8080 on the Connections page finds the process listening on the port and the one connected to it, and the connection is closed"></picture><br><b>Connections and ports</b>: find connections and their processes by port, and close them</td>
-</tr>
-<tr>
-<td colspan="2" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/features/ai-en-dark.svg"><img src="../docs/images/features/ai-en-light.svg" width="806" alt="An AI client asks why the PC slowed down yesterday afternoon and answers after calling two Argus tools over MCP; beside it, the Argus History page marks 15:05–15:20 and lists the busiest processes in that span"></picture><br><b>AI access</b>: AI clients on this computer can read processes, performance, history, services and startup items through MCP, read-only and off by default (<a href="../docs/guide/settings/ai-access.md">guide</a>, in Chinese)</td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%" valign="top"><b>Services and startup apps</b><br>Start, stop and delete services, change their startup type, and enable, disable or delete startup apps. Startup includes non-system scheduled tasks and supports filtering by the “Location” column.</td>
-<td width="50%" valign="top"><b>Tray and monitors</b><br>The tray icon shows live CPU usage, and the desktop and taskbar monitors keep readings on screen; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Esc</kbd> shows or hides the window at any time</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><b>Task Manager replacement</b><br>Can <a href="../docs/architecture/task-manager.md">replace Windows Task Manager</a> (in Chinese) and open on <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd>; runs new tasks and restarts Windows Explorer. Run new task offers five choices under Run as.</td>
-<td width="50%" valign="top"><b>Look and languages</b><br>Mica backdrop, following the system accent color and light or dark theme; 9 interface languages</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><b>In-app updates</b><br>Stable and Beta channels, background downloads, and release notes in the app</td>
-<td width="50%" valign="top"><b>Permissions</b><br>Every process is visible to a standard user; the privileged service and administrator startup are optional</td>
-</tr>
-</table>
-
-<details>
-<summary><b>Adding Argus to an AI client</b></summary>
-
-Turn on **Allow AI clients** in the **AI access** group of Settings, then add Argus in either of these ways:
-
-- **Let the AI client do it**: click **Copy instruction** on the **Let the AI client set it up** card and send the instruction to an AI client that can run commands or edit files, such as a coding assistant; the client adds Argus to its own MCP configuration.
-- **Add it by hand**: click **Copy configuration** on the **Client setup** card and merge it into the AI client's MCP configuration file. It looks like the example below; the program path is the one shown on the card.
-
-```json
-{
-  "mcpServers": {
-    "argus": {
-      "command": "C:\\Program Files\\Argus\\argus.exe",
-      "args": ["--mcp"]
-    }
-  }
-}
-```
-
-AI clients can only read data: they cannot end processes or change settings, and they are not given command lines, window titles, account names, network connections or addresses. An AI client may send query results to the model service it uses, so check its privacy terms before turning this on. See [AI access](../docs/guide/settings/ai-access.md) (in Chinese) for details.
-
-</details>
-
-<sub>Owing to the space and image formats a README allows, the demos above are simplified redrawings of the Argus interface with sample processes and data. They are for reference only; the application itself is authoritative.</sub>
-
-## 📦 Download
-
-Get the latest stable build and SHA-256 checksums from the [official download page](https://argustask.com/en/download/). All versions are available on [GitHub Releases](https://github.com/Ray-lea/Argus/releases).
-
-| File | Description |
+| Normal mode | Ultra-lightweight mode |
 | --- | --- |
-| `Argus_<version>_x64-setup.exe` / `Argus_<version>_arm64-setup.exe` | **Installer (recommended).** Installs for all users into `Program Files`; installing and updating require administrator permission. Supports in-app updates. |
-| `Argus_<version>_x64.exe` / `Argus_<version>_arm64.exe` | **Portable version.** Runs directly as a standalone executable and shares settings and history with the installed version; does not support automatic updates. |
-| `SHA256SUMS.txt` | SHA-256 checksums of the release files above. |
+| <img src="../docs/images/nexus/memory-normal-mode.png" width="100%" alt="Task Manager showing 99.5 MB and 2.4 MB for the two Argus Nexus processes in normal mode"> | <img src="../docs/images/nexus/memory-ultra-lightweight.png" width="100%" alt="Task Manager showing 10.1 MB and 2.4 MB for the two Argus Nexus processes in ultra-lightweight mode"> |
 
-[Code signing policy](#code-signing-policy) · [Privacy policy](../PRIVACY.md#english)
+This is a single test on one computer, intended to show the difference between modes. Actual memory use varies with hardware, Windows version, graphics drivers, enabled monitoring, and runtime. For a useful comparison, measure both modes on the same PC with the same monitoring settings after usage has stabilized. Ultra-lightweight mode releases main-window interface resources while enabled background monitoring continues.
 
-## 💻 System requirements
+### Other Nexus additions
 
-- **Operating system**: Windows 10 version 22H2 (build 19045) or later, including Windows 11 (x64 and ARM64)
-- **Graphics**: a graphics device and driver supporting DirectX 11
+- **Argus data import**: preview and select settings and interface preferences to import. Source files remain unchanged, and the import can be undone. History is not imported by default.
+- **History snapshot management**: view and manage imported snapshots in read-only mode while keeping the original files unchanged.
+- **Nexus installation identity**: the installed application uses `ArgusNexus.exe` and maintains compatibility with existing `argus.exe` launch entries and update settings.
 
-See [compatibility](../docs/guide/hardware-data.md#系统兼容范围) (in Chinese) for tested Windows versions, feature differences, and permission requirements.
+## Argus 0.8.0 upstream baseline
 
-## 🔧 Build from source
+These capabilities are inherited from Argus 0.8.0 and are not Nexus-specific additions.
 
-Prerequisites:
+- **Processes and performance**: browse processes, process trees, and hardware readings, with search, sorting, batch actions, and monitoring.
+- **History and file locks**: review recorded readings and find processes using files or folders.
+- **Process rules and connections**: change process priority or efficiency mode, and find network connections by port.
+- **Read-only AI access**: local AI clients can query processes, performance, history, services, and startup items through MCP. It is off by default. See the [guide (in Chinese)](../docs/guide/settings/ai-access.md).
 
-- Rust `stable-x86_64-pc-windows-msvc` or `stable-aarch64-pc-windows-msvc` toolchain (1.100.0 or later)
-- Node.js 26.x from 26.13.1 (24.x LTS from 24.22.3 is also supported) and pnpm 12.26.0
-- Visual Studio Build Tools ("Desktop development with C++" workload)
+## Downloads
 
-Run the following commands in PowerShell from the repository root:
+Download the latest release from [GitHub Releases](https://github.com/worlt/argus-nexus/releases/latest). Releases provide x64 and ARM64 installers and portable executables, with SHA-256 checksums and signature files used by in-app updates.
 
-```powershell
-.\start.bat           # development mode: Rust and resource changes rebuild and restart automatically; a failed build keeps the running instance
-.\start.bat build     # release build: outputs target\release\argus.exe
-```
-
-For code checks, packaging the installer, and cleaning caches, see the [development guide](../docs/development/README.md) (in Chinese).
-
-## 🔑 Keyboard shortcuts
-
-| Action | Keys |
-| --- | --- |
-| Switch pages | <kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd> |
-| Next / previous page | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> |
-| Search processes | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
-| Temporarily pause updates | Hold <kbd>Ctrl</kbd>; release to resume (Processes and Performance) |
-| Open details | <kbd>Enter</kbd> |
-| End task | <kbd>Alt</kbd>+<kbd>E</kbd> or <kbd>Delete</kbd> (<kbd>Shift</kbd>+<kbd>Delete</kbd> skips the confirmation) |
-| Show or hide the window (global) | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Esc</kbd> |
-
-The full shortcut list is available in Settings → Keyboard shortcuts → View shortcuts, and further usage details are covered in the [user guide](../docs/guide/README.md) (in Chinese).
-
-## 📚 Documentation
-
-The documentation is in Chinese; [online documentation](https://argustask.com/docs/) (both stable and development editions) is also available.
-
-| Document | Overview |
-| --- | --- |
-| [Getting started](../docs/start/quick-start.md) | Quick start, an introduction to Argus, installation and updates, comparison with Windows Task Manager |
-| [User guide](../docs/guide/README.md) | Interface and operations, background tray and shortcuts, settings, hardware data sources and limitations |
-| [Development guide](../docs/development/README.md) | Environment and commands, builds and caches, performance baselines and measurement |
-| [Architecture](../docs/architecture/README.md) | System layers and data flow, tech stack, module responsibilities |
-| [Design](../docs/design/README.md) | Design principles, chart animation, window appearance and materials |
-| [Known issues](../docs/known-issues.md) | Known limitations of the current version |
-| [Changelog](../changelog/en-US.md) | Detailed changes in each release |
-
-## 💬 Community
-
-[![QQ group 453803497](https://img.shields.io/badge/QQ%20group-453803497-12B7F5?logo=qq&logoColor=white)](https://qm.qq.com/q/97YqJAQRNK) [![Telegram channel @argustask](https://img.shields.io/badge/Telegram-%40argustask-26A5E4?logo=telegram&logoColor=white)](https://t.me/argustask)
-
-Join the Chinese-speaking QQ group to report problems, suggest features, or share experiences with other users. The Telegram channel posts release updates and project news. Both are also accessible from Argus via About → Join QQ group and About → Join channel.
-
-## 🤝 Contributing
-
-Issues and pull requests are welcome; please read the [contributing guide](../.github/CONTRIBUTING.md) (in Chinese) first. Report security vulnerabilities privately as described in the [security policy](../.github/SECURITY.md) (in Chinese).
-
-## 🧭 Roadmap
-
-See the [changelog](../changelog/en-US.md) for released changes and the [roadmap](../docs/roadmap.md) (in Chinese) for planned work. Current priorities include the following.
-
-- [ ] **Expanded hardware sensors**: continuing to broaden consumer hardware sensor coverage through the official PawnIO driver (see [hardware coverage](../docs/guide/hardware-data.md), in Chinese)
-- [ ] **Extended keyboard shortcuts**: distinguishing left and right modifiers, and supporting combinations of only modifier keys or of two non-modifier keys
+Files ending in `-setup.exe` are installers. Other `.exe` files are portable builds. In-app updates verify release signatures before installing an update.
 
 <a id="code-signing-policy"></a>
 
-## 🔐 Code signing policy
+### Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Nexus update packages and release notes are verified with Ed25519 and ML-DSA-65 signatures. This update-signing mechanism is separate from Windows Authenticode. The code-signing policy described in the [original Argus README](README.argus-v0.8.0.en.md#code-signing-policy) applies to upstream Argus only.
 
-Test signing is integrated; official releases currently ship without Windows Authenticode signatures. Once production signing is enabled, it will cover the Argus application, Task Manager helpers, uninstaller, and installer built from this repository's source by GitHub Actions. Bundled third-party programs retain their original signatures.
+## System requirements
 
-- **Committers and reviewers**: [@Ray-lea](https://github.com/Ray-lea), responsible for maintaining the code and reviewing external contributions.
-- **Approvers**: [@Ray-lea](https://github.com/Ray-lea), responsible for manually approving each production signing request.
-- **Privacy policy**: [English](../PRIVACY.md#english) · [简体中文](../PRIVACY.md#简体中文). Covers update checks enabled by default, proxy fallback, on-demand PawnIO downloads, voluntary feedback, and third-party data handling.
+Windows 10 version 22H2 or later, on x64 or ARM64, with a graphics device and driver that support DirectX 11. See [hardware and system support](../docs/guide/hardware-data.md).
 
-In-app updates use a separate Minisign release key to verify installers and version numbers; Windows Authenticode identifies the signer of an executable.
+## Build from source
 
-## 🙏 Acknowledgements
+The build requires the Rust MSVC toolchain, Node.js, pnpm, and the **Desktop development with C++** workload from Visual Studio Build Tools. See the [development guide](../docs/development/README.md).
 
-Argus is built upon the following open-source projects, with sincere thanks:
+Run these commands from PowerShell at the repository root:
 
-| Project | Used for |
+```powershell
+.\start.bat       # Start the development build
+.\start.bat build # Build the application
+```
+
+## Documentation
+
+The detailed guides are currently in Chinese. The repository documentation covers setup, hardware support, development, architecture, and known issues.
+
+| Getting started | Project information |
 | --- | --- |
-| [GPUI Kit](https://gpui-kit.com/) | Native desktop components, windows, tables, and charts |
-| [windows-rs](https://github.com/microsoft/windows-rs) | Rust bindings for Windows native APIs |
-| [Biome](https://biomejs.dev/), [NSIS](https://nsis.sourceforge.io/) | Development checks and Windows packaging |
-| [serde](https://serde.rs/), [reqwest](https://github.com/seanmonstar/reqwest) and other Rust crates | Serialization, networking, and other foundational functionality |
-| [PawnIO](https://pawnio.eu/), [PawnIO.Modules](https://github.com/namazso/PawnIO.Modules) | Signed driver and collection modules behind the optional kernel sensors |
-| [ZenStates-Core](https://github.com/irusanov/ZenStates-Core), [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [GNR-SMU](https://github.com/Kyworn/gnr-smu) | CPU register layout references such as AMD SMU tables |
-| [Intel IGCL](https://github.com/intel/drivers.gpu.control-library), [AMD ADL](https://github.com/GPUOpen-LibrariesAndSDKs/display-library) | GPU telemetry interfaces |
+| [Quick start](../docs/start/quick-start.md) | [Source and attribution](../NOTICE.md) |
+| [User guide](../docs/guide/README.md) | [Known issues](../docs/known-issues.md) |
+| [Hardware support](../docs/guide/hardware-data.md) | [Privacy](../PRIVACY.md#english) |
 
-All third-party components and their license notices are listed in [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt).
+## Upstream project
 
-Thanks to the [LINUX DO](https://linux.do/) community for its support.
+Argus Nexus is based on [Ray-lea/Argus v0.8.0](https://github.com/Ray-lea/Argus/tree/v0.8.0). Upstream commits, authorship, and license are preserved. See the [original Argus README](README.argus-v0.8.0.en.md) for upstream project information.
 
-<!-- supporters:start · node scripts/supporters.mjs -->
-<p align="center">
-  <a href="https://github.com/bronyaicu" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/supporters/bronyaicu-en-dark.svg"><img src="../docs/images/supporters/bronyaicu-en-light.svg" width="720" alt="Project support &amp; special thanks: bronyaicu"></picture></a>
-</p>
-<!-- supporters:end -->
+## License and contributions
 
-## 📄 License
+Argus Nexus is licensed under [AGPL-3.0-or-later](../LICENSE). Project attribution and source details are in [NOTICE.md](../NOTICE.md), and third-party licenses are listed in [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt).
 
-Argus is free software, released under the [GNU Affero General Public License](../LICENSE), version 3 or (at your option) any later version (`AGPL-3.0-or-later`).
-
-<a href="https://next.ossinsight.io/widgets/official/compose-recent-active-contributors?repo_id=1415551131&limit=30" target="_blank" style="display: block" align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://next.ossinsight.io/widgets/official/compose-recent-active-contributors/thumbnail.png?repo_id=1415551131&limit=30&image_size=auto&color_scheme=dark" width="655" height="auto">
-    <img alt="Active Contributors of Ray-lea/Argus - Last 28 days" src="https://next.ossinsight.io/widgets/official/compose-recent-active-contributors/thumbnail.png?repo_id=1415551131&limit=30&image_size=auto&color_scheme=light" width="655" height="auto">
-  </picture>
-</a>
-
-<!-- Made with [OSS Insight](https://ossinsight.io/) -->
-
-<div align="center">
-<br>
-<sub>Argus · Task manager for Windows · © 2026 Argus contributors</sub>
-</div>
+Contributions and bug reports are welcome through the [contribution guide](../.github/CONTRIBUTING.md). Report security issues privately according to the [security policy](../.github/SECURITY.md).
