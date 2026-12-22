@@ -125,6 +125,16 @@ pub(in crate::frontend) struct Detail {
 }
 
 impl Detail {
+    /// Whether another monitor reading would show this same device card.
+    /// Several readings of one device share the same card, so switching
+    /// between them must not rebuild the expensive process section.
+    pub(super) fn same_card(&self, text: &str) -> bool {
+        let Some(reading) = Reading::parse(text) else {
+            return false;
+        };
+        (Device::of(reading.metric), reading.device) == self.card()
+    }
+
     /// What it tells about: its device's kind and which one of that kind
     /// (`Reading::device`). Readings of one device show the same card.
     pub(super) fn card(&self) -> (Option<Device>, Option<String>) {
@@ -155,10 +165,10 @@ impl Detail {
 }
 
 impl Desktop {
-    /// What the card of `text` (a reading as saved) shows now; none for a
-    /// reading without one (a battery's charge, the time since Windows
-    /// started) or before the first sample.
-    pub(super) fn reading_detail(&self, text: &str) -> Option<Detail> {
+    /// Builds the current figures of a card. When the requested reading is the
+    /// same device as `old`, its process ranking is kept so moving between
+    /// readings does not rescan every process on the UI thread.
+    pub(super) fn reading_detail_with(&self, text: &str, old: Option<&Detail>) -> Option<Detail> {
         let reading = Reading::parse(text)?;
         let device = Device::of(reading.metric)?;
         let snapshot = self.snapshot.as_deref()?;
@@ -209,7 +219,35 @@ impl Desktop {
                 },
             ]
         };
-        let busiest = reading_card::busiest_of(snapshot, &reading, device, LISTED);
+        let reused_processes = old
+            .filter(|old| old.same_card(text))
+            .map(|old| (old.listed.clone(), old.rest.clone(), old.unknown.clone()));
+        let processes = reused_processes.or_else(|| {
+            let busiest = reading_card::busiest_of(snapshot, &reading, device, LISTED);
+            let listed = busiest
+                .apps
+                .into_iter()
+                .map(|app| Listed {
+                    values: written(app.figures),
+                    share: app.share as f32,
+                    image: app.icon.and_then(|id| self.process_image(id)),
+                    key: app.key,
+                    name: app.name,
+                    count: app.count,
+                    engine: app.engine,
+                    ready: app.ready,
+                    pid: app.pid,
+                    create_time: app.create_time.0,
+                    path: app.path,
+                })
+                .collect::<Vec<_>>();
+            let rest = busiest.rest.map(|rest| (rest.count, written(rest.figures)));
+            let unknown = busiest.unknown.then(|| match device {
+                Device::Network => label("components.taskbar.detail.networkUnavailable"),
+                _ => self.missing_disk_hint(false),
+            });
+            Some((listed, rest, unknown))
+        })?;
         Some(Detail {
             reading: text.to_owned(),
             device: Some(device),
@@ -243,28 +281,9 @@ impl Desktop {
                 (Device::Network, true) => Some("components.taskbar.detail.allNetworkRates"),
                 _ => None,
             },
-            listed: busiest
-                .apps
-                .into_iter()
-                .map(|app| Listed {
-                    values: written(app.figures),
-                    share: app.share as f32,
-                    image: app.icon.and_then(|id| self.process_image(id)),
-                    key: app.key,
-                    name: app.name,
-                    count: app.count,
-                    engine: app.engine,
-                    ready: app.ready,
-                    pid: app.pid,
-                    create_time: app.create_time.0,
-                    path: app.path,
-                })
-                .collect(),
-            rest: busiest.rest.map(|rest| (rest.count, written(rest.figures))),
-            unknown: busiest.unknown.then(|| match device {
-                Device::Network => label("components.taskbar.detail.networkUnavailable"),
-                _ => self.missing_disk_hint(false),
-            }),
+            listed: processes.0,
+            rest: processes.1,
+            unknown: processes.2,
             page: summary.page,
         })
     }
@@ -338,6 +357,23 @@ impl Desktop {
                         Some(_) => crate::shell::desk_monitor_rect(),
                         None => crate::shell::taskbar_monitor_rect(),
                     };
+                    if flyout.anchor.aside.is_some() && crate::shell::desk::touch_card() {
+                        let pointer =
+                            crate::shell::desk::touch_pointer_position().map(|(_, point)| point);
+                        let card = crate::shell::flyout::rect(flyout.hwnd);
+                        let inside = pointer.is_some_and(|[x, y]| {
+                            let within = |[left, top, right, bottom]: [i32; 4]| {
+                                (left..right).contains(&x) && (top..bottom).contains(&y)
+                            };
+                            monitor.is_some_and(within) || within(card)
+                        });
+                        if inside {
+                            return true;
+                        }
+                        this.close_tray(None, cx);
+                        crate::shell::desk::touch_card_closed();
+                        return false;
+                    }
                     if keep_monitor_card(
                         monitor,
                         crate::shell::flyout::rect(flyout.hwnd),

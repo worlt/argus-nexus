@@ -99,7 +99,7 @@ pub fn distinct(keys: Vec<String>) -> Vec<String> {
 
 fn watts(value: f64) -> String {
     if value > 0. && value < 1. {
-        crate::regional::number!("{value:.3}")
+        crate::regional::number!("{value:.1}")
     } else if value < 10. {
         crate::regional::number!("{value:.1}")
     } else {

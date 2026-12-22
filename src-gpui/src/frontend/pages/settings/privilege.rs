@@ -297,7 +297,8 @@ impl Desktop {
                 "settings.privilege.uninstall.confirm",
             ),
             argus_service::ManageServiceAction::Update
-            | argus_service::ManageServiceAction::Start => {
+            | argus_service::ManageServiceAction::Start
+            | argus_service::ManageServiceAction::Stop => {
                 self.service_action(action, window, cx);
                 return;
             }

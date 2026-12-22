@@ -2057,9 +2057,12 @@ impl Desktop {
             .detail
             .as_ref()
             .map(|detail| detail.reading.clone());
+        let old_detail = flyout.readings.detail.clone();
         let readings = match kind {
             Kind::Cut => self.cut_readings(),
-            Kind::Detail => match reading.and_then(|reading| self.reading_detail(&reading)) {
+            Kind::Detail => match reading
+                .and_then(|reading| self.reading_detail_with(&reading, old_detail.as_ref()))
+            {
                 Some(detail) => Readings {
                     detail: Some(detail),
                     ..Readings::default()
@@ -2179,22 +2182,28 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let card = match target {
-            crate::shell::TaskbarTarget::More => Some(self.cut_readings())
-                .filter(|readings| !readings.cut.is_empty())
-                .map(|readings| (Kind::Cut, readings)),
-            crate::shell::TaskbarTarget::Reading(key) => self.reading_detail(&key).map(|detail| {
-                let readings = Readings {
-                    detail: Some(detail),
-                    ..Readings::default()
-                };
-                (Kind::Detail, readings)
-            }),
-        };
         let shown = self.tray.open.clone().and_then(|open| {
             let flyout = open.flyout.read(cx);
             flyout.showing(None).then_some((open, flyout.kind))
         });
+        let card = match target {
+            crate::shell::TaskbarTarget::More => Some(self.cut_readings())
+                .filter(|readings| !readings.cut.is_empty())
+                .map(|readings| (Kind::Cut, readings)),
+            crate::shell::TaskbarTarget::Reading(key) => {
+                let old = shown
+                    .as_ref()
+                    .and_then(|(open, kind)| (*kind == Kind::Detail).then_some(open))
+                    .and_then(|open| open.flyout.read(cx).readings.detail.clone());
+                self.reading_detail_with(&key, old.as_ref()).map(|detail| {
+                    let readings = Readings {
+                        detail: Some(detail),
+                        ..Readings::default()
+                    };
+                    (Kind::Detail, readings)
+                })
+            }
+        };
         let Some((kind, readings)) = card else {
             self.close_tray(Some(Kind::Cut), cx);
             self.close_tray(Some(Kind::Detail), cx);

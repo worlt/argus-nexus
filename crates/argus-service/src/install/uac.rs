@@ -30,6 +30,7 @@ pub enum ManageServiceAction {
     Install,
     Update,
     Start,
+    Stop,
     Uninstall,
     Repair,
 }
@@ -40,6 +41,7 @@ impl ManageServiceAction {
             Self::Install => "install",
             Self::Update => "update",
             Self::Start => "start",
+            Self::Stop => "stop",
             Self::Uninstall => "uninstall",
             Self::Repair => "repair",
         }
@@ -50,6 +52,7 @@ impl ManageServiceAction {
             "install" => Some(Self::Install),
             "update" => Some(Self::Update),
             "start" => Some(Self::Start),
+            "stop" => Some(Self::Stop),
             "uninstall" => Some(Self::Uninstall),
             "repair" => Some(Self::Repair),
             _ => None,
@@ -92,6 +95,14 @@ pub(crate) fn run_helper(action: &str, sid: &str) -> Result<()> {
         (_, Some(service)) => {
             binary(service, &dir)?;
         }
+    }
+    if action_kind == ManageServiceAction::Stop {
+        let mut machine = Machine {
+            manager: &manager,
+            service: existing,
+            dir: &dir,
+        };
+        return machine.stop();
     }
     // A repair brings back a folder that is gone, as an installation makes it.
     if matches!(

@@ -516,5 +516,6 @@ pub fn shutdown_all(host: &native_runtime::HostServices) {
     flush_settings(host);
     host.app().sampler.shutdown();
     shell::shutdown(host);
+    diagnostics::stop_service_started_by_host(argus_core::privilege::is_elevated());
     instance::shutdown(host);
 }

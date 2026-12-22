@@ -12,7 +12,18 @@
 //! the card of its device beside the window (`hover`).
 mod hover;
 
-pub(crate) use hover::{Placed, Spot, hovered, set_spots, shown_rect, spot, spot_count};
+pub(crate) use hover::{
+    Placed, Spot, hovered, set_spots, shown_rect, spot, spot_count, touch_card, touch_card_closed,
+    touch_pointer_position,
+};
+
+pub(crate) fn touch_flyout_moved(pointer_id: u32) {
+    hover::touch_flyout_moved(pointer_id);
+}
+
+pub(crate) fn touch_flyout_left(pointer_id: u32) {
+    hover::touch_flyout_left(pointer_id);
+}
 
 use super::{RUNTIME, show_main, wide};
 use crate::settings::{DeskLayout, DesktopMonitor};
@@ -26,6 +37,9 @@ use windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint, MonitorFromRect, MonitorFromWindow,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetDoubleClickTime, ReleaseCapture, SetCapture};
+use windows::Win32::UI::Input::Pointer::{
+    GetPointerInfo, GetPointerType, POINTER_FLAG_INCONTACT, POINTER_FLAG_INRANGE, POINTER_INFO,
+};
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
@@ -100,6 +114,36 @@ unsafe extern "system" fn procedure(
         return super::ignored_pointer(message);
     }
     match message {
+        WM_POINTERENTER | WM_POINTERUPDATE => {
+            let pointer = (w.0 & 0xffff) as u32;
+            let mut kind = POINTER_INPUT_TYPE::default();
+            let mut info = POINTER_INFO::default();
+            if unsafe { GetPointerType(pointer, &mut kind) }.is_ok()
+                && kind == PT_TOUCH
+                && unsafe { GetPointerInfo(pointer, &mut info) }.is_ok()
+            {
+                if info.pointerFlags.0 & POINTER_FLAG_INRANGE.0 != 0
+                    && info.pointerFlags.0 & POINTER_FLAG_INCONTACT.0 == 0
+                {
+                    hover::touch_moved(
+                        hwnd,
+                        pointer,
+                        [info.ptPixelLocation.x, info.ptPixelLocation.y],
+                    );
+                }
+            }
+        }
+        WM_POINTERLEAVE | WM_POINTERCAPTURECHANGED => {
+            let pointer = (w.0 & 0xffff) as u32;
+            hover::touch_left(pointer);
+        }
+        WM_POINTERDOWN => {
+            let pointer = (w.0 & 0xffff) as u32;
+            let mut kind = POINTER_INPUT_TYPE::default();
+            if unsafe { GetPointerType(pointer, &mut kind) }.is_ok() && kind == PT_TOUCH {
+                hover::pressed();
+            }
+        }
         // Clicks leave the active window active.
         WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
         WM_LBUTTONDOWN => {

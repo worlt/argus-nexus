@@ -14,6 +14,9 @@ use windows::Win32::UI::Controls::HOVER_DEFAULT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     TME_HOVER, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
 };
+use windows::Win32::UI::Input::Pointer::{
+    GetPointerInfo, GetPointerType, POINTER_FLAG_INCONTACT, POINTER_FLAG_INRANGE, POINTER_INFO,
+};
 use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, IsWindowVisible};
 
 /// A group of readings in the monitor's window: its first reading's key,
@@ -58,6 +61,24 @@ static HOVERED: Mutex<Option<Placed>> = Mutex::new(None);
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 /// A card was asked for since the last press, which sends it away.
 static CARD: AtomicBool = AtomicBool::new(false);
+/// The single genuine touch-hover pointer being followed. A touch press clears
+/// this state and goes through the ordinary click path.
+static TOUCH: Mutex<TouchHover> = Mutex::new(TouchHover::AWAY);
+
+#[derive(Clone, Copy, Debug, Default)]
+struct TouchHover {
+    pointer: u32,
+    active: bool,
+    card: bool,
+}
+
+impl TouchHover {
+    const AWAY: Self = Self {
+        pointer: 0,
+        active: false,
+        card: false,
+    };
+}
 
 /// The monitor's window was made.
 pub(super) fn installed(hwnd: HWND) {
@@ -78,14 +99,57 @@ pub(super) fn destroyed(hwnd: HWND) {
     *POINTER.lock().unwrap() = AWAY;
     *HOVERED.lock().unwrap() = None;
     CARD.store(false, Ordering::Relaxed);
+    *TOUCH.lock().unwrap() = TouchHover::AWAY;
+}
+
+/// A genuine hovering touch pointer moved over the monitor. Contact events
+/// never enter this path. Touch proximity opens the card immediately.
+pub(super) fn touch_moved(hwnd: HWND, pointer_id: u32, screen: [i32; 2]) {
+    let mut state = TOUCH.lock().unwrap();
+    if state.pointer != 0 && state.pointer != pointer_id && state.active {
+        return;
+    }
+    if state.pointer != pointer_id {
+        state.card = false;
+    }
+    state.pointer = pointer_id;
+    state.active = true;
+    drop(state);
+
+    let Some(at) = client_point(hwnd, screen) else {
+        return;
+    };
+    let Some(spot) = spot_at(at) else {
+        return;
+    };
+    let mut pointer = POINTER.lock().unwrap();
+    if pointer.resting && pointer.asked.as_ref() == Some(&spot.reading) {
+        return;
+    }
+    pointer.resting = true;
+    pointer.asked = Some(spot.reading.clone());
+    pointer.tracking = false;
+    drop(pointer);
+    TOUCH.lock().unwrap().card = true;
+    ask(hwnd, &spot);
 }
 
 /// Where the interface drew the groups.
 pub(crate) fn set_spots(spots: Vec<Spot>) {
     let mut kept = SPOTS.lock().unwrap();
-    if *kept != spots {
-        *kept = spots;
+    if *kept == spots {
+        return;
     }
+    *kept = spots;
+    drop(kept);
+
+    // The pointer can enter before the canvas has reported its bounds. Retry
+    // once the layout is known so a stationary touch still opens its card.
+    let Some(hwnd) = window() else { return };
+    let Some((pointer, screen)) = touch_pointer_position() else {
+        return;
+    };
+    touch_moved(hwnd, pointer, screen);
 }
 
 /// How many groups the pointer can rest on.
@@ -141,14 +205,82 @@ pub(super) fn left() {
     *HOVERED.lock().unwrap() = None;
 }
 
+/// A touch pointer left the monitor. Touch hover has no desktop cursor to
+/// follow into the card, so dismiss it as soon as proximity ends.
+pub(super) fn touch_left(pointer_id: u32) {
+    let mut state = TOUCH.lock().unwrap();
+    if state.pointer != pointer_id {
+        return;
+    }
+    state.active = false;
+}
+
+/// The same touch-hover pointer moved over the detail flyout. The desktop
+/// window receives a leave when the flyout becomes the hit-test target, so
+/// keep the touch lifetime alive while the pointer is over that card.
+pub(super) fn touch_flyout_moved(pointer_id: u32) {
+    let mut state = TOUCH.lock().unwrap();
+    if state.card && state.pointer == pointer_id {
+        state.active = true;
+    }
+}
+
+/// The touch-hover pointer left the flyout as well.
+pub(super) fn touch_flyout_left(pointer_id: u32) {
+    let mut state = TOUCH.lock().unwrap();
+    if state.pointer == pointer_id {
+        state.active = false;
+    }
+}
+
 /// A button went down on the window: the card goes, and the pointer has to
 /// rest again for another.
 pub(super) fn pressed() {
+    *TOUCH.lock().unwrap() = TouchHover::AWAY;
     *POINTER.lock().unwrap() = AWAY;
     *HOVERED.lock().unwrap() = None;
     if CARD.swap(false, Ordering::Relaxed) {
         super::emit(DesktopMonitorEvent::Press);
     }
+}
+
+/// Whether the currently shown card was opened by touch hover.
+pub(crate) fn touch_card() -> bool {
+    TOUCH.lock().unwrap().card
+}
+
+/// Completes the touch-card lifetime after the flyout watcher has hidden it.
+pub(crate) fn touch_card_closed() {
+    *TOUCH.lock().unwrap() = TouchHover::AWAY;
+}
+
+/// The current screen position of the genuine touch-hover pointer, if it is
+/// still in proximity and not in contact with the screen.
+pub(crate) fn touch_pointer_position() -> Option<(u32, [i32; 2])> {
+    let pointer = TOUCH.lock().unwrap().pointer;
+    let (pointer, screen) = read_touch_pointer(pointer)?;
+    let mut state = TOUCH.lock().unwrap();
+    if state.pointer == pointer {
+        state.active = true;
+    }
+    Some((pointer, screen))
+}
+
+fn read_touch_pointer(pointer: u32) -> Option<(u32, [i32; 2])> {
+    if pointer == 0 {
+        return None;
+    }
+    let mut kind = windows::Win32::UI::WindowsAndMessaging::POINTER_INPUT_TYPE::default();
+    let mut info = POINTER_INFO::default();
+    if unsafe { GetPointerType(pointer, &mut kind) }.is_err()
+        || kind != windows::Win32::UI::WindowsAndMessaging::PT_TOUCH
+        || unsafe { GetPointerInfo(pointer, &mut info) }.is_err()
+        || info.pointerFlags.0 & POINTER_FLAG_INRANGE.0 == 0
+        || info.pointerFlags.0 & POINTER_FLAG_INCONTACT.0 != 0
+    {
+        return None;
+    }
+    Some((pointer, [info.ptPixelLocation.x, info.ptPixelLocation.y]))
 }
 
 /// What the pointer rests on, while it stays there.
@@ -181,6 +313,16 @@ pub(crate) fn shown_rect() -> Option<[i32; 4]> {
 fn window() -> Option<HWND> {
     let value = WINDOW.load(Ordering::Relaxed);
     (value != 0).then_some(HWND(value as *mut _))
+}
+
+fn client_point(hwnd: HWND, screen: [i32; 2]) -> Option<[i32; 2]> {
+    let mut point = windows::Win32::Foundation::POINT {
+        x: screen[0],
+        y: screen[1],
+    };
+    unsafe { windows::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut point) }
+        .as_bool()
+        .then_some([point.x, point.y])
 }
 
 /// Notes what the pointer rests on and asks for its card.

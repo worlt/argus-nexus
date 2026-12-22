@@ -4,8 +4,8 @@
 //! are explicit fields; raw errors, command
 //! arguments, account names, machine names and network addresses are excluded.
 
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::{fs::File, io::Read};
 
 use argus_core::{Snapshot, hardware::GpuPowerSource};
@@ -133,8 +133,27 @@ fn token_kind() -> &'static str {
 }
 
 static HARDWARE_LOGGED: AtomicBool = AtomicBool::new(false);
+/// Serializes the automatic service start with host shutdown. The status check
+/// runs on a detached thread, so a plain atomic "started" flag can race with
+/// shutdown and let that thread start the service after the host has exited.
+static SERVICE_LIFECYCLE: Mutex<ServiceLifecycle> = Mutex::new(ServiceLifecycle::new());
 /// Samples so far without per-process network; `u32::MAX` once it was there.
 static WITHOUT_NETWORK: AtomicU32 = AtomicU32::new(0);
+
+#[derive(Debug, Default)]
+struct ServiceLifecycle {
+    shutting_down: bool,
+    started_by_host: bool,
+}
+
+impl ServiceLifecycle {
+    const fn new() -> Self {
+        Self {
+            shutting_down: false,
+            started_by_host: false,
+        }
+    }
+}
 
 /// Reviewed model fields only, not arbitrary error text or device instance IDs.
 /// Registry descriptions can contain control characters, so keep each label
@@ -307,18 +326,35 @@ fn maybe_autostart_privileged_service(
     if !should_autostart_privileged_service(elevated, status) {
         return;
     }
-    log::info!("privileged service: stopped at startup while elevated; attempting automatic start");
-    match start() {
-        Ok(started) => {
-            log_service_status("privileged service after automatic start", &started);
-            if started.state == argus_service::ServiceState::Running {
-                on_started(started);
+    let started = {
+        let mut lifecycle = SERVICE_LIFECYCLE.lock().unwrap();
+        if lifecycle.shutting_down {
+            return;
+        }
+        log::info!(
+            "privileged service: stopped at startup while elevated; attempting automatic start"
+        );
+        match start() {
+            Ok(started) => {
+                log_service_status("privileged service after automatic start", &started);
+                if started.state == argus_service::ServiceState::Running {
+                    lifecycle.started_by_host = true;
+                    Some(started)
+                } else {
+                    None
+                }
+            }
+            Err(issue) => {
+                log::warn!(
+                    "privileged service automatic start failed: {}",
+                    issue.diagnostic()
+                );
+                None
             }
         }
-        Err(issue) => log::warn!(
-            "privileged service automatic start failed: {}",
-            issue.diagnostic()
-        ),
+    };
+    if let Some(started) = started {
+        on_started(started);
     }
 }
 
@@ -360,6 +396,26 @@ pub fn log_privileged_state(
             ),
         }
     });
+}
+
+/// Stops only the service that this host auto-started. This is deliberately
+/// best-effort and never asks for UAC during process shutdown.
+pub fn stop_service_started_by_host(elevated: bool) {
+    let should_stop = {
+        let mut lifecycle = SERVICE_LIFECYCLE.lock().unwrap();
+        lifecycle.shutting_down = true;
+        elevated && std::mem::take(&mut lifecycle.started_by_host)
+    };
+    if !should_stop {
+        return;
+    }
+    match argus_service::manage(argus_service::ManageServiceAction::Stop) {
+        Ok(status) => log_service_status("privileged service after host shutdown", &status),
+        Err(issue) => log::warn!(
+            "privileged service stop at host shutdown failed: {}",
+            issue.diagnostic()
+        ),
+    }
 }
 
 #[cfg(test)]
@@ -452,6 +508,22 @@ mod tests {
         );
         assert_eq!(starts, 3);
         assert_eq!(refreshed, vec![ServiceState::Running]);
+
+        // Shutdown closes the lifecycle before the detached status thread can
+        // finish its check. A late automatic start must then be discarded.
+        SERVICE_LIFECYCLE.lock().unwrap().shutting_down = true;
+        maybe_autostart_privileged_service(
+            true,
+            &stopped,
+            || {
+                starts += 1;
+                Ok(make(ServiceState::Running, true))
+            },
+            |status| refreshed.push(status.state),
+        );
+        assert_eq!(starts, 3);
+        assert_eq!(refreshed, vec![ServiceState::Running]);
+        *SERVICE_LIFECYCLE.lock().unwrap() = ServiceLifecycle::new();
     }
 
     #[test]

@@ -4,12 +4,16 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
+use windows::Win32::UI::Input::Pointer::{
+    GetPointerInfo, GetPointerType, POINTER_FLAG_INCONTACT, POINTER_FLAG_INRANGE, POINTER_INFO,
+};
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetClientRect, GetWindowLongPtrW, GetWindowRect, HWND_TOPMOST, LWA_ALPHA,
-    MA_NOACTIVATE, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    SWP_SHOWWINDOW, SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW,
-    SetWindowPos, WM_MOUSEACTIVATE, WM_NCDESTROY, WS_EX_LAYERED,
+    MA_NOACTIVATE, POINTER_INPUT_TYPE, PT_TOUCH, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetForegroundWindow, SetLayeredWindowAttributes,
+    SetWindowLongPtrW, SetWindowPos, WM_MOUSEACTIVATE, WM_NCDESTROY, WM_POINTERCAPTURECHANGED,
+    WM_POINTERENTER, WM_POINTERLEAVE, WM_POINTERUPDATE, WS_EX_LAYERED,
 };
 
 /// The flyout shows without taking activation: a click in it leaves the
@@ -29,6 +33,25 @@ unsafe extern "system" fn flyout_procedure(
 ) -> LRESULT {
     if super::ignores_pointer(message) {
         return super::ignored_pointer(message);
+    }
+    match message {
+        WM_POINTERENTER | WM_POINTERUPDATE => {
+            let pointer = (w.0 & 0xffff) as u32;
+            let mut kind = POINTER_INPUT_TYPE::default();
+            let mut info = POINTER_INFO::default();
+            if unsafe { GetPointerType(pointer, &mut kind) }.is_ok()
+                && kind == PT_TOUCH
+                && unsafe { GetPointerInfo(pointer, &mut info) }.is_ok()
+                && info.pointerFlags.0 & POINTER_FLAG_INRANGE.0 != 0
+                && info.pointerFlags.0 & POINTER_FLAG_INCONTACT.0 == 0
+            {
+                super::desk::touch_flyout_moved(pointer);
+            }
+        }
+        WM_POINTERLEAVE | WM_POINTERCAPTURECHANGED => {
+            super::desk::touch_flyout_left((w.0 & 0xffff) as u32);
+        }
+        _ => {}
     }
     if message == WM_MOUSEACTIVATE && PASSIVE.load(Ordering::Relaxed) {
         return LRESULT(MA_NOACTIVATE as isize);
