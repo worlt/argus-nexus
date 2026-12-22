@@ -915,7 +915,7 @@ function cmdManifest(rawArgs) {
     return {
       signature: readFileSync(sig, "utf8").trim(),
       ...(pq && { pqSignature: pqSignatureOf(file) }),
-      url: `${repo}/releases/download/v${version}/${encodeURIComponent(name)}`,
+      url: `${repo}/releases/download/v${version}/${encodeURIComponent(name.replaceAll(" ", "."))}`,
     };
   };
   const x64Asset = assetFor(installer, signature, "_x64-setup.exe");

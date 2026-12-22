@@ -515,7 +515,10 @@ impl ReleaseSource {
         let product = product.ok_or_else(|| tr!("updater.channelUnconfigured"))?;
         let file = file_name_for_product(version, arch, Some(product))
             .ok_or_else(|| tr!("updater.invalidVersion"))?;
-        let encoded_file = file.replace(' ', "%20");
+        // GitHub Releases replaces spaces in uploaded asset names with dots
+        // (`Argus Nexus_...` -> `Argus.Nexus_...`). Normalize old manifest
+        // URLs containing `%20` before downloading the asset.
+        let encoded_file = file.replace(' ', ".");
         let upstream = format!(
             "{}/releases/download/v{version}/{encoded_file}",
             product.repository
@@ -523,25 +526,36 @@ impl ReleaseSource {
         let mirror = product
             .mirror
             .map(|mirror| format!("{}/v{version}/{encoded_file}", mirror.downloads));
-        let github_url = if mirror
+        let github_url = if product.mirror.is_none() {
+            let expected = Url::parse(&upstream).map_err(|_| tr!("updater.addressInvalid"))?;
+            let normalized_path = original.path().replace("%20", ".");
+            if original.origin() != expected.origin()
+                || normalized_path != expected.path()
+                || original.query().is_some()
+                || original.fragment().is_some()
+            {
+                return Err(tr!("updater.addressInvalid"));
+            }
+            upstream.clone()
+        } else if mirror
             .as_deref()
             .is_some_and(|mirror| original.as_str() == mirror)
         {
-            upstream.as_str()
+            upstream.clone()
         } else {
-            original.as_str()
+            original.to_string()
         };
         match self {
             // Direct requests go to GitHub alone: another host a manifest
             // names would learn this computer's address. A proxy's own host
             // stays the one asked.
-            Self::GitHub => via(github_url, None)
+            Self::GitHub => via(&github_url, None)
                 .ok()
                 .filter(|url| {
                     Url::parse(product.repository).is_ok_and(|repo| repo.origin() == url.origin())
                 })
                 .ok_or_else(|| tr!("updater.addressInvalid")),
-            Self::Proxy(prefix) => via(github_url, Some(prefix)),
+            Self::Proxy(prefix) => via(&github_url, Some(prefix)),
             Self::Official if github_url == upstream => {
                 let mirror = mirror.ok_or_else(|| tr!("updater.notFound"))?;
                 via(&mirror, None)
@@ -1945,26 +1959,53 @@ mod tests {
                 .manifest_for_product(UpdateChannel::Stable, Some(product))
                 .is_err()
         );
-        let nexus_installer = Url::parse(&format!(
+        let nexus_manifest_installer = Url::parse(&format!(
             "{NEXUS_REPO}/releases/download/v0.8.1/Argus%20Nexus_0.8.1_x64-setup.exe"
+        ))
+        .unwrap();
+        let nexus_installer = Url::parse(&format!(
+            "{NEXUS_REPO}/releases/download/v0.8.1/Argus.Nexus_0.8.1_x64-setup.exe"
         ))
         .unwrap();
         assert_eq!(
             ReleaseSource::GitHub
-                .artifact_for_product(&nexus_installer, "0.8.1", "x64", Some(product))
+                .artifact_for_product(&nexus_manifest_installer, "0.8.1", "x64", Some(product))
                 .unwrap(),
             nexus_installer
         );
         assert_eq!(
             ReleaseSource::Proxy("https://gh-proxy.com/".into())
-                .artifact_for_product(&nexus_installer, "0.8.1", "x64", Some(product))
+                .artifact_for_product(&nexus_manifest_installer, "0.8.1", "x64", Some(product))
                 .unwrap()
                 .as_str(),
             format!("https://gh-proxy.com/{nexus_installer}")
         );
+        let nexus_arm64_manifest = Url::parse(&format!(
+            "{NEXUS_REPO}/releases/download/v0.8.1/Argus%20Nexus_0.8.1_arm64-setup.exe"
+        ))
+        .unwrap();
+        let nexus_arm64 = Url::parse(&format!(
+            "{NEXUS_REPO}/releases/download/v0.8.1/Argus.Nexus_0.8.1_arm64-setup.exe"
+        ))
+        .unwrap();
+        assert_eq!(
+            ReleaseSource::GitHub
+                .artifact_for_product(&nexus_arm64_manifest, "0.8.1", "arm64", Some(product))
+                .unwrap(),
+            nexus_arm64
+        );
+        let wrong_repository = Url::parse(
+            "https://github.com/elsewhere/argus-nexus/releases/download/v0.8.1/Argus%20Nexus_0.8.1_x64-setup.exe",
+        )
+        .unwrap();
+        assert!(
+            ReleaseSource::GitHub
+                .artifact_for_product(&wrong_repository, "0.8.1", "x64", Some(product))
+                .is_err()
+        );
         assert!(
             ReleaseSource::Official
-                .artifact_for_product(&nexus_installer, "0.8.1", "x64", Some(product))
+                .artifact_for_product(&nexus_manifest_installer, "0.8.1", "x64", Some(product))
                 .is_err()
         );
         // An unconfigured product (None) remains fail-closed without upstream fallback.
