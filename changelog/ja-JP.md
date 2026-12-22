@@ -4,6 +4,12 @@
 
 Argus の各バージョンにおける、利用者向けの変更内容です。バージョン番号は[セマンティック バージョニング](https://semver.org/lang/ja/)に従います。このファイルは[簡体字中国語の更新履歴](zh-CN.md)を翻訳したもので、各項目が原文に対応しています。
 
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+
+### 修正
+
+- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 
 ### 新機能

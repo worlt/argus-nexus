@@ -4,6 +4,12 @@
 
 Изменения в каждой версии Argus, заметные пользователям. Номера версий следуют [семантическому версионированию](https://semver.org/lang/ru/). Этот файл переведён из [истории изменений на упрощённом китайском](zh-CN.md) и соответствует ей пункт за пунктом.
 
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+
+### Исправления
+
+- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 
 ### Новые возможности
