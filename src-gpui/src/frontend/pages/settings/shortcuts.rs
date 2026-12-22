@@ -162,6 +162,12 @@ impl Desktop {
                 "settings.shortcuts.runTask",
                 "Ctrl+N",
             ),
+            (
+                "LockIcon",
+                "shell.unlock.label",
+                "settings.shortcuts.unlock",
+                "Ctrl+L",
+            ),
         ];
         let mut cards = common
             .into_iter()

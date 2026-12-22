@@ -1,14 +1,18 @@
 {
-  "title": "¿Qué utiliza el archivo?",
+  "title": "Desbloquear archivos",
   "intro": "Suelte un archivo o carpeta en la ventana para comprobarlo.",
   "dropZone": "Suelte archivos o carpetas en la ventana, o",
+  "pathPlaceholder": "Escriba o pegue la ruta completa de un archivo o carpeta y pulse Entrar",
   "pickFile": "Seleccionar archivo",
   "pickFolder": "Seleccionar carpeta",
   "recheck": "Volver a comprobar",
+  "check": "Comprobar",
   "checking": "Comprobando…",
   "error": {
     "notFound": "No se pudo encontrar el archivo o la carpeta.",
-    "failed": "Error al comprobar: {error}"
+    "failed": "Error al comprobar: {error}",
+    "emptyPath": "Escriba la ruta de un archivo o una carpeta.",
+    "relativePath": "Escriba la ruta completa, por ejemplo D:\\Projects\\demo."
   },
   "none": "No se encontró ningún proceso accesible utilizando estos archivos.",
   "found": {
@@ -57,5 +61,13 @@
     "other": "No se pudieron comprobar {count} archivos más."
   },
   "truncated": "La carpeta tiene demasiados archivos; solo se comprobaron los primeros {count}.",
-  "footerHint": "Los resultados pueden omitir archivos en uso por procesos protegidos."
+  "footerHint": "Los resultados pueden omitir archivos en uso por procesos protegidos.",
+  "endAll": {
+    "title": {
+      "one": "¿Finalizar {count} proceso que usa estos archivos?",
+      "many": "¿Finalizar los {count} procesos que usan estos archivos?",
+      "other": "¿Finalizar los {count} procesos que usan estos archivos?"
+    },
+    "skipped": "Finalizar todos omite los servicios, los procesos críticos del sistema y el Explorador de archivos del escritorio. Puede tratarlos uno a uno en la lista."
+  }
 }

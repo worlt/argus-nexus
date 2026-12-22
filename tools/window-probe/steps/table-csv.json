@@ -19,7 +19,7 @@
     {"control":{"clickAnchor":"toolbar-more"},"inspect":"menu","label":"menu-empty","expect":{"state.items.2":"导出当前页为 CSV…","state.disabled.2":false}},
     {"control":{"keys":["down","down","enter"]},"inspect":"layout","label":"csv-empty","expect":{"page":"network","tableCsv.content":"\uFEFF进程,PID,协议,本地地址,本地端口,远程地址,远程端口,状态\r\n"}},
     {"control":{"page":"performance","pointerOutside":true}},
-    {"control":{"clickAnchor":"toolbar-more"},"inspect":"menu","label":"menu-performance","expect":{"state.items":["运行新任务…","查找占用文件的进程…","","快捷键说明"]}},
+    {"control":{"clickAnchor":"toolbar-more"},"inspect":"menu","label":"menu-performance","expect":{"state.items":["运行新任务…","解除文件占用…","","快捷键说明"]}},
     {"control":{"keys":["escape"]}}
   ]
 }

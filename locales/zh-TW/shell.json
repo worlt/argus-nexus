@@ -57,8 +57,8 @@
   "more": {
     "label": "更多動作",
     "runTask": "執行新工作…",
-    "fileLock": "查詢使用檔案的處理程序…",
-    "fileLockDetail": "可拖放檔案",
+    "fileLock": "解除檔案佔用…",
+    "fileLockDetail": "可輸入路徑或拖放檔案",
     "exportCsv": "將目前頁面匯出為 CSV…",
     "csvFile": "CSV 檔案",
     "csvSaved": "已匯出 CSV 檔案。",
@@ -123,5 +123,9 @@
     "label": "選取視窗定位處理程序",
     "hint": "按住並拖曳至目標視窗，放開後定位所屬處理程序",
     "dragNotice": "按住並將準星拖曳至目標視窗，放開後定位所屬處理程序。"
+  },
+  "unlock": {
+    "label": "解除檔案佔用",
+    "hint": "輸入路徑或拖放資料夾，結束佔用的處理程序（Ctrl+L）"
   }
 }

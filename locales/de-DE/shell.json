@@ -57,8 +57,8 @@
   "more": {
     "label": "Weitere Aktionen",
     "runTask": "Neue Aufgabe ausführen…",
-    "fileLock": "Prozesse suchen, die eine Datei verwenden…",
-    "fileLockDetail": "Auch per Ablegen",
+    "fileLock": "Dateien entsperren…",
+    "fileLockDetail": "Auch per Pfad oder Ablegen",
     "exportCsv": "Aktuelle Seite als CSV exportieren…",
     "csvFile": "CSV-Dateien",
     "csvSaved": "CSV-Datei exportiert.",
@@ -126,5 +126,9 @@
     "label": "Prozess über Fenster finden",
     "hint": "Gedrückt halten, auf ein Zielfenster ziehen und loslassen, um den Prozess anzuzeigen",
     "dragNotice": "Fadenkreuz gedrückt halten, auf ein Zielfenster ziehen und loslassen, um den Prozess anzuzeigen."
+  },
+  "unlock": {
+    "label": "Dateien entsperren",
+    "hint": "Pfad eingeben oder Ordner ablegen und die Prozesse beenden, die ihn verwenden (Strg+L)"
   }
 }

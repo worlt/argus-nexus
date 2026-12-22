@@ -57,8 +57,8 @@
   "more": {
     "label": "Autres actions",
     "runTask": "Exécuter une nouvelle tâche…",
-    "fileLock": "Rechercher les processus utilisant un fichier…",
-    "fileLockDetail": "Ou déposer des fichiers",
+    "fileLock": "Déverrouiller des fichiers…",
+    "fileLockDetail": "Ou saisir un chemin ou déposer des fichiers",
     "exportCsv": "Exporter la page actuelle au format CSV…",
     "csvFile": "Fichiers CSV",
     "csvSaved": "Fichier CSV exporté.",
@@ -127,5 +127,9 @@
     "label": "Trouver le processus d’une fenêtre",
     "hint": "Maintenir et faire glisser vers une fenêtre, puis relâcher pour afficher son processus",
     "dragNotice": "Maintenir le réticule enfoncé et le faire glisser vers une fenêtre cible, puis relâcher pour afficher son processus."
+  },
+  "unlock": {
+    "label": "Déverrouiller des fichiers",
+    "hint": "Saisissez un chemin ou déposez un dossier pour terminer les processus qui l’utilisent (Ctrl+L)"
   }
 }

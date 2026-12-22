@@ -1,14 +1,18 @@
 {
-  "title": "Welche Prozesse verwenden die Datei?",
+  "title": "Dateien entsperren",
   "intro": "Eine Datei oder einen Ordner zum Prüfen auf das Fenster ziehen.",
   "dropZone": "Dateien oder Ordner auf das Fenster legen, oder",
+  "pathPlaceholder": "Vollständigen Pfad einer Datei oder eines Ordners eingeben oder einfügen, dann Eingabe drücken",
   "pickFile": "Datei auswählen",
   "pickFolder": "Ordner auswählen",
   "recheck": "Erneut prüfen",
+  "check": "Prüfen",
   "checking": "Wird geprüft…",
   "error": {
     "notFound": "Die Datei oder der Ordner konnte nicht gefunden werden.",
-    "failed": "Prüfung fehlgeschlagen: {error}"
+    "failed": "Prüfung fehlgeschlagen: {error}",
+    "emptyPath": "Geben Sie den Pfad einer Datei oder eines Ordners ein.",
+    "relativePath": "Geben Sie den vollständigen Pfad ein, zum Beispiel D:\\Projects\\demo."
   },
   "none": "Die Abfrage hat keine zugänglichen Prozesse gefunden, die diese Dateien oder Ordner verwenden.",
   "found": {
@@ -51,5 +55,12 @@
     "other": "{count} weitere Dateien konnten nicht geprüft werden."
   },
   "truncated": "Der Ordner enthält zu viele Dateien; es wurden nur die ersten {count} überprüft.",
-  "footerHint": "Dateizugriffe geschützter Prozesse werden möglicherweise nicht angezeigt."
+  "footerHint": "Dateizugriffe geschützter Prozesse werden möglicherweise nicht angezeigt.",
+  "endAll": {
+    "title": {
+      "one": "{count} Prozess beenden, der diese Dateien verwendet?",
+      "other": "{count} Prozesse beenden, die diese Dateien verwenden?"
+    },
+    "skipped": "„Alle beenden“ überspringt Dienste, systemkritische Prozesse und den Datei-Explorer des Desktops. Diese lassen sich einzeln in der Liste behandeln."
+  }
 }

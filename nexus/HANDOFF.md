@@ -1,3 +1,11 @@
+## 2026-12-22 0.8.4 测试版：解除文件占用（已提交，待用户安装实测）
+
+- 功能在 `src-gpui/src/frontend/dialogs/file_lock.rs`：`typed_lock_path` 解析输入框路径，`bulk_end_targets` 决定“全部结束”的范围（不含资源管理器、服务、系统关键进程、启动时间未知的进程和 Argus 自身），结束前弹确认框。
+- 入口：页面栏锁形按钮（`layout.rs` 的 `UNLOCK` 锚点）、Ctrl+L、“更多操作”菜单。页面栏从紧凑级别 `FOLD`（1）起把锁形按钮收进“更多操作”，所以 `draws_level` 对 `FOLD` 恒为 true；原 `has_choices` 恒为 false，已删除。
+- 步骤 `file-lock-unlock` 已登记到 `scripts/lib/verify.mjs` 的 `file_lock.rs` 规则。`nav-icons` 与 `file-lock-unlock` 通过；截图确认 1000 px 显示锁形按钮、720 px 收起。
+- 验证：fmt、clippy（argus、argus-service、argus-view-logic，`-D warnings`）无警告；argus 510 通过、10 忽略；i18n 9 种语言各 3122 键；verify 15 项；docs lint 通过。
+- 版本由 `node scripts/release.mjs bump 0.8.4` 生成本地提交和 `v0.8.4` 标签，未推送。其他语言更新日志条目按脚本惯例为待译原文。安装包路径和 SHA-256 见本节下一条记录。
+
 ## 2026-12-22 0.8.3 测试版安装包：托盘卡片与特权服务随程序退出（用户实测通过，已提交）
 
 - 仓库 `C:/D/A_code/Argus Nexus/Argus Nexus`，分支 `main`，基线标签 `v0.8.3`。改动已在本地提交，未推送。
@@ -7,6 +15,7 @@
 - 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.3_x64-setup.exe`，SHA-256 `6ee468b9f78fa174fe7f088ed67a4e5d3693964b1c04cda042c49227830cac67`。主程序 `target/release/ArgusNexus.exe` SHA-256 `3c1c814ed0503f2c58dbde06e48c00d24927bcccfdba7679d2df589f24c836e7`。
 - 验证：fmt、clippy（argus、argus-service、argus-view-logic）无警告；argus 507 通过、argus-service 306 通过、argus-view-logic 235 通过；i18n 9 种语言 3113 键通过；Release 版托盘重建 4 轮（含交互）通过。
 - 用户安装后实测：托盘卡片正常，退出后特权服务消失。未推送，推送和发布等用户明确提出。
+
 # Argus Nexus 会话交接
 
 ## 2026-12-21 官网中英双语文档接续（最新）

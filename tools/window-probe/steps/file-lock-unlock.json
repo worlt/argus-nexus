@@ -1,0 +1,20 @@
+{
+  "about": "检查“解除文件占用”：页面栏的锁形按钮打开对话框，输入框拒绝相对路径、接受带引号的完整路径并发出查询；结果中有两个以上可结束的进程时显示“全部结束”，服务与系统关键进程不计入并显示说明，单击后弹出确认框。",
+  "window": [1180, 820],
+  "steps": [
+    {"control":{"motion":"off","theme":"light"},"wait":300,"capture":"toolbar"},
+    {"control":{"clickAnchor":"toolbar-unlock"},"wait":300,"inspect":"layout","label":"opened","expect":{"dialog.kind":"filelock","dialog.ready":true,"dialog.hasError":false},"capture":"opened"},
+    {"control":{"formValues":{"lockPath":"Projects\\demo"},"clickAnchor":"lock-check"},"wait":200,"inspect":"layout","label":"relative","expect":{"dialog.kind":"filelock","dialog.hasError":true},"capture":"relative-path"},
+    {"control":{"formValues":{"lockPath":"\"C:\\Example\\Projects\\demo\""},"clickAnchor":"lock-check"},"wait":200,"inspect":"layout","label":"typed","expect":{"dialog.hasError":false,"skippedRequest.command":"find_lockers"},"capture":"typed"},
+    {"control":{"resolve":{"command":"find_lockers","cache":"lockers","ok":true,"args":{"generation":1},"value":{"lockers":[
+      {"pid":4120,"createTime":1792249514001,"appName":"Code.exe","kind":"window","handleCount":3,"handlePath":"C:\\Example\\Projects\\demo"},
+      {"pid":5236,"createTime":1792249514002,"appName":"cmd.exe","kind":"console","handleCount":1,"handlePath":"C:\\Example\\Projects\\demo"},
+      {"pid":6012,"createTime":1792249514003,"appName":"node.exe","kind":"other","handleCount":2,"handlePath":"C:\\Example\\Projects\\demo\\node_modules"},
+      {"pid":1480,"createTime":1792249514004,"appName":"SearchIndexer.exe","service":"WSearch","kind":"service","handleCount":1,"handlePath":"C:\\Example\\Projects\\demo\\readme.md"}
+    ],"filesChecked":12,"handles":{"available":true,"viaService":true,"checked":48000}}}},"wait":500,"inspect":"layout","label":"found","expect":{"dialog.settled":true},"capture":"found"},
+    {"control":{"clickAnchor":"lockers-end-all"},"wait":300,"inspect":"layout","label":"confirm","expect":{"dialog.kind":"confirm"},"capture":"confirm"},
+    {"control":{"keys":["escape"]},"wait":200,"inspect":"layout","label":"back","expect":{"dialog.kind":"filelock"}},
+    {"control":{"theme":"dark"},"wait":300,"capture":"found-dark"},
+    {"control":{"keys":["escape"]},"inspect":"layout","label":"closed","expect":{"dialog":null}}
+  ]
+}

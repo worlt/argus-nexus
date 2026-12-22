@@ -57,8 +57,8 @@
   "more": {
     "label": "More actions",
     "runTask": "Run new task…",
-    "fileLock": "Find processes using a file…",
-    "fileLockDetail": "Or drop files",
+    "fileLock": "Unlock files…",
+    "fileLockDetail": "Or type a path or drop files",
     "exportCsv": "Export current page as CSV…",
     "csvFile": "CSV files",
     "csvSaved": "CSV file exported.",
@@ -126,5 +126,9 @@
     "label": "Find window’s process",
     "hint": "Press and drag onto a window, then release to locate its process",
     "dragNotice": "Press and drag the crosshair onto a target window, then release to locate its process."
+  },
+  "unlock": {
+    "label": "Unlock files",
+    "hint": "Type a path or drop a folder to end the processes using it (Ctrl+L)"
   }
 }

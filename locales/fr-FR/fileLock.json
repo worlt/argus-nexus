@@ -1,14 +1,18 @@
 {
-  "title": "Processus utilisant le fichier",
+  "title": "Déverrouiller des fichiers",
   "intro": "Déposez un fichier ou un dossier sur la fenêtre pour le vérifier.",
   "dropZone": "Déposez des fichiers ou des dossiers sur la fenêtre, ou",
+  "pathPlaceholder": "Saisissez ou collez le chemin complet d’un fichier ou d’un dossier, puis appuyez sur Entrée",
   "pickFile": "Choisir un fichier",
   "pickFolder": "Choisir un dossier",
   "recheck": "Vérifier à nouveau",
+  "check": "Vérifier",
   "checking": "Vérification…",
   "error": {
     "notFound": "Impossible de trouver le fichier ou le dossier.",
-    "failed": "Échec de la vérification : {error}"
+    "failed": "Échec de la vérification : {error}",
+    "emptyPath": "Saisissez le chemin d’un fichier ou d’un dossier.",
+    "relativePath": "Saisissez le chemin complet, par exemple D:\\Projects\\demo."
   },
   "none": "Aucun processus accessible utilisant ces fichiers ou dossiers n’a été trouvé lors de cette recherche.",
   "found": {
@@ -57,5 +61,13 @@
     "other": "{count} autres fichiers n’ont pas pu être vérifiés."
   },
   "truncated": "Le dossier contient trop de fichiers ; seuls les premiers {count} ont été vérifiés.",
-  "footerHint": "Les résultats peuvent omettre les fichiers utilisés par des processus protégés."
+  "footerHint": "Les résultats peuvent omettre les fichiers utilisés par des processus protégés.",
+  "endAll": {
+    "title": {
+      "one": "Terminer {count} processus utilisant ces fichiers ?",
+      "many": "Terminer les {count} processus utilisant ces fichiers ?",
+      "other": "Terminer les {count} processus utilisant ces fichiers ?"
+    },
+    "skipped": "Tout terminer ignore les services, les processus critiques du système et l’Explorateur de fichiers du bureau. Traitez-les un par un dans la liste."
+  }
 }
