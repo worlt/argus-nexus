@@ -4,6 +4,12 @@
 
 Argus の各バージョンにおける、利用者向けの変更内容です。バージョン番号は[セマンティック バージョニング](https://semver.org/lang/ja/)に従います。このファイルは[簡体字中国語の更新履歴](zh-CN.md)を翻訳したもので、各項目が原文に対応しています。
 
+## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
+
+### 修正
+
+- stabilize monitor cards and service shutdown ([5e238fa](https://github.com/worlt/argus-nexus/commit/5e238faafd9baad8b1ecee13b7513ddae4a8df97))
+
 ## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
 
 ### 新機能

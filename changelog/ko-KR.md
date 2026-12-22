@@ -4,6 +4,12 @@
 
 Argus의 버전별 사용자 변경 사항입니다. 버전 번호는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다. 이 문서는 [중국어 간체 업데이트 기록](zh-CN.md)을 항목별로 번역한 것입니다.
 
+## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
+
+### 수정
+
+- stabilize monitor cards and service shutdown ([5e238fa](https://github.com/worlt/argus-nexus/commit/5e238faafd9baad8b1ecee13b7513ddae4a8df97))
+
 ## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
 
 ### 새 기능

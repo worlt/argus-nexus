@@ -4,6 +4,12 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
+
+### Fixes
+
+- stabilize monitor cards and service shutdown ([5e238fa](https://github.com/worlt/argus-nexus/commit/5e238faafd9baad8b1ecee13b7513ddae4a8df97))
+
 ## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
 
 ### Features

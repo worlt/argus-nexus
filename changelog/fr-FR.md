@@ -4,6 +4,12 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
+
+### Corrections
+
+- stabilize monitor cards and service shutdown ([5e238fa](https://github.com/worlt/argus-nexus/commit/5e238faafd9baad8b1ecee13b7513ddae4a8df97))
+
 ## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
 
 ### Nouvelles fonctionnalités

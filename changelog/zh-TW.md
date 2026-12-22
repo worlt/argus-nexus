@@ -4,6 +4,12 @@
 
 Argus 各版本的使用者可見變更。版本編號遵循[語意化版本](https://semver.org/lang/zh-TW/)。本檔案譯自[簡體中文更新記錄](zh-CN.md)，與原文逐項對應。
 
+## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
+
+### 修正
+
+- stabilize monitor cards and service shutdown ([5e238fa](https://github.com/worlt/argus-nexus/commit/5e238faafd9baad8b1ecee13b7513ddae4a8df97))
+
 ## [0.8.2](https://github.com/worlt/argus-nexus/compare/v0.8.1...v0.8.2) - 2026-12-21
 
 ### 新功能
