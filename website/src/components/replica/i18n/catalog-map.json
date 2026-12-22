@@ -438,6 +438,8 @@
   "收起操作提示": "details.json:overview.tipsCollapse",
   "展开操作提示": "details.json:overview.tipsExpand",
   "将文件或文件夹拖放到窗口，或": "fileLock.json:dropZone",
+  "输入或粘贴文件、文件夹的完整路径，按 Enter 检查": "fileLock.json:pathPlaceholder",
+  "检查": "fileLock.json:check",
   "选择文件": "fileLock.json:pickFile",
   "选择文件夹": "fileLock.json:pickFolder",
   "重新检查": "fileLock.json:recheck",

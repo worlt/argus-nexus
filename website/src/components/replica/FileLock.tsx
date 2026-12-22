@@ -1,6 +1,6 @@
 /** @jsxImportSource @/components/replica/i18n */
 "use client";
-import { useRef } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Icon, ProcessIcon } from "./icons";
 import { thousands, type Process } from "./model";
 
@@ -13,6 +13,7 @@ export interface LockResult {
   names: string[];
   folder: boolean;
   holders: Holder[];
+  typedPath?: string;
 }
 
 // A demonstration answer: which of the running mock processes would plausibly hold this kind of file.
@@ -62,7 +63,7 @@ export default function FileLock({
 }: {
   result: LockResult | null;
   checking: boolean;
-  onFiles: (names: string[], folder: boolean) => void;
+  onFiles: (names: string[], folder: boolean, typedPath?: string) => void;
   onShow?: (pid: number) => void;
   onEnd: (proc: Process) => void;
   /** The desktop's own Explorer is restarted rather than ended (file_lock.rs `locker_action`). */
@@ -71,6 +72,15 @@ export default function FileLock({
 }) {
   const file = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
+  const [typedPath, setTypedPath] = useState("");
+  const submitPath = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = typedPath.trim();
+    if (!value) return;
+    const unquoted = value.replace(/^["'“”‘’「」『』«»‹›]+|["'“”‘’「」『』«»‹›]+$/g, "");
+    const name = unquoted.replace(/[\\/]+$/, "").split(/[\\/]/).filter(Boolean).pop() ?? unquoted;
+    onFiles([name], !/\.[^\\/.]+$/.test(name), value);
+  };
   const picked = (input: HTMLInputElement, isFolder: boolean) => {
     const files = [...(input.files ?? [])];
     if (!files.length) return;
@@ -78,9 +88,21 @@ export default function FileLock({
     onFiles(names, isFolder);
     input.value = "";
   };
-  const base = (name: string) => (result?.folder ? "C:\\Users\\demo\\" : "C:\\Users\\demo\\Documents\\") + name;
+  const base = (name: string) => result?.typedPath ?? ((result?.folder ? "C:\\Users\\demo\\" : "C:\\Users\\demo\\Documents\\") + name);
   return (
     <div className="a-lock">
+      <form className="a-lock-entry" onSubmit={submitPath}>
+        <input
+          type="text"
+          value={typedPath}
+          onChange={(event) => setTypedPath(event.currentTarget.value)}
+          aria-label="输入或粘贴文件、文件夹的完整路径，按 Enter 检查"
+          placeholder="输入或粘贴文件、文件夹的完整路径，按 Enter 检查"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button type="submit" className="a-btn">检查</button>
+      </form>
       <div className="a-lock-paths">
         {result ? (
           result.names.map((name) => (

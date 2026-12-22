@@ -30,9 +30,25 @@ Argus Nexus 延續 Argus 的核心功能，並獨立維護 Nexus 的介面、更
 
 安裝主程式使用 `ArgusNexus.exe`，並保留既有 `argus.exe` 啟動入口的相容性。任務列監控新增**功耗**與**充電功率**，充電為正數，放電為負數。
 
-### 檔案占用查詢
+### 檔案占用查詢增強
 
-按 Ctrl+L 或點選頁面列的鎖形按鈕，輸入檔案或資料夾路徑以尋找占用程序。支援多種常見貼上格式，也可確認後批次結束可結束的程序。
+Argus v0.8.0 已支援拖放檔案或資料夾查詢占用程序。Nexus 延續這項功能，新增頁面列鎖形入口、Ctrl+L、多種路徑輸入格式，以及確認後批次結束可結束的程序。
+
+### 檔案路徑格式
+
+路徑輸入框支援以下常見格式。環境變數會先展開，結果必須是絕對路徑。
+
+| 格式 | 範例 |
+| --- | --- |
+| Windows 絕對路徑 | `D:\Projects\demo.txt` |
+| 檔案總管複製的引號路徑 | `"D:\Projects\demo file.txt"` |
+| `file:` 網址 | `file:///D:/Projects/My%20Files/demo.txt` |
+| 環境變數 | `%USERPROFILE%\Downloads\demo.zip` |
+| 正斜線 | `D:/Projects/demo.txt` |
+| 重複反斜線 | `D:\\Projects\\demo.txt` |
+| UNC 網路路徑 | `\\server\share\demo.txt` |
+
+相對路徑會被拒絕。
 
 ## 單機記憶體實測
 

@@ -22,9 +22,25 @@ Les réglages peuvent être prévisualisés avant l'importation. Les fichiers d'
 
 Le moniteur affiche la **puissance** et la **puissance de charge**. La charge est positive et la décharge négative.
 
-### Recherche des verrous de fichiers
+### Recherche des verrous de fichiers améliorée
 
-Appuyez sur Ctrl+L ou sur le bouton de verrou de la barre des pages, puis saisissez le chemin d’un fichier ou d’un dossier pour trouver les processus qui l’utilisent. Les formats de chemins courants sont acceptés et plusieurs processus admissibles peuvent être arrêtés après confirmation.
+Argus 0.8.0 permettait déjà de déposer des fichiers et dossiers dans la fenêtre pour trouver les processus qui les utilisent. Nexus ajoute un bouton dans la barre des pages, Ctrl+L, la saisie de chemins dans des formats courants et l’arrêt groupé après confirmation.
+
+### Formats de chemins
+
+Le champ accepte les formats courants ci-dessous. Les variables d’environnement sont développées au préalable et le chemin obtenu doit être absolu.
+
+| Format | Exemple |
+| --- | --- |
+| Chemin absolu Windows | `D:\Projects\demo.txt` |
+| Chemin entre guillemets copié depuis l’Explorateur | `"D:\Projects\demo file.txt"` |
+| URL `file:` | `file:///D:/Projects/My%20Files/demo.txt` |
+| Variable d’environnement | `%USERPROFILE%\Downloads\demo.zip` |
+| Barres obliques | `D:/Projects/demo.txt` |
+| Barres obliques inverses doublées | `D:\\Projects\\demo.txt` |
+| Chemin réseau UNC | `\\server\share\demo.txt` |
+
+Les chemins relatifs sont refusés.
 
 ## Argus upstream
 

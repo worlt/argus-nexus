@@ -8,7 +8,7 @@ Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsn
 
 ### Neue Funktionen
 
-- **Dateisperren suchen**: Drücken Sie Strg+L oder verwenden Sie die Schaltfläche mit dem Schloss in der Seitenleiste, um Prozesse zu finden, die eine Datei oder einen ganzen Ordner verwenden. Übliche Pfade mit Anführungszeichen, file:-URLs, Umgebungsvariablen und Schrägstriche werden unterstützt. Nach Bestätigung können mehrere geeignete Prozesse beendet werden.
+- **Dateisperrensuche erweitert**: Argus 0.8.0 konnte bereits Dateien und Ordner per Drag-and-drop auf verwendende Prozesse prüfen. Nexus ergänzt eine Schaltfläche in der Seitenleiste, Strg+L, Pfadeingaben in gängigen Formaten und das Beenden mehrerer geeigneter Prozesse nach Bestätigung.
 
 ### Fehlerbehebungen
 

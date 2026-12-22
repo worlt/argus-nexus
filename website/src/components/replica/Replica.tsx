@@ -901,11 +901,11 @@ export default function Replica({
     expanded: false,
     values: now.get(proc.pid) ?? { cpu: 0, mem: 0, read: 0, write: 0, io: 0, gpu: 0, net: 0 },
   });
-  const files = (names: string[], folder: boolean) => {
+  const files = (names: string[], folder: boolean, typedPath?: string) => {
     setDialog({ kind: "lock" });
     setChecking(true);
     setTimeout(() => {
-      setLock(inspect(names, folder, alive));
+      setLock({ ...inspect(names, folder, alive), ...(typedPath ? { typedPath } : {}) });
       setChecking(false);
     }, 520);
   };

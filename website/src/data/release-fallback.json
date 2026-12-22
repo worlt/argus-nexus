@@ -1,37 +1,37 @@
 {
   "available": true,
-  "version": "0.8.1",
-  "tag": "v0.8.1",
-  "published": "2026-12-20T04:28:40Z",
-  "beta": "0.8.1",
+  "version": "0.8.6",
+  "tag": "v0.8.6",
+  "published": "2026-12-22T12:20:36Z",
+  "beta": "0.8.6",
   "files": {
     "installer": {
-      "name": "Argus.Nexus_0.8.1_x64-setup.exe",
-      "size": 11468810,
-      "sha256": "ca2e7a7876aa1e7e2f7ab4e70d222e41492bcf70f2235e1be2042001dd473367",
-      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_x64-setup.exe",
-      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_x64-setup.exe"
+      "name": "Argus.Nexus_0.8.6_x64-setup.exe",
+      "size": 11487274,
+      "sha256": "dda7d845cda07c4769d20811b6006fbffbe3dc7647313604f84c98351f654d93",
+      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_x64-setup.exe",
+      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_x64-setup.exe"
     },
     "portable": {
-      "name": "Argus.Nexus_0.8.1_x64.exe",
-      "size": 40212480,
-      "sha256": "ff821da14a7b7aaef3cd34e84a68ff2d9feefe33e57eb140107fe2b74021a55d",
-      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_x64.exe",
-      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_x64.exe"
+      "name": "Argus.Nexus_0.8.6_x64.exe",
+      "size": 40299520,
+      "sha256": "63fcba69b12f824ce6b9c02ef9dba28dbc0fb183f7e8bad38952f139dfe24239",
+      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_x64.exe",
+      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_x64.exe"
     },
     "installerArm64": {
-      "name": "Argus.Nexus_0.8.1_arm64-setup.exe",
-      "size": 10297988,
-      "sha256": "8617b6d9c7dc2a39c4a3fcf7ebd42f65d4e0494656601eddc4b0ba0ecce96cc8",
-      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_arm64-setup.exe",
-      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_arm64-setup.exe"
+      "name": "Argus.Nexus_0.8.6_arm64-setup.exe",
+      "size": 10315901,
+      "sha256": "cb0804440cdbf038f2f8cb91fb0e04563df52b75b1d62723edc6e8f6bd2e4419",
+      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_arm64-setup.exe",
+      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_arm64-setup.exe"
     },
     "portableArm64": {
-      "name": "Argus.Nexus_0.8.1_arm64.exe",
-      "size": 34559488,
-      "sha256": "c22664d7f1c2e958a63d4ef5f8c11de68fb262887caa8bdc25f9eba3d4c35dd5",
-      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_arm64.exe",
-      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.1/Argus.Nexus_0.8.1_arm64.exe"
+      "name": "Argus.Nexus_0.8.6_arm64.exe",
+      "size": 34638848,
+      "sha256": "6566caba4d1c47209f05d02aefe8596ae8eddde8fcc8f0ac8d86e0e753c7c791",
+      "url": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_arm64.exe",
+      "upstream": "https://github.com/worlt/argus-nexus/releases/download/v0.8.6/Argus.Nexus_0.8.6_arm64.exe"
     }
   },
   "downloads": []

@@ -19,7 +19,7 @@ Argus Nexus 以快速、现代、信息丰富为目标。它基于 Argus v0.8.0 
 | 历史 | 选择时间范围后单击曲线上的任一时刻，查看当时占用最高的进程 | [历史](../guide/history.md) |
 | 服务与启动项 | 启停与删除服务、修改启动类型；启用、禁用或删除启动项 | [服务与启动项](../guide/services.md) |
 | 连接 | 按端口查找连接及所属进程，可直接断开连接 | [连接页](../guide/connections.md) |
-| 文件占用 | 把文件或文件夹拖入窗口，列出占用它的进程 | [文件占用](../guide/README.md#文件占用) |
+| 文件占用查询增强 | 延续 Argus 的拖放查询，新增 Ctrl+L、路径输入与确认后批量结束 | [文件占用](../guide/README.md#文件占用) |
 | 进程调整 | 设置优先级、开启效率模式，或添加在每次启动时套用的规则 | [进程页](../guide/processes.md) |
 | 托盘与监控 | 托盘图标实时显示 CPU 占用；桌面监控与任务栏监控常驻显示读数 | [常驻、托盘与快捷键](../guide/resident-mode.md) |
 | 替换任务管理器 | 替换系统任务管理器，按 Ctrl+Shift+Esc 打开 Argus Nexus | [替换系统任务管理器](../guide/settings/task-manager.md) |

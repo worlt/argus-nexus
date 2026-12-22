@@ -22,9 +22,25 @@ Einstellungen können vor dem Import ausgewählt und der Import kann rückgängi
 
 Der Taskleistenmonitor zeigt **Leistung** und **Ladeleistung**. Beim Laden ist der Wert positiv, beim Entladen negativ.
 
-### Dateisperren suchen
+### Dateisperrensuche erweitert
 
-Mit Strg+L oder der Schaltfläche mit dem Schlosssymbol in der Seitenleiste lassen sich Prozesse finden, die eine Datei oder einen Ordner verwenden. Gängige kopierte Pfadformate werden unterstützt. Mehrere geeignete Prozesse können nach Bestätigung beendet werden.
+Argus 0.8.0 konnte bereits Dateien und Ordner per Drag-and-drop auf verwendende Prozesse prüfen. Nexus ergänzt diese Suche um eine Schaltfläche in der Seitenleiste, Strg+L, Pfadeingaben in gängigen Formaten und das Beenden mehrerer geeigneter Prozesse nach Bestätigung.
+
+### Pfadformate
+
+Das Pfadfeld akzeptiert die folgenden gängigen Formate. Umgebungsvariablen werden zuerst aufgelöst. Der resultierende Pfad muss absolut sein.
+
+| Format | Beispiel |
+| --- | --- |
+| Absoluter Windows-Pfad | `D:\Projects\demo.txt` |
+| In Anführungszeichen kopierter Explorer-Pfad | `"D:\Projects\demo file.txt"` |
+| `file:`-URL | `file:///D:/Projects/My%20Files/demo.txt` |
+| Umgebungsvariable | `%USERPROFILE%\Downloads\demo.zip` |
+| Schrägstriche | `D:/Projects/demo.txt` |
+| Doppelte umgekehrte Schrägstriche | `D:\\Projects\\demo.txt` |
+| UNC-Netzwerkpfad | `\\server\share\demo.txt` |
+
+Relative Pfade werden abgelehnt.
 
 ## Argus upstream
 

@@ -30,9 +30,25 @@ Es posible previsualizar y seleccionar la configuración antes de importarla. Lo
 
 El ejecutable instalado usa `ArgusNexus.exe` y conserva la compatibilidad con las entradas existentes de `argus.exe`. El monitor de la barra de tareas añade **potencia** y **potencia de carga**. La carga es positiva y la descarga negativa.
 
-### Búsqueda de bloqueos de archivos
+### Consulta de archivos mejorada
 
-Pulsa Ctrl+L o el botón de candado de la barra de páginas e introduce la ruta de un archivo o carpeta para encontrar los procesos que la usan. Admite varios formatos de ruta habituales y permite finalizar varios procesos aptos tras confirmarlo.
+Argus 0.8.0 ya permitía arrastrar archivos y carpetas a la ventana para encontrar los procesos que los usan. Nexus amplía esa función con un botón en la barra de páginas, Ctrl+L, entrada de rutas en formatos habituales y finalización conjunta tras confirmarla.
+
+### Formatos de rutas
+
+El campo de ruta admite estos formatos habituales. Las variables de entorno se expanden primero y la ruta resultante debe ser absoluta.
+
+| Formato | Ejemplo |
+| --- | --- |
+| Ruta absoluta de Windows | `D:\Projects\demo.txt` |
+| Ruta entre comillas copiada del Explorador | `"D:\Projects\demo file.txt"` |
+| URL `file:` | `file:///D:/Projects/My%20Files/demo.txt` |
+| Variable de entorno | `%USERPROFILE%\Downloads\demo.zip` |
+| Barras diagonales | `D:/Projects/demo.txt` |
+| Barras invertidas repetidas | `D:\\Projects\\demo.txt` |
+| Ruta de red UNC | `\\server\share\demo.txt` |
+
+Se rechazan las rutas relativas.
 
 ## Prueba de memoria en un PC
 
