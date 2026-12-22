@@ -1,3 +1,11 @@
+## 2026-12-22 GitHub Release 更新清单修复（已完成）
+
+- 已修复 GitHub 上全部正式 Release：v0.8.1、v0.8.2、v0.8.6 的 `latest.json` 和 `beta.json` 共 6 个资产。问题是清单里的 `Argus%20Nexus_...` 与 GitHub 实际的 `Argus.Nexus_...` 资产名不一致。
+- 没有撤回或重建 v0.8.6，也没有移动标签。只替换清单中的 4 个平台下载 URL，安装包、更新说明和签名保持原样。v0.8.6 仍是 Latest。
+- 当前使用 v0.8.5 的客户端读取 GitHub latest 清单，因此其更新入口现在已修复。无需重新构建 v0.8.5；用户可在应用内重新检查更新。未在本机运行安装器。
+- 验证：全部 12 个清单平台 URL 对应真实 Release 资产；6 个 x64/ARM64 安装器地址 HEAD 返回 HTTP 200；六个远端清单重新下载后的 SHA-256 与上传文件相同；stable/beta latest 下载入口均得到修正后的 v0.8.6 清单。
+- 本地原始清单备份：`../archives.local/2026-12-22/release-manifests-original/`。修复代码提交 `8155a129`，Node 测试 294/294、Rust updater 测试 31/31 通过。临时克隆中完成发布脚本、翻译与 `verify v0.8.7` 演练，推送尝试命中 `invalid.example` 并失败。真实仓库没有 v0.8.7 标签，也没有创建新 Release。
+
 ## 2026-12-22 0.8.5 测试版 扩展解除文件占用路径写法
 
 - `typed_lock_path` 新增单引号、中文弯引号和角引号、单边引号、`file:` URL、`%变量%` 展开和重复反斜杠整理。
