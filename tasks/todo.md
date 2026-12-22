@@ -5,7 +5,8 @@
 - [x] 新步骤 `file-lock-unlock` 通过并接入 `scripts/lib/verify.mjs`；`nav-icons` 恢复通过。
 - [x] fmt、clippy、argus 510 项单测、i18n、verify 15 项、docs lint 通过。
 - [x] feat 本地提交，`release.mjs bump 0.8.4` 生成版本提交与标签。不推送。
-- [ ] 生成 0.8.4 安装包，用户安装后实测。
+- [x] 生成 0.8.4 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.4_x64-setup.exe`，SHA-256 `529089c8dc4515e355061c902385ebaec0086c725a1160c5c514c7f9eeb872c7`。
+- [ ] 用户安装后实测。
 
 ## 2026-12-22 0.8.3 测试版安装包：托盘卡片与服务退出（已实测并提交）
 
