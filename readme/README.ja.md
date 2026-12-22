@@ -4,7 +4,7 @@
 
 Argus 0.8.0 を基に **worlt** が独立して保守するプロジェクトです。
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README-Nexus-en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 [Nexus の機能](#argus-nexus-の機能) · [Argus upstream](https://github.com/Ray-lea/Argus) · [ダウンロード](#ダウンロード) · [ドキュメント](#ドキュメント) · [公式サイト](https://argus-nexus-silk.vercel.app)
 
@@ -21,6 +21,10 @@ Argus 0.8.0 を基に **worlt** が独立して保守するプロジェクトで
 ### タスクバー監視
 
 タスクバー監視に**消費電力**と**充電電力**を追加しました。充電中は正数、放電中は負数です。
+
+### ファイルロックの検索
+
+Ctrl+L またはページバーの鍵ボタンから開き、ファイルやフォルダーのパスを入力して使用中のプロセスを検索できます。一般的な貼り付け形式に対応し、確認後に終了可能なプロセスをまとめて終了できます。
 
 ## Argus upstream
 

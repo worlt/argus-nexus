@@ -8,7 +8,7 @@
 
 基於 Argus 0.8.0 的獨立衍生專案，由 **worlt** 維護。
 
-[簡體中文](../README.md) · **繁體中文** · [English](README-Nexus-en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+[簡體中文](../README.md) · **繁體中文** · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 [Nexus 新增功能](#argus-nexus-新增功能) · [記憶體實測](#單機記憶體實測) · [Argus 上游](https://github.com/Ray-lea/Argus) · [下載](#下載) · [文件](#文件) · [官網](https://argus-nexus-silk.vercel.app)
 
@@ -29,6 +29,10 @@ Argus Nexus 延續 Argus 的核心功能，並獨立維護 Nexus 的介面、更
 ### Nexus 安裝身份與任務列監控
 
 安裝主程式使用 `ArgusNexus.exe`，並保留既有 `argus.exe` 啟動入口的相容性。任務列監控新增**功耗**與**充電功率**，充電為正數，放電為負數。
+
+### 檔案占用查詢
+
+按 Ctrl+L 或點選頁面列的鎖形按鈕，輸入檔案或資料夾路徑以尋找占用程序。支援多種常見貼上格式，也可確認後批次結束可結束的程序。
 
 ## 單機記憶體實測
 

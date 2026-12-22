@@ -4,7 +4,7 @@
 
 Argus 0.8.0을 기반으로 **worlt**가 독립적으로 유지 관리하는 프로젝트입니다.
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README-Nexus-en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · **한국어** · [Français](README.fr.md) · [Русский](README.ru.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · **한국어** · [Français](README.fr.md) · [Русский](README.ru.md)
 
 [Nexus 기능](#argus-nexus-기능) · [Argus upstream](https://github.com/Ray-lea/Argus) · [다운로드](#다운로드) · [문서](#문서) · [웹사이트](https://argus-nexus-silk.vercel.app)
 
@@ -21,6 +21,10 @@ Argus 0.8.0을 기반으로 **worlt**가 독립적으로 유지 관리하는 프
 ### 작업 표시줄 모니터
 
 작업 표시줄 모니터에 **전력**과 **충전 전력**을 표시합니다. 충전은 양수이고 방전은 음수입니다.
+
+### 파일 잠금 검색
+
+Ctrl+L 또는 페이지 바의 자물쇠 버튼으로 열고 파일이나 폴더 경로를 입력해 사용 중인 프로세스를 찾습니다. 일반적인 붙여넣기 경로 형식을 지원하며, 확인 후 종료 가능한 프로세스를 한 번에 종료할 수 있습니다.
 
 ## Argus upstream
 
