@@ -576,6 +576,8 @@ impl Desktop {
                         // taskbar monitor has no room for shows its values.
                         this.refresh_monitors(cx);
                         this.refresh_tray(cx);
+                        // A card asked for before this window's first sample.
+                        this.open_waiting_card(window, cx);
                         super::trace_work("snapshot", None, started);
                         // Pick up the newest source sequence without accumulating a UI queue.
                         this.latest_snapshot(false, window, cx);

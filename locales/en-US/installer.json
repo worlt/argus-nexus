@@ -35,7 +35,7 @@
   "ArgusServiceUpdating": "Updating the {product} privileged service…",
   "ArgusMaintenancePending": "Argus Nexus was installed, but an already-authorized service or administrator copy still needs repair. No new authorization was granted. Review the repair status in Settings; diagnostic logs contain details.",
   "ArgusDisableAdmin": "Turn off “Run as administrator” in {product} Settings before uninstalling.",
-  "ArgusRemoveService": "The {product} privileged service is installed. Uninstall it as well?\n\nUninstalling the service requires administrator permission and restores Windows Task Manager first. Choose No to keep the service; it will keep starting with Windows.",
+  "ArgusRemoveService": "The {product} privileged service is installed. Uninstall it as well?\n\nUninstalling the service requires administrator permission and restores Windows Task Manager first. Choose No to keep the service; it runs only while {product} runs.",
   "ArgusServiceRemoveFailed": "The privileged service couldn't be uninstalled (administrator permission may have been declined). Continue uninstalling {product}?",
   "ArgusRecoveryFailed": "Couldn't run the Task Manager recovery check. Complete the emergency recovery first, then uninstall.",
   "ArgusRestoreTaskManager": "Restore Windows Task Manager in {product} settings first, then uninstall.",

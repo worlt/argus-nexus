@@ -121,16 +121,14 @@ unsafe extern "system" fn procedure(
             if unsafe { GetPointerType(pointer, &mut kind) }.is_ok()
                 && kind == PT_TOUCH
                 && unsafe { GetPointerInfo(pointer, &mut info) }.is_ok()
+                && info.pointerFlags.0 & POINTER_FLAG_INRANGE.0 != 0
+                && info.pointerFlags.0 & POINTER_FLAG_INCONTACT.0 == 0
             {
-                if info.pointerFlags.0 & POINTER_FLAG_INRANGE.0 != 0
-                    && info.pointerFlags.0 & POINTER_FLAG_INCONTACT.0 == 0
-                {
-                    hover::touch_moved(
-                        hwnd,
-                        pointer,
-                        [info.ptPixelLocation.x, info.ptPixelLocation.y],
-                    );
-                }
+                hover::touch_moved(
+                    hwnd,
+                    pointer,
+                    [info.ptPixelLocation.x, info.ptPixelLocation.y],
+                );
             }
         }
         WM_POINTERLEAVE | WM_POINTERCAPTURECHANGED => {

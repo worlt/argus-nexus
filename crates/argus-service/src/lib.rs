@@ -39,7 +39,8 @@ pub use disk::DiskClient;
 pub use driver::DriverError;
 pub use identity::IdentityConfigError;
 pub use install::{
-    Damage, ManageServiceAction, RepairAction, ServiceState, ServiceStatus, manage, status,
+    Damage, ManageServiceAction, RepairAction, ServiceState, ServiceStatus, manage,
+    start_for_session, status, stop_for_session,
 };
 pub use network::NetworkFrame;
 pub use protocol::{Operation, Reply, RpcOperation};

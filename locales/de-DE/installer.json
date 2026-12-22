@@ -35,7 +35,7 @@
   "ArgusServiceUpdating": "Aktualisierung des privilegierten Dienstes {product}…",
   "ArgusMaintenancePending": "Argus Nexus wurde installiert, aber ein bereits autorisierter Dienst oder eine Administratorkopie muss noch repariert werden. Es wurde keine neue Berechtigung erteilt. Prüfen Sie den Reparaturstatus in den Einstellungen; die Diagnoseprotokolle enthalten Details.",
   "ArgusDisableAdmin": "Deaktivieren Sie vor der Deinstallation „Als Administrator ausführen“ in den {product}-Einstellungen.",
-  "ArgusRemoveService": "Der privilegierte {product}-Dienst ist installiert. Soll er ebenfalls deinstalliert werden?\n\nDafür sind Administratorrechte erforderlich. Zuerst wird der Windows-Task-Manager wiederhergestellt. Bei Nein bleibt der Dienst installiert und startet weiterhin mit Windows.",
+  "ArgusRemoveService": "Der privilegierte {product}-Dienst ist installiert. Soll er ebenfalls deinstalliert werden?\n\nDafür sind Administratorrechte erforderlich. Zuerst wird der Windows-Task-Manager wiederhergestellt. Bei Nein bleibt der Dienst installiert und läuft nur, während {product} läuft.",
   "ArgusServiceRemoveFailed": "Der privilegierte Dienst konnte nicht deinstalliert werden. Möglicherweise wurde die Administratorfreigabe abgebrochen. {product} trotzdem deinstallieren?",
   "ArgusRecoveryFailed": "Die Prüfung zur Task-Manager-Wiederherstellung konnte nicht ausgeführt werden. Vor der Deinstallation die Notfallwiederherstellung abschließen.",
   "ArgusRestoreTaskManager": "Vor der Deinstallation den Windows-Task-Manager in den {product}-Einstellungen wiederherstellen.",

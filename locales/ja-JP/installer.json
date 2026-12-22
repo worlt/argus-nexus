@@ -35,7 +35,7 @@
   "ArgusServiceUpdating": "{product} 特権サービスを更新中…",
   "ArgusMaintenancePending": "Argus Nexus はインストールされましたが、既に認可されているサービスまたは管理者用コピーに修復が必要です。新たな認可は行われていません。設定で修復状態を確認してください。詳細は診断ログに記録されています。",
   "ArgusDisableAdmin": "アンインストールする前に、{product} の設定で「管理者として実行」を無効にしてください。",
-  "ArgusRemoveService": "{product} 特権サービスがインストールされています。サービスもアンインストールしますか？\n\n管理者の承認が必要です。先に Windows タスク マネージャーを復元します。「いいえ」を選ぶとサービスを残し、Windows 起動時に引き続き実行します。",
+  "ArgusRemoveService": "{product} 特権サービスがインストールされています。サービスもアンインストールしますか？\n\n管理者の承認が必要です。先に Windows タスク マネージャーを復元します。「いいえ」を選ぶとサービスを残します。サービスは {product} の実行中のみ動作します。",
   "ArgusServiceRemoveFailed": "特権サービスをアンインストールできませんでした。管理者の承認がキャンセルされた可能性があります。{product} のアンインストールを続行しますか？",
   "ArgusRecoveryFailed": "タスク マネージャーの復旧確認を実行できませんでした。先に緊急復旧を完了してからアンインストールしてください。",
   "ArgusRestoreTaskManager": "先に {product} の設定で Windows タスク マネージャーを復元してからアンインストールしてください。",

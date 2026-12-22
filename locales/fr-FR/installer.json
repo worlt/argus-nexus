@@ -35,7 +35,7 @@
   "ArgusServiceUpdating": "Mise à jour du service privilégié {product}…",
   "ArgusMaintenancePending": "Argus Nexus a été installé, mais un service ou une copie administrateur déjà autorisés doivent encore être réparés. Aucune nouvelle autorisation n’a été accordée. Consultez l’état de réparation dans les paramètres ; les journaux de diagnostic contiennent les détails.",
   "ArgusDisableAdmin": "Avant la désinstallation, désactivez « Exécuter en tant qu’administrateur » dans les paramètres d’{product}.",
-  "ArgusRemoveService": "Le service privilégié {product} est installé. Voulez-vous également le désinstaller ?\n\nUne autorisation d’administrateur est nécessaire. Le Gestionnaire des tâches Windows sera d’abord restauré. Si vous choisissez Non, le service restera installé et continuera à démarrer avec Windows.",
+  "ArgusRemoveService": "Le service privilégié {product} est installé. Voulez-vous également le désinstaller ?\n\nUne autorisation d’administrateur est nécessaire. Le Gestionnaire des tâches Windows sera d’abord restauré. Si vous choisissez Non, le service restera installé et ne fonctionnera que pendant l’exécution de {product}.",
   "ArgusServiceRemoveFailed": "Le service privilégié n’a pas pu être désinstallé. L’autorisation d’administrateur a peut-être été annulée. Continuer la désinstallation d’{product} ?",
   "ArgusRecoveryFailed": "Impossible de lancer la vérification de récupération du Gestionnaire des tâches. Terminez la récupération d’urgence avant de désinstaller.",
   "ArgusRestoreTaskManager": "Restaurez le Gestionnaire des tâches Windows dans les paramètres d’{product} avant de désinstaller.",

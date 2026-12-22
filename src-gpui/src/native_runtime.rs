@@ -368,11 +368,11 @@ impl HostServices {
     }
     pub fn hwnd(&self) -> Option<HWND> {
         let value = self.0.hwnd.load(Ordering::Acquire);
-        (value != 0).then_some(HWND(value as _))
+        let hwnd = (value != 0).then_some(HWND(value as _))?;
+        unsafe { IsWindow(Some(hwnd)).as_bool() }.then_some(hwnd)
     }
     pub fn get_window(&self, label: &str) -> Option<NativeWindow> {
-        (label == "main" && self.0.hwnd.load(Ordering::Acquire) != 0)
-            .then(|| NativeWindow { host: self.clone() })
+        (label == "main" && self.hwnd().is_some()).then(|| NativeWindow { host: self.clone() })
     }
     pub fn emit(&self, event: HostEvent) {
         if self.hwnd().is_none() && matches!(event, HostEvent::TrayWarm { .. }) {

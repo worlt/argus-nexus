@@ -1,10 +1,12 @@
-## 2026-12-22 0.8.3 测试版接续（最新）
+## 2026-12-22 0.8.3 测试版安装包：托盘卡片与特权服务随程序退出（用户实测通过，已提交）
 
-- 当前工作区仍是 `0.8.2`，代码改动尚未提交，未推送，也未生成新的免安装版。
-- 本轮改动覆盖 `src-gpui` 触摸详情卡、详情卡进程列表复用、功耗显示格式和特权服务退出生命周期。退出修复已经加入后台自动启动线程与 shutdown 的生命周期锁，解决服务可能在主程序退出后才被启动的竞态。
-- 已通过 Rust 格式化、特权服务自动启动回归测试和 `cargo check -p argus`。此前完整相关测试结果为 `argus-service` 304 项实际通过、`argus` 507 项实际通过、`argus-view-logic` 235 项通过。
-- 下一步先提交功能代码，再用 `pnpm release 0.8.3` 创建本地版本提交和 `v0.8.3` 标签，随后按 Argus 构建环境生成免安装版，执行 UI 步骤检查并计算 SHA-256。
-- 不推送、不运行安装程序、不操作真实触摸设备。最终说明触摸硬件和开发机实际服务退出仍需用户使用免安装版复测。
+- 仓库 `C:/D/A_code/Argus Nexus/Argus Nexus`，分支 `main`，基线标签 `v0.8.3`。改动已在本地提交，未推送。
+- 托盘卡片根因：极简托盘模式会移除主窗口，触摸任务栏或桌面监控时重建的隐藏窗口还没有采样，卡片打开即关闭，而触摸停留事件只发一次。现在卡片先等待第一份采样再打开（`frontend/tray.rs` 的 `WaitingCard`，`backend.rs` 采样完成后 `open_waiting_card`），等待期间 `app_pump.rs` 不会把窗口再次收回托盘。
+- 特权服务根因：服务注册为开机自启，且只有管理员能启停，普通权限的 Argus 退出时无法停止它。新增 `crates/argus-service/src/install/session.rs`：安装或更新服务时给授权账户开放启动和停止权限，并改为手动启动；Argus 启动时无 UAC 启动服务，退出时停止服务（`diagnostics::stop_service`）。
+- 已安装的旧服务要经过安装包的提升权限更新步骤（`--argus-service-refresh`）才会拿到新权限，所以本轮交付安装包而不是免安装版。
+- 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.3_x64-setup.exe`，SHA-256 `6ee468b9f78fa174fe7f088ed67a4e5d3693964b1c04cda042c49227830cac67`。主程序 `target/release/ArgusNexus.exe` SHA-256 `3c1c814ed0503f2c58dbde06e48c00d24927bcccfdba7679d2df589f24c836e7`。
+- 验证：fmt、clippy（argus、argus-service、argus-view-logic）无警告；argus 507 通过、argus-service 306 通过、argus-view-logic 235 通过；i18n 9 种语言 3113 键通过；Release 版托盘重建 4 轮（含交互）通过。
+- 用户安装后实测：托盘卡片正常，退出后特权服务消失。未推送，推送和发布等用户明确提出。
 # Argus Nexus 会话交接
 
 ## 2026-12-21 官网中英双语文档接续（最新）

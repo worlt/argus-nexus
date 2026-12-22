@@ -175,6 +175,18 @@ pub(crate) fn run_helper(action: &str, sid: &str) -> Result<()> {
         }
         install_or_update(&mut machine, sid)
     };
+    // `sid` is the account the service is authorized for by now: it may start
+    // and stop the service with its Argus. Without this the service keeps
+    // starting with Windows, as before, so a failure here fails nothing.
+    if result.is_ok()
+        && let Some(service) = machine.service.as_ref()
+        && let Err(code) = super::session::allow_account_control(service, sid)
+    {
+        argus_core::diagnostics::warn(
+            "service account control not granted",
+            argus_core::diagnostics::code(code),
+        );
+    }
     drop(lock);
     drop(guard);
     result

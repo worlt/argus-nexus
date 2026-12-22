@@ -98,9 +98,8 @@ pub fn distinct(keys: Vec<String>) -> Vec<String> {
 // ---- Metric & Device catalog ----------------------------------------------------
 
 fn watts(value: f64) -> String {
-    if value > 0. && value < 1. {
-        crate::regional::number!("{value:.1}")
-    } else if value < 10. {
+    // At most three characters: "0.4", "9.5", "100".
+    if value < 10. {
         crate::regional::number!("{value:.1}")
     } else {
         format!("{}", value.round())

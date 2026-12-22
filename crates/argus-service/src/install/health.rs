@@ -298,8 +298,10 @@ pub(super) fn examine(dir: &Path, image: &Path, pin: Pin) -> (Option<(Handle, Ha
 
 pub fn status() -> std::result::Result<ServiceStatus, ServiceIssue> {
     let dir = directory().ok();
-    crate::util::stage("privileged service status", inspect())
-        .map_err(|code| issue(code, dir.as_deref()))
+    let status = crate::util::stage("privileged service status", inspect())
+        .map_err(|code| issue(code, dir.as_deref()))?;
+    super::session::note_owner(&status);
+    Ok(status)
 }
 
 pub(super) fn inspect() -> Result<ServiceStatus> {

@@ -244,6 +244,17 @@ pub(in crate::frontend) struct Flyouts {
     /// Where the pointer is gets looked at, for a card that resting on a
     /// monitor opened (`Desktop::watch_monitor_card`).
     watching: bool,
+    /// A monitor's card asked for before this window had its first sample.
+    /// In the tray the window is made anew for the card, and the sample
+    /// arrives just after the request: the card opens once it is there.
+    waiting: Option<WaitingCard>,
+}
+
+/// Which monitor a card waits for the first sample of a new window for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::frontend) enum WaitingCard {
+    Taskbar,
+    Desk,
 }
 
 pub(in crate::frontend) struct Flyout {
@@ -2103,6 +2114,7 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         if !open {
+            self.forget_waiting_card(WaitingCard::Taskbar);
             if self
                 .tray
                 .open
@@ -2114,8 +2126,53 @@ impl Desktop {
             }
             return;
         }
+        if self.wait_for_first_sample(WaitingCard::Taskbar) {
+            return;
+        }
         if let Some((target, anchor)) = crate::shell::taskbar_hovered() {
             self.open_monitor_card(target, anchor, window, cx);
+        }
+    }
+
+    /// Holds a monitor's card back while this window has no sample yet (a
+    /// window made anew in the tray): without one the card has nothing to
+    /// show and would close at once, and the pointer resting there asks only
+    /// once. True when it waits; `open_waiting_card` opens it.
+    fn wait_for_first_sample(&mut self, card: WaitingCard) -> bool {
+        if self.snapshot.is_some() {
+            self.tray.waiting = None;
+            return false;
+        }
+        self.tray.waiting = Some(card);
+        true
+    }
+
+    /// Whether a monitor's card waits for this window's first sample: the
+    /// window must stay for it.
+    pub(in crate::frontend) fn card_waiting(&self) -> bool {
+        self.tray.waiting.is_some()
+    }
+
+    fn forget_waiting_card(&mut self, card: WaitingCard) {
+        if self.tray.waiting == Some(card) {
+            self.tray.waiting = None;
+        }
+    }
+
+    /// The first sample arrived: the card asked for before it opens now, for
+    /// what the pointer rests on now (nothing, once it left).
+    pub(in crate::frontend) fn open_waiting_card(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.snapshot.is_none() {
+            return;
+        }
+        match self.tray.waiting.take() {
+            Some(WaitingCard::Taskbar) => self.taskbar_card(true, window, cx),
+            Some(WaitingCard::Desk) => self.desk_card(true, window, cx),
+            None => {}
         }
     }
 
@@ -2144,7 +2201,11 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         if !open {
+            self.forget_waiting_card(WaitingCard::Desk);
             self.close_tray(Some(Kind::Detail), cx);
+            return;
+        }
+        if self.wait_for_first_sample(WaitingCard::Desk) {
             return;
         }
         if let Some((reading, anchor)) = crate::shell::desk_hovered() {

@@ -35,7 +35,7 @@
   "ArgusServiceUpdating": "正在更新 {product} 特殊權限服務…",
   "ArgusMaintenancePending": "Argus Nexus 已安裝，但原先已授權的服務或系統管理員副本仍需修復。本次未新增授權。請在設定中查看修復狀態，診斷記錄中保留了詳細原因。",
   "ArgusDisableAdmin": "請先在 {product} 設定中關閉以系統管理員身分執行，再解除安裝。",
-  "ArgusRemoveService": "偵測到已安裝的 {product} 特殊權限服務。是否一併解除安裝？\n\n解除安裝服務需要系統管理員授權，並會先還原 Windows 工作管理員。選取「否」將保留服務，服務會繼續隨 Windows 啟動。",
+  "ArgusRemoveService": "偵測到已安裝的 {product} 特殊權限服務。是否一併解除安裝？\n\n解除安裝服務需要系統管理員授權，並會先還原 Windows 工作管理員。選取「否」將保留服務，它只在 {product} 執行時執行。",
   "ArgusServiceRemoveFailed": "特殊權限服務未能解除安裝（可能已取消系統管理員授權）。是否繼續解除安裝 {product}？",
   "ArgusRecoveryFailed": "無法執行工作管理員還原檢查。請先完成緊急還原，再解除安裝。",
   "ArgusRestoreTaskManager": "請先在 {product} 設定中還原 Windows 工作管理員，再解除安裝。",
