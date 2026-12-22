@@ -432,7 +432,7 @@ pub fn run() -> anyhow::Result<()> {
     }
     if !options.test {
         let refresh_host = host.clone();
-        diagnostics::log_privileged_state(elevated, move |status| {
+        diagnostics::log_privileged_state(move |status| {
             refresh_host.app().sampler.send(Control::Refresh);
             refresh_host.emit(native_runtime::HostEvent::PrivilegedServiceStatus(status));
         });
@@ -512,10 +512,13 @@ pub(crate) fn exit_now(host: &Host) -> ! {
 }
 
 pub fn shutdown_all(host: &native_runtime::HostServices) {
+    diagnostics::begin_shutdown();
     automation::shutdown();
     flush_settings(host);
     host.app().sampler.shutdown();
     shell::shutdown(host);
-    diagnostics::stop_service_started_by_host(argus_core::privilege::is_elevated());
+    if !host.test_mode() {
+        diagnostics::stop_service();
+    }
     instance::shutdown(host);
 }

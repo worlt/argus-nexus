@@ -1,11 +1,13 @@
 mod health;
 mod scm;
+mod session;
 mod tx;
 mod uac;
 
 pub(crate) use crate::registration::flush_key;
 pub use health::{Damage, RepairAction, ServiceState, ServiceStatus, status};
 pub(crate) use health::{directory, owner, running_pid};
+pub use session::{start_for_session, stop_for_session};
 #[cfg(test)]
 pub(crate) use tx::IMAGE;
 pub use uac::{ManageServiceAction, manage};

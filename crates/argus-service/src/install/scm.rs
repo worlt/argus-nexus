@@ -96,7 +96,7 @@ pub(super) fn binary(service: &Service, dir: &Path) -> Result<PathBuf> {
     Ok(path)
 }
 
-fn wait(service: &Service, wanted: SERVICE_STATUS_CURRENT_STATE) -> Result<()> {
+pub(super) fn wait(service: &Service, wanted: SERVICE_STATUS_CURRENT_STATE) -> Result<()> {
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         let s = query(service)?;

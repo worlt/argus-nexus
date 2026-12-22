@@ -143,14 +143,12 @@ static WITHOUT_NETWORK: AtomicU32 = AtomicU32::new(0);
 #[derive(Debug, Default)]
 struct ServiceLifecycle {
     shutting_down: bool,
-    started_by_host: bool,
 }
 
 impl ServiceLifecycle {
     const fn new() -> Self {
         Self {
             shutting_down: false,
-            started_by_host: false,
         }
     }
 }
@@ -304,41 +302,35 @@ fn log_service_status(prefix: &str, s: &argus_service::ServiceStatus) {
     );
 }
 
-/// Only start a stopped, intact, self-authorized service when this process is
-/// already elevated so startup never triggers a UAC prompt.
-fn should_autostart_privileged_service(
-    elevated: bool,
-    status: &argus_service::ServiceStatus,
-) -> bool {
-    elevated
-        && status.authorized
+/// Start a stopped, intact service authorized for this account. The service
+/// runs while Argus runs: its registration lets this account start it, so this
+/// never asks for UAC. A registration from before 0.8.3 lets only an elevated
+/// Argus start it; a standard one is refused until the service is updated.
+fn should_autostart_privileged_service(status: &argus_service::ServiceStatus) -> bool {
+    status.authorized
         && status.state == argus_service::ServiceState::Stopped
         && status.damage.is_none()
         && !status.other_owner()
 }
 
 fn maybe_autostart_privileged_service(
-    elevated: bool,
     status: &argus_service::ServiceStatus,
     start: impl FnOnce() -> Result<argus_service::ServiceStatus, argus_service::ServiceIssue>,
     on_started: impl FnOnce(argus_service::ServiceStatus),
 ) {
-    if !should_autostart_privileged_service(elevated, status) {
+    if !should_autostart_privileged_service(status) {
         return;
     }
     let started = {
-        let mut lifecycle = SERVICE_LIFECYCLE.lock().unwrap();
+        let lifecycle = SERVICE_LIFECYCLE.lock().unwrap();
         if lifecycle.shutting_down {
             return;
         }
-        log::info!(
-            "privileged service: stopped at startup while elevated; attempting automatic start"
-        );
+        log::info!("privileged service: stopped at startup; starting it for this session");
         match start() {
             Ok(started) => {
                 log_service_status("privileged service after automatic start", &started);
                 if started.state == argus_service::ServiceState::Running {
-                    lifecycle.started_by_host = true;
                     Some(started)
                 } else {
                     None
@@ -360,10 +352,9 @@ fn maybe_autostart_privileged_service(
 
 /// The privileged service and the task manager replacement, as Argus finds
 /// them at start. Both checks can take a moment, so this runs on its own thread.
-/// When already running elevated and the authorized service is stopped, start
-/// it in-process without UAC and refresh sampling + UI state once it is running.
+/// When the authorized service is stopped, start it without UAC and refresh
+/// sampling + UI state once it is running.
 pub fn log_privileged_state(
-    elevated: bool,
     on_service_started: impl FnOnce(argus_service::ServiceStatus) + Send + 'static,
 ) {
     std::thread::spawn(move || {
@@ -380,9 +371,8 @@ pub fn log_privileged_state(
             Ok(s) => {
                 log_service_status("privileged service", &s);
                 maybe_autostart_privileged_service(
-                    elevated,
                     &s,
-                    || argus_service::manage(argus_service::ManageServiceAction::Start),
+                    argus_service::start_for_session,
                     on_service_started,
                 );
             }
@@ -398,21 +388,24 @@ pub fn log_privileged_state(
     });
 }
 
-/// Stops only the service that this host auto-started. This is deliberately
-/// best-effort and never asks for UAC during process shutdown.
-pub fn stop_service_started_by_host(elevated: bool) {
-    let should_stop = {
-        let mut lifecycle = SERVICE_LIFECYCLE.lock().unwrap();
-        lifecycle.shutting_down = true;
-        elevated && std::mem::take(&mut lifecycle.started_by_host)
-    };
-    if !should_stop {
-        return;
-    }
-    match argus_service::manage(argus_service::ManageServiceAction::Stop) {
-        Ok(status) => log_service_status("privileged service after host shutdown", &status),
+/// Prevents the detached startup check from starting the service once the
+/// host has begun shutting down. A start in progress holds the lock, so it
+/// finishes first and the stop at the end of shutdown (`stop_service`) sees it.
+pub fn begin_shutdown() {
+    SERVICE_LIFECYCLE.lock().unwrap().shutting_down = true;
+}
+
+/// The service runs while Argus runs: stop it as Argus quits, when its status
+/// said it is this account's. Never asks for UAC and does not wait for the
+/// service to exit. A registration from before 0.8.3 refuses a standard
+/// account; it then keeps running, as it did, until the service is updated.
+pub fn stop_service() {
+    let _lifecycle = SERVICE_LIFECYCLE.lock().unwrap();
+    match argus_service::stop_for_session() {
+        Ok(true) => log::info!("privileged service: asked to stop as Argus quits"),
+        Ok(false) => {}
         Err(issue) => log::warn!(
-            "privileged service stop at host shutdown failed: {}",
+            "privileged service stop as Argus quits failed: {}",
             issue.diagnostic()
         ),
     }
@@ -423,7 +416,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stopped_authorized_service_autostarts_only_when_elevated() {
+    fn stopped_authorized_service_starts_for_the_session() {
         use argus_service::{Damage, ServiceIssue, ServiceState, ServiceStatus};
 
         let make = |state: ServiceState, authorized: bool| {
@@ -436,8 +429,7 @@ mod tests {
         let mut stopped = make(ServiceState::Stopped, true);
         stopped.error = Some(ServiceIssue::Os { code: 1067 });
 
-        assert!(should_autostart_privileged_service(true, &stopped));
-        assert!(!should_autostart_privileged_service(false, &stopped));
+        assert!(should_autostart_privileged_service(&stopped));
 
         for state in [
             ServiceState::NotInstalled,
@@ -449,32 +441,20 @@ mod tests {
             ServiceState::Unavailable,
         ] {
             let status = make(state, true);
-            assert!(!should_autostart_privileged_service(true, &status));
+            assert!(!should_autostart_privileged_service(&status));
         }
 
         stopped.authorized = false;
-        assert!(!should_autostart_privileged_service(true, &stopped));
+        assert!(!should_autostart_privileged_service(&stopped));
         stopped.authorized = true;
         stopped.damage = Some(Damage::Image);
-        assert!(!should_autostart_privileged_service(true, &stopped));
+        assert!(!should_autostart_privileged_service(&stopped));
         stopped.damage = None;
 
         let mut starts = 0;
         let mut refreshed = Vec::new();
-        maybe_autostart_privileged_service(
-            false,
-            &stopped,
-            || {
-                starts += 1;
-                Ok(make(ServiceState::Running, true))
-            },
-            |status| refreshed.push(status.state),
-        );
-        assert_eq!(starts, 0);
-        assert!(refreshed.is_empty());
 
         maybe_autostart_privileged_service(
-            true,
             &stopped,
             || {
                 starts += 1;
@@ -486,7 +466,6 @@ mod tests {
         assert!(refreshed.is_empty());
 
         maybe_autostart_privileged_service(
-            true,
             &stopped,
             || {
                 starts += 1;
@@ -498,7 +477,6 @@ mod tests {
         assert!(refreshed.is_empty());
 
         maybe_autostart_privileged_service(
-            true,
             &stopped,
             || {
                 starts += 1;
@@ -513,7 +491,6 @@ mod tests {
         // finish its check. A late automatic start must then be discarded.
         SERVICE_LIFECYCLE.lock().unwrap().shutting_down = true;
         maybe_autostart_privileged_service(
-            true,
             &stopped,
             || {
                 starts += 1;

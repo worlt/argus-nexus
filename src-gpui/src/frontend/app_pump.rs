@@ -67,6 +67,7 @@ impl Desktop {
                 let Ok(check) = view.update_in(cx, |this, _, _| {
                     if !matches!(this.host.get_window("main")?.is_visible(), Ok(false))
                         || crate::shell::flyout_open()
+                        || this.card_waiting()
                         || !this.pending.is_empty()
                     {
                         return None;
@@ -93,7 +94,10 @@ impl Desktop {
                     return;
                 }
                 let checked = view.update_in(cx, |this, window, cx| {
-                    if this.save_revision() != Some(revision) || !this.pending.is_empty() {
+                    if this.save_revision() != Some(revision)
+                        || !this.pending.is_empty()
+                        || this.card_waiting()
+                    {
                         return false;
                     }
                     if host.exit_code().is_some()

@@ -122,7 +122,10 @@ pub fn toggle_main_by_click(app: &Host) {
 
 fn toggle(app: &Host, click: bool) {
     let Some(window) = app.get_window("main") else {
-        app.request_main_window(crate::window_controller::MainWindowRequest::Toggle);
+        // A tray click can arrive during the asynchronous destruction of a
+        // released main window. There is no visible window in this state, so
+        // the only correct action is to recreate and show it.
+        app.request_main_window(crate::window_controller::MainWindowRequest::Show);
         return;
     };
     let shown = window.is_visible().unwrap_or(false)

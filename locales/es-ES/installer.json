@@ -35,7 +35,7 @@
   "ArgusServiceUpdating": "Actualizando el servicio privilegiado {product}…",
   "ArgusMaintenancePending": "Argus Nexus se instaló, pero un servicio o una copia de administrador ya autorizados aún necesitan reparación. No se concedió ninguna autorización nueva. Revise el estado de reparación en Configuración; los registros de diagnóstico contienen los detalles.",
   "ArgusDisableAdmin": "Antes de desinstalar, desactive «Ejecutar como administrador» en Configuración de {product}.",
-  "ArgusRemoveService": "El servicio privilegiado de {product} está instalado. ¿Desea desinstalarlo también?\n\nSe requiere autorización de administrador y primero se restaurará el Administrador de tareas de Windows. Si elige No, el servicio se conservará y seguirá iniciándose con Windows.",
+  "ArgusRemoveService": "El servicio privilegiado de {product} está instalado. ¿Desea desinstalarlo también?\n\nSe requiere autorización de administrador y primero se restaurará el Administrador de tareas de Windows. Si elige No, el servicio se conservará y solo se ejecutará mientras {product} esté en ejecución.",
   "ArgusServiceRemoveFailed": "No se pudo desinstalar el servicio privilegiado; es posible que se haya cancelado la autorización. ¿Continuar desinstalando {product}?",
   "ArgusRecoveryFailed": "No se pudo ejecutar la comprobación de recuperación del Administrador de tareas. Complete la recuperación de emergencia antes de desinstalar.",
   "ArgusRestoreTaskManager": "Restaure el Administrador de tareas de Windows en la configuración de {product} antes de desinstalar.",
