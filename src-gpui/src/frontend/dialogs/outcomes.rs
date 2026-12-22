@@ -125,6 +125,10 @@ impl Desktop {
                 if let AppReply::Batch(batch) = reply {
                     self.batch_done(batch);
                 }
+                // "End all" in the file-lock dialog: see what still holds the paths.
+                if meta.locker {
+                    self.recheck_lockers(window, cx);
+                }
             }
             PendingCommand::Unit("pick_path") => {
                 self.overlay.busy.remove("pick");
@@ -318,6 +322,10 @@ impl Desktop {
             } if meta.locker => {
                 self.overlay.locker_end_name = None;
                 self.notify_toast(ToastKind::Error, message);
+            }
+            PendingCommand::Unit("batch") if meta.locker => {
+                self.notify_toast(ToastKind::Error, message);
+                self.recheck_lockers(window, cx);
             }
             // A packaged service's security descriptor keeps the SCM from
             // changing it even for administrators: offer its registry value,

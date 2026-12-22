@@ -34,7 +34,7 @@ With top navigation, the page bar sits to the right of the tabs. With side navig
 | Connections | View switcher (**Apps**, **List**, icons only) and **Hide system processes** |
 | History | **Live** or **Back to latest** |
 
-**Find window’s process** (see [Finding a window's process](processes.md#finding-a-windows-process)) and **More actions** sit at the far right of every page. **More actions** contains **Run new task…** (Ctrl+N), **Find processes using a file…**, **Open Windows Services** on the Services page, and **Keyboard shortcuts**.
+**Unlock files** (see [File Locks](#file-locks)), **Find window’s process** (see [Finding a window's process](processes.md#finding-a-windows-process)) and **More actions** sit at the far right of every page. **More actions** contains **Run new task…** (Ctrl+N), **Unlock files…** (Ctrl+L), **Open Windows Services** on the Services page, and **Keyboard shortcuts**.
 
 Empty space between the tabs (or page title) and the controls can also be dragged to move the window or double-clicked to maximize it. In top navigation, if the controls still do not fit after the tabs collapse to icons, the page controls move onto a separate row below, while keeping button tooltips on hover.
 
@@ -138,9 +138,11 @@ If the old instance takes too long to exit and the restart times out, click **Ru
 
 ## File Locks
 
-Choose **Find processes using a file…** from the **More actions** menu, or drag and drop a file or folder directly onto the window or dialog to inspect file locks (an elevated window also accepts files dragged from a standard-permission file manager).
+Click the lock button **Unlock files** at the right of the page bar, press Ctrl+L, choose **Unlock files…** from the **More actions** menu, or drag and drop a file or folder directly onto the window or dialog to inspect file locks (an elevated window also accepts files dragged from a standard-permission file manager). In the dialog, type or paste the full path of a file or folder (such as `D:\Projects\demo`) into the box at the top and press Enter or click **Check**; the quotes that File Explorer's "Copy as path" adds are removed.
 
 Queries combine Restart Manager and handle scanning, deduplicating by process to show the matching path and handle count. Handle scanning runs through the authorized privileged service when available, or falls back to the current account's permissions. Symbolic links, network drives, and protected processes may return partial results; see [Known issues](../known-issues.md). When the locking process is the current desktop's Windows Explorer, the action button shows **Restart**; other processes can be closed with **End** to release the lock.
+
+When two or more locking processes can be ended, **End all** appears above the results. After confirmation it ends them and checks the paths again. Services, system-critical processes, the desktop's Windows Explorer and Argus itself are left out of **End all**; handle them one at a time in the list. Unsaved data is lost, so save work in those programs first.
 
 ## Exporting the Current Page as CSV
 
@@ -192,6 +194,7 @@ Common shortcuts are listed below:
 | Next / previous page | Ctrl+Tab / Ctrl+Shift+Tab (wraps around at both ends) |
 | Search | Ctrl+F or / (jumps to Processes when the current page has no search box); on the Processes page, start typing letters or digits directly, see [Search and filtering](processes.md#search-and-filtering) |
 | Run new task | Ctrl+N (inactive while typing in text fields) |
+| Unlock files | Ctrl+L (inactive while typing in text fields), see [File Locks](#file-locks) |
 | Temporarily pause updates | Hold Ctrl on the Processes or Performance page, release to resume; see [Pausing updates](#pausing-updates) |
 | Select | ↑ ↓ |
 | Multi-select | On the Processes page: Ctrl+click, Shift+click, or Shift+↑ ↓; Ctrl+A selects all; see [Multi-select and batch actions](processes.md#multi-select-and-batch-actions) |

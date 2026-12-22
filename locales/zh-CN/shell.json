@@ -57,8 +57,8 @@
   "more": {
     "label": "更多操作",
     "runTask": "运行新任务…",
-    "fileLock": "查找占用文件的进程…",
-    "fileLockDetail": "可拖放文件",
+    "fileLock": "解除文件占用…",
+    "fileLockDetail": "可输入路径或拖放文件",
     "exportCsv": "导出当前页为 CSV…",
     "csvFile": "CSV 文件",
     "csvSaved": "已导出 CSV 文件。",
@@ -123,5 +123,9 @@
     "label": "拾取窗口定位进程",
     "hint": "按住并拖动到目标窗口，松开后定位所属进程",
     "dragNotice": "按住并拖动准星到目标窗口，松开后定位所属进程。"
+  },
+  "unlock": {
+    "label": "解除文件占用",
+    "hint": "输入路径或拖放文件夹，结束占用的进程（Ctrl+L）"
   }
 }

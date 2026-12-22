@@ -1607,6 +1607,16 @@ impl Desktop {
                 cx.stop_propagation();
                 return;
             }
+            // "Unlock files" from the page bar, but not while typing.
+            if key == "l" && !searching {
+                self.act(
+                    FrontendAction::Dialog("filelock".into(), json!({})),
+                    window,
+                    cx,
+                );
+                cx.stop_propagation();
+                return;
+            }
         }
         if searching {
             // ↓ leaves the search box for the list, selecting the first row if none is.

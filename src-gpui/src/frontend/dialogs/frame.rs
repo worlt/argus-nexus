@@ -419,7 +419,10 @@ impl Desktop {
                 cx,
             );
         }
-        if matches!(closed.kind, ModalKind::Task | ModalKind::Columns) {
+        if matches!(
+            closed.kind,
+            ModalKind::Task | ModalKind::Columns | ModalKind::FileLock
+        ) {
             self.overlay.input_subscriptions.clear();
             if closed.kind == ModalKind::Task {
                 self.overlay.forms.remove("taskPassword");

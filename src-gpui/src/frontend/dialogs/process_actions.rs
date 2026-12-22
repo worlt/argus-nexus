@@ -73,6 +73,25 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.process_batch_with(
+            kind,
+            args,
+            crate::app_command::RequestMeta::default(),
+            window,
+            cx,
+        );
+    }
+
+    /// `process_batch`, with `meta` handed back with the outcome (the
+    /// file-lock dialog's "End all" checks the paths again afterwards).
+    pub(super) fn process_batch_with(
+        &mut self,
+        kind: &str,
+        args: &Value,
+        meta: crate::app_command::RequestMeta,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let members = values(&args["members"]).to_vec();
         let name = text(args, "name").to_owned();
         if members
@@ -130,7 +149,7 @@ impl Desktop {
                 targets,
             }),
             None,
-            crate::app_command::RequestMeta::default(),
+            meta,
             window,
             cx,
         );

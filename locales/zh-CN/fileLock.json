@@ -1,14 +1,18 @@
 {
-  "title": "谁在占用文件",
+  "title": "解除文件占用",
   "intro": "可将文件或文件夹拖到窗口中查询。",
   "dropZone": "将文件或文件夹拖放到窗口，或",
+  "pathPlaceholder": "输入或粘贴文件、文件夹的完整路径，按 Enter 检查",
   "pickFile": "选择文件",
   "pickFolder": "选择文件夹",
   "recheck": "重新检查",
+  "check": "检查",
   "checking": "正在检查…",
   "error": {
     "notFound": "找不到该文件或文件夹。",
-    "failed": "检查失败：{error}"
+    "failed": "检查失败：{error}",
+    "emptyPath": "请输入文件或文件夹的路径。",
+    "relativePath": "请输入完整路径，例如 D:\\Projects\\demo。"
   },
   "none": "本次查询未发现可访问的占用进程。",
   "found": "找到 {count} 个进程正在使用这些文件或文件夹。",
@@ -33,5 +37,9 @@
   "serviceHint": "可在设置中启用特权服务，以检查更多系统进程。",
   "unchecked": "另有 {count} 个文件未能检查。",
   "truncated": "文件夹中的文件过多，仅检查了前 {count} 个。",
-  "footerHint": "受保护进程的文件占用可能无法显示。"
+  "footerHint": "受保护进程的文件占用可能无法显示。",
+  "endAll": {
+    "title": "结束占用的 {count} 个进程？",
+    "skipped": "服务、系统关键进程和桌面资源管理器不在“全部结束”范围内，可在列表中单独处理。"
+  }
 }

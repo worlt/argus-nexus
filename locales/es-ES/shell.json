@@ -57,8 +57,8 @@
   "more": {
     "label": "Más acciones",
     "runTask": "Ejecutar nueva tarea…",
-    "fileLock": "Buscar procesos usando un archivo…",
-    "fileLockDetail": "O soltar archivos",
+    "fileLock": "Desbloquear archivos…",
+    "fileLockDetail": "O escribir una ruta o soltar archivos",
     "exportCsv": "Exportar la página actual como CSV…",
     "csvFile": "Archivos CSV",
     "csvSaved": "Archivo CSV exportado.",
@@ -127,5 +127,9 @@
     "label": "Buscar proceso de una ventana",
     "hint": "Mantener pulsado y arrastrar hasta una ventana; soltar para localizar su proceso",
     "dragNotice": "Mantener pulsada la mira y arrastrarla hasta una ventana de destino; soltar para localizar su proceso."
+  },
+  "unlock": {
+    "label": "Desbloquear archivos",
+    "hint": "Escriba una ruta o suelte una carpeta para finalizar los procesos que la usan (Ctrl+L)"
   }
 }

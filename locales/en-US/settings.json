@@ -94,6 +94,7 @@
     "searchTitle": "Search processes",
     "search": "Go to process search. The / key also works when not typing, and on the Processes page typing a letter or digit starts a search.",
     "runTask": "Start a program or open a file or folder from any page. Not while typing.",
+    "unlock": "Open Unlock files from any page to end the processes using a path. Not while typing.",
     "pause": "Hold to pause updates on Processes or Performance; release to return to the previous state.",
     "end": "End the selected process or app group, with confirmation.",
     "taskManager": "Open {product} when Task Manager replacement is enabled.",

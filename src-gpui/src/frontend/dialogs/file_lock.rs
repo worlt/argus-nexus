@@ -58,6 +58,59 @@ fn locker_action(locker: &Locker, shell: Option<&Identity>, restarting: bool) ->
     }
 }
 
+/// A path typed or pasted into the dialog, as a full Windows path, or the
+/// locale key of what is wrong with it. Explorer's "Copy as path" wraps the
+/// path in quotes; forward slashes are accepted too.
+fn typed_lock_path(raw: &str) -> Result<String, &'static str> {
+    let trimmed = raw.trim();
+    let unquoted = trimmed
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+        .unwrap_or(trimmed)
+        .trim();
+    if unquoted.is_empty() {
+        return Err("fileLock.error.emptyPath");
+    }
+    let path = unquoted.replace('/', "\\");
+    // `D:` alone, `D:folder` and `folder\file` depend on a current directory.
+    if !std::path::Path::new(&path).is_absolute() {
+        return Err("fileLock.error.relativePath");
+    }
+    Ok(path)
+}
+
+/// The lockers "End all" ends, and how many it leaves to their own buttons:
+/// the desktop's Explorer (restarted instead), services and critical system
+/// processes (ending them can stop Windows or other programs), processes whose
+/// start time is unknown (they cannot be ended safely), and Argus itself.
+fn bulk_end_targets<'a>(
+    lockers: &'a [Locker],
+    shell: Option<&Identity>,
+    own_pid: u32,
+) -> (Vec<&'a Locker>, usize) {
+    let mut targets: Vec<&Locker> = Vec::new();
+    let mut skipped = 0;
+    for locker in lockers {
+        if targets
+            .iter()
+            .any(|t| t.pid == locker.pid && t.create_time == locker.create_time)
+        {
+            continue;
+        }
+        let action = locker_action(locker, shell, false);
+        if action.restart
+            || action.disabled
+            || locker.pid == own_pid
+            || matches!(locker.kind.as_ref(), "service" | "critical")
+        {
+            skipped += 1;
+        } else {
+            targets.push(locker);
+        }
+    }
+    (targets, skipped)
+}
+
 impl Desktop {
     pub(in crate::frontend) fn accept_dropped_files(
         &mut self,
@@ -90,6 +143,55 @@ impl Desktop {
         }
     }
 
+    /// The dialog's path box (`lockPath`): Enter checks what it holds.
+    pub(super) fn init_filelock_dialog(
+        &mut self,
+        args: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let paths = values(&args["paths"]);
+        let initial = match paths {
+            [one] => one.as_str().unwrap_or(""),
+            _ => "",
+        };
+        self.form("lockPath", initial, window, cx);
+        if let Some(input) = self.overlay.forms.get("lockPath").cloned() {
+            self.overlay.input_subscriptions.push(cx.subscribe_in(
+                &input,
+                window,
+                |this, _, event, window, cx| {
+                    if let InputEvent::PressEnter { .. } = event {
+                        this.check_typed_path(window, cx);
+                    }
+                },
+            ));
+        }
+    }
+
+    /// Checks the path in the dialog's box, or says what is wrong with it.
+    fn check_typed_path(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(raw) = self
+            .overlay
+            .forms
+            .get("lockPath")
+            .map(|input| input.read(cx).value().to_string())
+        else {
+            return;
+        };
+        match typed_lock_path(&raw) {
+            Ok(path) => self.search_lockers(vec![path], window, cx),
+            Err(key) => {
+                if let Some(modal) = &mut self.overlay.modal
+                    && modal.kind == ModalKind::FileLock
+                {
+                    modal.error = Some(label(key));
+                }
+                window.refresh();
+            }
+        }
+    }
+
     /// Checks the chosen paths for lockers.
     pub(in crate::frontend) fn search_lockers(
         &mut self,
@@ -105,6 +207,16 @@ impl Desktop {
         {
             modal.args["paths"] = json!(paths);
             modal.error = None;
+            // The box shows the path being checked, however it was chosen.
+            let shown = match paths.as_slice() {
+                [one] => one.clone(),
+                _ => String::new(),
+            };
+            if let Some(input) = self.overlay.forms.get("lockPath")
+                && input.read(cx).value() != shown.as_str()
+            {
+                input.update(cx, |state, cx| state.set_value(shown, window, cx));
+            }
         }
         self.overlay.lock_searches += 1;
         self.held.forget(&Answer::Lockers);
@@ -180,7 +292,7 @@ impl Desktop {
         &mut self,
         dialog: Dialog,
         modal: &Modal,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Dialog {
         let p = self.nav.palette;
@@ -214,6 +326,38 @@ impl Desktop {
             result = result.child(self.lock_report(report, cx));
         }
         let has_paths = !paths.is_empty();
+        // A path typed or pasted in, checked with Enter or the button.
+        let typed = self.overlay.forms.get("lockPath").cloned().map(|input| {
+            div()
+                .mt(px(16.))
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(
+                    self.text_field(
+                        &input,
+                        widgets::input(&input),
+                        Field::Boxed,
+                        label("fileLock.pathPlaceholder").into(),
+                        true,
+                        window,
+                        cx,
+                    )
+                    .flex_1()
+                    .min_w_0(),
+                )
+                .child(
+                    self.btn(
+                        format!("modal-{id}-check"),
+                        label("fileLock.check"),
+                        None,
+                        Tone::Accent,
+                    )
+                    .inert(searching)
+                    .child(layout::anchor_probe("lock-check", self.nav.anchors.clone()))
+                    .on_click(cx.listener(|this, _, window, cx| this.check_typed_path(window, cx))),
+                )
+        });
         // `.lock-pick`
         let picker = div()
             .flex()
@@ -334,6 +478,7 @@ impl Desktop {
                                         .child(modal.body.clone()),
                                 )
                             })
+                            .children(typed)
                             .child(chosen)
                             .child(result),
                     ),
@@ -372,17 +517,51 @@ impl Desktop {
     pub(super) fn lock_report(&self, report: &LockReport, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
         let lockers = &report.lockers;
-        let mut column = div()
-            .relative()
-            .flex()
-            .flex_col()
-            .child(div().text_color(p.muted).child(if lockers.is_empty() {
-                label("fileLock.none")
-            } else {
-                theme::counted("fileLock.found", lockers.len() as u64, &[])
-            }));
+        let shell = self.held.desktop_shell.get();
+        let (targets, skipped) = bulk_end_targets(lockers, shell, std::process::id());
+        let members = targets
+            .iter()
+            .map(|locker| json!({"pid": locker.pid, "createTime": locker.create_time.raw()}))
+            .collect::<Vec<_>>();
+        let names = targets
+            .iter()
+            .map(|locker| self.locker_name(locker))
+            .collect::<Vec<_>>();
+        // "End all" when there is more than one to end; one has its own button.
+        let offer_all = targets.len() > 1;
+        let end_all = offer_all.then(|| {
+            self.btn_small_glyph(
+                "lockers-end-all",
+                label("actions.endAll"),
+                "EndIcon",
+                14.,
+                Tone::Danger,
+            )
+            .flex_shrink_0()
+            .child(layout::anchor_probe(
+                "lockers-end-all",
+                self.nav.anchors.clone(),
+            ))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.end_all_lockers(members.clone(), names.clone(), window, cx)
+            }))
+        });
+        let mut column =
+            div().relative().flex().flex_col().child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(div().flex_1().min_w_0().text_color(p.muted).child(
+                        if lockers.is_empty() {
+                            label("fileLock.none")
+                        } else {
+                            theme::counted("fileLock.found", lockers.len() as u64, &[])
+                        },
+                    ))
+                    .children(end_all),
+            );
         if !lockers.is_empty() {
-            let shell = self.held.desktop_shell.get();
             let restarting = self.overlay.busy.contains("explorer");
             let scroll = scrollbar::fresh_handle("lockers", self.overlay.lock_searches);
             // `.locker-list`: scrolls past 260 px and keeps its gutter.
@@ -414,6 +593,9 @@ impl Desktop {
                 .text_color(p.muted)
                 .child(content)
         };
+        if offer_all && skipped > 0 {
+            column = column.child(note(label("fileLock.endAll.skipped")));
+        }
         if let Some(handles) = &report.handles {
             let detail = if handles.available {
                 theme::counted(
@@ -671,6 +853,54 @@ impl Desktop {
         );
     }
 
+    /// A locker's executable name as the process list shows it, else the
+    /// name Windows gave for it.
+    fn locker_name(&self, locker: &Locker) -> String {
+        self.snapshot
+            .as_ref()
+            .and_then(|s| {
+                s.processes
+                    .iter()
+                    .find(|q| q.pid == locker.pid && q.create_time == locker.create_time)
+            })
+            .map(|q| q.name.to_string())
+            .unwrap_or_else(|| locker.app_name.clone())
+    }
+
+    /// Ends every locker "End all" covers (`bulk_end_targets`) after asking,
+    /// then checks again.
+    fn end_all_lockers(
+        &mut self,
+        members: Vec<Value>,
+        names: Vec<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let count = members.len();
+        let named = crate::frontend::picks::named(names.iter().map(String::as_str));
+        let args = json!({"members": members, "name": named, "picked": count});
+        self.ask(
+            tr!("fileLock.endAll.title", count = count),
+            tr!("actions.selection.end.body", names = named),
+            label("actions.endAll"),
+            true,
+            move |this, window, cx| {
+                this.process_batch_with(
+                    "end",
+                    &args,
+                    crate::app_command::RequestMeta {
+                        locker: true,
+                        ..Default::default()
+                    },
+                    window,
+                    cx,
+                );
+            },
+            window,
+            cx,
+        );
+    }
+
     /// Ends a locker after asking, then checks again.
     pub(super) fn end_locker(
         &mut self,
@@ -678,16 +908,9 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (pid, create_time) = (locker.pid, locker.create_time);
-        let process = self.snapshot.as_ref().and_then(|s| {
-            s.processes
-                .iter()
-                .find(|q| q.pid == pid && q.create_time == create_time)
-        });
-        let name = process
-            .map(|q| q.name.to_string())
-            .unwrap_or_else(|| locker.app_name.clone());
-        let create = create_time.raw();
+        let pid = locker.pid;
+        let name = self.locker_name(locker);
+        let create = locker.create_time.raw();
         let label_name = name.clone();
         self.ask(
             tr!("actions.end.title", name = name),
@@ -726,7 +949,10 @@ impl Desktop {
 #[cfg(test)]
 mod tests {
     // Named imports keep the glob-imported GPUI `test` macro out of scope.
-    use super::{Identity, Locker, LockerReply, locker_action, locker_reply};
+    use super::{
+        Identity, Locker, LockerReply, bulk_end_targets, locker_action, locker_reply,
+        typed_lock_path,
+    };
     use argus_core::ProcessBirthMs;
     use serde_json::json;
 
@@ -788,5 +1014,59 @@ mod tests {
         assert!(!locker_action(&explorer, None, false).restart);
         // A process whose start time is unknown cannot be ended safely.
         assert!(locker_action(&locker(4, 0), Some(&shell), false).disabled);
+    }
+
+    #[test]
+    fn typed_paths_accept_copy_as_path_and_forward_slashes() {
+        assert_eq!(
+            typed_lock_path("  \"D:\\Projects\\demo\"  ").as_deref(),
+            Ok("D:\\Projects\\demo")
+        );
+        assert_eq!(
+            typed_lock_path("D:/Projects/demo/").as_deref(),
+            Ok("D:\\Projects\\demo\\")
+        );
+        assert_eq!(
+            typed_lock_path("\\\\server\\share\\folder").as_deref(),
+            Ok("\\\\server\\share\\folder")
+        );
+    }
+
+    #[test]
+    fn typed_paths_reject_empty_and_relative_input() {
+        for empty in ["", "   ", "\"\"", "\" \""] {
+            assert_eq!(typed_lock_path(empty), Err("fileLock.error.emptyPath"));
+        }
+        for relative in ["demo", "Projects\\demo", "D:", "D:demo"] {
+            assert_eq!(
+                typed_lock_path(relative),
+                Err("fileLock.error.relativePath")
+            );
+        }
+    }
+
+    fn kind(mut locker: Locker, kind: &'static str) -> Locker {
+        locker.kind = kind.into();
+        locker
+    }
+
+    #[test]
+    fn end_all_spares_the_shell_services_critical_and_itself() {
+        let shell = shell();
+        let lockers = [
+            kind(locker(100, 10), "window"),
+            kind(locker(8844, 1792249514645), "explorer"),
+            kind(locker(200, 20), "service"),
+            kind(locker(300, 30), "critical"),
+            kind(locker(400, 0), "other"),
+            kind(locker(500, 50), "other"),
+            kind(locker(600, 60), "console"),
+            // The same process reported twice is ended once.
+            kind(locker(100, 10), "window"),
+        ];
+        let (targets, skipped) = bulk_end_targets(&lockers, Some(&shell), 500);
+        let pids = targets.iter().map(|l| l.pid).collect::<Vec<_>>();
+        assert_eq!(pids, [100, 600]);
+        assert_eq!(skipped, 5);
     }
 }

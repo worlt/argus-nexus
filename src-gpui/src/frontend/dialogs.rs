@@ -448,6 +448,7 @@ impl Desktop {
                 ModalKind::FileLock => {
                     // Stale results never survive a reopening.
                     self.held.forget(&Answer::Lockers);
+                    self.init_filelock_dialog(&args, window, cx);
                 }
                 _ => {}
             }
@@ -512,8 +513,12 @@ impl Desktop {
         if let Some(input) = self.overlay.forms.get("value").filter(|_| !stacking) {
             input.update(cx, |state, cx| state.focus(window, cx));
         }
-        if kind == "columns"
-            && let Some(input) = self.overlay.forms.get("columnsSearch")
+        if (kind == "columns" || kind == "filelock")
+            && let Some(input) = self.overlay.forms.get(if kind == "columns" {
+                "columnsSearch"
+            } else {
+                "lockPath"
+            })
         {
             input.update(cx, |state, cx| state.focus(window, cx));
         }

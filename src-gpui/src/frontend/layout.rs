@@ -24,7 +24,8 @@ const NAV_INSET: f32 = 4.;
 /// Navigation width change per arrow key on its edge.
 const NAV_KEY_STEP: f32 = 16.;
 /// The page bar's compact levels (`fit_toolbar`), after the full bar (0):
-/// the labelled choices fold into drop-downs, the top navigation's tabs show
+/// the unlock button folds into "More" and the labelled choices into
+/// drop-downs, the top navigation's tabs show
 /// only their icons, and last the page's controls take a row of their own
 /// (and the tabs may wrap).
 const FOLD: u8 = 1;
@@ -38,6 +39,7 @@ const BAR_INSET: f32 = 12.;
 /// refresh control: their menus or actions hang from them.
 pub(in crate::frontend) const PICK_WINDOW: &str = "toolbar-pick-window";
 pub(in crate::frontend) const MORE: &str = "toolbar-more";
+pub(in crate::frontend) const UNLOCK: &str = "toolbar-unlock";
 pub(in crate::frontend) const PERFORMANCE_DEVICE_PICKER: &str = "performance-device-picker";
 const RATE: &str = "status-rate";
 /// The search box's shortcut, as the menus write shortcuts.
@@ -1079,6 +1081,9 @@ impl Desktop {
                 d.child(controls)
                     .child(div().w(px(1.)).h(px(20.)).mx_1().bg(p.stroke))
             })
+            // From the first compact level the unlock button folds into
+            // "More", which always lists it (with Ctrl+L).
+            .when(level < FOLD, |d| d.child(self.unlock_button(cx)))
             .child(self.window_picker_button(cx))
             .child(self.more_button(cx))
             .child(probe(0));
@@ -1266,6 +1271,29 @@ impl Desktop {
             .child(anchor_probe(PICK_WINDOW, self.nav.anchors.clone()))
             .into_any_element()
     }
+    /// "Unlock files", beside the window picker on every page: the file-lock
+    /// dialog, where a path is typed, picked or dropped (also Ctrl+L).
+    fn unlock_button(&self, cx: &mut Context<Self>) -> AnyElement {
+        let title = label("shell.unlock.label");
+        let tip = format!("{title}\n{}", label("shell.unlock.hint"));
+        div()
+            .relative()
+            .flex_shrink_0()
+            .child(
+                self.tool_face(UNLOCK, "", Some("LockIcon"), false)
+                    .accessibility_label(title)
+                    .tooltip(move |window, cx| widgets::tooltip(tip.clone(), window, cx))
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.act(
+                            FrontendAction::Dialog("filelock".into(), json!({})),
+                            window,
+                            cx,
+                        )
+                    })),
+            )
+            .child(anchor_probe(UNLOCK, self.nav.anchors.clone()))
+            .into_any_element()
+    }
     /// "More", at the page bar's end on every page: the tools that belong to
     /// no page.
     fn more_button(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -1295,6 +1323,7 @@ impl Desktop {
                 FrontendAction::Dialog("filelock".into(), json!({})),
             )
             .icon("LockIcon")
+            .hint("Ctrl+L")
             .detail(label("shell.more.fileLockDetail")),
         ];
         if self.compact_process_toolbar(window) {
@@ -1486,8 +1515,8 @@ impl Desktop {
     /// while its end controls run past the row (the drag stretch before them
     /// already at its least) the bar goes one compact level further each
     /// frame, learning the room the level wanted; it goes back once the bar
-    /// has that room. `FOLD` turns the labelled choices into drop-downs
-    /// (pages without any skip it), `ICONS` shows the top tabs as their icons
+    /// has that room. `FOLD` folds the unlock button into "More" and turns
+    /// the labelled choices into drop-downs, `ICONS` shows the top tabs as their icons
     /// (the side navigation skips it), `OWN_ROW` moves the page's controls to
     /// a row of their own. Each page, text size, language, navigation and the
     /// history page's "Latest" button keeps what it learned: coming back, the
@@ -1589,15 +1618,12 @@ impl Desktop {
         let level = self.nav.toolbar_fit.borrow().level;
         (level, self.navigation_at_top(window) && level >= ICONS)
     }
-    /// Pages whose bar has labelled choices to fold into drop-downs (`FOLD`).
-    fn has_choices(&self) -> bool {
-        false
-    }
     /// Whether the compact `level` draws the bar otherwise than the one
-    /// before it: `fit_toolbar` passes over those that do not.
+    /// before it: `fit_toolbar` passes over those that do not. `FOLD` always
+    /// does: the unlock button folds into "More" on every page.
     fn draws_level(&self, level: u8, navigation_at_top: bool) -> bool {
         match level {
-            FOLD => self.has_choices(),
+            FOLD => true,
             ICONS => navigation_at_top,
             _ => true,
         }
