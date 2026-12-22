@@ -1,3 +1,12 @@
+## 2026-12-22 文件占用功能说明与 Nexus 官网更新（已部署）
+
+- README 九种语言和中英文使用指南已区分 Argus 原版已有的拖放查询，与 Nexus 新增的页面栏入口、Ctrl+L、路径输入和批量结束。路径输入格式已用表格归纳。官网首页以可交互功能模块展示路径输入，不使用功能截图；README 截图注明使用隔离测试与模拟数据。
+- 版本说明模板及 v0.8.1、v0.8.2、v0.8.6 已发布说明现使用 GitHub 实际附件名。v0.8.6 说明功能继承关系；没有移动标签或替换安装包。
+- `pnpm docs:lint` 通过，网站静态检查覆盖 313 个 HTML 页面与 32,541 个内部链接和锚点，17 项网站测试通过，`pnpm test` 294/294 通过。
+- 提交 `ea3d73eb` 的 GitHub Vercel 状态为 success。README 指向的 `https://argus-nexus-silk.vercel.app/` 返回 HTTP 200，线上首页含 Ctrl+L 与路径输入内容。
+- Cloudflare 工作流 run `51098746338` 因 `NEXUS_WEBSITE_ENABLED` 未开启而跳过。检查发现其固定配置目标为 `argustask.com`、`dl.argustask.com` 等上游域名，且仓库没有 Cloudflare API Token 和账户 ID。该门禁不应为 Nexus 官网开启。已通过 Vercel 项目完成 Nexus 网站更新，未改动 Cloudflare 配置。
+- 线上 HTTP/HTML 与 Vercel 状态已核实；本机无头浏览器未能启动，未取得截图级目视证据。
+
 ## 2026-12-22 GitHub Release 更新清单修复（已完成）
 
 - GitHub 上传会把安装包名中的空格规范为点号。v0.8.1、v0.8.2、v0.8.6 的 `latest.json` 与 `beta.json` 原先仍用 `%20`，造成更新下载 404。已原地更新这 6 个清单资产，保留安装包、更新说明、签名和已发布标签；v0.8.6 继续为 Latest。
