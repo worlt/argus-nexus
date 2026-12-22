@@ -59,24 +59,116 @@ fn locker_action(locker: &Locker, shell: Option<&Identity>, restarting: bool) ->
 }
 
 /// A path typed or pasted into the dialog, as a full Windows path, or the
-/// locale key of what is wrong with it. Explorer's "Copy as path" wraps the
-/// path in quotes; forward slashes are accepted too.
+/// locale key of what is wrong with it. Accepts the quotes of Explorer's
+/// "Copy as path" and of web pages (straight, curly or corner, even on one
+/// side), `file:` URLs, `%VARIABLE%` names, forward slashes and the doubled
+/// backslashes of code samples.
 fn typed_lock_path(raw: &str) -> Result<String, &'static str> {
-    let trimmed = raw.trim();
-    let unquoted = trimmed
-        .strip_prefix('"')
-        .and_then(|rest| rest.strip_suffix('"'))
-        .unwrap_or(trimmed)
-        .trim();
-    if unquoted.is_empty() {
+    typed_lock_path_with(raw, |name| std::env::var(name).ok())
+}
+
+/// [`typed_lock_path`] with the environment lookup passed in, for tests.
+fn typed_lock_path_with(
+    raw: &str,
+    env: impl Fn(&str) -> Option<String>,
+) -> Result<String, &'static str> {
+    let text = unquote_path(raw);
+    if text.is_empty() {
         return Err("fileLock.error.emptyPath");
     }
-    let path = unquoted.replace('/', "\\");
+    // A URL's `%20` escapes are decoded, so its `%` are no variable names.
+    let text = file_url_path(text).unwrap_or_else(|| expand_env_vars(text, env));
+    let path = collapse_backslashes(&text.replace('/', "\\"));
     // `D:` alone, `D:folder` and `folder\file` depend on a current directory.
     if !std::path::Path::new(&path).is_absolute() {
         return Err("fileLock.error.relativePath");
     }
     Ok(path)
+}
+
+/// The text inside any layers of quotes and spaces. A full path never starts
+/// with a quote, so a leading quote always goes. Paired curly quotes use
+/// different opening and closing characters.
+fn unquote_path(raw: &str) -> &str {
+    let mut text = raw.trim();
+    loop {
+        let Some(first) = text.chars().next() else {
+            return text;
+        };
+        let close = match first {
+            '"' | '\'' => first,
+            '“' => '”',
+            '‘' => '’',
+            '「' => '」',
+            _ => {
+                let Some(rest) = text.strip_suffix(['"', '\'', '”', '’', '」']) else {
+                    return text;
+                };
+                text = rest.trim();
+                continue;
+            }
+        };
+        let Some(rest) = text.strip_prefix(first) else {
+            return text;
+        };
+        let rest = rest.strip_suffix(close).unwrap_or(rest);
+        let inner = rest;
+        text = inner.trim();
+    }
+}
+
+/// The Windows path of a `file:` URL (`file:///C:/My%20Files`,
+/// `file://server/share`), or `None` for other text.
+fn file_url_path(text: &str) -> Option<String> {
+    if !text.get(..5)?.eq_ignore_ascii_case("file:") {
+        return None;
+    }
+    let path = url::Url::parse(text).ok()?.to_file_path().ok()?;
+    path.into_os_string().into_string().ok()
+}
+
+/// `%NAME%` replaced by the variable's value; unknown names and lone `%`
+/// stay as typed, since `%` is allowed in names.
+fn expand_env_vars(text: &str, env: impl Fn(&str) -> Option<String>) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%') {
+            Some(end) if end > 0 => match env(&after[..end]) {
+                Some(value) => {
+                    out.push_str(&value);
+                    rest = &after[end + 1..];
+                }
+                None => {
+                    // The closing `%` may open the next name.
+                    out.push('%');
+                    out.push_str(&after[..end]);
+                    rest = &after[end..];
+                }
+            },
+            _ => {
+                out.push('%');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Runs of backslashes as one, keeping the two that open a network or
+/// device path (`\\server\share`, `\\?\C:\`).
+fn collapse_backslashes(path: &str) -> String {
+    let lead = path.len() - path.trim_start_matches('\\').len();
+    let mut out = String::from(if lead >= 2 { "\\\\" } else { &path[..lead] });
+    for ch in path[lead..].chars() {
+        if !(ch == '\\' && out.ends_with('\\')) {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 /// The lockers "End all" ends, and how many it leaves to their own buttons:
@@ -951,7 +1043,7 @@ mod tests {
     // Named imports keep the glob-imported GPUI `test` macro out of scope.
     use super::{
         Identity, Locker, LockerReply, bulk_end_targets, locker_action, locker_reply,
-        typed_lock_path,
+        typed_lock_path, typed_lock_path_with,
     };
     use argus_core::ProcessBirthMs;
     use serde_json::json;
@@ -1033,8 +1125,54 @@ mod tests {
     }
 
     #[test]
+    fn typed_paths_accept_common_quote_styles_and_doubled_backslashes() {
+        for input in [
+            "'D:\\Projects\\demo'",
+            "“D:\\Projects\\demo”",
+            "‘D:\\Projects\\demo’",
+            "「D:\\Projects\\demo」",
+            "'D:\\Projects\\demo",
+            "D:\\Projects\\demo'",
+            "\"D:\\Projects\\demo",
+        ] {
+            assert_eq!(
+                typed_lock_path(input).as_deref(),
+                Ok("D:\\Projects\\demo"),
+                "input {input:?}"
+            );
+        }
+        assert_eq!(
+            typed_lock_path("D:\\\\Projects\\\\demo").as_deref(),
+            Ok("D:\\Projects\\demo")
+        );
+        assert_eq!(
+            typed_lock_path("\\\\\\\\server\\\\share\\\\folder").as_deref(),
+            Ok("\\\\server\\share\\folder")
+        );
+    }
+
+    #[test]
+    fn typed_paths_decode_file_urls_and_expand_environment_variables() {
+        assert_eq!(
+            typed_lock_path("file:///D:/Projects/My%20Files/demo.txt").as_deref(),
+            Ok("D:\\Projects\\My Files\\demo.txt")
+        );
+        assert_eq!(
+            typed_lock_path_with("%TEST_ROOT%/demo.txt", |name| {
+                (name == "TEST_ROOT").then(|| "D:\\Projects".to_owned())
+            })
+            .as_deref(),
+            Ok("D:\\Projects\\demo.txt")
+        );
+        assert_eq!(
+            typed_lock_path_with("%MISSING%/demo.txt", |_| None),
+            Err("fileLock.error.relativePath")
+        );
+    }
+
+    #[test]
     fn typed_paths_reject_empty_and_relative_input() {
-        for empty in ["", "   ", "\"\"", "\" \""] {
+        for empty in ["", "   ", "\"\"", "\" \"", "''", "“”", "\""] {
             assert_eq!(typed_lock_path(empty), Err("fileLock.error.emptyPath"));
         }
         for relative in ["demo", "Projects\\demo", "D:", "D:demo"] {
