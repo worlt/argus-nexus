@@ -4,6 +4,16 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.6](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.6) - 2026-12-22
+
+### Neue Funktionen
+
+- **Dateisperren suchen**: Dr?cken Sie Strg+L oder verwenden Sie die Schaltfl?che mit dem Schloss in der Seitenleiste, um Prozesse zu finden, die eine Datei oder einen ganzen Ordner verwenden. ?bliche Pfade mit Anf?hrungszeichen, file:-URLs, Umgebungsvariablen und Schr?gstriche werden unterst?tzt. Nach Best?tigung k?nnen mehrere geeignete Prozesse beendet werden.
+
+### Korrekturen
+
+- Es wurde behoben, dass Taskleisten-Messwertkarten nach dem Ber?hren einer Karte beim Ber?hren eines anderen Taskleisten-Messwerts auf dem vorherigen Messwert blieben.
+
 ## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
 
 ### Neue Funktionen
