@@ -6,20 +6,20 @@ Modifications visibles par les utilisateurs dans chaque version d’Argus. Les n
 
 ## [0.8.6](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.6) - 2026-12-22
 
-### Nouvelles fonctionnalit?s
+### Nouvelles fonctionnalités
 
-- **Recherche des verrous de fichiers** : appuyez sur Ctrl+L ou utilisez le bouton de verrou dans la barre des pages pour trouver les processus qui utilisent un fichier ou un dossier entier. Les chemins courants entre guillemets, les URL file:, les variables d?environnement et les formats avec barres obliques sont accept?s. Apr?s confirmation, plusieurs processus pouvant ?tre arr?t?s peuvent l??tre ensemble.
+- **Recherche des verrous de fichiers**: appuyez sur Ctrl+L ou utilisez le bouton de verrou dans la barre des pages pour trouver les processus qui utilisent un fichier ou un dossier entier. Les chemins courants entre guillemets, les URL file:, les variables d’environnement et les formats avec barres obliques sont acceptés. Après confirmation, plusieurs processus pouvant être arrêtés peuvent l’être ensemble.
 
 ### Corrections
 
-- Correction des cartes de mesures de la barre des t?ches qui restaient sur l?ancienne mesure apr?s avoir touch? une carte, puis une autre mesure de la barre des t?ches.
+- Correction des cartes de mesures de la barre des tâches qui restaient sur l’ancienne mesure après avoir touché une carte, puis une autre mesure de la barre des tâches.
 
 ## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
 
 ### Nouvelles fonctionnalités
 
-- **Recherche des verrous de fichiers** : ouvrez-la depuis la barre des pages ou avec Ctrl+L, puis saisissez un chemin pour trouver les processus qui utilisent un fichier ou un dossier. Si plusieurs processus peuvent être arrêtés, confirmez pour les arrêter tous.
-- **Saisie des chemins améliorée** : accepte les chemins entre guillemets copiés depuis l’Explorateur, les apostrophes et guillemets typographiques, les URL `file:`, les `%variables%`, les barres obliques et les barres obliques inverses doublées.
+- **Recherche des verrous de fichiers**: ouvrez-la depuis la barre des pages ou avec Ctrl+L, puis saisissez un chemin pour trouver les processus qui utilisent un fichier ou un dossier. Si plusieurs processus peuvent être arrêtés, confirmez pour les arrêter tous.
+- **Saisie des chemins améliorée**: accepte les chemins entre guillemets copiés depuis l’Explorateur, les apostrophes et guillemets typographiques, les URL `file:`, les `%variables%`, les barres obliques et les barres obliques inverses doublées.
 
 ### Corrections
 

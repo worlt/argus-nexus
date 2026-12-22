@@ -8,11 +8,11 @@ Cambios visibles para el usuario en cada versión de Argus. La numeración sigue
 
 ### Nuevas funciones
 
-- **B?squeda de bloqueos de archivos**: pulsa Ctrl+L o usa el bot?n del candado en la barra de p?ginas para encontrar procesos que usan un archivo o una carpeta completa. Admite formatos habituales con comillas, URL file:, variables de entorno y barras. Confirma para finalizar varios procesos aptos.
+- **Búsqueda de bloqueos de archivos**: pulsa Ctrl+L o usa el botón del candado en la barra de páginas para encontrar procesos que usan un archivo o una carpeta completa. Admite formatos habituales con comillas, URL file:, variables de entorno y barras. Confirma para finalizar varios procesos aptos.
 
 ### Correcciones
 
-- Se corrigi? que las tarjetas de lecturas de la barra de tareas permanecieran en la lectura anterior al tocar una tarjeta y despu?s otra lectura.
+- Se corrigió que las tarjetas de lecturas de la barra de tareas permanecieran en la lectura anterior al tocar una tarjeta y después otra lectura.
 
 ## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
 
