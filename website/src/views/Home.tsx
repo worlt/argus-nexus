@@ -491,7 +491,7 @@ export function Home({ lang, demo }: { lang: Language; demo: ReactNode }) {
           {(
             <aside className="cell drop" data-spotlight="" data-motion="" data-still="" data-markdown="skip">
               <h3>{localize(lang, en ? "Drop a file here" : "把文件拖到这里")}</h3>
-              <p>{localize(lang, en ? "Only file names are read. Results are simulated in the browser; files stay on the device." : "只读取文件名，在浏览器内演示查询结果，不会上传。")}</p>
+              <p>{localize(lang, en ? "The browser demo uses dropped file names and the typed path to show simulated results. It never reads or uploads file contents." : "浏览器演示只用拖入文件的名称和输入的路径文字显示模拟结果，不读取或上传文件内容。")}</p>
               <FileDrop />
             </aside>
           )}

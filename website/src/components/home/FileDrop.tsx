@@ -10,10 +10,10 @@ export default function FileDrop() {
   const [result, setResult] = useState<LockResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [over, setOver] = useState(false);
-  const files = (names: string[], folder: boolean) => {
+  const files = (names: string[], folder: boolean, typedPath?: string) => {
     setChecking(true);
     setTimeout(() => {
-      setResult(inspect(names, folder, processes));
+      setResult({ ...inspect(names, folder, processes), ...(typedPath ? { typedPath } : {}) });
       setChecking(false);
     }, 420);
   };

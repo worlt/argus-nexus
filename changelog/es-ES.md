@@ -8,7 +8,7 @@ Cambios visibles para el usuario en cada versión de Argus. La numeración sigue
 
 ### Nuevas funciones
 
-- **Búsqueda de bloqueos de archivos**: pulsa Ctrl+L o usa el botón del candado en la barra de páginas para encontrar procesos que usan un archivo o una carpeta completa. Admite formatos habituales con comillas, URL file:, variables de entorno y barras. Confirma para finalizar varios procesos aptos.
+- **Mejoras en la búsqueda de archivos**: Argus 0.8.0 ya permitía arrastrar archivos y carpetas a la ventana para encontrar los procesos que los usan. Nexus añade un botón en la barra de páginas, Ctrl+L, entrada de rutas en formatos habituales y finalización conjunta tras confirmarla.
 
 ### Correcciones
 

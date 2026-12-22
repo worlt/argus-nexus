@@ -138,7 +138,21 @@ If the old instance takes too long to exit and the restart times out, click **Ru
 
 ## File Locks
 
-Click the lock button **Unlock files** at the right of the page bar, press Ctrl+L, choose **Unlock files…** from the **More actions** menu, or drag and drop a file or folder directly onto the window or dialog to inspect file locks (an elevated window also accepts files dragged from a standard-permission file manager). In the dialog, type or paste the full path of a file or folder (such as `D:\Projects\demo`) into the box at the top and press Enter or click **Check**; the quotes that File Explorer's "Copy as path" adds are removed.
+Argus 0.8.0 already supported dropping files and folders onto the window to find the processes using them. Nexus keeps that workflow and adds the **Unlock files** button at the right of the page bar and the Ctrl+L shortcut. The same command is also available from **More actions**. A file or folder can still be dropped directly onto the window or dialog. An elevated window also accepts files dragged from a standard-permission file manager.
+
+In the dialog, type or paste a full path into the box at the top, then press Enter or click **Check**. Common formats include:
+
+| Format | Example |
+| --- | --- |
+| Windows absolute path | `D:\Projects\demo.txt` |
+| Explorer path in quotes | `"D:\Projects\demo file.txt"` |
+| `file:` URL | `file:///D:/Projects/My%20Files/demo.txt` |
+| Environment variable | `%USERPROFILE%\Downloads\demo.zip` |
+| Forward slashes | `D:/Projects/demo.txt` |
+| Repeated backslashes | `D:\\Projects\\demo.txt` |
+| UNC network path | `\\server\share\demo.txt` |
+
+Common surrounding quotes are removed, `file:` URLs are decoded, `%VARIABLE%` values are expanded, and slash forms are normalized. The final path must be absolute. Relative paths prompt for a full path.
 
 Queries combine Restart Manager and handle scanning, deduplicating by process to show the matching path and handle count. Handle scanning runs through the authorized privileged service when available, or falls back to the current account's permissions. Symbolic links, network drives, and protected processes may return partial results; see [Known issues](../known-issues.md). When the locking process is the current desktop's Windows Explorer, the action button shows **Restart**; other processes can be closed with **End** to release the lock.
 

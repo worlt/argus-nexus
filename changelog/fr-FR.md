@@ -8,7 +8,7 @@ Modifications visibles par les utilisateurs dans chaque version d’Argus. Les n
 
 ### Nouvelles fonctionnalités
 
-- **Recherche des verrous de fichiers**: appuyez sur Ctrl+L ou utilisez le bouton de verrou dans la barre des pages pour trouver les processus qui utilisent un fichier ou un dossier entier. Les chemins courants entre guillemets, les URL file:, les variables d’environnement et les formats avec barres obliques sont acceptés. Après confirmation, plusieurs processus pouvant être arrêtés peuvent l’être ensemble.
+- **Recherche des fichiers utilisés améliorée**: Argus 0.8.0 permettait déjà de déposer des fichiers et dossiers dans la fenêtre pour trouver les processus qui les utilisent. Nexus ajoute un bouton dans la barre des pages, Ctrl+L, la saisie de chemins dans des formats courants et l’arrêt groupé après confirmation.
 
 ### Corrections
 

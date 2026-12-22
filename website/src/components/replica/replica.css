@@ -4955,6 +4955,31 @@ button.a-th:active {
   display: flex;
   flex-direction: column;
 }
+.a-lock-entry {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 16px;
+}
+.a-lock-entry input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--a-stroke);
+  border-bottom: 2px solid var(--a-accent);
+  border-radius: 6px;
+  background: var(--a-layer);
+  color: var(--a-ink);
+  font: inherit;
+}
+.a-lock-entry input::placeholder {
+  color: var(--a-ink-3);
+  opacity: 1;
+}
+.a-lock-entry input:focus-visible {
+  outline: 2px solid var(--a-accent);
+  outline-offset: 2px;
+}
 .a-lock-paths {
   display: flex;
   flex-direction: column;

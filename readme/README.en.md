@@ -43,7 +43,23 @@ This is a single test on one computer, intended to show the difference between m
 - **Argus data import**: preview and select settings and interface preferences to import. Source files remain unchanged, and the import can be undone. History is not imported by default.
 - **History snapshot management**: view and manage imported snapshots in read-only mode while keeping the original files unchanged.
 - **Nexus installation identity**: the installed application uses `ArgusNexus.exe` and maintains compatibility with existing `argus.exe` launch entries and update settings.
-- **File-lock lookup**: press Ctrl+L or use the lock button in the page bar to find processes using a file or folder. Paste common quoted, URL, environment-variable, and slash formats. Confirm to end multiple eligible processes.
+- **File-lock lookup enhancements**: Argus 0.8.0 already supported dragging files and folders into the window to find processes using them. Nexus adds a page-bar lock button, Ctrl+L, typed paths in common formats, and confirmed batch ending.
+
+### File path formats
+
+The path field accepts these common forms. Environment variables are expanded first, and the resulting path must be absolute.
+
+| Format | Example |
+| --- | --- |
+| Windows absolute path | `D:\Projects\demo.txt` |
+| Explorer path in quotes | `"D:\Projects\demo file.txt"` |
+| `file:` URL | `file:///D:/Projects/My%20Files/demo.txt` |
+| Environment variable | `%USERPROFILE%\Downloads\demo.zip` |
+| Forward slashes | `D:/Projects/demo.txt` |
+| Repeated backslashes | `D:\\Projects\\demo.txt` |
+| UNC network path | `\\server\share\demo.txt` |
+
+Relative paths are rejected.
 
 ## Argus 0.8.0 upstream baseline
 

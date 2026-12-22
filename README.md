@@ -45,9 +45,28 @@
 <td width="50%" valign="top"><b>Nexus 安装身份与兼容</b><br>安装主程序使用 <code>ArgusNexus.exe</code>。升级时会刷新并保留旧 <code>argus.exe</code> 启动入口，同时兼容既有数据导入和更新设置。</td>
 </tr>
 <tr>
-<td colspan="2" valign="top"><b>文件占用查询</b><br>按 Ctrl+L 或点页面栏的锁形按钮，输入文件或文件夹路径查找占用进程；支持多种常见粘贴格式，并可在确认后批量结束可结束的进程。详见<a href="docs/guide/README.md#文件占用">文件占用指南</a>。</td>
+<td colspan="2" valign="top"><b>文件占用查询增强</b><br>延续 Argus v0.8.0 的拖放查询，新增页面栏锁形入口、Ctrl+L、多种路径输入格式和确认后批量结束。详见<a href="docs/guide/README.md#文件占用">文件占用指南</a>。</td>
 </tr>
 </table>
+
+### 文件占用路径格式
+
+可单击页面栏的锁形按钮或按 Ctrl+L 打开对话框，也可从“更多操作”进入并输入路径。常见格式如下：
+
+| 格式 | 示例 |
+| --- | --- |
+| Windows 绝对路径 | `D:\Projects\demo.txt` |
+| 资源管理器复制的带引号路径 | `"D:\Projects\demo file.txt"` |
+| `file:` 网址 | `file:///D:/Projects/My%20Files/demo.txt` |
+| 环境变量 | `%USERPROFILE%\Downloads\demo.zip` |
+| 正斜杠 | `D:/Projects/demo.txt` |
+| 重复反斜杠 | `D:\\Projects\\demo.txt` |
+| UNC 网络路径 | `\\server\share\demo.txt` |
+
+环境变量先展开。最终路径必须是绝对路径，相对路径会被拒绝。
+
+<p align="center"><img src="docs/images/nexus/file-lock-enhancement.png" width="100%" alt="解除文件占用对话框显示路径输入、多个占用进程和全部结束按钮"></p>
+<p align="center"><sub>Argus Nexus 隔离测试界面，结果为模拟数据</sub></p>
 
 ### 极轻量模式内存实测
 

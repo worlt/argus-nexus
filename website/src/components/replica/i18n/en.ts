@@ -834,6 +834,8 @@ export const exact: Record<string, string> = {
   "显示本机配置": "Show PC specifications",
   "单击应用或进程查看详细信息，再次单击取消选中。": "Select an app or process to see its details. Select it again to clear the selection.",
   "将文件或文件夹拖放到窗口，或": "Drop files or folders onto the window, or",
+  "输入或粘贴文件、文件夹的完整路径，按 Enter 检查": "Enter or paste a full file or folder path, then press Enter to check",
+  "检查": "Check",
   "选择文件": "Choose file",
   "选择文件夹": "Choose folder",
   "重新检查": "Check again",

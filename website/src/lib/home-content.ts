@@ -50,7 +50,7 @@ export const differences = (lang: Language): Difference[] =>
   localize(lang, lang !== "zh"
     ? [
         ["Which process holds a port", "The Connections page lists TCP and UDP endpoints; search for an exact port and close a connection", "Not available; use Resource Monitor or the command line", "connections"],
-        ["Which process locks a file", "Drop the file or folder on the window, then end the holder", "Not available; use Resource Monitor", null],
+        ["Which process locks a file", "Argus 0.8.0 already supported drag-and-drop file lookup; Nexus adds a page-bar button, Ctrl+L, flexible path input, and confirmed batch ending.", "Not available; use Resource Monitor", null],
         ["Parent and child processes", "A process tree view", "Grouped by app only", "tree"],
         ["Disk reads and writes", "Separate read, write and I/O rates per process", "One combined Disk column", "list"],
         ["Disk health and wear", "The disk's details page shows health, remaining life, temperature and SMART attributes", "Model, capacity and transfer rates only", "disk-details"],
@@ -65,7 +65,7 @@ export const differences = (lang: Language): Difference[] =>
       ]
     : [
         ["哪个进程占用了端口", "连接页列出 TCP、UDP 端点，可按端口精确搜索、断开连接", "无，需要资源监视器或命令行", "connections"],
-        ["哪个进程锁住了文件", "把文件或文件夹拖进窗口即可查找，并可直接结束", "无，需要资源监视器", null],
+        ["哪个进程锁住了文件", "延续 Argus 原有的拖放查询，Nexus 增加页面栏入口、Ctrl+L、多种路径输入和确认后批量结束", "无，需要资源监视器", null],
         ["进程的父子关系", "进程树视图", "仅按应用分组", "tree"],
         ["磁盘读写分开看", "每个进程分别显示读取、写入与 I/O 速率", "进程页只有合计的“磁盘”列", "list"],
         ["磁盘健康与寿命", "磁盘详情页显示健康状况、剩余寿命、温度与 SMART 属性", "只有型号、容量与读写速率", "disk-details"],

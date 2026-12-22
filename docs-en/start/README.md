@@ -19,7 +19,7 @@ The table below lists the main features of Argus Nexus. Features without a Nexus
 | History | Pick a time range and click any point on the chart to inspect the busiest processes at that moment | [History](../guide/history.md) |
 | Services and startup | Start, stop, and delete services, change startup types; enable, disable, or delete startup apps | [Services and startup](../guide/services.md) |
 | Connections | Look up connections and owning processes by port, and close connections directly | [Connections](../guide/connections.md) |
-| File locks | Drag a file or folder into the window to list every process holding it open | [File locks](../guide/README.md#file-locks) |
+| File-lock lookup enhancements | Keeps Argus drag-and-drop lookup and adds Ctrl+L, typed paths, and confirmed batch ending | [File locks](../guide/README.md#file-locks) |
 | Process tuning | Set priority, enable efficiency mode, or add rules applied automatically on every launch | [Processes](../guide/processes.md) |
 | Tray and monitors | Live CPU usage in the tray icon, plus persistent desktop monitor and taskbar monitor | [Background mode, tray, and shortcuts](../guide/resident-mode.md) |
 | Replace Task Manager | Replace Windows Task Manager so Ctrl+Shift+Esc opens Argus | [Replace Task Manager](../guide/settings/task-manager.md) |

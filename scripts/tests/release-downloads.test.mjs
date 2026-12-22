@@ -49,10 +49,10 @@ test("stable and prerelease GitHub notes include both artifact names and the bil
     assert(body.includes("- Example release change."));
     assert.equal(body.split("## 下载文件说明 / Download files").length - 1, 1);
     for (const file of [
-      `Argus Nexus_${version}_x64-setup.exe`,
-      `Argus Nexus_${version}_arm64-setup.exe`,
-      `Argus Nexus_${version}_x64.exe`,
-      `Argus Nexus_${version}_arm64.exe`,
+      `Argus.Nexus_${version}_x64-setup.exe`,
+      `Argus.Nexus_${version}_arm64-setup.exe`,
+      `Argus.Nexus_${version}_x64.exe`,
+      `Argus.Nexus_${version}_arm64.exe`,
     ])
       assert.equal(body.split(file).length - 1, 2, file);
     assert(body.includes("安装版（推荐）"));
@@ -77,7 +77,7 @@ test("the guide stays bilingual when an older release has no translated changes"
   const body = f.run("notes", "0.1.0");
   assert(body.includes("### 简体中文"));
   assert(body.includes("### English"));
-    assert(body.includes("Argus Nexus_0.1.0_x64-setup.exe"));
+    assert(body.includes("Argus.Nexus_0.1.0_x64-setup.exe"));
 });
 
 test("the GitHub download guide does not enter signed in-app release notes", async t => {

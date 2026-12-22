@@ -8,7 +8,7 @@ User-visible changes in each Argus release. Versions follow [Semantic Versioning
 
 ### Features
 
-- **File-lock lookup**: press Ctrl+L or use the lock button in the page bar to find processes using a file or an entire folder. Common quoted paths, file: URLs, environment variables, and slash formats are supported. Confirm to end multiple eligible processes.
+- **File-use lookup enhancements**: Argus 0.8.0 already supported dragging files and folders into the window to find processes using them. Nexus adds a page-bar lock button, Ctrl+L, common typed path formats, and confirmed batch ending.
 
 ### Fixes
 
