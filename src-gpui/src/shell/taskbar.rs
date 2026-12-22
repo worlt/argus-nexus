@@ -200,6 +200,12 @@ fn point(l: LPARAM) -> [i32; 2] {
     ]
 }
 
+/// A card that is still open should follow the pointer when it returns from
+/// the card to another reading, even if that movement starts a new hover.
+fn should_replace_open_card(resting: bool, card_open: bool) -> bool {
+    resting || card_open
+}
+
 pub(crate) fn shown_rect() -> Option<[i32; 4]> {
     *SHOWN.lock().unwrap()
 }
@@ -1449,7 +1455,10 @@ impl Worker {
         let under = self.layout.at(at[0], at[1]).cloned();
         if under != self.under {
             self.under = under;
-            if self.resting {
+            if should_replace_open_card(
+                self.resting,
+                super::RUNTIME.taskbar_card.load(Ordering::Relaxed),
+            ) {
                 self.note_hovered(window);
                 self.ask(Action::Rest);
             }
@@ -1969,7 +1978,7 @@ fn widgets_shown() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Geometry, Room, rooms, widgets_allowed};
+    use super::{Geometry, Room, rooms, should_replace_open_card, widgets_allowed};
     use crate::settings::TaskbarPlace;
 
     #[test]
@@ -2040,6 +2049,13 @@ mod tests {
         // Two seconds apart, and at once after the new settings and the
         // change of the displays.
         assert_eq!(looked, [0, 4, 5, 9, 11]);
+    }
+
+    #[test]
+    fn an_open_card_follows_a_new_taskbar_reading_after_touch() {
+        assert!(should_replace_open_card(false, true));
+        assert!(should_replace_open_card(true, false));
+        assert!(!should_replace_open_card(false, false));
     }
 
     #[test]
