@@ -4,6 +4,16 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.6](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.6) - 2026-12-22
+
+### Features
+
+- **File-lock lookup**: press Ctrl+L or use the lock button in the page bar to find processes using a file or an entire folder. Common quoted paths, file: URLs, environment variables, and slash formats are supported. Confirm to end multiple eligible processes.
+
+### Fixes
+
+- Fixed taskbar reading cards staying on the previous reading after touching a card and then touching another taskbar reading.
+
 ## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
 
 ### Features

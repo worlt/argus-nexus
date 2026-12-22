@@ -4,6 +4,16 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.6](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.6) - 2026-12-22
+
+### Nouvelles fonctionnalit?s
+
+- **Recherche des verrous de fichiers** : appuyez sur Ctrl+L ou utilisez le bouton de verrou dans la barre des pages pour trouver les processus qui utilisent un fichier ou un dossier entier. Les chemins courants entre guillemets, les URL file:, les variables d?environnement et les formats avec barres obliques sont accept?s. Apr?s confirmation, plusieurs processus pouvant ?tre arr?t?s peuvent l??tre ensemble.
+
+### Corrections
+
+- Correction des cartes de mesures de la barre des t?ches qui restaient sur l?ancienne mesure apr?s avoir touch? une carte, puis une autre mesure de la barre des t?ches.
+
 ## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
 
 ### Nouvelles fonctionnalités
