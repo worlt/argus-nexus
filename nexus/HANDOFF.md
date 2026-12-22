@@ -1,7 +1,9 @@
 ## 2026-12-22 0.8.5 测试版 扩展解除文件占用路径写法
 
 - `typed_lock_path` 新增单引号、中文弯引号和角引号、单边引号、`file:` URL、`%变量%` 展开和重复反斜杠整理。
-- 新增 4 项路径单元测试，已通过；`cargo fmt --all -- --check` 通过。完整检查、版本标签和安装包待完成。
+- 验证：路径定向测试 4/4；`argus` 库测试 512 通过、10 忽略；`cargo clippy -p argus --lib -- -D warnings`、格式检查、文档检查、verify 脚本测试 15/15、`release.mjs verify v0.8.5` 均通过。
+- 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.5_x64-setup.exe`，11,481,125 字节，SHA-256 `aedcc96fbd7cbb8585a4c68b4b8a2f8f6237e56355bb6e2c6587513152ff911b`。主程序文件版本为 0.8.5。NSIS 有既有 `SkipIfPassive` 未引用警告，打包成功。
+- 提交 `10c11e9d` 与版本提交标签 `v0.8.5` 均在本地，未推送。其他语言更新日志保留脚本生成的英文原文，尚未翻译。
 
 ## 2026-12-22 0.8.4 测试版：解除文件占用（已提交，待用户安装实测）
 
