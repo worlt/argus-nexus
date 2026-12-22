@@ -4,6 +4,16 @@
 
 Argus의 버전별 사용자 변경 사항입니다. 버전 번호는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다. 이 문서는 [중국어 간체 업데이트 기록](zh-CN.md)을 항목별로 번역한 것입니다.
 
+## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
+
+### 새 기능
+
+- unlock files from the page bar, a typed path or end all lockers ([5064751](https://github.com/worlt/argus-nexus/commit/506475131f2a5f5313d0b5a510760d4fd38747e7))
+
+### 수정
+
+- open tray-mode cards after first sample and stop service with Argus ([3b7b848](https://github.com/worlt/argus-nexus/commit/3b7b848936a70fe0444e38662ece7dcdd37132d0))
+
 ## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
 
 ### 수정
