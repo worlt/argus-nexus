@@ -136,3 +136,28 @@ test("manifest includes both x64 and arm64 platforms when --arm64 is supplied", 
   assert.equal(out.platforms["windows-aarch64-nsis"].signature, "sig-arm64");
   assert.equal(out.platforms["windows-aarch64"].url, "https://github.com/fixture/argus/releases/download/v1.2.3/Argus_1.2.3_arm64-setup.exe");
 });
+
+test("Nexus manifest URLs match GitHub's dot-normalized release asset names", async t => {
+  const f = await fixture(t, "1.2.3");
+  await writeFile(join(f.root, "Argus Nexus_1.2.3_x64-setup.exe.sig"), "sig-x64\n");
+  await writeFile(join(f.root, "Argus Nexus_1.2.3_arm64-setup.exe.sig"), "sig-arm64\n");
+  const out = JSON.parse(
+    f.run(
+      "manifest",
+      "1.2.3",
+      "Argus Nexus_1.2.3_x64-setup.exe",
+      "Argus Nexus_1.2.3_x64-setup.exe.sig",
+      "--arm64",
+      "Argus Nexus_1.2.3_arm64-setup.exe",
+      "Argus Nexus_1.2.3_arm64-setup.exe.sig",
+    ),
+  );
+  assert.equal(
+    out.platforms["windows-x86_64"].url,
+    "https://github.com/fixture/argus/releases/download/v1.2.3/Argus.Nexus_1.2.3_x64-setup.exe",
+  );
+  assert.equal(
+    out.platforms["windows-aarch64"].url,
+    "https://github.com/fixture/argus/releases/download/v1.2.3/Argus.Nexus_1.2.3_arm64-setup.exe",
+  );
+});
