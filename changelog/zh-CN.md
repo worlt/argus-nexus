@@ -4,6 +4,16 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
+
+### 新功能
+
+- unlock files from the page bar, a typed path or end all lockers ([5064751](https://github.com/worlt/argus-nexus/commit/506475131f2a5f5313d0b5a510760d4fd38747e7))
+
+### 修复
+
+- open tray-mode cards after first sample and stop service with Argus ([3b7b848](https://github.com/worlt/argus-nexus/commit/3b7b848936a70fe0444e38662ece7dcdd37132d0))
+
 ## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
 
 ### 修复

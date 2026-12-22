@@ -4,6 +4,16 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
+
+### Neue Funktionen
+
+- unlock files from the page bar, a typed path or end all lockers ([5064751](https://github.com/worlt/argus-nexus/commit/506475131f2a5f5313d0b5a510760d4fd38747e7))
+
+### Fehlerbehebungen
+
+- open tray-mode cards after first sample and stop service with Argus ([3b7b848](https://github.com/worlt/argus-nexus/commit/3b7b848936a70fe0444e38662ece7dcdd37132d0))
+
 ## [0.8.3](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.3) - 2026-12-22
 
 ### Fehlerbehebungen
