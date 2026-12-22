@@ -4,6 +4,16 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.6](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.6) - 2026-12-22
+
+### 新功能
+
+- **文件占用查询**：从页面栏或按 Ctrl+L 查询文件或整个文件夹的占用进程；支持常见的引号、`file:` 网址、环境变量及斜杠写法，并可确认后批量结束可结束的进程。
+
+### 修复
+
+- 修复触摸任务栏读数卡片后，继续触摸其他任务栏读数时卡片未及时切换的问题。
+
 ## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
 
 ### 新功能
