@@ -8,7 +8,7 @@
 
 Proyecto independiente basado en Argus 0.8.0, mantenido por **worlt**.
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README-Nexus-en.md) · **Español** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · **Español** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 [Funciones de Nexus](#funciones-de-argus-nexus) · [Memoria](#prueba-de-memoria-en-un-pc) · [Argus upstream](https://github.com/Ray-lea/Argus) · [Descargas](#descargas) · [Documentación](#documentación) · [Sitio web](https://argus-nexus-silk.vercel.app)
 
@@ -29,6 +29,10 @@ Es posible previsualizar y seleccionar la configuración antes de importarla. Lo
 ### Identidad de instalación y monitor de la barra de tareas
 
 El ejecutable instalado usa `ArgusNexus.exe` y conserva la compatibilidad con las entradas existentes de `argus.exe`. El monitor de la barra de tareas añade **potencia** y **potencia de carga**. La carga es positiva y la descarga negativa.
+
+### Búsqueda de bloqueos de archivos
+
+Pulsa Ctrl+L o el botón de candado de la barra de páginas e introduce la ruta de un archivo o carpeta para encontrar los procesos que la usan. Admite varios formatos de ruta habituales y permite finalizar varios procesos aptos tras confirmarlo.
 
 ## Prueba de memoria en un PC
 

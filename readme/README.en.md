@@ -43,6 +43,7 @@ This is a single test on one computer, intended to show the difference between m
 - **Argus data import**: preview and select settings and interface preferences to import. Source files remain unchanged, and the import can be undone. History is not imported by default.
 - **History snapshot management**: view and manage imported snapshots in read-only mode while keeping the original files unchanged.
 - **Nexus installation identity**: the installed application uses `ArgusNexus.exe` and maintains compatibility with existing `argus.exe` launch entries and update settings.
+- **File-lock lookup**: press Ctrl+L or use the lock button in the page bar to find processes using a file or folder. Paste common quoted, URL, environment-variable, and slash formats. Confirm to end multiple eligible processes.
 
 ## Argus 0.8.0 upstream baseline
 

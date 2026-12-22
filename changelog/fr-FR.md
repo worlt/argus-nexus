@@ -4,11 +4,17 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
-## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
+
+### Nouvelles fonctionnalités
+
+- **Recherche des verrous de fichiers** : ouvrez-la depuis la barre des pages ou avec Ctrl+L, puis saisissez un chemin pour trouver les processus qui utilisent un fichier ou un dossier. Si plusieurs processus peuvent être arrêtés, confirmez pour les arrêter tous.
+- **Saisie des chemins améliorée** : accepte les chemins entre guillemets copiés depuis l’Explorateur, les apostrophes et guillemets typographiques, les URL `file:`, les `%variables%`, les barres obliques et les barres obliques inverses doublées.
 
 ### Corrections
 
-- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+- Correction des cartes de lecture qui ne s’ouvraient pas après le premier échantillon en mode zone de notification, et du service privilégié qui restait actif après la fermeture d’Argus.
+- Correction du changement de carte de lecture de la barre des tâches après un retour tactile depuis une carte vers une autre mesure.
 
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 

@@ -4,11 +4,17 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
-## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
+
+### Nuevas funciones
+
+- **Búsqueda de bloqueos de archivos**: ábrela desde la barra de páginas o con Ctrl+L e introduce una ruta para buscar procesos que usan un archivo o una carpeta. Si se pueden finalizar varios procesos, puedes confirmarlo para finalizarlos todos.
+- **Mejoras al introducir rutas**: acepta rutas entrecomilladas copiadas del Explorador, comillas simples y tipográficas, URL `file:`, `%variables%`, barras diagonales y barras inversas duplicadas.
 
 ### Correcciones
 
-- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+- Se corrigió la falta de apertura de las tarjetas de lectura tras la primera muestra en el modo de bandeja y que el servicio privilegiado siguiera activo al salir de Argus.
+- Se corrigió el cambio de tarjeta de lectura de la barra de tareas al volver desde una tarjeta con un toque.
 
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 

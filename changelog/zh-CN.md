@@ -4,11 +4,17 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
-## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
+
+### 新功能
+
+- **文件占用查询**：可从页面栏或 Ctrl+L 打开，输入路径查询文件或文件夹；有多个可结束的占用进程时，可确认后全部结束。
+- **路径输入优化**：支持资源管理器复制的带引号路径、单引号和中文引号、`file:` 网址、`%变量%`、正斜杠及重复反斜杠。
 
 ### 修复
 
-- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+- 修复托盘模式首次采样后读数卡片未打开，以及 Argus 退出时特权服务未停止的问题。
+- 修复从读数卡片触摸返回任务栏后，触摸其他读数不能立即切换卡片的问题。
 
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 

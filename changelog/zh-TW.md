@@ -4,11 +4,17 @@
 
 Argus 各版本的使用者可見變更。版本編號遵循[語意化版本](https://semver.org/lang/zh-TW/)。本檔案譯自[簡體中文更新記錄](zh-CN.md)，與原文逐項對應。
 
-## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
+
+### 新功能
+
+- **檔案占用查詢**：可從頁面列或 Ctrl+L 開啟，輸入路徑查詢檔案或資料夾；有多個可結束的占用程序時，可確認後全部結束。
+- **路徑輸入最佳化**：支援檔案總管複製的引號路徑、單引號與彎引號、`file:` 網址、`%變數%`、正斜線及重複反斜線。
 
 ### 修正
 
-- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+- 修正系統匣模式首次取樣後讀數卡片未開啟，以及 Argus 結束時特權服務未停止的問題。
+- 修正從讀數卡片觸控返回工作列後，觸控其他讀數無法立即切換卡片的問題。
 
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 

@@ -4,7 +4,7 @@
 
 Независимый проект на основе Argus 0.8.0, который поддерживает **worlt**.
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README-Nexus-en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · **Русский**
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · **Русский**
 
 [Возможности Nexus](#возможности-argus-nexus) · [Argus upstream](https://github.com/Ray-lea/Argus) · [Загрузки](#загрузки) · [Документация](#документация) · [Сайт](https://argus-nexus-silk.vercel.app)
 
@@ -21,6 +21,10 @@
 ### Монитор панели задач
 
 Монитор панели задач показывает **мощность** и **мощность зарядки**. При зарядке значение положительное, при разрядке отрицательное.
+
+### Поиск блокировок файлов
+
+Нажмите Ctrl+L или кнопку с замком на панели страниц и укажите путь к файлу или папке, чтобы найти использующие их процессы. Поддерживаются распространённые форматы вставки путей. После подтверждения можно завершить сразу несколько подходящих процессов.
 
 ## Argus upstream
 

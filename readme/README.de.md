@@ -4,7 +4,7 @@
 
 Eigenständiges Projekt auf Basis von Argus 0.8.0, gepflegt von **worlt**.
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README-Nexus-en.md) · [Español](README.es.md) · **Deutsch** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · **Deutsch** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 [Nexus-Funktionen](#argus-nexus-funktionen) · [Argus upstream](https://github.com/Ray-lea/Argus) · [Downloads](#downloads) · [Dokumentation](#dokumentation) · [Website](https://argus-nexus-silk.vercel.app)
 
@@ -21,6 +21,10 @@ Einstellungen können vor dem Import ausgewählt und der Import kann rückgängi
 ### Taskleistenmonitor
 
 Der Taskleistenmonitor zeigt **Leistung** und **Ladeleistung**. Beim Laden ist der Wert positiv, beim Entladen negativ.
+
+### Dateisperren suchen
+
+Mit Strg+L oder der Schaltfläche mit dem Schlosssymbol in der Seitenleiste lassen sich Prozesse finden, die eine Datei oder einen Ordner verwenden. Gängige kopierte Pfadformate werden unterstützt. Mehrere geeignete Prozesse können nach Bestätigung beendet werden.
 
 ## Argus upstream
 

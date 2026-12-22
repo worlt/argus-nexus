@@ -4,11 +4,17 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
-## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
+
+### Features
+
+- **File-lock lookup**: Open it from the page bar or with Ctrl+L, then enter a path to find processes using a file or folder. When multiple lockers can be ended, confirm to end them all.
+- **Path input improvements**: Accepts quoted paths copied from File Explorer, single and curly quotes, `file:` URLs, `%variables%`, forward slashes, and doubled backslashes.
 
 ### Fixes
 
-- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+- Fixed reading cards failing to open after the first sample in tray mode, and the privileged service staying active after Argus exits.
+- Fixed taskbar reading cards failing to switch immediately when touch returns from a card to another reading.
 
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 

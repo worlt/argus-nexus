@@ -15,7 +15,7 @@
 
 <br>
 
-**简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README-Nexus-en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
+**简体中文** · [繁體中文](readme/README.zh-TW.md) · [English](readme/README.en.md) · [Español](readme/README.es.md) · [Deutsch](readme/README.de.md) · [日本語](readme/README.ja.md) · [한국어](readme/README.ko.md) · [Français](readme/README.fr.md) · [Русский](readme/README.ru.md)
 
 [Nexus 新增功能](#argus-nexus-新增功能) · [极轻量模式实测](#极轻量模式内存实测) · [Argus 上游](https://github.com/Ray-lea/Argus) · [下载](#下载) · [文档](#文档) · [官网](https://argus-nexus-silk.vercel.app)
 
@@ -43,6 +43,9 @@
 <tr>
 <td width="50%" valign="top"><b>历史快照管理</b><br>导入的历史快照可在应用内只读查看和管理，原始文件保持不变。</td>
 <td width="50%" valign="top"><b>Nexus 安装身份与兼容</b><br>安装主程序使用 <code>ArgusNexus.exe</code>。升级时会刷新并保留旧 <code>argus.exe</code> 启动入口，同时兼容既有数据导入和更新设置。</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><b>文件占用查询</b><br>按 Ctrl+L 或点页面栏的锁形按钮，输入文件或文件夹路径查找占用进程；支持多种常见粘贴格式，并可在确认后批量结束可结束的进程。详见<a href="docs/guide/README.md#文件占用">文件占用指南</a>。</td>
 </tr>
 </table>
 

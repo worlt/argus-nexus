@@ -4,7 +4,7 @@
 
 Projet indépendant basé sur Argus 0.8.0, maintenu par **worlt**.
 
-[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README-Nexus-en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Français** · [Русский](README.ru.md)
+[简体中文](../README.md) · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Français** · [Русский](README.ru.md)
 
 [Fonctions Nexus](#fonctions-dargus-nexus) · [Argus upstream](https://github.com/Ray-lea/Argus) · [Téléchargements](#téléchargements) · [Documentation](#documentation) · [Site web](https://argus-nexus-silk.vercel.app)
 
@@ -21,6 +21,10 @@ Les réglages peuvent être prévisualisés avant l'importation. Les fichiers d'
 ### Moniteur de la barre des tâches
 
 Le moniteur affiche la **puissance** et la **puissance de charge**. La charge est positive et la décharge négative.
+
+### Recherche des verrous de fichiers
+
+Appuyez sur Ctrl+L ou sur le bouton de verrou de la barre des pages, puis saisissez le chemin d’un fichier ou d’un dossier pour trouver les processus qui l’utilisent. Les formats de chemins courants sont acceptés et plusieurs processus admissibles peuvent être arrêtés après confirmation.
 
 ## Argus upstream
 

@@ -4,11 +4,17 @@
 
 Argus의 버전별 사용자 변경 사항입니다. 버전 번호는 [유의적 버전](https://semver.org/lang/ko/)을 따릅니다. 이 문서는 [중국어 간체 업데이트 기록](zh-CN.md)을 항목별로 번역한 것입니다.
 
-## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.4...v0.8.5) - 2026-12-22
+## [0.8.5](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.5) - 2026-12-22
+
+### 새 기능
+
+- **파일 잠금 검색**: 페이지 바 또는 Ctrl+L로 열고 경로를 입력해 파일이나 폴더를 사용 중인 프로세스를 찾습니다. 종료할 수 있는 잠금 프로세스가 여러 개면 확인 후 모두 종료할 수 있습니다.
+- **경로 입력 개선**: 파일 탐색기에서 복사한 따옴표 경로, 작은따옴표와 곡선 따옴표, `file:` URL, `%변수%`, 슬래시 및 중복 백슬래시를 지원합니다.
 
 ### 수정
 
-- **file-lock:** accept common pasted path formats ([10c11e9](https://github.com/worlt/argus-nexus/commit/10c11e9d197747a5ad0884f35fc6b1d46f02a3be))
+- 트레이 모드에서 첫 샘플 이후 읽기 카드가 열리지 않는 문제와 Argus 종료 후에도 권한 서비스가 실행되는 문제를 수정했습니다.
+- 읽기 카드에서 작업 표시줄로 터치해 돌아온 뒤 다른 읽기 항목을 터치해도 카드가 즉시 전환되지 않는 문제를 수정했습니다.
 
 ## [0.8.4](https://github.com/worlt/argus-nexus/compare/v0.8.3...v0.8.4) - 2026-12-22
 
