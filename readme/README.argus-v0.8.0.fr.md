@@ -30,8 +30,8 @@ Essayez l’interface interactive et la présentation des fonctions dans le navi
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="La page Processus d’Argus, avec les applications triées par nom et leur consommation de ressources. Les graphiques affichent la dernière minute d’activité du processeur, de la mémoire, du disque, du réseau et du GPU.">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-en-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-en-light.png" alt="La page Processus d’Argus, avec les applications triées par nom et leur consommation de ressources. Les graphiques affichent la dernière minute d’activité du processeur, de la mémoire, du disque, du réseau et du GPU.">
 </picture>
 
 <sub>Aperçu de l’interface en anglais.</sub>

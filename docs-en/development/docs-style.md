@@ -221,8 +221,8 @@ Provide light and dark variants for UI screenshots. User-guide screenshots live 
 
 ```html
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="../images/guide/history-dark.png">
-<img src="../images/guide/history-light.png" alt="History page: CPU usage and CPU temperature charts above the process table listing recent processes">
+<source media="(prefers-color-scheme: dark)" srcset="../images/guide/history-en-dark.png">
+<img src="../images/guide/history-en-light.png" alt="History page showing CPU usage and temperature charts above the recent-process table">
 </picture>
 ```
 

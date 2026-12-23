@@ -30,8 +30,8 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="앱을 이름순으로 정렬한 Argus 프로세스 페이지. 각 프로세스의 리소스 사용량과 최근 1분간의 CPU, 메모리, 디스크, 네트워크, GPU 그래프를 표시합니다.">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-en-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-en-light.png" alt="앱을 이름순으로 정렬한 Argus 프로세스 페이지. 각 프로세스의 리소스 사용량과 최근 1분간의 CPU, 메모리, 디스크, 네트워크, GPU 그래프를 표시합니다.">
 </picture>
 
 <sub>미리 보기 이미지는 영어 인터페이스입니다.</sub>

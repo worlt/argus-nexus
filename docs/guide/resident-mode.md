@@ -68,7 +68,7 @@ Argus Nexus 默认开启[极轻量后台模式](settings/startup.md#极轻量后
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="../images/guide/tray-panel-dark.png">
-<img src="../images/guide/tray-panel-light.png" alt="快捷面板：顶部为 Argus 与版本号，中间是 CPU、内存、GPU 与网络四块读数及曲线，下方列出 CPU 占用最高的三个进程，底部是打开 Argus、暂停刷新、托盘设置与退出按钮">
+<img src="../images/guide/tray-panel-light.png" alt="快捷面板：顶部显示 Argus Nexus 与版本号，中间显示 CPU、内存、GPU 和网络读数，下方列出 CPU 占用最高的三个进程，底部提供打开窗口、暂停刷新、托盘设置和退出操作">
 </picture>
 
 单击面板以外的位置或按 Esc 关闭面板，再次右键单击托盘图标也会关闭它。面板关闭后可立即再次右键单击打开，不必等待。

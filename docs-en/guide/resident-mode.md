@@ -75,7 +75,7 @@ Right-clicking the tray icon (or pressing the Menu key while it has focus) opens
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/guide/tray-panel-en-dark.png">
-<img src="../../docs/images/guide/tray-panel-en-light.png" alt="Quick panel: Argus title and version at the top, four live cards with curves for CPU, memory, GPU, and network in the middle, the top three CPU-consuming processes below, and Open Argus, Pause updates, Tray settings, and Exit Argus buttons at the bottom">
+<img src="../../docs/images/guide/tray-panel-en-light.png" alt="Quick panel: Argus Nexus and version at the top, CPU, memory, GPU, and network readings in the middle, the three busiest CPU processes below, and controls for opening the window, pausing updates, tray settings, and exiting">
 </picture>
 
 Click outside the panel, press Esc, or right-click the tray icon again to dismiss it. You can right-click immediately to reopen it without waiting.

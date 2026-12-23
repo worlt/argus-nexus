@@ -30,8 +30,8 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="Страница процессов Argus: приложения отсортированы по имени, рядом показано использование ресурсов. Графики отображают последнюю минуту работы CPU, памяти, диска, сети и GPU.">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-en-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-en-light.png" alt="Страница процессов Argus: приложения отсортированы по имени, рядом показано использование ресурсов. Графики отображают последнюю минуту работы CPU, памяти, диска, сети и GPU.">
 </picture>
 
 <sub>На снимках показан английский интерфейс.</sub>

@@ -266,10 +266,10 @@ try {
     // The layout is 125 % on a 100 % display. On another display scale the
     // interface scale (a content zoom) makes up the difference, so the
     // 1600 x 1000 pixels still hold 1280 x 800 logical ones.
-    send({ page: "processes", view: "apps", navPosition: "top", details: true, sort: "name",
+    send({ page: "processes", view: "apps", navPosition: "top", details: true, detailsWidth: 300, sort: "name",
       preference: { uiScale: Math.round(125 * 96 / (shown.dpi ?? 96)), processColumns: {
         selected: ["name", "pid", "cpu", "mem", "diskRead", "diskWrite", "net", "gpu"],
-        overrides: { name: 304 },
+        overrides: { name: 230 },
       } } });
     await capture("preview-sizing");
     const header = readFileSync(resolve(output, "preview-sizing.png"));
