@@ -1,4 +1,4 @@
-// What the visitor's device runs, for the download buttons: Argus is built for
+// What the visitor's device runs, for the download buttons: Argus Nexus is built for
 // Windows on x64 and ARM64. Chromium browsers report the architecture; other
 // browsers on Windows get the x64 build, which Windows on ARM also runs.
 export type Device = "x64" | "arm64" | "other";

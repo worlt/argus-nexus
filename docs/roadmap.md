@@ -9,7 +9,7 @@
 - [ ] **厂商存储驱动管理的磁盘**：由 Intel RST／VMD、厂商 NVMe 或 RAID 驱动管理的磁盘暂不查询温度与 NVMe 健康日志。按驱动及版本确认查询能够正常返回后，对确认的范围开放。
 - [ ] **旧款 Intel 核显**：在已支持的 Comet Lake S/H 基础上，按型号扩展寄存器布局，并核对驱动频率和实测基准时钟的来源。
 - [ ] **ARM64 内核传感器**：官方签名模块提供温度、频率或功耗读数后，再为 ARM64 开放内核传感器开关。目前的情况如下：
-  - PawnIO 驱动提供 ARM64 版本，但 Argus 内嵌的签名模块（IntelMSR、IntelMCHBAR、AMDFamily10、AMDFamily17、RyzenSMU、LpcIO）均限定在 x64 上加载。
+  - PawnIO 驱动提供 ARM64 版本，但 Argus Nexus 内嵌的签名模块（IntelMSR、IntelMCHBAR、AMDFamily10、AMDFamily17、RyzenSMU、LpcIO）均限定在 x64 上加载。
   - 截至 PawnIO.Modules 0.2.12，官方唯一的 ARM64 模块 ARMMSR 仅允许读取处理器标识寄存器 `MIDR_EL1`，不提供温度、频率或功耗。
 - [ ] **其他消费级硬件**：按已确认的接口和传感器布局扩展 2010 年以来的机型。[硬件数据](guide/hardware-data.md)列出当前覆盖范围。
 

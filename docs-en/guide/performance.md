@@ -67,7 +67,7 @@ Click **Details** next to the Memory heading to compare capacity, configured spe
 
 **Overview** prefers configured speed, showing a range when modules run at different speeds and falling back to rated speed when no configured value is reported. Readings come from firmware; see [Memory module parameters](hardware-data.md#memory-module-parameters).
 
-When **Settings → Permissions → Kernel sensors** is turned on, Memory details adds **Live memory timings** and **Memory temperatures** on supported hardware. Sampling continues every 2 seconds or more even after switching pages. Channels sharing identical timings are merged, and temperatures are listed by sensor address. If Argus reports that the privileged service does not support memory sensors, click **Update service** under **Settings → Permissions → Privileged service**.
+When **Settings → Permissions → Kernel sensors** is turned on, Memory details adds **Live memory timings** and **Memory temperatures** on supported hardware. Sampling continues every 2 seconds or more even after switching pages. Channels sharing identical timings are merged, and temperatures are listed by sensor address. If Argus Nexus reports that the privileged service does not support memory sensors, click **Update service** under **Settings → Permissions → Privileged service**.
 
 The Memory view's composition bar breaks physical memory into "In use", "Modified", "Standby", and "Free". Modified pages must be written to disk before reuse; Standby memory holds cached data and code not actively in use; Free memory is ready for immediate allocation. "Cached" equals Standby plus Modified, and "Available" equals Standby plus Free.
 
@@ -85,7 +85,7 @@ When the system does not report compressed storage, the bar and legend omit it a
 
 The Details page reads disk information once each time it is opened. Click **Read again** to refresh manually; temperature updates live while other values remain as of the last read.
 
-If Argus does not exit normally during a read or within 2 minutes after a read returns (such as a system crash, power loss, or forced termination), automatic reading pauses on subsequent launches and the Details page displays "Automatic reading paused" with the reason. Click **Read anyway** or **Read again** to query normally; if Windows crashed during the previous read, retrying could trigger another crash. Automatic reading resumes once Argus runs normally for 2 minutes after a read returns; exiting earlier keeps it paused on the next launch.
+If Argus Nexus does not exit normally during a read or within 2 minutes after a read returns (such as a system crash, power loss, or forced termination), automatic reading pauses on subsequent launches and the Details page displays "Automatic reading paused" with the reason. Click **Read anyway** or **Read again** to query normally; if Windows crashed during the previous read, retrying could trigger another crash. Automatic reading resumes once Argus Nexus runs normally for 2 minutes after a read returns; exiting earlier keeps it paused on the next launch.
 
 ### Health Status
 
@@ -100,11 +100,11 @@ The NVMe temperature bar scales to the drive's reported critical temperature wit
 
 ### Device Information
 
-The Device information card lists model, firmware version, serial number, capacity, volumes, interface, PCIe / SATA / PATA UDMA transfer mode, NVMe or ATA standard version, sector size, and supported features. When current link speed differs from the drive's maximum supported link, both are shown; supported features include SMART, TRIM, write cache, and NCQ as reported by the drive. USB drives also list **USB link**, showing the speed and USB 3.2 mode negotiated with the hub port; when a USB 3 drive connects at a lower speed than it supports, Argus lists its maximum speed and suggests trying another port or cable.
+The Device information card lists model, firmware version, serial number, capacity, volumes, interface, PCIe / SATA / PATA UDMA transfer mode, NVMe or ATA standard version, sector size, and supported features. When current link speed differs from the drive's maximum supported link, both are shown; supported features include SMART, TRIM, write cache, and NCQ as reported by the drive. USB drives also list **USB link**, showing the speed and USB 3.2 mode negotiated with the hub port; when a USB 3 drive connects at a lower speed than it supports, Argus Nexus lists its maximum speed and suggests trying another port or cable.
 
 NVMe drives connected over Thunderbolt or USB4 also list **External link**, noting that the transfer mode reflects the PCIe link inside the enclosure.
 
-Serial numbers are hidden by default; click **Show** to reveal them. Argus prefers vendor NVMe/ATA serial numbers and falls back to SCSI unit serial numbers and generic Windows storage descriptors. Spindle RPM is shown as reported by ATA drives.
+Serial numbers are hidden by default; click **Show** to reveal them. Argus Nexus prefers vendor NVMe/ATA serial numbers and falls back to SCSI unit serial numbers and generic Windows storage descriptors. Spindle RPM is shown as reported by ATA drives.
 
 ### SMART Attributes
 
@@ -128,7 +128,7 @@ Health status is determined as follows:
 
 NVMe remaining life is `100 − Percentage Used`; Percentage Used is the vendor's endurance estimate and may exceed 100%. Critical warnings and remaining life are evaluated independently. Missing thresholds and readings show "—".
 
-USB bridges often omit SMART status prediction. When device failure prediction is unavailable, Argus evaluates attributes against thresholds: any pre-fail attribute at or below threshold yields "Bad", otherwise the table above applies; if thresholds are also unavailable, status shows "Unknown". Reading preserves the drive's SMART enabled state.
+USB bridges often omit SMART status prediction. When device failure prediction is unavailable, Argus Nexus evaluates attributes against thresholds: any pre-fail attribute at or below threshold yields "Bad", otherwise the table above applies; if thresholds are also unavailable, status shows "Unknown". Reading preserves the drive's SMART enabled state.
 
 Extended data for ATA/SATA, USB-SAT, NVMe drives in USB enclosures, and SCSI/SAS is read through the running privileged service, which can be installed, started, or updated in **Settings → Permissions**. When read over a USB bridge, the SMART card lists **NVMe health log (via USB bridge)** as its source. Coverage of proprietary vendor RAID channels is tracked in the [Roadmap](../roadmap.md).
 

@@ -13,7 +13,7 @@ When a feature is off, settings that apply only while it is on collapse so the s
 
 The Processes, Services, Startup, and Connections lists each remember their sort column and direction; views, common filters, navigation layout, refresh intervals, and other preferences are also saved automatically.
 
-If the settings file remains locked at startup, Argus leaves the existing file untouched and runs with default settings; once the lock is released, restart Argus to restore your settings. For paused features and wait times, see [Known issues](../known-issues.md).
+If the settings file remains locked at startup, Argus Nexus leaves the existing file untouched and runs with default settings; once the lock is released, restart Argus Nexus to restore your settings. For paused features and wait times, see [Known issues](../known-issues.md).
 
 ## Kernel Sensors
 
@@ -41,4 +41,4 @@ The following machine-, installation-, or privacy-specific items are excluded fr
 - **Hardware acceleration** and **Rendering GPU**
 - Screen positions of the main window and desktop monitor
 
-Click **Import…** and select a configuration file; Argus validates it and shows the version and time it was exported from. Click **Import and restart** to replace current settings and interface preferences with the file's configuration (resetting unlisted settings to defaults) and restart Argus to apply them. Files over 4 MiB, files from other programs, and files exported by a newer version of Argus cannot be imported.
+Click **Import…** and select a configuration file; Argus Nexus validates it and shows the version and time it was exported from. Click **Import and restart** to replace current settings and interface preferences with the file's configuration (resetting unlisted settings to defaults) and restart Argus Nexus to apply them. Files over 4 MiB, files from other programs, and files exported by a newer version of Argus Nexus cannot be imported.

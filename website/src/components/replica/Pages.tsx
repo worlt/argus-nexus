@@ -1168,7 +1168,7 @@ function NumberBox({
   );
 }
 
-// "显示或隐藏 Argus" (settings/hotkey.rs `hotkey_card`): its keys, Change and the
+// "显示或隐藏 Argus Nexus" (settings/hotkey.rs `hotkey_card`): its keys, Change and the
 // switch. Change opens a drawer under them that records the next combination,
 // saved once its keys are let go; Esc cancels, Backspace turns it off.
 const defaultHotkey = ["Ctrl", "Alt", "Esc"];
@@ -1258,7 +1258,7 @@ function HotkeyCard({ enabled, onEnabled }: { enabled: boolean; onEnabled: (on: 
       <div className="a-feature-head">
         <Icon name="keyboard" size={20} />
         <div className="a-setting-text">
-          <div>显示或隐藏 Argus</div>
+          <div>显示或隐藏 Argus Nexus</div>
           <span>在大多数程序中可用。</span>
         </div>
         <div className="a-setting-controls">
@@ -1266,7 +1266,7 @@ function HotkeyCard({ enabled, onEnabled }: { enabled: boolean; onEnabled: (on: 
           <Button disabled={recording} onClick={start}>
             更改
           </Button>
-          <Switch state label="显示或隐藏 Argus" checked={enabled} disabled={recording} onChange={onEnabled} />
+          <Switch state label="显示或隐藏 Argus Nexus" checked={enabled} disabled={recording} onChange={onEnabled} />
         </div>
       </div>
       {open && (
@@ -1418,7 +1418,7 @@ export function Settings({
       ? set("minimized", ms)
       : onAsk({
           title: "缩短最小化时的刷新间隔？",
-          body: `窗口最小化后，Argus 将每 ${ms / 1000} 秒采样一次全部进程与硬件数据。短于 5 秒的间隔会明显增加 CPU 占用与耗电，使用电池时更为明显。历史记录与规则在默认的 5 秒下即可正常运行。`,
+          body: `窗口最小化后，Argus Nexus 将每 ${ms / 1000} 秒采样一次全部进程与硬件数据。短于 5 秒的间隔会明显增加 CPU 占用与耗电，使用电池时更为明显。历史记录与规则在默认的 5 秒下即可正常运行。`,
           accept: `仍然改为 ${ms / 1000} 秒`,
           run: () => set("minimized", ms),
         });
@@ -1523,7 +1523,7 @@ export function Settings({
           <Setting icon="leaf" title="极轻量后台模式" desc="关闭窗口后仅按已开启的组件保活，跳过进程明细采样，启用低功耗调度并回收内存">
             <Switch state label="极轻量后台模式" checked={values.ultraLightweight} onChange={(v) => set("ultraLightweight", v)} />
           </Setting>
-          <Setting icon={startGlyph} title="默认页面" desc="启动 Argus 后首次显示窗口时打开的页面。">
+          <Setting icon={startGlyph} title="默认页面" desc="启动 Argus Nexus 后首次显示窗口时打开的页面。">
             <Select
               label="默认页面"
               value={values.startPage}
@@ -1560,18 +1560,18 @@ export function Settings({
             note={
               <>
                 <span>当前进程：管理员权限</span>
-                <span>切换后将重新启动 Argus，并保留设置与历史记录。</span>
+                <span>切换后将重新启动 Argus Nexus，并保留设置与历史记录。</span>
               </>
             }
-            controls={<Switch state label="允许以管理员身份运行" checked onChange={() => onSay("演示窗口不会重新启动 Argus。")} />}
+            controls={<Switch state label="允许以管理员身份运行" checked onChange={() => onSay("演示窗口不会重新启动 Argus Nexus。")} />}
           />
           <FeatureCard
             icon="shield"
             title="特权服务"
-            desc="使以标准权限运行的 Argus 能够管理系统进程与服务，并采集需要管理员权限的数据。"
+            desc="使以标准权限运行的 Argus Nexus 能够管理系统进程与服务，并采集需要管理员权限的数据。"
             state={`已连接 · ${appVersion}`}
             tone="ok"
-            note="Argus 运行时自动连接服务。"
+            note="Argus Nexus 运行时自动连接服务。"
             controls={
               <>
                 <Button onClick={() => onSay("特权服务已就绪。")}>刷新状态</Button>
@@ -1583,7 +1583,7 @@ export function Settings({
           <Setting
             icon="bolt"
             title="内核传感器"
-            desc="需先启用特权服务。安装、更新或启动 PawnIO 驱动需要管理员授权。关闭后停止 Argus 的内核采集，保留驱动。"
+            desc="需先启用特权服务。安装、更新或启动 PawnIO 驱动需要管理员授权。关闭后停止 Argus Nexus 的内核采集，保留驱动。"
             note={<span data-i18n="sensor">已连接</span>}
           >
             <Button icon="external">PawnIO 官网</Button>
@@ -1592,11 +1592,11 @@ export function Settings({
           <FeatureCard
             icon="keyboard"
             title="替换系统任务管理器"
-            desc="使 Ctrl+Shift+Esc 等入口打开 Argus。"
-            state={values.taskManager ? "已替换为 Argus" : "使用 Windows 任务管理器"}
+            desc="使 Ctrl+Shift+Esc 等入口打开 Argus Nexus。"
+            state={values.taskManager ? "已替换为 Argus Nexus" : "使用 Windows 任务管理器"}
             tone={values.taskManager ? "ok" : "off"}
             stacked
-            note={values.taskManager ? "任务管理器入口已交给 Argus；启动失败时尝试打开原生任务管理器。" : "当前使用 Windows 任务管理器。"}
+            note={values.taskManager ? "任务管理器入口已交给 Argus Nexus；启动失败时尝试打开原生任务管理器。" : "当前使用 Windows 任务管理器。"}
             controls={
               <>
                 <Button>刷新状态</Button>
@@ -1607,7 +1607,7 @@ export function Settings({
                     onClick={() =>
                       onAsk({
                         title: "替换系统任务管理器？",
-                        body: "Ctrl+Shift+Esc 等任务管理器入口将打开 Argus。此更改作用于整台电脑，其他账户仍打开 Windows 任务管理器。开启需要管理员授权；程序启动失败时尝试打开原生任务管理器。请保留独立恢复程序，以便界面或服务无法运行时恢复。",
+                        body: "Ctrl+Shift+Esc 等任务管理器入口将打开 Argus Nexus。此更改作用于整台电脑，其他账户仍打开 Windows 任务管理器。开启需要管理员授权；程序启动失败时尝试打开原生任务管理器。请保留独立恢复程序，以便界面或服务无法运行时恢复。",
                         accept: "启用替换",
                         run: () => set("taskManager", true),
                       })
@@ -1690,7 +1690,7 @@ export function Settings({
         </section>
         <section>
           <h2>数据与历史</h2>
-          <Setting icon="timer" title="刷新频率" desc="间隔越短，曲线越精细，Argus 自身的资源开销也越高。">
+          <Setting icon="timer" title="刷新频率" desc="间隔越短，曲线越精细，Argus Nexus 自身的资源开销也越高。">
             <Select label="刷新频率" value={interval} onChange={onInterval} options={intervals} />
           </Setting>
           <Setting
@@ -1826,7 +1826,7 @@ export function Settings({
           <SettingCard
             icon="chat"
             title="交给 AI 配置"
-            desc="复制以下指令，发送给可执行命令或编辑文件的 AI 客户端，由其将 Argus 写入自身的 MCP 配置。"
+            desc="复制以下指令，发送给可执行命令或编辑文件的 AI 客户端，由其将 Argus Nexus 写入自身的 MCP 配置。"
             copied={aiPrompt}
           >
             <Button icon="copy" tour="ai-copy-prompt" onClick={() => onCopy(translate(aiPrompt), "AI 指令")}>
@@ -1836,7 +1836,7 @@ export function Settings({
           <SettingCard
             icon="runTask"
             title="客户端配置"
-            desc="在 AI 客户端的 MCP 设置中添加以下命令（stdio）。客户端读取数据时 Argus 需保持运行。"
+            desc="在 AI 客户端的 MCP 设置中添加以下命令（stdio）。客户端读取数据时 Argus Nexus 需保持运行。"
             copied={aiCommand}
             mono
           >
@@ -1865,7 +1865,7 @@ export function Settings({
         </section>
         <section>
           <h2>更新</h2>
-          <Setting icon="update" title="已是最新版本" desc={`当前版本 ${appVersion} · 稳定版`} note="更新来自 GitHub Releases 或 Argus 官方镜像，安装前校验安装包签名。">
+          <Setting icon="update" title="已是最新版本" desc={`当前版本 ${appVersion} · 稳定版`} note="更新来自 Argus Nexus GitHub Releases，安装前校验安装包签名。">
             <Button onClick={() => onSay("已是最新版本。")}>检查更新</Button>
           </Setting>
           <Setting icon="timer" title="自动检查更新" desc="每天检查一次，新版本在后台下载，安装前需手动确认。">
@@ -1895,7 +1895,7 @@ export function Settings({
               value={values.route}
               onChange={(v) => set("route", v)}
               options={[
-                { value: "auto", label: "自动（GitHub、官方镜像、加速代理）" },
+                { value: "auto", label: "自动（GitHub、加速代理）" },
                 { value: "direct", label: "仅连接 GitHub" },
                 { value: "proxy", label: "仅使用加速代理" },
               ]}
@@ -1905,7 +1905,7 @@ export function Settings({
             <Setting
               icon="transfer"
               title="加速代理"
-              desc={values.route === "auto" ? "GitHub 和官方镜像均连接失败时，依次尝试此代理和其他内置代理。" : "所有更新请求均经由此代理。"}
+              desc={values.route === "auto" ? "GitHub 连接失败时，依次尝试此代理和其他内置代理。" : "所有更新请求均经由此代理。"}
             >
               <Select
                 label="加速代理"
@@ -1930,7 +1930,7 @@ export function Settings({
               <Button disabled={!customProxy.trim()}>保存</Button>
             </Setting>
           )}
-          <Setting icon="star" title="Star 提醒" desc="每天在窗口右下角提醒一次，邀请在 GitHub 上为 Argus 点亮 Star。">
+          <Setting icon="star" title="Star 提醒" desc="每天在窗口右下角提醒一次，邀请在 GitHub 上为 Argus Nexus 点亮 Star。">
             <Switch state label="Star 提醒" checked={values.star} onChange={(v) => set("star", v)} />
           </Setting>
         </section>
@@ -1946,7 +1946,7 @@ function diagnostics(interval: number) {
   const window = document.querySelector<HTMLElement>(".argus-app .a-window");
   const scale = devicePixelRatio;
   const rows: [string, string][] = [
-    ["Argus 完整版本", appVersion],
+    ["Argus Nexus 完整版本", appVersion],
     ["Windows 版本", "Windows 11 Pro 24H2 (26100)"],
     ["构建类型", translate("稳定版")],
     ["安装方式", translate("安装版")],
@@ -2060,7 +2060,7 @@ export function About({
             </div>
             <p>快速、现代、信息丰富的 Windows 任务管理器。</p>
             <span>正在以管理员身份运行。</span>
-            <span>© 2026 worlt · 基于 Argus (AGPL-3.0)</span>
+            <span>© 2026 worlt · Argus Nexus 基于 Argus v0.8.0（AGPL-3.0-or-later）</span>
           </div>
           <div className="a-setting-controls">
             <Button onClick={onWhatsNew}>更新内容</Button>
@@ -2112,7 +2112,7 @@ export function About({
         >
           <Button>查看许可证</Button>
         </Setting>
-        <Setting icon="document" title="第三方组件" desc="Argus 包含的开源组件及其许可证与版权声明。">
+        <Setting icon="document" title="第三方组件" desc="Argus Nexus 包含的开源组件及其许可证与版权声明。">
           <Button>查看许可声明</Button>
         </Setting>
 

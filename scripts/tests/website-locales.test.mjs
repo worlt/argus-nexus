@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { choiceKeys, languages, localized, languageOfPath, notesLanguage, offeredLanguage, offerMark, offerMarkKey, offers, preferredLanguage } from "../../website/src/lib/languages.ts";
-import { translateValue } from "../../website/src/lib/translate.ts";
+import { translate, translateValue } from "../../website/src/lib/translate.ts";
 import { labelTables, translateHtml } from "../../website/scripts/translate-html.mjs";
 import { prepareReplicaCatalogs } from "../../website/scripts/locales.mjs";
 import { releaseNotes, upstreamReleaseSections } from "../../website/scripts/content.mjs";
@@ -70,6 +70,21 @@ test("page copy translates nested values and formatter results without changing 
   assert.equal(translated.show(21), "數量：21");
   assert.equal(source.label, "Ready");
 });
+test("localized copy bridges old and current Argus product names", async () => {
+  const catalog = JSON.parse(await readFile(new URL("../../website/src/locales/de.json", import.meta.url), "utf8"));
+  const source = "Argus processes information about processes, hardware, network connections, and resource usage locally. Settings, history (kept for 30 days by default), and diagnostic logs stay on the device. Argus includes no usage telemetry, advertising trackers, or automatic crash reporting, and does not automatically upload process lists, command lines, account names, file contents, or history.";
+  assert.equal(translate(catalog, source), catalog[source.replace(/\bArgus\b(?! Nexus)/g, "Argus Nexus")]);
+  const translatedHtml = translateHtml(`<p>${source}</p>`, catalog);
+  assert.ok(translatedHtml.includes(catalog[source.replace(/\bArgus\b(?! Nexus)/g, "Argus Nexus")]));
+  assert.equal(translate({ "Argus is hidden.": "Argus ist verborgen." }, "Argus Nexus is hidden."), "Argus Nexus ist verborgen.");
+  assert.equal(
+    translate(
+      { "Argus is based on Argus v0.8.0.": "Argus basiert auf Argus v0.8.0." },
+      "Argus Nexus is based on Argus v0.8.0.",
+    ),
+    "Argus Nexus is based on Argus v0.8.0.",
+  );
+});
 test("policy translations retain URLs and literal code while escaping translated HTML", () => {
   const html = '<p>Read <a href="/docs/?mode=1">the guide</a> and <code>--hidden</code>.</p>';
   const translated = translateHtml(html, { "the guide": "指南", "Read {link0} and {code0}.": "<script> {code0} 與 {link0}", "--hidden": "must stay literal" });
@@ -121,6 +136,28 @@ test("site locale JSON does not repeat translation keys", async () => {
   }
 });
 
+test("website catalogs distinguish current product names from upstream history", async () => {
+  const historical = [
+    "Original Argus",
+    "Argus Releases",
+    "{label}: Argus 0.3.4 {argus} ms, Task Manager {native} ms.",
+    "Argus 0.8.0 already supported drag-and-drop file lookup; Nexus adds a page-bar button, Ctrl+L, flexible path input, and confirmed batch ending.",
+  ];
+  const current = [
+    "The Argus Nexus window showing the process list",
+    "Restart Argus Nexus",
+    "Argus Nexus · CPU {a}% · Memory {b}%",
+  ];
+  for (const { id } of languages.filter(item => !["zh", "en"].includes(item.id))) {
+    const catalog = JSON.parse(await readFile(new URL(`../../website/src/locales/${id}.json`, import.meta.url), "utf8"));
+    for (const key of [...historical, ...current]) assert.ok(catalog[key], `${id} is missing ${key}`);
+    for (const key of historical) assert.match(catalog[key], /\bArgus\b(?! Nexus)/, `${id}: ${key}`);
+    for (const key of current) assert.match(catalog[key], /\bArgus Nexus\b/, `${id}: ${key}`);
+    for (const [source, value] of Object.entries(catalog))
+      assert.doesNotMatch(`${source}\n${value}`, /\bArgus Nexus Nexus\b|\bArgus Nexus v?0\.(?:3\.4|8\.0)\b/, `${id}: ${source}`);
+  }
+});
+
 test("new curve comparison copy is translated in every non-English site catalog", async () => {
   const keys = [
     "Documentation (Simplified Chinese)",
@@ -158,6 +195,13 @@ test("demo dictionaries cover each language without untranslated fallbacks", asy
     }
   }
   assert.equal(result.dictionaries.en.exact["极轻量后台模式"], "Ultra-lightweight background mode");
+  assert.equal(result.dictionaries.en.exact["Argus Nexus 特权服务"], "Argus Nexus Privileged Service");
+  assert.equal(result.dictionaries.en.exact["© 2026 worlt · Argus Nexus 基于 Argus v0.8.0（AGPL-3.0-or-later）"], "© 2026 worlt · Argus Nexus is based on Argus v0.8.0 (AGPL-3.0-or-later)");
+  for (const { id } of languages.filter(item => item.id !== "zh")) {
+    assert.match(result.dictionaries[id].exact["Argus Nexus 特权服务"], /Argus Nexus/, id);
+    assert.match(result.dictionaries[id].exact["为授权的本机账户提供 Argus Nexus 进程和服务管理操作。"], /Argus Nexus/, id);
+    assert.match(result.dictionaries[id].exact["© 2026 worlt · Argus Nexus 基于 Argus v0.8.0（AGPL-3.0-or-later）"], /Argus Nexus.*Argus v0\.8\.0/, id);
+  }
   // The history page joins dates, times and spans and names months as the application does.
   for (const { id, tag } of languages) {
     const format = JSON.parse(await readFile(new URL(`../../locales/${tag}/format.json`, import.meta.url), "utf8"));

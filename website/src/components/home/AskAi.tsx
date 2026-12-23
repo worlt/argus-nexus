@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/site/Icon";
 
-// A sample conversation: the question, the Argus tools the client calls with
+// A sample conversation: the question, the Argus Nexus tools the client calls with
 // their real argument names, and the answer. **Text** is the answer's bold part.
 export interface AskChat {
   chip: string;

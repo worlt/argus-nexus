@@ -1,6 +1,6 @@
 # System Task Manager Replacement
 
-Argus provides an opt-in system Task Manager replacement (off by default) under **Settings → Permissions**. This page describes the launch path, enabling and recovery records, native fallback and emergency recovery, updates and uninstallation, and code, verification, and error logging.
+Argus Nexus provides an opt-in system Task Manager replacement (off by default) under **Settings → Permissions**. This page describes the launch path, enabling and recovery records, native fallback and emergency recovery, updates and uninstallation, and code, verification, and error logging.
 
 Replacement can be enabled only in release builds when the privileged service is authorized for the current account. Enabling requires administrator permission; turning it off prefers the privileged service and falls back to the administrator maintenance helper if the service is unavailable.
 
@@ -16,28 +16,28 @@ If an existing `Debugger` (including an empty string), `UseFilter`, or any subke
 
 Diagnostic logs record only categories, never raw values:
 
-- Whether `Debugger` points to Argus's launcher, points to another program, is empty, or has a non-string type
+- Whether `Debugger` points to Argus Nexus's launcher, points to another program, is empty, or has a non-string type
 - Presence of `UseFilter`
 - Subkey count and whether `PerfOptions` is among them
 
 ### Launcher and UI Copy
 
-The launcher and standalone recovery tool are extracted from the Argus release binary and installed into `Argus Privileged`, writable only by Administrators and SYSTEM. After passing the IFEO self-test, the UI executable is copied to `argus-taskmgr-ui.exe` in the same directory. On enable failure, that copy is removed; later maintenance removes only exited copies not referenced by the recovery record. For file locations, see [Protected Directory](privileged-service.md#protected-directory).
+The launcher and standalone recovery tool are extracted from the Argus Nexus release binary and installed into `Argus Privileged`, writable only by Administrators and SYSTEM. After passing the IFEO self-test, the UI executable is copied to `argus-taskmgr-ui.exe` in the same directory. On enable failure, that copy is removed; later maintenance removes only exited copies not referenced by the recovery record. For file locations, see [Protected Directory](privileged-service.md#protected-directory).
 
-At entry, the launcher raises its own process priority to `HIGH_PRIORITY_CLASS` so it responds promptly under high CPU load. When Windows is running in Safe Mode (`GetSystemMetrics(SM_CLEANBOOT) != 0`), the launcher does not invoke Argus and falls back directly to native Task Manager.
+At entry, the launcher raises its own process priority to `HIGH_PRIORITY_CLASS` so it responds promptly under high CPU load. When Windows is running in Safe Mode (`GetSystemMetrics(SM_CLEANBOOT) != 0`), the launcher does not invoke Argus Nexus and falls back directly to native Task Manager.
 
 The sign-in startup entry continues pointing to the installed `argus.exe`.
 
 ### UI Process Token
 
-The launcher attempts to start Argus only for the authorized account; all other accounts go straight to native Windows Task Manager. The launch entry point first runs in the caller's session with standard permissions. When [Run as administrator](administrator-startup.md) is enabled, it hands off to the same-account, same-session administrator task before creating the single-instance lock and main window.
+The launcher attempts to start Argus Nexus only for the authorized account; all other accounts go straight to native Windows Task Manager. The launch entry point first runs in the caller's session with standard permissions. When [Run as administrator](administrator-startup.md) is enabled, it hands off to the same-account, same-session administrator task before creating the single-instance lock and main window.
 
 When **Run as administrator** is off, standard permissions are preserved:
 
 - An unelevated launcher creates the UI directly.
 - An elevated launcher (for example, running `taskmgr` from an administrator Command Prompt) creates the UI as a child of the desktop shell (Explorer) via `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS` so the UI inherits the shell's standard token. If no shell is found, the shell belongs to a different account, or the shell is elevated, the launcher falls back to the native path.
 
-Elevation is checked via the token itself (`TokenElevation`), not just the token elevation type. When an elevated program starts a task with standard permissions without a desktop shell, it uses a token filtered from its own token (`LUA_TOKEN` from `CreateRestrictedToken`, as Argus's **Run new task** does). That token still reports `TokenElevationTypeFull`, yet is not elevated. A launcher carrying such a token creates the UI directly, and an elevated launcher accepts a shell carrying such a token so the UI runs with the same filtered token as other apps started from that desktop.
+Elevation is checked via the token itself (`TokenElevation`), not just the token elevation type. When an elevated program starts a task with standard permissions without a desktop shell, it uses a token filtered from its own token (`LUA_TOKEN` from `CreateRestrictedToken`, as Argus Nexus's **Run new task** does). That token still reports `TokenElevationTypeFull`, yet is not elevated. A launcher carrying such a token creates the UI directly, and an elevated launcher accepts a shell carrying such a token so the UI runs with the same filtered token as other apps started from that desktop.
 
 After Explorer starts with a filtered token, it normally swaps itself via a scheduled task using `/NoUACCheck` for a standard-token copy; if it does not, it runs as the shell with the filtered token, and Task Manager opened from its menu carries that token as well. Ctrl+Shift+Esc is launched by `winlogon` through `LaunchTM.exe` using the account's standard token, unaffected by the shell's token.
 
@@ -51,7 +51,7 @@ The UI self-test verifies the initiating process by PID, creation time, account,
 
 After receiving the first snapshot, the UI verifies the launcher's identity in the background and waits for permission to display. The launcher waits up to 7 seconds for a directly started UI to become ready, or up to 10 seconds for the enable-time self-test and after a handoff process exits cleanly—measured from UI process creation in all cases. After granting display permission, the launcher waits another 2 seconds. The handshake uses a random name, account ACL, parent creation time, and fixed launcher path. If the parent process exits, a late request does not show the window.
 
-On an actual activation, the UI shows the main window opaque immediately, interrupting any in-progress fade transition. The UI confirms display to the launcher only after completing a repaint while the window is visible and not minimized. The self-test verifies only the handshake and keeps the window hidden. On timeout, the launcher attempts to open Windows Task Manager while leaving any existing Argus process running. A UI instance spawned solely for the request that never finishes displaying exits after 15 seconds, forcing termination after another 2 seconds if shutdown blocks.
+On an actual activation, the UI shows the main window opaque immediately, interrupting any in-progress fade transition. The UI confirms display to the launcher only after completing a repaint while the window is visible and not minimized. The self-test verifies only the handshake and keeps the window hidden. On timeout, the launcher attempts to open Windows Task Manager while leaving any existing Argus Nexus process running. A UI instance spawned solely for the request that never finishes displaying exits after 15 seconds, forcing termination after another 2 seconds if shutdown blocks.
 
 Single-instance handoff allows a standard-permission process to reach an already running administrator instance: the mutex requests only `SYNCHRONIZE`, and the dedicated message window allows only `WM_COPYDATA` across UIPI while still validating argument length, format, and handshake identity. Once the handoff process exits with 0, the launcher keeps waiting for confirmation from the original window; a non-zero exit reports the exit code immediately, and a handshake process whose handoff fails logs the reason and exits without popping up a dialog that would block the self-test.
 
@@ -72,13 +72,13 @@ Enabling follows this sequence:
 
 The self-test never creates or writes a temporary IFEO entry: permission to redirect a random executable does not imply permission to modify `taskmgr.exe`. Any launch or cleanup failure aborts before writing `taskmgr.exe`'s `Debugger`; self-test failures and cleanup failures are reported separately with their raw errors preserved.
 
-Security software may open a newly written binary with write access while scanning it, causing Windows to reject launching it (`ERROR_SHARING_VIOLATION`). Because the launcher, self-test copy, and UI copy are all launched immediately after writing, process creation retries every 250 ms for up to 10 seconds on that error (`launch::BUSY_WAIT`), extending the UI readiness wait accordingly; if still busy, Argus notes that security software may be scanning it. Unchanged launcher and recovery binaries with valid permissions are not rewritten, so retrying after a failure reuses already-scanned files.
+Security software may open a newly written binary with write access while scanning it, causing Windows to reject launching it (`ERROR_SHARING_VIOLATION`). Because the launcher, self-test copy, and UI copy are all launched immediately after writing, process creation retries every 250 ms for up to 10 seconds on that error (`launch::BUSY_WAIT`), extending the UI readiness wait accordingly; if still busy, Argus Nexus notes that security software may be scanning it. Unchanged launcher and recovery binaries with valid permissions are not rewritten, so retrying after a failure reuses already-scanned files.
 
 ### Recovery
 
-Recovery first checks that the current value still matches what Argus wrote, then records `Restoring`, restores the original state, flushes and verifies, and finally records `Restored`. If the registry is already in its original state, recovery is idempotent.
+Recovery first checks that the current value still matches what Argus Nexus wrote, then records `Restoring`, restores the original state, flushes and verifies, and finally records `Restored`. If the registry is already in its original state, recovery is idempotent.
 
-If directory permissions changed, the directory is missing, or the recovery record is corrupted, explicit recovery uses the launcher path compiled into the binary and verifies the current `REG_SZ` `Debugger` value: it deletes the value only on an exact match with Argus's launch command and reads back to confirm. This path never reads commands from untrusted records and never alters directory permissions. Any third-party `Debugger`, `UseFilter`, subkeys, or other values stay untouched; leaving an empty key does not affect Windows launch behavior.
+If directory permissions changed, the directory is missing, or the recovery record is corrupted, explicit recovery uses the launcher path compiled into the binary and verifies the current `REG_SZ` `Debugger` value: it deletes the value only on an exact match with Argus Nexus's launch command and reads back to confirm. This path never reads commands from untrusted records and never alters directory permissions. Any third-party `Debugger`, `UseFilter`, subkeys, or other values stay untouched; leaving an empty key does not affect Windows launch behavior.
 
 Settings still offers **Restore Windows Task Manager** when the directory or record is damaged, executed with administrator permission. Normal maintenance serializes on the install lock; standalone recovery checks the registry directly, verifying the value before and after deletion and leaving values owned by other programs untouched.
 
@@ -96,7 +96,7 @@ Registry access requests only the rights needed for each operation: reading stat
 
 When a call on the self-test or `taskmgr.exe` key fails with `ERROR_ACCESS_DENIED`, the maintenance helper runs a read-only `AccessCheck` against the current token and the exact rights requested; when creating a non-existent key, it checks create-subkey permission on the parent IFEO key.
 
-`AccessCheck` provides read-only permission diagnostics only; Argus never modifies registry permissions or bypasses access controls.
+`AccessCheck` provides read-only permission diagnostics only; Argus Nexus never modifies registry permissions or bypasses access controls.
 
 ## Native Fallback and Emergency Recovery
 
@@ -104,35 +104,35 @@ When a call on the self-test or `taskmgr.exe` key fails with `ERROR_ACCESS_DENIE
 
 ### Native Launch Path
 
-The native path targets the fixed `taskmgr.exe` in the system directory, never executing arbitrary paths passed via IFEO or forwarding attached arguments to Argus. It creates the process with `DEBUG_ONLY_THIS_PROCESS | CREATE_SUSPENDED`, disables kill-on-exit, detaches debugging, and resumes the thread so IFEO is bypassed. If detaching fails, only the newly created process is cleaned up and an error is reported, leaving other processes alone. See [DebugActiveProcessStop](https://learn.microsoft.com/en-us/windows/win32/api/debugapi/nf-debugapi-debugactiveprocessstop) and [DebugSetProcessKillOnExit](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-debugsetprocesskillonexit).
+The native path targets the fixed `taskmgr.exe` in the system directory, never executing arbitrary paths passed via IFEO or forwarding attached arguments to Argus Nexus. It creates the process with `DEBUG_ONLY_THIS_PROCESS | CREATE_SUSPENDED`, disables kill-on-exit, detaches debugging, and resumes the thread so IFEO is bypassed. If detaching fails, only the newly created process is cleaned up and an error is reported, leaving other processes alone. See [DebugActiveProcessStop](https://learn.microsoft.com/en-us/windows/win32/api/debugapi/nf-debugapi-debugactiveprocessstop) and [DebugSetProcessKillOnExit](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-debugsetprocesskillonexit).
 
-The native path does not depend on the service or Argus's UI. If native launch fails due to system policy, token restrictions, or file corruption, the launcher displays an error.
+The native path does not depend on the service or Argus Nexus's UI. If native launch fails due to system policy, token restrictions, or file corruption, the launcher displays an error.
 
 ### Elevated Copy on Windows 11
 
-On Windows 11, `taskmgr.exe`'s manifest specifies `asInvoker` with `autoElevate`. When started with an administrator account's standard token (the restricted half of a split token), `taskmgr.exe` asks Windows to launch an elevated copy of itself and then exits with `E_ABORT`. Because Windows creates that elevated copy parented to the first Task Manager without debug flags, IFEO routes it back to Argus's launcher.
+On Windows 11, `taskmgr.exe`'s manifest specifies `asInvoker` with `autoElevate`. When started with an administrator account's standard token (the restricted half of a split token), `taskmgr.exe` asks Windows to launch an elevated copy of itself and then exits with `E_ABORT`. Because Windows creates that elevated copy parented to the first Task Manager without debug flags, IFEO routes it back to Argus Nexus's launcher.
 
 To handle this, before resuming the thread, the native path creates a session-local event `Local\Argus.Taskmgr.Native.<PID>` named after the new process's PID and holds the process handle open so the PID cannot be recycled during handoff.
 
 In a test VM (Windows 11 26H2 build 26300), the first Task Manager exits after ~0.2 seconds—before the IFEO-launched process even starts. Because an exited process's image path cannot be queried, the launcher cannot identify it from the parent process alone.
 
-The launcher reads its parent PID; if it finds the matching event and that parent was created earlier than itself, it signals the event and opens native Task Manager directly instead of invoking Argus. Because the launcher is now elevated, the newly started Task Manager inherits the elevated token and does not relaunch again.
+The launcher reads its parent PID; if it finds the matching event and that parent was created earlier than itself, it signals the event and opens native Task Manager directly instead of invoking Argus Nexus. Because the launcher is now elevated, the newly started Task Manager inherits the elevated token and does not relaunch again.
 
 The creator releases the event and handle once the event is signaled, 15 seconds after Task Manager exits, or after 60 seconds of running (in case a UAC consent prompt is waiting for the user). Settings runs this wait on a background thread and returns immediately, while the launcher waits until it completes before exiting.
 
-Launches under an elevated token or an account without a split token do not spawn a second copy and create no event. If an event with that name already exists, it is ignored and the copy invokes Argus normally.
+Launches under an elevated token or an account without a split token do not spawn a second copy and create no event. If an event with that name already exists, it is ignored and the copy invokes Argus Nexus normally.
 
-Any process in the session could create an event with that name, but its only effect is letting fixed-path, argument-free Windows Task Manager open instead of Argus; whether it elevates is still decided solely by Windows' UAC rules for Task Manager.
+Any process in the session could create an event with that name, but its only effect is letting fixed-path, argument-free Windows Task Manager open instead of Argus Nexus; whether it elevates is still decided solely by Windows' UAC rules for Task Manager.
 
 ### Elevation on Windows 10
 
 On Windows 10, `taskmgr.exe`'s manifest specifies `highestAvailable` with `autoElevate`. Calling `CreateProcessW` directly with a restricted token returns `ERROR_ELEVATION_REQUIRED` (740).
 
-If no IFEO debugger is set, Argus launches `taskmgr.exe` via the shell's default open verb so system `autoElevate` applies. If IFEO is active or execution is in the launcher fallback path, Argus elevates itself via UAC (`--argus-taskmgr-native` for the UI, `--native` for the launcher) so the elevated child can bypass IFEO with debug flags and start native Task Manager. If the user cancels UAC (`ERROR_CANCELLED`) or the elevated child launcher already reported an error, the launcher does not show a second dialog.
+If no IFEO debugger is set, Argus Nexus launches `taskmgr.exe` via the shell's default open verb so system `autoElevate` applies. If IFEO is active or execution is in the launcher fallback path, Argus Nexus elevates itself via UAC (`--argus-taskmgr-native` for the UI, `--native` for the launcher) so the elevated child can bypass IFEO with debug flags and start native Task Manager. If the user cancels UAC (`ERROR_CANCELLED`) or the elevated child launcher already reported an error, the launcher does not show a second dialog.
 
 ### Standalone Recovery Tool
 
-If the launcher itself is damaged or deleted, follow the emergency instructions to recover. The standalone recovery tool is `argus-taskmgr-recover.exe` in the protected directory; running it directly requests administrator permission and requires neither the Argus UI nor the service to work.
+If the launcher itself is damaged or deleted, follow the emergency instructions to recover. The standalone recovery tool is `argus-taskmgr-recover.exe` in the protected directory; running it directly requests administrator permission and requires neither the Argus Nexus UI nor the service to work.
 
 ### Manually Deleting the Debugger Value
 
@@ -147,7 +147,7 @@ If the standalone recovery tool is also damaged, recover manually:
 
 ## Updates and Uninstallation
 
-Before uninstalling the privileged service, any Task Manager replacement written by Argus must be undone while leaving other programs' configurations intact. The uninstall check runs via the currently installed `argus.exe`, falling back to the standalone recovery path if the directory or recovery record is damaged; if registry deletion or verification fails, uninstallation stops.
+Before uninstalling the privileged service, any Task Manager replacement written by Argus Nexus must be undone while leaving other programs' configurations intact. The uninstall check runs via the currently installed `argus.exe`, falling back to the standalone recovery path if the directory or recovery record is damaged; if registry deletion or verification fails, uninstallation stops.
 
 After unregistering the service, uninstallation still holds the install lock and re-reads the recovery record and IFEO state. When the record is `Restored` or confirmed absent and IFEO has no `Debugger`, `UseFilter`, or subkeys, it deletes the launcher, recovery tool, and emergency guide, and finally `taskmgr-recovery.json`. If another program took over the entry point, recovery is incomplete, or state cannot be verified, all of these files are preserved. If any file is in use, uninstallation reports an error and keeps the recovery record.
 
@@ -157,17 +157,17 @@ When updating or repairing the service, `prepare_task_manager_update` in `instal
 
 | State | Action |
 | --- | --- |
-| Record is `Active`, `Debugger` matches Argus's written value, no filter set | Update the UI copy first, then update the service, keeping replacement enabled and IFEO unchanged |
+| Record is `Active`, `Debugger` matches Argus Nexus's written value, no filter set | Update the UI copy first, then update the service, keeping replacement enabled and IFEO unchanged |
 | Other incomplete states | Run recovery first |
 | Third-party conflict (`TASK_MANAGER_CONFLICT`) | Preserve third-party IFEO config and replacement recovery files, and continue updating or repairing the service |
-| Argus replacement not restored, record corrupted, or write failed | Abort the update |
+| Argus Nexus replacement not restored, record corrupted, or write failed | Abort the update |
 | Record is already `Restored` | Replacement was already restored; any later third-party `Debugger`, `UseFilter`, or subkeys belong to that tool |
 
 Initial service installation still rejects third-party conflicts; only updating or repairing an existing service preserves third-party IFEO config and recovery files without touching third-party entries.
 
 ### Keeping Replacement Up to Date
 
-When the installer updates Argus, the newly installed `argus.exe --argus-close-copies` first closes any running Task Manager replacement UI copy, then updates the service the same way (post-install hook; see [Privileged Service](privileged-service.md)). These copies are closed even if the service has been uninstalled so post-upgrade launches do not hand off to an older version.
+When the installer updates Argus Nexus, the newly installed `argus.exe --argus-close-copies` first closes any running Task Manager replacement UI copy, then updates the service the same way (post-install hook; see [Privileged Service](privileged-service.md)). These copies are closed even if the service has been uninstalled so post-upgrade launches do not hand off to an older version.
 
 Replacement updates to the new version in this order:
 
@@ -188,7 +188,7 @@ When replacement is disabled, incomplete, or overwritten by another program, thi
 
 If a portable executable is replaced directly or service update fails during installation, Ctrl+Shift+Esc continues opening the existing copy. Settings compares copies by major, minor, and patch version and prompts **Update service**. After a manual update, exit any running old instance from the tray so the next launch uses the new copy.
 
-### Uninstalling Argus
+### Uninstalling Argus Nexus
 
 [`installer-hooks.nsh`](../../packaging/windows/installer-hooks.nsh) runs `argus.exe --argus-close-copies` before uninstalling to release UI copies, revokes administrator startup authorization, and asks whether to uninstall the privileged service as well. It then invokes the currently installed `argus.exe --argus-taskmgr-uninstall` for the recovery check so it never runs a recovery tool from an older or permission-compromised directory. Canceling authorization or failing recovery stops uninstallation.
 
@@ -204,7 +204,7 @@ The hook detects in-place uninstalls during upgrades and keeps replacement files
 - `errors.rs`: `TaskmgrState`, `ManageTaskmgrAction`, `TaskmgrDetail`, and `TaskmgrError`, translated to UI copy by `src-gpui/src/errors.rs`.
 - `state.rs`, `registry.rs`, `probe.rs`, `launch.rs`, `ready.rs`: recovery record state machine, registry adapter, self-test, launcher, and UI handshake.
 
-Release builds compile the two `argus-taskmgr-*` helper binaries first and embed them into Argus. Replacement entry points are enabled in release builds only.
+Release builds compile the two `argus-taskmgr-*` helper binaries first and embed them into Argus Nexus. Replacement entry points are enabled in release builds only.
 
 The service protocol (currently `PROTOCOL = 14`, introduced in version 4) exposes only the parameterless `RestoreTaskManager` action—no generic registry writes, arbitrary commands, or paths. Enabling always goes through the explicitly authorized administrator maintenance helper. If restoration fails, the standalone helper can re-verify and retry; restoration is idempotent against the record.
 
@@ -218,7 +218,7 @@ When both the self-test and cleanup fail, both failures' API calls and permissio
 
 The launcher has no window. It appends the reason to `taskmgr.log` in the current account's log folder (rolling over once the file exceeds 256 KB) whenever:
 
-- It fails to open Argus and falls back to Windows Task Manager
+- It fails to open Argus Nexus and falls back to Windows Task Manager
 - Windows is in Safe Mode, so it opens Windows Task Manager directly
 - It hands off an elevated copy of native Task Manager
 - The UI self-test fails during enable

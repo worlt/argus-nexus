@@ -29,7 +29,7 @@ const formatClock = (date: Date, locale: string) => {
 
 // The Windows 11 taskbar under the demo window: widgets on the left, Start and
 // the pinned apps in the middle, the notification area and the clock on the
-// right. Argus's tray icon sits among the hidden icons, as a newly installed
+// right. Argus Nexus's tray icon sits among the hidden icons, as a newly installed
 // app's does; its tooltip is the app's own (locales/*/native.json).
 const words = {
   zh: {
@@ -135,7 +135,7 @@ export default function Taskbar({ lang = "zh" }: { lang?: Language }) {
     };
   }, [hidden]);
   const s = hidden ? sampleAt(tick) : null;
-  const tip = s ? `Argus\nCPU ${Math.round(s.cpu)}%  ${w.memory} ${Math.round(s.mem)}%` : "Argus";
+  const tip = s ? `Argus Nexus\nCPU ${Math.round(s.cpu)}%  ${w.memory} ${Math.round(s.mem)}%` : "Argus Nexus";
   const app = () => area.current?.closest(".stage")?.querySelector(".argus-app");
   const send = (action: "show" | "minimize") => store.set({ command: { action, at: Date.now() } });
   return (
@@ -194,14 +194,14 @@ export default function Taskbar({ lang = "zh" }: { lang?: Language }) {
             onPointerDown={() => {
               taskbarWasActive.current = app()?.getAttribute("data-active") === "true";
             }}
-            title="Argus"
+            title="Argus Nexus"
             onClick={(e) => {
               const active = e.detail > 0 ? taskbarWasActive.current : app()?.getAttribute("data-active") === "true";
               taskbarWasActive.current = null;
               send(active ? "minimize" : "show");
             }}
           >
-            <img src="/assets/argus.svg" width="24" height="24" alt="Argus" />
+            <img src="/assets/argus.svg" width="24" height="24" alt="Argus Nexus" />
           </button>
         </span>
         <Suspense fallback={null}>

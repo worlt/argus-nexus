@@ -317,7 +317,7 @@ export const versionInfo = (p: Process): [string, string] | null =>
     ? null
     : (products[p.exe] ?? (p.path.startsWith("C:\\Windows\\") ? ["Microsoft® Windows® Operating System", "10.0.26100.2605"] : null));
 export const architecture = (p: Process) => (p.glyph === "kernel" ? "" : "64 位 (x64)");
-/** The demo runs as administrator: Argus and the system's accounts hold elevated tokens. */
+/** The demo runs as administrator: Argus Nexus and the system's accounts hold elevated tokens. */
 export const elevatedOf = (p: Process) => (p.glyph === "kernel" ? "" : p.exe === "ArgusNexus.exe" || p.user.startsWith("NT AUTHORITY") ? "是" : "否");
 export const commandLine = (p: Process) =>
   p.glyph === "kernel" ? "" : `"${p.path}"` + (p.args ? " " + p.args : "");

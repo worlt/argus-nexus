@@ -13,7 +13,7 @@ const absolute = (href: string) => {
 const markdown = (path: string) => origin + "/llms.mdx" + path + "content.md";
 const englishMarkdown = (path: string) => origin + "/llms.mdx/docs/en/" + path.replace(/^\/en\/docs\//, "") + "content.md";
 
-// The site for language models (llmstxt.org): what Argus is, the facts the home
+// The site for language models (llmstxt.org): what Argus Nexus is, the facts the home
 // page states, and the stable documentation as Markdown.
 export function GET() {
   const r = site.release,

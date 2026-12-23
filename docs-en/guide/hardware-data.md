@@ -4,7 +4,7 @@ This page documents the sources, calculation methods, and limitations of hardwar
 
 ## Data Sources
 
-By default, Argus reads from standard-user Windows APIs and graphics drivers. Enabling **Settings → Permissions → Kernel sensors** lets the privileged service supplement internal processor sensors via PawnIO. Argus requests authorization on demand to install or start the driver and saves the toggle state once ready. The Performance page displays whichever metrics your hardware actually provides.
+By default, Argus Nexus reads from standard-user Windows APIs and graphics drivers. Enabling **Settings → Permissions → Kernel sensors** lets the privileged service supplement internal processor sensors via PawnIO. Argus Nexus requests authorization on demand to install or start the driver and saves the toggle state once ready. The Performance page displays whichever metrics your hardware actually provides.
 
 ### CPU
 
@@ -42,7 +42,7 @@ Readings include overall and per-logical-processor speed plus per-core actual cl
 
 Overall CPU speed and logical-processor speeds usually use the same raw counters as Windows 10 Task Manager, computed between consecutive samples with standard permissions.
 
-On Intel hybrid processors with Kernel sensors enabled, if every core has complete effective-clock and C0 readings and each core's active residency is at least 0.5%, Argus prefers active-time frequency (shared across sibling threads of the same physical core), falling back to Windows readings across the whole set otherwise.
+On Intel hybrid processors with Kernel sensors enabled, if every core has complete effective-clock and C0 readings and each core's active residency is at least 0.5%, Argus Nexus prefers active-time frequency (shared across sibling threads of the same physical core), falling back to Windows readings across the whole set otherwise.
 
 Fallbacks when direct readings are missing:
 
@@ -55,7 +55,7 @@ Effective clock on the Details subpage is calculated separately from APERF delta
 
 #### Core Types
 
-When Windows reports multiple efficiency classes, the highest class is treated as performance cores and the rest as efficiency cores. When Windows places all cores of an Intel hybrid CPU in one class, Argus reads each physical core's type with standard permissions so the Logical processors view can distinguish and filter P-cores and E-cores.
+When Windows reports multiple efficiency classes, the highest class is treated as performance cores and the rest as efficiency cores. When Windows places all cores of an Intel hybrid CPU in one class, Argus Nexus reads each physical core's type with standard permissions so the Logical processors view can distinguish and filter P-cores and E-cores.
 
 Intel Core Ultra low-power efficiency cores (LP E-cores) are distinguished from standard E-cores by L3 cache coverage. All 4 efficiency cores on Core Ultra 200V series processors are labeled LP E-cores.
 
@@ -69,11 +69,11 @@ If the source or hottest core changes, existing curve history is preserved; miss
 
 #### CPU Power
 
-Argus pauses reading Windows energy meters while the system suspends—pausing earlier when the display turns off on Modern Standby PCs—and rebuilds baselines on resume, during which those power readings may briefly show as missing.
+Argus Nexus pauses reading Windows energy meters while the system suspends—pausing earlier when the display turns off on Modern Standby PCs—and rebuilds baselines on resume, during which those power readings may briefly show as missing.
 
 The Overview prefers package power and falls back to core power. CPU Details plots package and core power separately, while integrated GPU power appears on the GPU page. Sleep and abnormal energy deltas reset baselines, and 0 W readings are distinguished from missing data.
 
-On ARM64 PCs (such as Snapdragon) without RAPL package/core meters, Argus reads Windows power meters following Microsoft's [rail naming convention](https://learn.microsoft.com/windows-hardware/drivers/powermeter/rail_naming):
+On ARM64 PCs (such as Snapdragon) without RAPL package/core meters, Argus Nexus reads Windows power meters following Microsoft's [rail naming convention](https://learn.microsoft.com/windows-hardware/drivers/powermeter/rail_naming):
 
 - A meter named `CPU` is used as core power, falling back to the sum of `CPU_*` meters.
 - Other meters such as `GPU` and `NPU` are not yet mapped to devices.
@@ -92,7 +92,7 @@ Motherboard sensors display fan speeds by hardware channel number on Nuvoton NCT
 
 Unknown motherboards never guess voltage dividers or header wiring, and never label unverified channels as CPU or pump headers.
 
-Intel platforms also display chipset (PCH) temperature: the read-only IntelPCHThermal module selects the register for the chipset model, and Argus converts according to the returned register type, omitting values outside 1–125 °C.
+Intel platforms also display chipset (PCH) temperature: the read-only IntelPCHThermal module selects the register for the chipset model, and Argus Nexus converts according to the returned register type, omitting values outside 1–125 °C.
 
 #### Field Retention on Details
 
@@ -110,19 +110,19 @@ Sources for disk metrics:
 
 #### Disk Temperature
 
-Argus displays temperature for NVMe, SATA, and ATA drives managed by Windows inbox storage drivers whenever the drive reports it. Drives behind vendor storage drivers (Intel RST/VMD, vendor NVMe, or RAID drivers) and drives on USB, SCSI, or SAS buses are not queried for temperature; see [Storage driver restrictions](../architecture/core/hardware.md#storage-driver-restrictions).
+Argus Nexus displays temperature for NVMe, SATA, and ATA drives managed by Windows inbox storage drivers whenever the drive reports it. Drives behind vendor storage drivers (Intel RST/VMD, vendor NVMe, or RAID drivers) and drives on USB, SCSI, or SAS buses are not queried for temperature; see [Storage driver restrictions](../architecture/core/hardware.md#storage-driver-restrictions).
 
 Spun-down or powered-off disks are not queried until active again. Mechanical HDDs refresh temperature only after I/O activity, holding the last reading while idle so Windows can spin them down according to power settings.
 
 #### Disk List and Volume Counters
 
-When discovering disks, if Windows reports a drive in a low-power state, Argus defers querying its capacity so it does not spin up the drive—showing "—" until the drive wakes, while continuing to update read/write rates from available performance counters.
+When discovering disks, if Windows reports a drive in a low-power state, Argus Nexus defers querying its capacity so it does not spin up the drive—showing "—" until the drive wakes, while continuing to update read/write rates from available performance counters.
 
 The disk list is built independently of performance counters by combining device interfaces, physical disk numbers, and volume mappings. When a driver does not expose performance counters, the disk remains listed with readable model, capacity, volumes, and temperature while active time, read/write rates, and response time show "—" (Details remains accessible), rebuilding rate baselines once counters return.
 
 Empty removable card readers without media are excluded. When any disk has missing throughput counters, total disk throughput in the overview band stays unknown.
 
-If physical disk performance counters are unavailable, Argus tries reading counters from mounted volumes unambiguously belonging to that disk and labels the source on the Performance page:
+If physical disk performance counters are unavailable, Argus Nexus tries reading counters from mounted volumes unambiguously belonging to that disk and labels the source on the Performance page:
 
 - A single volume provides active time, read/write rates, and response time.
 - Multiple volumes sum read/write rates, weight response time by operation count, and leave active time blank.
@@ -132,7 +132,7 @@ Volume counters cover I/O on those mounted volumes only, excluding unmounted par
 
 #### Device Removal
 
-When Windows sends a device removal request for a disk, Argus closes its device handles and pauses polling and rescanning; if ejection is canceled, polling resumes with fresh rate baselines. This also covers external USB drives reported by their driver as fixed disks.
+When Windows sends a device removal request for a disk, Argus Nexus closes its device handles and pauses polling and rescanning; if ejection is canceled, polling resumes with fresh rate baselines. This also covers external USB drives reported by their driver as fixed disks.
 
 Removed devices leave the list and reappear on a later scan when reconnected. For drivers without removal notifications, handles are closed immediately after each query.
 
@@ -172,7 +172,7 @@ GPU telemetry combines D3DKMT, per-process engine counters, PnP driver propertie
 
 Metrics include per-engine utilization, dedicated/shared VRAM, temperature, core/memory clocks, driver version, driver date (from device INF), DirectX API version, and Feature Level (FL). Multi-GPU numbering matches Windows Task Manager; static properties are read and cached at enumeration.
 
-When the driver enables [NVIDIA Smooth Motion](settings/animation.md#hardware-acceleration) for Argus, DirectX version and Feature Level on NVIDIA GPUs temporarily show "—", while utilization, VRAM, and sensor readings continue collecting normally.
+When the driver enables [NVIDIA Smooth Motion](settings/animation.md#hardware-acceleration) for Argus Nexus, DirectX version and Feature Level on NVIDIA GPUs temporarily show "—", while utilization, VRAM, and sensor readings continue collecting normally.
 
 Overall GPU utilization takes the busiest engine combined with valid per-process engine counts and NVIDIA core utilization, labeling the active source in the UI (sources may differ in scope and sampling window).
 
@@ -184,11 +184,11 @@ Temperature, fan speed, clocks, and voltage appear when supported by the driver 
 - **Intel**: Effective clock, VRAM temperature and voltage, VR temperature, and VRAM read/write bandwidth (from direct driver readings or cumulative byte and device-time deltas).
 - **NVIDIA**: Driver-reported VRAM temperature, clock policies, current PCIe generation and width, TX/RX rates (GPU-centric, averaged over 20 ms by the driver; link generation may drop in power-saving states), and device replay counter:
   - **Thermal headroom**: Degrees remaining before thermal throttling begins, as reported by the driver.
-  - **Clock slowdown time**: Cumulative seconds since Argus started during which the driver reduced clocks due to power cap, thermal limit (driver or hardware), or hardware power brake—capturing brief throttling missed by point-in-time clock policies (resetting from the new baseline if the driver counter resets, such as on driver reload).
+  - **Clock slowdown time**: Cumulative seconds since Argus Nexus started during which the driver reduced clocks due to power cap, thermal limit (driver or hardware), or hardware power brake—capturing brief throttling missed by point-in-time clock policies (resetting from the new baseline if the driver counter resets, such as on driver reload).
 
 #### Low-Power GPUs
 
-When Windows powers down an idle GPU (such as a hybrid laptop's discrete GPU), Argus skips querying temperature, fan speed, clocks, voltage, and power so it does not wake the GPU. Those fields stay blank and **Power state** shows "Sleeping" on the Performance page, while utilization and VRAM continue working.
+When Windows powers down an idle GPU (such as a hybrid laptop's discrete GPU), Argus Nexus skips querying temperature, fan speed, clocks, voltage, and power so it does not wake the GPU. Those fields stay blank and **Power state** shows "Sleeping" on the Performance page, while utilization and VRAM continue working.
 
 Maximum core clock is a static hardware capability and keeps its last read value; if the GPU is already powered down at launch, it appears after the first wake.
 
@@ -219,7 +219,7 @@ Sources for other devices:
 
 Per-process network rates use a ~1-second aggregation window, reusing the latest completed measurement during 0.5-second refreshes and dropping to zero when a full window has no traffic.
 
-The per-process network ETW session can be started by an elevated Argus instance or an authorized privileged service; when neither is available, per-process network data is hidden.
+The per-process network ETW session can be started by an elevated Argus Nexus instance or an authorized privileged service; when neither is available, per-process network data is hidden.
 
 #### Memory Module Parameters
 
@@ -251,7 +251,7 @@ ARM64 systems use standard Windows APIs and the privileged service without a Ker
 
 ## Consumer Hardware Compatibility
 
-Argus targets consumer hardware released since 2010, selecting collection methods based on interface capabilities and processor generation.
+Argus Nexus targets consumer hardware released since 2010, selecting collection methods based on interface capabilities and processor generation.
 
 Collection methods by product family (boundaries and exceptions follow below):
 
@@ -265,7 +265,7 @@ Collection methods by product family (boundaries and exceptions follow below):
 
 ### Intel Processors
 
-Supported Family 6 processors use DTS, package temperature, and RAPL MSRs. Argus validates temperature valid bits and TjMax, accounts for distinct Atom energy units, and exposes requested VID only on models with verified encodings.
+Supported Family 6 processors use DTS, package temperature, and RAPL MSRs. Argus Nexus validates temperature valid bits and TjMax, accounts for distinct Atom energy units, and exposes requested VID only on models with verified encodings.
 
 Client processors from Skylake through Raptor Lake also read the core performance limit reasons MSR `0x64F`, breaking down PL1, PL2, turbo ratio limit, turbo transition attenuation, VR thermal alert, current (VR TDC), running average thermal limit, residency state regulation, and other limits per the Intel SDM (with PL1 and PL2 replacing generic package thermal power-limit flags). Other models whose bit definitions are unverified display thermal status only.
 

@@ -89,7 +89,7 @@ export function listCopy(target: Element, own: MenuEntry[], copy: (text: string,
 const pad = (n: number) => String(n).padStart(2, "0");
 // Saves the page's table as the app does (tables/export.rs): every column and
 // row shown, a cell quoted only when it holds a comma, quote or line break,
-// named "Argus-<page>[-<view>]-<date>_<time>-<rows>.csv". Returns the rows.
+// named "Argus Nexus-<page>[-<view>]-<date>_<time>-<rows>.csv". Returns the rows.
 export function exportTable(page: HTMLElement, name: string, view?: string) {
   const grid = page.querySelector<HTMLElement>('[role="grid"],.a-ptable');
   if (!grid) return 0;
@@ -117,7 +117,7 @@ export function exportTable(page: HTMLElement, name: string, view?: string) {
   const t = new Date();
   const when = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}_${pad(t.getHours())}-${pad(t.getMinutes())}-${pad(t.getSeconds())}`;
   const title = translate(name, "nav") + (view ? "-" + translate(view) : "");
-  link.download = `Argus-${title}-${when}-${translate(`${rows.length}行`)}.csv`;
+  link.download = `Argus Nexus-${title}-${when}-${translate(`${rows.length}行`)}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return rows.length;

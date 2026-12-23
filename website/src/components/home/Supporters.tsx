@@ -10,7 +10,7 @@ import type { Language } from "@/lib/site";
 export function Supporters({ lang }: { lang: Language }) {
   const en = lang !== "zh";
   const tier = localize(lang, en ? "Project support & special thanks" : "项目支持 & 特别致谢");
-  const thanks = localize(lang, en ? "Argus keeps moving forward thanks to this support." : "Argus 的持续开发得益于这份支持，谨致谢忱。");
+  const thanks = localize(lang, en ? "Argus Nexus keeps moving forward thanks to this support." : "Argus Nexus 的持续开发得益于这份支持，谨致谢忱。");
   return supporters.map(({ id, name, url, colors, signature }) => {
     const style = Object.fromEntries([
       ...colors.light.map((colour, i) => [`--l${i}`, colour]),
@@ -36,7 +36,7 @@ export function Supporters({ lang }: { lang: Language }) {
           <div className="thanks-text">
             <span className="thanks-chip">
               <img src="/assets/argus.svg" alt="" width={15} height={15} />
-              <b>Argus</b>
+              <b>Argus Nexus</b>
               <i aria-hidden="true" />
               {tier}
             </span>

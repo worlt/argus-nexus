@@ -43,7 +43,7 @@ Paths are relative to `vendor/` or the repository root; omitting paths compares 
 
 `vendor-upstream` is not hosted on GitHub, so neither `git clone` nor `git pull` brings it in. Re-cloning the repository on a new machine (rather than copying the repository directory) requires recreating the branch.
 
-Building, running, and testing Argus do not require this branch; it is needed only for inspecting patches (`stat`, `diff`) and upgrading upstream (`import`, `upgrade`). If the branch is missing, the script prompts you to run `init`.
+Building, running, and testing Argus Nexus do not require this branch; it is needed only for inspecting patches (`stat`, `diff`) and upgrading upstream (`import`, `upgrade`). If the branch is missing, the script prompts you to run `init`.
 
 ### Creating the branch
 
@@ -58,7 +58,7 @@ node scripts/vendor-patches.mjs init
 
 `init` reads the crate versions from both manifests under `vendor/`, obtains the pristine packages for that version, verifies their SHA-256 against the crates.io index, and commits them to the new branch.
 
-Because Argus builds these two crates via path dependencies in `vendor/`, they are usually absent from the Cargo cache. `init` therefore runs `cargo fetch` in a temporary project to download both crates from crates.io; their dependencies are fetched alongside them, skipping any already cached.
+Because Argus Nexus builds these two crates via path dependencies in `vendor/`, they are usually absent from the Cargo cache. `init` therefore runs `cargo fetch` in a temporary project to download both crates from crates.io; their dependencies are fetched alongside them, skipping any already cached.
 
 The same version produces identical branch contents (same tree hash) on any machine. Only commit author and timestamp differ, so commit hashes differ; comparisons inspect contents only and are unaffected.
 

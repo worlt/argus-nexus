@@ -11,8 +11,8 @@ Different files serve different audiences and should not mix content across role
 | File | Audience | Content |
 | --- | --- | --- |
 | `README.md` and other language editions in `readme/` | First-time visitors | Overview, features, system requirements, build entry point, documentation links |
-| `docs/start/` | New users | What Argus is, quickstart, installation and updates, comparison with other tools |
-| `docs/guide/` | Argus users | UI, workflows, settings, and metric definitions |
+| `docs/start/` | New users | What Argus Nexus is, quickstart, installation and updates, comparison with other tools |
+| `docs/guide/` | Argus Nexus users | UI, workflows, settings, and metric definitions |
 | `docs/development/` | Contributors and maintainers | Development environment, commands, builds, testing, releases |
 | `docs/architecture/`, `docs/design/` | Contributors | Module responsibilities, data flow, design trade-offs and evidence |
 | `AGENTS.md` (root and subdirectories) | AI agents | Agent-specific rules and operational notes |

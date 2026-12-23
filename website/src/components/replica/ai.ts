@@ -7,7 +7,7 @@ export const aiProgram = "C:\\Program Files\\Argus Nexus\\ArgusNexus.exe";
 export const aiArgs = "--mcp";
 // settings.json `ai.prompt.text`; the demo dictionaries map it to each language's.
 export const aiPromptTemplate =
-  "请将 Argus 添加为本机的 MCP 服务器（名称 argus，传输方式 stdio，命令 `{program}`，参数 `{args}`），写入当前 AI 客户端的 MCP 配置，并说明如何重新加载使其生效。";
+  "请将 Argus Nexus 添加为本机的 MCP 服务器（名称 argus，传输方式 stdio，命令 `{program}`，参数 `{args}`），写入当前 AI 客户端的 MCP 配置，并说明如何重新加载使其生效。";
 const fill = (template: string) => template.replace("{program}", () => aiProgram).replace("{args}", () => aiArgs);
 export const aiPrompt = fill(aiPromptTemplate);
 export const aiConfig = JSON.stringify({ mcpServers: { argus: { command: aiProgram, args: [aiArgs] } } }, null, 2);

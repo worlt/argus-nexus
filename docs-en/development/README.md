@@ -111,12 +111,12 @@ How the dev script clears development data:
 
 - `scripts/dev-data.json` records a revision number for each data category.
 - Before launching a new build, the script compares revisions against `dev-data.json` in the dev config directory and deletes files in the history directory for any category whose revision changed (`history` covers daily files and sidecars; `watch` covers process-watch files).
-- The script operates only on dev identifiers prefixed with the release identifier and never deletes when the history directory matches an installed Argus instance.
+- The script operates only on dev identifiers prefixed with the release identifier and never deletes when the history directory matches an installed Argus Nexus instance.
 
 Outside the dev script, `node scripts/dev-data.mjs` performs the same check, and `node scripts/dev-data.mjs clear <category>` clears a category immediately.
 
 > [!IMPORTANT]
-> Exit any Argus instance using that identifier before running `node scripts/dev-data.mjs clear <category>`.
+> Exit any Argus Nexus instance using that identifier before running `node scripts/dev-data.mjs clear <category>`.
 
 ## README Assets
 

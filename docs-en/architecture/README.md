@@ -1,8 +1,8 @@
 # Architecture
 
-This page outlines Argus's layers, directory responsibilities, and data flow.
+This page outlines Argus Nexus's layers, directory responsibilities, and data flow.
 
-Argus is a native Windows (x64 and ARM64) application. `argus-core` reads system data, `argus-app` schedules sampling and manages settings, and `src-gpui` renders the interface inside the desktop process with GPUI Kit. For GPUI platform boundaries, see [GPUI Development](../development/gpui.md).
+Argus Nexus is a native Windows (x64 and ARM64) application. `argus-core` reads system data, `argus-app` schedules sampling and manages settings, and `src-gpui` renders the interface inside the desktop process with GPUI Kit. For GPUI platform boundaries, see [GPUI Development](../development/gpui.md).
 
 ## Directories and Responsibilities
 

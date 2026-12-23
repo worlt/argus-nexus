@@ -43,7 +43,7 @@
 
 `vendor-upstream` 不在 GitHub 上，`git clone`、`git pull` 都不会带来这个分支。换机时重新克隆仓库（而不是复制整个仓库目录），也要重新建立分支。
 
-构建、运行与测试 Argus 都不需要这个分支，只有查看补丁（`stat`、`diff`）与升级上游（`import`、`upgrade`）时用到。缺少分支时，脚本提示先运行 `init`。
+构建、运行与测试 Argus Nexus 都不需要这个分支，只有查看补丁（`stat`、`diff`）与升级上游（`import`、`upgrade`）时用到。缺少分支时，脚本提示先运行 `init`。
 
 ### 建立分支
 
@@ -58,7 +58,7 @@ node scripts/vendor-patches.mjs init
 
 `init` 读取 `vendor/` 中两个包清单的版本，取得这一版本的原样包，用 crates.io 索引核对 SHA-256，再提交到新建的分支。
 
-Argus 构建时这两个包走 `vendor/` 中的路径依赖，Cargo 缓存里通常没有它们。因此 `init` 在临时工程中运行 `cargo fetch`，从 crates.io 下载这两个包；它们的依赖一并下载，已在缓存中的跳过。
+Argus Nexus 构建时这两个包走 `vendor/` 中的路径依赖，Cargo 缓存里通常没有它们。因此 `init` 在临时工程中运行 `cargo fetch`，从 crates.io 下载这两个包；它们的依赖一并下载，已在缓存中的跳过。
 
 同一版本在任何机器上建出的分支内容相同（目录树哈希一致）。只有提交的作者与时间不同，因而提交哈希不同；比较只看内容，不受影响。
 

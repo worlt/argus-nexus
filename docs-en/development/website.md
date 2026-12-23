@@ -19,6 +19,12 @@ The home-page demo uses fictional processes and readings. Do not describe demo v
 
 The English stable documentation is a translation draft generated from the current `docs-en/` snapshot. It can contain material newer than the stable Chinese edition. The page calls this out, and the draft should not be presented as a release-matched translation until historical English sources are reviewed and maintained.
 
+## Product name
+
+Use Argus Nexus for current product descriptions, instructions, and demo window text. Keep Argus when referring to the upstream project, historical releases, or imported data, including Argus v0.8.0, Argus 0.3.4, and Argus data import.
+
+Commands, filenames, paths, configuration keys, and protocol names must match the implementation. Preserve technical identifiers such as `argus-core`, `ARGUS_*`, `ArgusPrivileged`, and `Argus Privileged`. When demo copy changes, update `replica/i18n/en.ts`, `replica/i18n/catalog-map.json`, and the seven `src/locales/` catalogs together.
+
 ## Local development and build
 
 On Windows, run `start-website.bat` from the repository root. The default development address is `http://localhost:4321`. After editing pages, components, styles, or Markdown under `docs/` or `docs-en/`, check the affected pages and viewport sizes. The dev server maps worktree documentation to the development routes.

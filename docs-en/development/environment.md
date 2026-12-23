@@ -37,7 +37,7 @@ Variables in this section emit renderer diagnostics or switch rendering paths. F
 | `ARGUS_GPUI_TEST_MAX_CHART_BUDGET` | Any value | `--test` instances: use a 256 MiB composition-tree budget to inspect large-budget layer selection on low-VRAM GPUs |
 | `ARGUS_GPUI_TEST_STALL_COMPOSITOR_CLOCK` | Any value | Debug `--test` instances only: simulate compositor-clock wait timeout to verify `DwmFlush` fallback |
 | `ARGUS_GPUI_TEST_FAIL_RENDERER` | `hardware` | Debug `--test` instances only: fail window renderer creation on hardware adapters as device-removed to verify the fallback path |
-| `ARGUS_TABLE_ROWS` | `component` | Draw table rows via the component library for pixel comparison against Argus's custom rows; see [Two table-row rendering paths](performance/scenarios.md#two-table-row-rendering-paths) |
+| `ARGUS_TABLE_ROWS` | `component` | Draw table rows via the component library for pixel comparison against Argus Nexus's custom rows; see [Two table-row rendering paths](performance/scenarios.md#two-table-row-rendering-paths) |
 
 Events emitted by diagnostic variables:
 

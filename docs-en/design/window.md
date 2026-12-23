@@ -6,7 +6,7 @@ The window uses GPUI Kit's `TitleBar` and native Windows window management. This
 
 Windows 11 22H2 (build 22621) and later use Mica by default; Windows 11 21H2, Windows 10, or systems where OS version detection fails use an opaque background. Mica capability detection shares the exact same version boundary as the renderer's `DWMWA_SYSTEMBACKDROP_TYPE` so no transparent surface is left when the backdrop API is unavailable. Window theme stays synchronized with the UI palette; color definitions are in [Theme configuration](../../resources/theme.json).
 
-The Windows launch flag `--opaque-window` selects an opaque HWND-bound swap chain where Argus draws the theme background itself. Systems supporting Mica retain it by default. Both window modes blend chart fills over their background before display.
+The Windows launch flag `--opaque-window` selects an opaque HWND-bound swap chain where Argus Nexus draws the theme background itself. Systems supporting Mica retain it by default. Both window modes blend chart fills over their background before display.
 
 ## Graphics device and hardware acceleration
 
@@ -18,7 +18,7 @@ When a specific GPU is selected, `D3DKMTOpenAdapterFromLuid` reads the kernel-re
 
 When [NVIDIA Smooth Motion is active for Direct3D](../architecture/core/hardware.md#gpus), the host first [tests presentation in a separate process](../architecture/host.md#sampling-scheduling). If the test succeeds, the main window and tray flyout use an opaque background and an HWND swap chain while keeping NVIDIA hardware acceleration; the driver decides on its own whether to interpolate frames.
 
-The host restricts eligible NVIDIA adapters for the session by adapter LUID via `register_windows_graphics_filter`. Automatic selection, explicit GPU selection, runtime switching, and device recovery all run this check before creating a device. If the test fails or the window has already chosen transparent composition mode, Argus tries GPUs from other vendors in system order and finally falls back to WARP.
+The host restricts eligible NVIDIA adapters for the session by adapter LUID via `register_windows_graphics_filter`. Automatic selection, explicit GPU selection, runtime switching, and device recovery all run this check before creating a device. If the test fails or the window has already chosen transparent composition mode, Argus Nexus tries GPUs from other vendors in system order and finally falls back to WARP.
 
 Settings are read before creating windows. When toggling **Hardware acceleration** or **Rendering GPU** at runtime, the frame clock thread detects that the current device no longer matches the requested setting and runs the same recovery flow to switch devices, rebuilding rendering resources and repainting both the main window and tray popup. Because the previous device is still valid, the two post-device-loss waits are skipped.
 
@@ -28,7 +28,7 @@ Software rendering devices also use chart compositing layers; see [Compositing u
 
 ## Fallback to another device on window creation failure
 
-If the renderer fails to initialize on the current device when creating a window, the window opens on another device instead of exiting the app. On hybrid-GPU laptops whose display is wired to the integrated GPU, the system may still list a render-only discrete GPU first, and certain drivers have removed the device immediately after creation (`DXGI_ERROR_DEVICE_REMOVED`). On device removal, Argus recreates the device on the same GPU model and retries once. If it still fails, that adapter is excluded for the rest of the run and Argus tries the next GPU in system order and then WARP.
+If the renderer fails to initialize on the current device when creating a window, the window opens on another device instead of exiting the app. On hybrid-GPU laptops whose display is wired to the integrated GPU, the system may still list a render-only discrete GPU first, and certain drivers have removed the device immediately after creation (`DXGI_ERROR_DEVICE_REMOVED`). On device removal, Argus Nexus recreates the device on the same GPU model and retries once. If it still fails, that adapter is excluded for the rest of the run and Argus Nexus tries the next GPU in system order and then WARP.
 
 Subsequent device creations (including recovery after device loss) skip excluded adapters. Once the window opens, the frame clock thread runs the device-loss recovery flow to unify all windows onto the same device. The same physical GPU may appear under multiple LUIDs (for example when rendering for a virtual display), and each listing is excluded independently.
 
@@ -84,11 +84,11 @@ On cold launch through the Task Manager replacement entry point, the main window
 
 ## Activation and always on top
 
-When opening Task Manager via Ctrl+Shift+Esc or the taskbar menu, the replacement launcher hands foreground activation rights to the Argus process holding the main window once the UI is ready. Cold launches and waking an existing window follow the same flow. Readiness checks when enabling replacement remain silent.
+When opening Task Manager via Ctrl+Shift+Esc or the taskbar menu, the replacement launcher hands foreground activation rights to the Argus Nexus process holding the main window once the UI is ready. Cold launches and waking an existing window follow the same flow. Readiness checks when enabling replacement remain silent.
 
-On explicit window activation, if an independent topmost window covers the main window's center and occludes at least one-third of its area, Argus temporarily enters the topmost band and moves to the front. Detection reads window properties only without sending synchronous messages, so it still works even if the occluding window is hung.
+On explicit window activation, if an independent topmost window covers the main window's center and occludes at least one-third of its area, Argus Nexus temporarily enters the topmost band and moves to the front. Detection reads window properties only without sending synchronous messages, so it still works even if the occluding window is hung.
 
-Upon losing activation or hiding, Argus returns to the normal band; when switching to another normal window, Argus places itself behind the newly activated window to preserve z-order; when switching to the desktop, it only clears temporary topmost promotion without ordering itself behind the desktop host (`Progman` or the desktop-hosting `WorkerW`). An Argus window that was already pinned on top stays pinned. Small tooltips and popups owned by the main window keep their own z-order.
+Upon losing activation or hiding, Argus Nexus returns to the normal band; when switching to another normal window, Argus Nexus places itself behind the newly activated window to preserve z-order; when switching to the desktop, it only clears temporary topmost promotion without ordering itself behind the desktop host (`Progman` or the desktop-hosting `WorkerW`). An Argus Nexus window that was already pinned on top stays pinned. Small tooltips and popups owned by the main window keep their own z-order.
 
 **Always on top** places the main window in the topmost band (`activation::keep_on_top`), and the `alwaysOnTop` preference applies after window creation. Enabling it ends any active temporary promotion, after which losing activation or hiding no longer reverts to the normal band; turning it off returns the window to the normal band and temporary promotion on activation resumes normally.
 

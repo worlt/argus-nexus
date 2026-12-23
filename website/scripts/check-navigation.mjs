@@ -166,7 +166,7 @@ try {
       ),
     );
     await page.waitFor(
-      (path) => location.pathname === path && !!document.querySelector("#nd-page h1") && !document.title.startsWith("Argus 文档"),
+      (path) => location.pathname === path && !!document.querySelector("#nd-page h1") && !document.title.startsWith("Argus Nexus 文档"),
       target,
     );
     const current = await page.eval(() => ({
@@ -176,7 +176,7 @@ try {
     }));
     assert.equal(current.marked, target, "The sidebar marks the open page");
     assert(current.inPlace, "Documentation pages change without reloading");
-    assert(!current.title.startsWith("Argus 文档"), "The title follows the new page");
+    assert(!current.title.startsWith("Argus Nexus 文档"), "The title follows the new page");
     assert((await state(page)).overflow <= 0, "Article width");
     await page.screenshot(shot("article"));
 

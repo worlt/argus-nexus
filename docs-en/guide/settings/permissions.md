@@ -15,13 +15,13 @@ After turning on **Allow running as administrator** and completing one Windows a
 - Regular shortcuts and pinned icons
 - Ctrl+Shift+Esc and the taskbar **Task Manager** entry point, when Task Manager replacement is also enabled
 
-The authorization applies only to the program file that was running when it was turned on. A copy of Argus elsewhere, such as a portable copy kept apart from the installed one, runs with the permissions it was started with and does not open the authorized build instead; to run it with administrator permissions, run it as administrator.
+The authorization applies only to the program file that was running when it was turned on. A copy of Argus Nexus elsewhere, such as a portable copy kept apart from the installed one, runs with the permissions it was started with and does not open the authorized build instead; to run it with administrator permissions, run it as administrator.
 
-The global shortcut shows the running administrator instance; it does not launch Argus when it is not running.
+The global shortcut shows the running administrator instance; it does not launch Argus Nexus when it is not running.
 
-The card displays both the authorization state and the current process permissions. Switching permissions restarts Argus while keeping settings and history; when switched during the welcome guide, the restart happens after the guide finishes or is skipped. Revoking authorization keeps the sign-in startup preference.
+The card displays both the authorization state and the current process permissions. Switching permissions restarts Argus Nexus while keeping settings and history; when switched during the welcome guide, the restart happens after the guide finishes or is skipped. Revoking authorization keeps the sign-in startup preference.
 
-For administrator accounts with UAC turned off, processes use that account's default privileges. If administrator startup authorization becomes invalid, Argus opens with standard permissions and shows a repair entry here.
+For administrator accounts with UAC turned off, processes use that account's default privileges. If administrator startup authorization becomes invalid, Argus Nexus opens with standard permissions and shows a repair entry here.
 
 ## Program directory permissions
 
@@ -58,13 +58,13 @@ These operations include managing other users' processes, modifying Windows serv
 > [!CAUTION]
 > Use the installed version if you need the privileged service. If using the portable version, place it in a folder that only administrators can write to.
 
-When installing or updating the privileged service, enabling Task Manager replacement, or installing or starting PawnIO, Argus runs itself as administrator; installing the privileged service also copies the executable to run as SYSTEM.
+When installing or updating the privileged service, enabling Task Manager replacement, or installing or starting PawnIO, Argus Nexus runs itself as administrator; installing the privileged service also copies the executable to run as SYSTEM.
 
 The portable version can be placed anywhere. If its folder is writable by standard users (such as Downloads, Desktop, or the default Scoop directory), existing malware on the PC could replace `argus.exe` beforehand and abuse administrator approval to gain SYSTEM privileges. After updating the portable version manually, click **Update service**, and uninstall the service before deleting the portable folder; for the full comparison with the installed version, see [Install and update](../../start/install.md).
 
 ### Starting and updating the service
 
-When the service is stopped, click **Start service**. When the protocol version is incompatible, click **Update service** to replace the service binary in the protected directory. Until the connection is restored, manual actions and rules run with Argus's own permissions, and service-dependent readings are temporarily unavailable.
+When the service is stopped, click **Start service**. When the protocol version is incompatible, click **Update service** to replace the service binary in the protected directory. Until the connection is restored, manual actions and rules run with Argus Nexus's own permissions, and service-dependent readings are temporarily unavailable.
 
 If a command disconnects or times out while executing, refresh the relevant page to verify the outcome before retrying.
 
@@ -74,24 +74,24 @@ When the status shows "Damaged", the service is still registered in Windows, but
 
 ### Uninstalling the service
 
-Clicking **Uninstall** removes the service, restoring any replaced Task Manager entry point to Windows Task Manager first. If the status shows "Being removed", another program such as the **Services** console still has the service open; closing it or restarting Windows finishes removal automatically. When uninstalling Argus from Windows **Settings → Apps**, you can choose whether to uninstall or keep the service.
+Clicking **Uninstall** removes the service, restoring any replaced Task Manager entry point to Windows Task Manager first. If the status shows "Being removed", another program such as the **Services** console still has the service open; closing it or restarting Windows finishes removal automatically. When uninstalling Argus Nexus from Windows **Settings → Apps**, you can choose whether to uninstall or keep the service.
 
 ### Service stopped or unable to start
 
-The service configures automatic failure recovery: after an unexpected exit, Windows attempts to restart it after 5, 15, and 60 seconds, stopping after three consecutive failures. If the privileged service stops while kernel sensors are enabled, Argus shows a one-time notice in the bottom-right corner and pauses recording sensor readings that depend on the service.
+The service configures automatic failure recovery: after an unexpected exit, Windows attempts to restart it after 5, 15, and 60 seconds, stopping after three consecutive failures. If the privileged service stops while kernel sensors are enabled, Argus Nexus shows a one-time notice in the bottom-right corner and pauses recording sensor readings that depend on the service.
 
-If security software blocks the binary and Windows refuses to start the service, Argus retries for up to 30 seconds; if still denied, add the service directory to your allowlist per [Allowlist paths](task-manager.md#allowlist-paths) and click **Start service** again. If the service registration was deleted from the registry by security software or a cleaner tool, the card shows "Not installed"—add the allowlist exclusion and click **Install and enable** directly without restarting Windows.
+If security software blocks the binary and Windows refuses to start the service, Argus Nexus retries for up to 30 seconds; if still denied, add the service directory to your allowlist per [Allowlist paths](task-manager.md#allowlist-paths) and click **Start service** again. If the service registration was deleted from the registry by security software or a cleaner tool, the card shows "Not installed"—add the allowlist exclusion and click **Install and enable** directly without restarting Windows.
 
 ### Process permissions and permission badge
 
-Process details, startup item changes, and the Restart Manager portion of file-lock queries still use Argus's own permissions. Handle queries can use the service; when the service is unavailable, they fall back to the current account's permissions. Protected system processes may reject operations from the privileged service.
+Process details, startup item changes, and the Restart Manager portion of file-lock queries still use Argus Nexus's own permissions. Handle queries can use the service; when the service is unavailable, they fall back to the current account's permissions. Protected system processes may reject operations from the privileged service.
 
 When the service is connected, the permission badge in the bottom-right status bar shows "Privileged service", while the UI process itself continues running as a standard user. Within about half a minute after the service stops or disconnects, the badge reverts to "Standard user".
 
 ### Per-process network traffic
 
-Argus starts local network collection after completing its first sample. When local collection is unavailable, Argus reads network traffic from the privileged service in the background, typically trailing local sampling by one refresh cycle. After 15 consecutive seconds with no client reading, the service closes its Event Tracing for Windows (ETW) session.
+Argus Nexus starts local network collection after completing its first sample. When local collection is unavailable, Argus Nexus reads network traffic from the privileged service in the background, typically trailing local sampling by one refresh cycle. After 15 consecutive seconds with no client reading, the service closes its Event Tracing for Windows (ETW) session.
 
 When Windows runs out of ETW logger sessions or network provider subscriptions, the Network column may remain hidden temporarily even while the privileged service is connected. Leftover sessions from exited third-party programs still consume slots; restarting the computer frees them.
 
-When slots run out, both the privileged service and an elevated Argus instance retry automatically. Once collection recovers, Argus establishes a counter baseline first so accumulated bytes do not appear as an artificial spike.
+When slots run out, both the privileged service and an elevated Argus Nexus instance retry automatically. Once collection recovers, Argus Nexus establishes a counter baseline first so accumulated bytes do not appear as an artificial spike.

@@ -20,7 +20,7 @@ const fixed = (v: number, digits: number) => v.toFixed(digits);
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
 // The limit reasons the package's thermal status register reports.
 const PACKAGE_LIMITS = ["温度限制", "PROCHOT 信号", "临界温度", "功耗限制"];
-const HISTORY_HINT = "记录可能早于本次启动 Argus。";
+const HISTORY_HINT = "记录可能早于本次启动 Argus Nexus。";
 /** The package runs into its long-term power limit at the load's peaks. */
 export const powerLimited = (t: number) => cpuPower(t) >= PL1 - 4;
 

@@ -91,7 +91,7 @@
 | 示例 | 作用 |
 | --- | --- |
 | `dump` | 按 CPU 占用列出进程，快速核对采集器 |
-| `cpu_idle` | 逐秒对照 Argus 的 CPU 占用与旧空闲计数、`% Processor Time`、`% Processor Utility`、进程合计和空闲周期 |
+| `cpu_idle` | 逐秒对照 Argus Nexus 的 CPU 占用与旧空闲计数、`% Processor Time`、`% Processor Utility`、进程合计和空闲周期 |
 | `cpu_identity` | 以普通权限打印 CPU 型号、基准频率及其来源、物理与逻辑处理器数，并连续四次输出 Windows 报告的空闲状态驻留比例 |
 | `process_columns` | 核对进程的附加计数，测量快照的采样耗时 |
 | `sampling_cadence` | 测量快照间隔与分项耗时，不输出进程与设备的身份 |

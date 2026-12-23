@@ -16,6 +16,12 @@
 
 首页演示使用虚构进程与读数，不能将演示数据描述为实时采集。性能对照须同时展示采样日期、应用版本、测试设备与计时条件；上游 Argus 的历史数据不能直接用来证明当前 Nexus 的性能。
 
+## 产品名称
+
+当前产品的介绍、操作说明和演示窗口使用 Argus Nexus。上游项目、历史版本与旧数据来源保留 Argus，例如 Argus v0.8.0、Argus 0.3.4 和 Argus 数据导入。
+
+命令、文件名、路径、配置键与协议名称须与实现保持一致。`argus-core`、`ARGUS_*`、`ArgusPrivileged`、`Argus Privileged` 等技术标识保留原样。修改演示文案时，同步 `replica/i18n/en.ts`、`replica/i18n/catalog-map.json` 与七份 `src/locales/` 译文。
+
 ## 本地开发与构建
 
 Windows 可运行仓库根目录的 `start-website.bat`，默认开发地址为 `http://localhost:4321`。编辑页面、组件、样式或 `docs/` 下的 Markdown 后，检查对应页面和视口。开发服务器将工作区文档映射到 `/docs/dev/`，稳定版路由读取稳定标签。

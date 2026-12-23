@@ -11,38 +11,38 @@ The welcome guide offers a **Kernel sensors** step right after setting up the pr
 ## Switch and driver setup
 
 > [!IMPORTANT]
-> Install or update and start the Argus privileged service before turning this switch on. Installing or starting PawnIO requires administrator permission; the Argus interface keeps its existing permissions.
+> Install or update and start the Argus Nexus privileged service before turning this switch on. Installing or starting PawnIO requires administrator permission; the Argus Nexus interface keeps its existing permissions.
 
-The **Permissions** section provides the **Kernel sensors** switch, off by default. When turned on, Argus automatically checks PawnIO:
+The **Permissions** section provides the **Kernel sensors** switch, off by default. When turned on, Argus Nexus automatically checks PawnIO:
 
-- If missing or older than 2.2.0, Argus downloads and installs the official release.
-- If installed and up to date, Argus starts the driver.
-- If a newer compatible version is already running, Argus reuses it directly.
+- If missing or older than 2.2.0, Argus Nexus downloads and installs the official release.
+- If installed and up to date, Argus Nexus starts the driver.
+- If a newer compatible version is already running, Argus Nexus reuses it directly.
 
-Argus requests installation or administrator permission only when the switch is turned on manually, and verifies both the SHA-256 hash and the Windows signature of the official installer. If canceled, if verification fails, or if system policy blocks the driver, Argus displays the reason and leaves the switch off. You can switch pages while setup is in progress and return to check its status.
+Argus Nexus requests installation or administrator permission only when the switch is turned on manually, and verifies both the SHA-256 hash and the Windows signature of the official installer. If canceled, if verification fails, or if system policy blocks the driver, Argus Nexus displays the reason and leaves the switch off. You can switch pages while setup is in progress and return to check its status.
 
-If the installer requires a reboot, restart Windows and turn the switch on again. You can also install it manually via **PawnIO website**. If a driver upgrade was interrupted, Argus shows a one-time recovery reminder on the next normal launch without installing the driver automatically.
+If the installer requires a reboot, restart Windows and turn the switch on again. You can also install it manually via **PawnIO website**. If a driver upgrade was interrupted, Argus Nexus shows a one-time recovery reminder on the next normal launch without installing the driver automatically.
 
-When PawnIO is already running with a compatible version, Argus reuses it directly; installing, upgrading, or starting the driver requires secure permissions on the files and parent directories, and if a notice appears an administrator must inspect those folders (see [Folder permissions](../troubleshooting.md#folder-permissions)). Argus saves the enabled state once all checks pass.
+When PawnIO is already running with a compatible version, Argus Nexus reuses it directly; installing, upgrading, or starting the driver requires secure permissions on the files and parent directories, and if a notice appears an administrator must inspect those folders (see [Folder permissions](../troubleshooting.md#folder-permissions)). Argus Nexus saves the enabled state once all checks pass.
 
 ## Upgrading older PawnIO versions
 
 > [!IMPORTANT]
 > Close other hardware monitoring programs that use PawnIO before upgrading.
 
-The official 2.0 release uses a different installation mechanism. After recognizing the known officially signed driver files and verifying the default install location and uninstall entry, Argus validates both the old and new installers, removes the older version with its official uninstaller, and installs the new version.
+The official 2.0 release uses a different installation mechanism. After recognizing the known officially signed driver files and verifying the default install location and uninstall entry, Argus Nexus validates both the old and new installers, removes the older version with its official uninstaller, and installs the new version.
 
-If the old service has not been removed or the installer requests a reboot, restart Windows and turn the switch on again. When installation metadata does not match, Argus stops automatic migration; uninstall the older version through Windows Apps settings and install the new version from the PawnIO website.
+If the old service has not been removed or the installer requests a reboot, restart Windows and turn the switch on again. When installation metadata does not match, Argus Nexus stops automatic migration; uninstall the older version through Windows Apps settings and install the new version from the PawnIO website.
 
 ## Troubleshooting the driver and device
 
-When enabling fails, resolve the issue according to the reason reported by Argus:
+When enabling fails, resolve the issue according to the reason reported by Argus Nexus:
 
 - **Device disabled or pending restart**: Enable the PawnIO device in Device Manager, or restart Windows first and try again.
-- **Device deleted while the driver remains installed**: Click **Repair driver** (or toggle the switch off and back on) so Argus reinstalls 2.2.0 to restore the device; if a newer version is installed, reinstall it from the PawnIO website instead.
-- **Missing driver file or load failure (Code 39)**: Check your security software's quarantine log and inspect PawnIO's **Events** tab in **Device Manager**; follow the expandable steps below to remove a damaged driver package only when Argus specifically reports that `PawnIO.sys` is missing from the driver store package.
+- **Device deleted while the driver remains installed**: Click **Repair driver** (or toggle the switch off and back on) so Argus Nexus reinstalls 2.2.0 to restore the device; if a newer version is installed, reinstall it from the PawnIO website instead.
+- **Missing driver file or load failure (Code 39)**: Check your security software's quarantine log and inspect PawnIO's **Events** tab in **Device Manager**; follow the expandable steps below to remove a damaged driver package only when Argus Nexus specifically reports that `PawnIO.sys` is missing from the driver store package.
 - **Conflicting installation records**: Close other programs using PawnIO, uninstall PawnIO under Windows **Settings → Apps → Installed apps**, and install the same or a newer version from the PawnIO website.
-- **PawnIO registered by other software**: When an existing `PawnIO` service points to a driver outside the official install directory, Argus asks whether to replace that registration with the officially signed release. Replacement leaves the original driver file untouched, and software using official PawnIO modules typically continues working normally; hardware readings in that software may pause briefly during replacement, and if the driver cannot stop immediately Windows must be restarted.
+- **PawnIO registered by other software**: When an existing `PawnIO` service points to a driver outside the official install directory, Argus Nexus asks whether to replace that registration with the officially signed release. Replacement leaves the original driver file untouched, and software using official PawnIO modules typically continues working normally; hardware readings in that software may pause briefly during replacement, and if the driver cannot stop immediately Windows must be restarted.
 
 <details>
 <summary>Steps to remove a PawnIO package missing files from the Windows driver store</summary>
@@ -58,7 +58,7 @@ Removing the shared driver package interrupts other software relying on PawnIO, 
        Format-List Driver, OriginalFileName, Version
    ```
 
-3. After confirming the match, replace `<InfName>` with the verified filename and run (restart Windows first if prompted), then turn **Kernel sensors** back on in Argus:
+3. After confirming the match, replace `<InfName>` with the verified filename and run (restart Windows first if prompted), then turn **Kernel sensors** back on in Argus Nexus:
 
    ```powershell
    pnputil.exe /delete-driver <InfName> /uninstall
@@ -74,7 +74,7 @@ Once enabled, the CPU, Memory, Motherboard, and supported integrated GPU views o
 
 ## Hints When Readings Are Missing
 
-When a reading provided exclusively by kernel sensors cannot be obtained, Argus displays a status word instead of a bare "—". These readings include CPU temperature, temperature on select Intel integrated GPUs, and CPU power when Windows provides no energy meter:
+When a reading provided exclusively by kernel sensors cannot be obtained, Argus Nexus displays a status word instead of a bare "—". These readings include CPU temperature, temperature on select Intel integrated GPUs, and CPU power when Windows provides no energy meter:
 
 - **Off**: The switch is turned off.
 - **Unavailable**: The switch is on, but the privileged service is disconnected, the driver is unavailable, the module was rejected, or no valid reading has arrived yet.
@@ -91,6 +91,6 @@ Where each hint appears:
 
 ## Turning off and uninstalling
 
-Turning the switch off stops Argus from requesting kernel readings while built-in Windows collection continues; the service releases the module after 65 seconds without reads.
+Turning the switch off stops Argus Nexus from requesting kernel readings while built-in Windows collection continues; the service releases the module after 65 seconds without reads.
 
-Turning off the switch or uninstalling Argus does not uninstall the shared PawnIO driver. It can be uninstalled separately through Windows Apps settings.
+Turning off the switch or uninstalling Argus Nexus does not uninstall the shared PawnIO driver. It can be uninstalled separately through Windows Apps settings.

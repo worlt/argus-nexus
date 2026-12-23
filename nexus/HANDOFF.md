@@ -1,3 +1,11 @@
+## 2026-12-23 官网文档品牌名称核查与修复（已本地提交，未推送）
+
+- 检查范围为内层仓库的中文、英文官网文档与官网源码。当前产品介绍、操作说明和演示文案使用 Argus Nexus。保留 Argus 上游、Argus v0.8.0、Argus 0.3.4、旧数据来源、原版发布记录和实现中的技术标识。
+- 隐私政策里指代当前应用的旧称已修正。七种网站语言词典各有 664 个键且键集合相同，历史发布标签 “Argus Releases” 继续指向上游版本。
+- `website/src/lib/translate.ts` 与 HTML 翻译处理支持新旧品牌词典键兼容；回归测试确认兼容逻辑不会把 Argus v0.8.0 改成 Argus Nexus v0.8.0。
+- 验证：`corepack pnpm docs:lint` 通过，检查 1,787 个文档引用；`corepack pnpm --filter @argus/website run build` 生成 577 条路由；官网 `check` 通过 19 项测试，并检查 313 个 HTML 页面和 32,549 个内部链接与锚点。
+- `website/upstream/v0.8.0/` 未修改；本次没有推送或部署。工作区原有 `docs/development/performance.md` 仅显示 CRLF 行尾状态、没有内容差异，未纳入本次提交。
+
 ## 2026-12-23 Nexus README、指南与官网截图统一（已推送并部署）
 
 - 用当前 Nexus 界面与隔离的模拟桌面重新生成 README 中英文浅色、深色截图共 4 张，以及使用指南简体中文和英文截图共 36 张。进程截图显示 Nexus 图标和 `Argus Nexus` 名称；英文指南按英文排序选中 Microsoft Edge，并在截图步骤里检查选中状态。

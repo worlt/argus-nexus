@@ -242,7 +242,7 @@ The card is the same reading card (`Kind::Detail`) used by the taskbar monitor, 
 
 The taskbar monitor (`shell/taskbar.rs`) is a layered child window of the chosen display's taskbar, running on its own message-loop thread `argus-taskbar`. Isolating it on a dedicated thread keeps a busy UI thread from blocking the taskbar and limits any Explorer stall to that thread. The window uses `WS_EX_NOPARENTNOTIFY` so creation and destruction do not notify Explorer.
 
-Creating a child window of another thread's window attaches the two threads' input states (equivalent to `AttachThreadInput`). When Argus runs as administrator, that attachment causes the taskbar to stop accepting `SendInput` events from standard-permission programs (dropped by UIPI), breaking right-clicks and clicks replayed by mouse-gesture or key-remapping utilities (#398). The monitor thread detaches input state immediately after creating the window (`taskbar/input.rs`) while continuing to receive pointer messages on the monitor itself.
+Creating a child window of another thread's window attaches the two threads' input states (equivalent to `AttachThreadInput`). When Argus Nexus runs as administrator, that attachment causes the taskbar to stop accepting `SendInput` events from standard-permission programs (dropped by UIPI), breaking right-clicks and clicks replayed by mouse-gesture or key-remapping utilities (#398). The monitor thread detaches input state immediately after creating the window (`taskbar/input.rs`) while continuing to receive pointer messages on the monitor itself.
 
 ### Multiple Displays
 
@@ -298,7 +298,7 @@ All pixels retain at least 1/255 opacity to receive pointer input, skipping upda
 
 Native Windows 11 taskbar placement consults `TaskbarAl`, `TaskbarDa`, the `AllowNewsAndInterests` Group Policy, and widgets package presence, watching for changes via `RegNotifyChangeKeyValue` and `WM_SETTINGCHANGE`.
 
-Classic taskbars (Windows 10, StartAllBack, and other taskbars without a XAML container) narrow the button band (`MSTaskSwWClass` / `MSTaskListWClass`) to make room while avoiding the Windows 10 News and interests child window (`DynamicContent2`). The monitor records its pre- and post-narrowing bounds so it preserves narrowing applied by third-party tools such as TrafficMonitor when coexisting (#176), restoring original bounds on close only if the button band still matches Argus's layout.
+Classic taskbars (Windows 10, StartAllBack, and other taskbars without a XAML container) narrow the button band (`MSTaskSwWClass` / `MSTaskListWClass`) to make room while avoiding the Windows 10 News and interests child window (`DynamicContent2`). The monitor records its pre- and post-narrowing bounds so it preserves narrowing applied by third-party tools such as TrafficMonitor when coexisting (#176), restoring original bounds on close only if the button band still matches Argus Nexus's layout.
 
 ### Tracking the Taskbar
 
@@ -441,7 +441,7 @@ While `aiAccess` is enabled, `src-gpui/src/automation.rs` runs a read-only named
 
 The pipe name is `\\.\pipe\Argus.Automation.<AppID>.<Session>.<User SID>`, created exclusively with `FILE_FLAG_FIRST_PIPE_INSTANCE`, limited to a single instance, and rejecting remote connections. Its DACL grants read/write access only to the current user, with a Medium integrity label so Low-integrity processes cannot write to it.
 
-The server verifies the client token: same user, not inside an AppContainer, and at least Medium integrity. The bridge verifies the server token under the same rules; when Argus runs as administrator, a Medium-integrity bridge can still read its token, refusing the connection if it cannot.
+The server verifies the client token: same user, not inside an AppContainer, and at least Medium integrity. The bridge verifies the server token under the same rules; when Argus Nexus runs as administrator, a Medium-integrity bridge can still read its token, refusing the connection if it cannot.
 
 Each connection handles a single request. Framing is a 4-byte little-endian length prefix followed by JSON, capped at 64 KiB for requests and 1 MiB for responses. Requests carry a protocol version (`PROTOCOL = 2`). Mismatched versions are rejected before reading the query payload.
 
@@ -455,7 +455,7 @@ Numeric units are encoded in field names (`MiB`, `KiBps`, `Percent`) and rounded
 
 `--mcp` branches before elevation and single-instance checks: the bridge neither elevates nor registers as an app instance. Standard output carries only MCP messages, and errors go to standard error.
 
-Each tool call opens a fresh pipe connection. If the pipe does not exist, the presence of `<AppID>-sic` or `<AppID>-siw` windows distinguishes "Argus is not running" from "AI access is turned off". The last-access client shown in Settings is taken from the bridge's parent process, skipping launchers such as `cmd` and PowerShell.
+Each tool call opens a fresh pipe connection. If the pipe does not exist, the presence of `<AppID>-sic` or `<AppID>-siw` windows distinguishes "Argus Nexus is not running" from "AI access is turned off". The last-access client shown in Settings is taken from the bridge's parent process, skipping launchers such as `cmd` and PowerShell.
 
 The pipe server reads the bridge process's creation time during the connection. The host looks up the client-name cache by that connection's PID and creation time; on a cache miss, it verifies both against the latest snapshot before resolving and caching the client name. If creation time cannot be obtained or process identity cannot be confirmed, Settings shows a generic client name.
 
@@ -478,7 +478,7 @@ Marker creation, retention, and evaluation work as follows:
 - **Resuming automatic reads**: User-requested reads proceed normally; once a read returns and survives the retention window, the marker is deleted and automatic reads resume. Until then, the marker remains—even across normal exits—so the problem does not recur automatically on later launches.
 - **Detection and failures**: Abnormal exit detection checks only file existence; file contents are used solely to log which disk was read. Write, flush, or delete failures are logged without blocking reads; if deletion fails, the file is overwritten to indicate no pending read so the next startup treats it as absent.
 
-## Argus Memory Logging
+## Argus Nexus Memory Logging
 
 `argus.log` uses single-line short records to mark state transitions and three-line full records to track memory changes over time. Both formats carry the trigger `reason` and elapsed seconds `uptime_s`, reporting memory sizes in MiB.
 
@@ -531,7 +531,7 @@ When free disk space reaches zero, `src-gpui/src/logging.rs` allows normal start
 
 `explorer.rs` verifies Explorer by desktop window, system image path, session, PID, and creation time. Before shutting it down, a replacement Explorer is created with its main thread suspended, parented to the old desktop process to inherit the original account's token, and checked to ensure account, session, elevation state, and integrity level match.
 
-Both standard-permission and elevated desktops are recreated at their original privilege level. An elevated desktop requires Argus to be running as administrator and also supports administrator accounts without a split token.
+Both standard-permission and elevated desktops are recreated at their original privilege level. An elevated desktop requires Argus Nexus to be running as administrator and also supports administrator accounts without a split token.
 
 Process and thread object DACLs and integrity labels are copied from the desktop token as well, preventing administrator-created objects from blocking the standard account from managing Explorer afterward. If preparation fails, the original desktop stays untouched and the unstarted replacement process is cleaned up.
 
@@ -558,17 +558,17 @@ Because a parent-spoofed child inherits its creator's environment variables, the
 
 ### Filtered Token Fallback
 
-When no usable shell process exists or the helper cannot be created, Argus falls back to a standard token filtered from its own token. That token still belongs to the elevated logon session, so it cannot read the interactive session's DOS device directory and sees different mapped network drives.
+When no usable shell process exists or the helper cannot be created, Argus Nexus falls back to a standard token filtered from its own token. That token still belongs to the elevated logon session, so it cannot read the interactive session's DOS device directory and sees different mapped network drives.
 
 For **Run new task**, once the helper process is created, fallback is used only if the helper explicitly reports that it did not start the target (shell was elevated or environment could not be rebuilt). Any other exit code—including crashes—is reported as the launch result so the target is never launched twice.
 
-Post-install launches still fall back to a filtered token if the helper fails or crashes, because a duplicate Argus launch simply hands off to the running instance.
+Post-install launches still fall back to a filtered token if the helper fails or crashes, because a duplicate Argus Nexus launch simply hands off to the running instance.
 
 ### Shell Selection
 
-**Run new task** uses only an unelevated shell belonging to the same account as Argus; otherwise it uses a filtered token so the task stays under Argus's account.
+**Run new task** uses only an unelevated shell belonging to the same account as Argus Nexus; otherwise it uses a filtered token so the task stays under Argus Nexus's account.
 
-**Launch Argus** on the installer finish page and post-update restarts (`argus.exe --argus-launch-installed`) delegate to the desktop account's shell. Even when UAC used another administrator's credentials, Argus still runs as the desktop account with the same token and logon session as launching from a shortcut later. When the shell itself is elevated (UAC disabled or built-in Administrator), Argus launches directly, matching every other launch in that environment.
+**Launch Argus Nexus** on the installer finish page and post-update restarts (`argus.exe --argus-launch-installed`) delegate to the desktop account's shell. Even when UAC used another administrator's credentials, Argus Nexus still runs as the desktop account with the same token and logon session as launching from a shortcut later. When the shell itself is elevated (UAC disabled or built-in Administrator), Argus Nexus launches directly, matching every other launch in that environment.
 
 ### Multi-Identity Launches and One-Shot Elevation Helper
 
@@ -592,7 +592,7 @@ The target and arguments are passed via process environment variables `ARGUS_OPE
 
 ### Detecting the File Manager
 
-Argus inspects the program and `DelegateExecute` handler for the default verb of `Directory` and then `Folder`, using whichever class resolves first. `DelegateExecute` takes precedence over the command string, matching shell verb execution. On a fresh Windows installation, `Directory` defines no default verb, so `Folder`'s `open` resolves to Explorer.
+Argus Nexus inspects the program and `DelegateExecute` handler for the default verb of `Directory` and then `Folder`, using whichever class resolves first. `DelegateExecute` takes precedence over the command string, matching shell verb execution. On a fresh Windows installation, `Directory` defines no default verb, so `Folder`'s `open` resolves to Explorer.
 
 - Windows Explorer: runs `explorer.exe /select,`.
 - Another program: invokes `SHOpenFolderAndSelectItems` from a helper process.
@@ -602,9 +602,9 @@ Argus inspects the program and `DelegateExecute` handler for the default verb of
 
 `SHOpenFolderAndSelectItems` opens the folder using its default verb (matching double-clicking a folder) and then selects the file in the window registered with the shell. If the file manager does not register its window with the shell, it opens the folder and the shell returns `E_ABORT` after waiting ~20 seconds. If the registered program is missing, the shell displays an error dialog and blocks until it is dismissed.
 
-Accordingly, the call runs inside a helper process `argus.exe --argus-reveal` that Argus does not wait on and that exits after at most 60 seconds. If the call fails with any error other than `E_ABORT` or cancellation, the helper falls back to Explorer. The path is passed as hex-encoded UTF-8 to avoid command-line quoting and environment variable expansion.
+Accordingly, the call runs inside a helper process `argus.exe --argus-reveal` that Argus Nexus does not wait on and that exits after at most 60 seconds. If the call fails with any error other than `E_ABORT` or cancellation, the helper falls back to Explorer. The path is passed as hex-encoded UTF-8 to avoid command-line quoting and environment variable expansion.
 
-Because calling this API from an elevated process launches the file manager elevated as well, an administrator Argus launches the helper with standard permissions via the desktop shell (see [Launching Programs with Standard Permissions](#launching-programs-with-standard-permissions)), falling back to Explorer if that launch fails.
+Because calling this API from an elevated process launches the file manager elevated as well, an administrator Argus Nexus launches the helper with standard permissions via the desktop shell (see [Launching Programs with Standard Permissions](#launching-programs-with-standard-permissions)), falling back to Explorer if that launch fails.
 
 ## Updates
 

@@ -45,7 +45,7 @@ For the project overview and download links, see the [English README](../readme/
   - [Probe commands and related tests](development/gpui/probe.md): window probe commands, UI platform tests, and utilities
   - [Vendored GPUI patches and upgrades](development/gpui/vendor.md): patch organization and scripts, fresh clones and switching machines, and upstream upgrades
 - [Performance measurement](development/performance.md): measurement conditions, window probe, and build comparisons
-  - [Interaction latency comparison](development/performance/vm.md): comparing interaction latency between Argus and Windows Task Manager in a lab VM or on a physical machine
+  - [Interaction latency comparison](development/performance/vm.md): comparing interaction latency between Argus Nexus and Windows Task Manager in a lab VM or on a physical machine
   - [Resource and stress testing](development/performance/stress.md): accelerated-clock resource tests, fault injection, and resource stress
   - [Frame trace and resource counters](development/performance/frame-trace.md): output format, frame trace, and diagnostic event fields
   - [UI comparison scenarios](development/performance/scenarios.md): `ui-smoke.mjs` options and drawing path comparisons

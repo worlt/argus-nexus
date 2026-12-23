@@ -18,7 +18,7 @@ Failures are returned as unlocalized structured `ActionError` values and transla
 Operations are rejected in the following cases:
 
 - Ending and suspending block critical system processes.
-- Suspending also rejects `dwm.exe` and the Argus privileged service.
+- Suspending also rejects `dwm.exe` and the Argus Nexus privileged service.
 - Processes frozen by Windows (`IsFrozen` in `PROCESS_EXTENDED_BASIC_INFORMATION`, such as background packaged apps) are rejected for both suspend and resume.
 
 ### Memory dumps
@@ -51,7 +51,7 @@ Before launching, the target process instance is opened and verified with full a
 
 Service actions include starting and stopping services, changing startup types, and deleting services. When deleting a running service, Windows removes it after the service stops.
 
-When the Windows SCM refuses to change the startup type of an MSIX packaged service, Argus can update the registry after user confirmation. Before writing, it re-verifies the service type and Windows launch protection while holding a handle to the same service. It writes only to unprotected packaged services, updating `Start` and, for automatic startup, `DelayedAutostart` in the same transaction.
+When the Windows SCM refuses to change the startup type of an MSIX packaged service, Argus Nexus can update the registry after user confirmation. Before writing, it re-verifies the service type and Windows launch protection while holding a handle to the same service. It writes only to unprotected packaged services, updating `Start` and, for automatic startup, `DelayedAutostart` in the same transaction.
 
 When the registry value differs from the SCM's current value, the list shows the pending startup type.
 
@@ -71,16 +71,16 @@ Deleting removes the registry Run value, moves Startup folder files to the Recyc
 
 ### User sessions
 
-`sessions.rs` uses `WTSEnumerateSessionsExW` to list sessions with a signed-in user. Each session includes its session ID, account name and domain, whether it is the session running Argus, and whether it is disconnected. The Local Session Manager returns all sessions with standard permissions.
+`sessions.rs` uses `WTSEnumerateSessionsExW` to list sessions with a signed-in user. Each session includes its session ID, account name and domain, whether it is the session running Argus Nexus, and whether it is disconnected. The Local Session Manager returns all sessions with standard permissions.
 
 The session list is read once at startup and then approximately every 2 seconds on a separate thread. Because the call has no timeout, sampling reads the latest cached result without waiting. The session list is included in snapshots so the UI can attribute processes to users by session ID.
 
 `sign_out` signs out a user's sessions. It re-reads the session list first and acts only on sessions that still belong to that account, since session IDs can be reused.
 
 > [!IMPORTANT]
-> Signing out sessions other than the one running Argus requires administrator permissions.
+> Signing out sessions other than the one running Argus Nexus requires administrator permissions.
 
-Argus's own session is signed out last using `ExitWindowsEx`; other sessions are signed out using `WTSLogoffSession`.
+Argus Nexus's own session is signed out last using `ExitWindowsEx`; other sessions are signed out using `WTSLogoffSession`.
 
 ## File locks
 

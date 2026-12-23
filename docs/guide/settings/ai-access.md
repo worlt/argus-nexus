@@ -80,9 +80,9 @@ Argus Nexus 以管理员身份运行时，回答包含它以该身份读取到�
 
 | 提示 | 原因 | 处理 |
 | --- | --- | --- |
-| `Argus is not running.` | Argus 未运行 | 启动 Argus |
+| `Argus is not running.` | Argus Nexus 未运行 | 启动 Argus Nexus |
 | `AI access is turned off in Argus.` | **允许 AI 客户端访问**已关闭 | 在设置页开启 |
 | `Argus is busy answering another request.` | 正在回答其他客户端的查询 | 稍后重试 |
-| `Argus did not answer: it answers only programs of the same Windows user that are not sandboxed.` | AI 客户端以其他 Windows 用户身份运行，或运行在沙盒、低完整性级别中 | 以运行 Argus 的用户身份在沙盒外启动 AI 客户端 |
-| `Argus answered in a form this program cannot read.` | 更新后，正在运行的 Argus 与 `argus.exe` 的版本不同 | 重新启动 Argus |
-| `Argus has not taken its first sample yet.` | Argus 刚刚启动 | 稍后重试 |
+| `Argus did not answer: it answers only programs of the same Windows user that are not sandboxed.` | AI 客户端以其他 Windows 用户身份运行，或运行在沙盒、低完整性级别中 | 以运行 Argus Nexus 的用户身份在沙盒外启动 AI 客户端 |
+| `Argus answered in a form this program cannot read.` | 更新后，正在运行的 Argus Nexus 与 `argus.exe` 的版本不同 | 重新启动 Argus Nexus |
+| `Argus has not taken its first sample yet.` | Argus Nexus 刚刚启动 | 稍后重试 |

@@ -7,7 +7,7 @@ import { dateLocale } from "@/lib/languages";
 
 // The project in figures and in the open: GitHub's counts (left out when the
 // build could not fetch them), the published releases, the commit history and
-// how to build, report and talk about Argus.
+// how to build, report and talk about Argus Nexus.
 export const compact = (n: number) => (n < 1000 ? String(n) : (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, "") + "k");
 const shortDate = (date: string, lang: Language) => {
   const [y, m, d] = date.split("-").map(Number);
