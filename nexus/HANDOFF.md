@@ -1,10 +1,11 @@
-## 2026-12-23 Nexus README、指南与官网截图统一（本地检查完成）
+## 2026-12-23 Nexus README、指南与官网截图统一（已推送并部署）
 
 - 用当前 Nexus 界面与隔离的模拟桌面重新生成 README 中英文浅色、深色截图共 4 张，以及使用指南简体中文和英文截图共 36 张。进程截图显示 Nexus 图标和 `Argus Nexus` 名称；英文指南按英文排序选中 Microsoft Edge，并在截图步骤里检查选中状态。
 - 根 README 托盘图改用新版指南截图，移除旧版 `docs/images/nexus/tray-panel.png`。中英文开发说明、使用指南与截图生成测试同步更新。
 - 为保留上游原版 README 的画面，把原有 4 张中英文截图按 Git blob 哈希原样存入 `docs/images/upstream/v0.8.0/`，九份 v0.8.0 原版 README 均改用这些独立文件。`website/upstream/v0.8.0/` 未改动。
 - 验证：`corepack pnpm test` 298/298；`corepack pnpm docs:lint` 通过，检查 1,787 个文档引用；官网构建生成 577 条路由，`check:vercel` 17/17 项通过并检查 313 个 HTML 页面、32,541 个链接与锚点；`git diff --check` 通过。
-- 尚未推送。本地构建用当前基线生成的文档图片地址仍指向旧提交，需推送后检查 Vercel 部署和线上图片。
+- 提交 `8862c302` 已推送到 `main`；GitHub 的 Vercel 状态于 2026-12-23 05:11:06 UTC 显示 success。线上中英文指南页返回 HTTP 200，逐张下载并比较了全部 40 张页面图片，均与本地截图 SHA-256 一致。
+- 线上验证覆盖页面 HTML 与图片字节，未另做浏览器窗口级截图验收；没有启动真实安装实例或截取用户桌面。
 
 ## 2026-12-22 文件占用功能说明与 Nexus 官网更新（已部署）
 
