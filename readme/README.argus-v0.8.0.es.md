@@ -30,8 +30,8 @@ Explore la interfaz interactiva y el recorrido de funciones en el [sitio oficial
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="Página Procesos de Argus, con las aplicaciones ordenadas por nombre y su uso de recursos. Los gráficos muestran el último minuto de actividad de CPU, memoria, disco, red y GPU.">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-en-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-en-light.png" alt="Página Procesos de Argus, con las aplicaciones ordenadas por nombre y su uso de recursos. Los gráficos muestran el último minuto de actividad de CPU, memoria, disco, red y GPU.">
 </picture>
 
 <sub>Vista previa de la interfaz en inglés.</sub>

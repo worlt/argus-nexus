@@ -140,7 +140,7 @@ set ARGUS_LOCALE=zh-CN
 
 ## 使用指南截图
 
-`node scripts/guide-shots.mjs` 用快速构建和 README 预览图的模拟桌面，按深浅两种主题截取使用指南中的界面，保存在 `docs/images/guide/`。窗口为 1280 × 800，像素尺寸随显示器的缩放比例；截取的页面与操作写在 `scripts/lib/guide-shots.mjs`。页面中的写法见[截图](docs-style.md#截图)。
+`node scripts/guide-shots.mjs` 用快速构建和 README 预览图的模拟桌面，为简体中文和英文分别截取浅色、深色两种主题的使用指南界面，保存在 `docs/images/guide/`；英文文件名带 `-en`。窗口为 1280 × 800，像素尺寸随显示器的缩放比例；截取的页面与操作写在 `scripts/lib/guide-shots.mjs`。页面中的写法见[截图](docs-style.md#截图)。
 
 ## README 预览图的生成方式
 

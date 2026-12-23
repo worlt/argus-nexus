@@ -30,8 +30,8 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="アプリを名前順に並べた Argus のプロセス画面。各プロセスのリソース使用量と、直近 1 分間の CPU、メモリ、ディスク、ネットワーク、GPU のグラフを表示。">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-en-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-en-light.png" alt="アプリを名前順に並べた Argus のプロセス画面。各プロセスのリソース使用量と、直近 1 分間の CPU、メモリ、ディスク、ネットワーク、GPU のグラフを表示。">
 </picture>
 
 <sub>プレビュー画像は英語表示です。</sub>

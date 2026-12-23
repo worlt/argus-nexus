@@ -22,7 +22,11 @@ test("both README previews replay all five measured series through the final rea
         Math.round(1024 * point.rxKiB) + Math.round(1024 * point.txKiB));
       assert.equal(Math.max(...hardware.gpus.map(g => g.util)), point.gpu);
     }
-    const apps = ["argus.exe", "msedge.exe", "Code.exe", "explorer.exe", "QQ.exe"];
+    const nexus = fixture.snapshot.processes.find(p => p.name === "ArgusNexus.exe");
+    assert.equal(nexus?.description, "Argus Nexus");
+    assert.equal(nexus?.company, "Argus Nexus contributors");
+    assert.equal(nexus?.path, "C:\\Program Files\\Argus Nexus\\ArgusNexus.exe");
+    const apps = ["ArgusNexus.exe", "msedge.exe", "Code.exe", "explorer.exe", "QQ.exe"];
     const images = apps.map(name => {
       const row = fixture.snapshot.processes.find(p => p.name === name);
       const png = Buffer.from(fixture.icons[row.icon], "base64");

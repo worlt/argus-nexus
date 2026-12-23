@@ -45,8 +45,15 @@ export function previewFixture(language) {
     if (replacements[p.name]) {
       [p.name, p.description, p.company, p.path] = replacements[p.name];
     }
+    const nexusProcess = p.name === "argus.exe";
+    if (nexusProcess) {
+      p.name = "ArgusNexus.exe";
+      p.description = "Argus Nexus";
+      p.company = "Argus Nexus contributors";
+      p.path = "C:\\Program Files\\Argus Nexus\\ArgusNexus.exe";
+    }
     const key = p.name.toLowerCase().replace(/\.exe$/, "");
-    p.icon = iconIds.get(shellIcon.has(key) ? "windows-executable" : key) ?? null;
+    p.icon = iconIds.get(nexusProcess ? "argus" : shellIcon.has(key) ? "windows-executable" : key) ?? null;
     if (!networkClients.has(p.name)) p.netReceived = p.netSent = 0;
     if (language === "en-US") {
       p.description = english[p.description] ?? p.description;

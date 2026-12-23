@@ -134,7 +134,7 @@ Feature demos are saved to `docs/images/features/`, language navigation tiles to
 
 ## User Guide Screenshots
 
-`node scripts/guide-shots.mjs` uses a `quick` build and the README preview mock desktop to capture light and dark user-guide screenshots into `docs/images/guide/`. The window is 1280 × 800 logical pixels (physical dimensions scale with display DPI); captured pages and actions are defined in `scripts/lib/guide-shots.mjs`. For markup conventions, see [Screenshots](docs-style.md#screenshots).
+`node scripts/guide-shots.mjs` uses a `quick` build and the README preview mock desktop to capture Simplified Chinese and English user-guide screenshots in light and dark themes into `docs/images/guide/`. English filenames use the `-en` suffix. The window is 1280 × 800 logical pixels (physical dimensions scale with display DPI); captured pages and actions are defined in `scripts/lib/guide-shots.mjs`. For markup conventions, see [Screenshots](docs-style.md#screenshots).
 
 ## How README Previews Are Generated
 

@@ -37,7 +37,7 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/nexus/tray-panel.png" width="300" alt="Argus Nexus 托盘快捷面板，底栏包含极轻量模式开关"></td>
+<td width="50%" valign="top"><img src="docs/images/guide/tray-panel-light.png" width="300" alt="Argus Nexus 托盘快捷面板，底栏包含极轻量模式开关"></td>
 <td width="50%" valign="top"><b>极轻量后台模式</b><br>主窗口隐藏后回收界面资源，同时保留已启用的后台监控。可从设置、托盘快捷面板或系统托盘菜单切换。<br><br><b>Argus 数据导入</b><br>先预览，再选择要导入的设置与界面偏好；来源文件保持不变，并可撤销本次导入。历史记录默认不导入。</td>
 </tr>
 <tr>

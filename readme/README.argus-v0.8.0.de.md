@@ -30,8 +30,8 @@ Die interaktive Oberfläche und die Funktionsübersicht können auf der [offizie
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-en-dark.png">
-  <img src="../docs/images/screenshot-en-light.png" alt="Die Prozessseite von Argus mit alphabetisch sortierten Apps und deren Ressourcenverbrauch. Die Diagramme zeigen die letzte Minute der CPU-, Speicher-, Datenträger-, Netzwerk- und GPU-Auslastung.">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-en-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-en-light.png" alt="Die Prozessseite von Argus mit alphabetisch sortierten Apps und deren Ressourcenverbrauch. Die Diagramme zeigen die letzte Minute der CPU-, Speicher-, Datenträger-, Netzwerk- und GPU-Auslastung.">
 </picture>
 
 <sub>Vorschau mit englischer Benutzeroberfläche.</sub>

@@ -30,8 +30,8 @@
 <br>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/screenshot-dark.png">
-  <img src="../docs/images/screenshot-light.png" alt="Argus 處理程序頁，依名稱遞增排序的應用程式及其資源使用量。上方折線顯示最近一分鐘的 CPU、記憶體、磁碟、網路與 GPU 負載。">
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/upstream/v0.8.0/screenshot-dark.png">
+  <img src="../docs/images/upstream/v0.8.0/screenshot-light.png" alt="Argus 處理程序頁，依名稱遞增排序的應用程式及其資源使用量。上方折線顯示最近一分鐘的 CPU、記憶體、磁碟、網路與 GPU 負載。">
 </picture>
 
 預覽圖為簡體中文介面。
