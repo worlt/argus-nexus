@@ -1,6 +1,6 @@
 # Windows 代码签名
 
-本页说明 Argus 的 Windows 代码签名：SignPath 的项目配置、测试签名工作流的签名顺序与产物验证，以及接入正式签名的要求。
+本页说明 Argus Nexus 的 Windows 代码签名：SignPath 的项目配置、测试签名工作流的签名顺序与产物验证，以及接入正式签名的要求。
 
 ## 代码签名策略
 
@@ -22,7 +22,7 @@
 
 - 三项配置的根元素均为 `zip-file`，对应 `actions/upload-artifact` 自动生成的 ZIP。
 - 基金会订阅自动生成签名说明，`authenticode-sign` 不设置 `description` 或 `description-url`。
-- 仅签指定的 Argus 程序，不重新签署 PawnIO 或 NSIS 的第三方组件。
+- 仅签指定的 Argus Nexus 程序，不重新签署 PawnIO 或 NSIS 的第三方组件。
 
 启用可信构建验证时，将 GitHub.com 绑定到项目，并将仓库 URL 设为 `https://github.com/Ray-lea/Argus`。组织已有的来源限制和审批规则继续生效。
 
@@ -62,7 +62,7 @@ SignPath 测试流程使用组织提供的自签名证书，在隔离的 Windows
 
 获准使用正式证书后，才将经过验证的流程接入发布工作流，并使用 `release-signing` 策略。
 
-Windows Authenticode 标识可执行文件的签名者，Minisign 供 Argus 客户端验证更新包和更新说明。正式流程先完成 Authenticode 签名，再对最终安装包生成 Minisign 签名和下载哈希。保留客户端信任的更新公钥。`src-gpui/src/update_signature.rs` 的 `verify_signed` 须核对受签名保护的版本号，后量子签名的启用阶段见[后量子签名](release.md#后量子签名)。
+Windows Authenticode 标识可执行文件的签名者，Minisign 供 Argus Nexus 客户端验证更新包和更新说明。正式流程先完成 Authenticode 签名，再对最终安装包生成 Minisign 签名和下载哈希。保留客户端信任的更新公钥。`src-gpui/src/update_signature.rs` 的 `verify_signed` 须核对受签名保护的版本号，后量子签名的启用阶段见[后量子签名](release.md#后量子签名)。
 
 ### 基金会的要求
 

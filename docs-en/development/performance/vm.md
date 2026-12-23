@@ -1,6 +1,6 @@
 # Interaction Latency Comparison
 
-This page explains how to compare Argus against Windows Task Manager in an isolated Windows VM or on a physical machine across startup, background wake, restore from minimized, sorting, and page switching. Each batch's results are saved separately; the website and [comparison page](../../start/comparison.md) use physical-machine batches.
+This page explains how to compare Argus Nexus against Windows Task Manager in an isolated Windows VM or on a physical machine across startup, background wake, restore from minimized, sorting, and page switching. Each batch's results are saved separately; the website and [comparison page](../../start/comparison.md) use physical-machine batches.
 
 ## Managing the lab VM
 
@@ -17,7 +17,7 @@ When host and guest use different time zones, the `utc-clock` action configures 
 Follow these steps to prepare the benchmark tools and desktop agent inside the VM:
 
 1. Run `node scripts/build-interaction-bench.mjs` to build the interaction probe and idle process load generator.
-2. Run `node scripts/prepare-benchmark-guest.mjs` to package the release build of Argus, Node, and benchmark scripts into a tools ISO.
+2. Run `node scripts/prepare-benchmark-guest.mjs` to package the release build of Argus Nexus, Node, and benchmark scripts into a tools ISO.
 3. Copy the ISO contents to a writable directory inside the VM, such as `C:\ArgusBench`.
 4. Run `scripts/configure-vm-ssh.ps1` to configure Windows OpenSSH public-key login for the test account.
 5. In an administrator session inside the VM, register the desktop agent scheduled task to run at logon:
@@ -73,7 +73,7 @@ The exporter checks two-round pairing, sample counts, completion captures, and c
 - `--rounds 1` runs a single round to test a new machine and inspect readiness frames (`sample-*.png` in each group directory).
 - Physical-machine runs test baseline load only without spawning extra idle processes.
 
-Windows Task Manager's settings file is backed up beforehand, replaced during measurement with `tools/window-probe/fixtures/taskmgr-settings.json` (which sets the CPU Performance page to overall utilization, matching Argus's default view), and restored afterward. If a Task Manager replacement is registered on the machine (an IFEO `Debugger` value), the probe creates the Task Manager process in debug mode and detaches before its first instruction executes, measuring Windows Task Manager itself.
+Windows Task Manager's settings file is backed up beforehand, replaced during measurement with `tools/window-probe/fixtures/taskmgr-settings.json` (which sets the CPU Performance page to overall utilization, matching Argus Nexus's default view), and restored afterward. If a Task Manager replacement is registered on the machine (an IFEO `Debugger` value), the probe creates the Task Manager process in debug mode and detaches before its first instruction executes, measuring Windows Task Manager itself.
 
 After exporting batches from both machines, run the following command to generate `website/src/data/windows-interaction.json`, then update the comparison page and all language READMEs with the printed medians:
 
@@ -87,14 +87,14 @@ VM comparisons use the normal startup path with an isolated profile identifier c
 
 `--control-stdin` accepts only clean exit requests and reclaims the round's network collection session on exit. The probe operates per-monitor DPI-aware, using a 1240×800 DIP client area for both applications with sample regions scaled to physical pixels; VM batches additionally verify the QEMU environment before starting interactions.
 
-The controller launches only Argus and Windows Task Manager. The process load adds at most 1,536 idle processes while preserving at least 2 GiB of available memory during creation.
+The controller launches only Argus Nexus and Windows Task Manager. The process load adds at most 1,536 idle processes while preserving at least 2 GiB of available memory during creation.
 
 Each round records the actual process count, binary digests, and OS environment. At the end of each round, the controller closes its instances, reclaims the load processes, cleans up the isolated profile, and restores Task Manager settings. The desktop agent remains resident, and each new run uses a new tag.
 
 ## Timing and readiness checks
 
-Timing uses QPC timestamps from process creation, restore requests, or input events alongside Windows Graphics Capture frame timestamps. Every run records the completion frame and preserves a full capture before continuing. Page switching records both the first frame where target content appears in full (visible) and the frame where content settles (ready): because Argus slides new pages in over 250 ms, ready time includes that animation, so the website and comparison page report visible time.
+Timing uses QPC timestamps from process creation, restore requests, or input events alongside Windows Graphics Capture frame timestamps. Every run records the completion frame and preserves a full capture before continuing. Page switching records both the first frame where target content appears in full (visible) and the frame where content settles (ready): because Argus Nexus slides new pages in over 250 ms, ready time includes that animation, so the website and comparison page report visible time.
 
 Readiness checks cover the window body, viewport edges, and bottom region. Startup and restore also verify that the search box displays input feedback and then clear the test input; sorting additionally checks the PID direction and body changes.
 
-Background wake uses Argus hidden to the system tray and Task Manager minimized, launching each app again to bring its window back. Cold-exit startup retains the natural state of the OS file cache. Both applications are sampled alternately once Windows updates have finished and load has stabilized.
+Background wake uses Argus Nexus hidden to the system tray and Task Manager minimized, launching each app again to bring its window back. Cold-exit startup retains the natural state of the OS file cache. Both applications are sampled alternately once Windows updates have finished and load has stabilized.

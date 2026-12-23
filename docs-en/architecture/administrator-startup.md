@@ -22,7 +22,7 @@ If writing, flushing, or renaming fails, temporary files created during that att
 
 The scheduled task is bound to the current account and runs with `InteractiveToken` and `HighestAvailable`; see [Security Contexts for Running Tasks](https://learn.microsoft.com/en-us/windows/win32/taskschd/security-contexts-for-running-tasks). The launcher specifies the interactive session through `RunEx`; see [IRegisteredTask::RunEx](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/nf-taskschd-iregisteredtask-runex).
 
-The account has read and execute permissions on the task, while Administrators and SYSTEM can modify it. The task action points to the protected Argus executable, and helper arguments encode only window visibility, update flags, and the Task Manager readiness handshake.
+The account has read and execute permissions on the task, while Administrators and SYSTEM can modify it. The task action points to the protected Argus Nexus executable, and helper arguments encode only window visibility, update flags, and the Task Manager readiness handshake.
 
 The launch task uses priority 1 so the launch helper runs at `HIGH_PRIORITY_CLASS` with normal I/O and memory priorities, preventing startup from stalling under heavy CPU load; verification remains compatible with existing priority 4 tasks. For the numeric mapping, see [Task Scheduler Priority Element](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element).
 
@@ -52,7 +52,7 @@ Sign-in startup continues to use the existing `Run` entry and the Windows **Star
 
 System Task Manager replacement first creates a standard-permission entry point, which routes through administrator authorization before creating the single-instance lock and main window. The resident shortcut brings up the already running administrator instance.
 
-Only these programs route through the authorization (`admin::routes_this`): the source program in the authorization record (the same normalized path, ignoring case), the administrator copy, and the Task Manager replacement's interface copy. A copy of Argus elsewhere (for example, a separate portable copy) runs with the permissions it was started with and does not open the authorized build.
+Only these programs route through the authorization (`admin::routes_this`): the source program in the authorization record (the same normalized path, ignoring case), the administrator copy, and the Task Manager replacement's interface copy. A copy of Argus Nexus elsewhere (for example, a separate portable copy) runs with the permissions it was started with and does not open the authorized build.
 
 Once the authorized task and records are committed, shortcut migration failures leave the active authorization intact; inaccessible Desktop or Start Menu folders are recorded in the diagnostic log by step.
 
@@ -72,7 +72,7 @@ Revoking authorization shares `install.lock` in the runtime directory with enabl
 
 Settings displays authorization state and current process permissions separately. Whether authorization exists is determined by the scheduled task, so authorization can still be turned off even if the runtime directory or grant record is damaged. When the account has no runtime directory, Task Scheduler is not contacted; when no grant record exists, an unavailable Task Scheduler is not shown as an error. Authorization and switching failures return unlocalized structured `AdminError` values from `argus-service::admin`, which are translated into UI messages at the host boundary in `src-gpui/src/errors.rs`.
 
-When a privilege switch is needed, Argus restarts after preparation completes in Settings. Authorization granted during onboarding is saved first, and the switch takes place after onboarding finishes or is skipped and its completion state is saved.
+When a privilege switch is needed, Argus Nexus restarts after preparation completes in Settings. Authorization granted during onboarding is saved first, and the switch takes place after onboarding finishes or is skipped and its completion state is saved.
 
 ### Turning Off Authorization
 
@@ -80,7 +80,7 @@ Revocation pins each real directory level in sequence and rejects directory link
 
 Revocation deletes the scheduled task first, then cleans up the grant record and old UI copies while keeping the executable referenced by the standard launch record; if that record is untrusted, all copies are kept. Sign-in startup preferences, settings, and history are preserved. If preparing the standard-permission window fails, revocation still takes effect, and the current window stays open with a prompt to exit and reopen.
 
-Administrator accounts without a split token (such as when UAC is disabled) have no standard token to switch to. After revoking authorization on such accounts, Argus keeps the account's default permissions without waiting for the standard-permission launch helper, and the UI continues to show the current process's actual permissions.
+Administrator accounts without a split token (such as when UAC is disabled) have no standard token to switch to. After revoking authorization on such accounts, Argus Nexus keeps the account's default permissions without waiting for the standard-permission launch helper, and the UI continues to show the current process's actual permissions.
 
 ### Post-Install Maintenance and Uninstallation
 
@@ -108,13 +108,13 @@ The post-install hook `--argus-admin-refresh` runs maintenance for every account
 2. Update the scheduled task to launch `argus-admin.exe` in the new directory, write `launch.json`, and then commit `grant.json`.
    - If any step fails, the task is reverted to the previous executable, the newly written `launch.json` is deleted, and records remain in the legacy directory. The new UI executable is kept because an unflushed task registration on disk may still reference it.
    - If `grant.json` exists in the legacy directory but not in the new one (migration interrupted before committing the grant), the legacy directory is still read so power loss cannot lose authorization, and the next maintenance pass migrates again. Turning off authorization deletes `grant.json` from both locations.
-3. Call `RegFlushKey` on `HKLM\SOFTWARE` to flush the entire hive—including `Schedule\TaskCache` task registrations—to disk; if flushing fails, the legacy directory is kept until the next maintenance pass. Task files stored by Task Scheduler under `System32\Tasks` are not flushed by Argus.
+3. Call `RegFlushKey` on `HKLM\SOFTWARE` to flush the entire hive—including `Schedule\TaskCache` task registrations—to disk; if flushing fails, the legacy directory is kept until the next maintenance pass. Task files stored by Task Scheduler under `System32\Tasks` are not flushed by Argus Nexus.
 4. When the account running maintenance is the authorized account itself, update entries pointing to the legacy launcher so they point to the new launcher, preserving names, arguments, and the **Startup Apps** toggle state.
    - Covered entries include shortcuts on the Desktop, Start Menu, and Taskbar pinned items pointing to the legacy launcher (with `--argus-launch <AppID>`), plus the current user's `Run` sign-in entry pointing to the legacy launcher.
    - Once all entries are repointed, known files and empty directories in the legacy directory are deleted by filename; if any entry cannot be updated, the forwarding launcher is kept per step 5.
 5. When the installer runs under another administrator account or SYSTEM, it cannot modify the authorized account's shortcuts or sign-in entry. In this case, the legacy directory keeps only the updated launcher, icon, and an empty `install.lock`. This forwarding launcher reads records from the new directory so old shortcuts and sign-in startup keep working. If the legacy directory's owner or permissions are no longer trusted, nothing is written and it is left untouched.
-   - The next time the authorized account opens Argus, it repoints its own shortcuts and sign-in entry to the new launcher in the background without requiring administrator permission.
-   - `--argus-close-copies` closes only the administrator copies belonging to the account running the installer. If an older copy belonging to the authorized account is still running during an upgrade, it keeps the single-instance lock: opening Argus continues showing its window until it exits, and entries are repointed on the next launch after it exits.
-   - The legacy directory is deleted the next time the authorized account enables, disables, or repairs **Run as administrator**, or when Argus is uninstalled; when turning off authorization, task deletion is flushed to disk before deleting the legacy directory.
+   - The next time the authorized account opens Argus Nexus, it repoints its own shortcuts and sign-in entry to the new launcher in the background without requiring administrator permission.
+   - `--argus-close-copies` closes only the administrator copies belonging to the account running the installer. If an older copy belonging to the authorized account is still running during an upgrade, it keeps the single-instance lock: opening Argus Nexus continues showing its window until it exits, and entries are repointed on the next launch after it exits.
+   - The legacy directory is deleted the next time the authorized account enables, disables, or repairs **Run as administrator**, or when Argus Nexus is uninstalled; when turning off authorization, task deletion is flushed to disk before deleting the legacy directory.
 
 Shortcuts pointing to the legacy launcher outside the Desktop, Start Menu, and Taskbar pinned items are not rewritten; they stop working once the legacy directory is removed and must be recreated.

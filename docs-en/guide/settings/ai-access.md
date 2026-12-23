@@ -84,9 +84,9 @@ When `ArgusNexus.exe --mcp` cannot obtain a response from Argus Nexus, it return
 
 | Message | Cause | Action |
 | --- | --- | --- |
-| `Argus is not running.` | Argus is not running | Launch Argus |
+| `Argus is not running.` | Argus Nexus is not running | Launch Argus Nexus |
 | `AI access is turned off in Argus.` | **Allow AI clients** is off | Turn it on in Settings |
-| `Argus is busy answering another request.` | Argus is currently answering another client | Retry shortly |
-| `Argus did not answer: it answers only programs of the same Windows user that are not sandboxed.` | The AI client is running as a different Windows user, or inside a sandbox or low-integrity level | Launch the AI client outside the sandbox under the same Windows account as Argus |
-| `Argus answered in a form this program cannot read.` | After an update, the running Argus instance and `argus.exe` are different versions | Restart Argus |
-| `Argus has not taken its first sample yet.` | Argus has just started | Retry shortly |
+| `Argus is busy answering another request.` | Argus Nexus is currently answering another client | Retry shortly |
+| `Argus did not answer: it answers only programs of the same Windows user that are not sandboxed.` | The AI client is running as a different Windows user, or inside a sandbox or low-integrity level | Launch the AI client outside the sandbox under the same Windows account as Argus Nexus |
+| `Argus answered in a form this program cannot read.` | After an update, the running Argus Nexus instance and `argus.exe` are different versions | Restart Argus Nexus |
+| `Argus has not taken its first sample yet.` | Argus Nexus has just started | Retry shortly |

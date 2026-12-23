@@ -1,6 +1,6 @@
 # 提交与发布
 
-本页说明 Argus 的持续集成、提交信息与版本号的规范、更新日志的写法和发布流程，以及更新签名、更新通道与安装程序，供贡献者与维护者查阅。
+本页说明 Argus Nexus 的持续集成、提交信息与版本号的规范、更新日志的写法和发布流程，以及更新签名、更新通道与安装程序，供贡献者与维护者查阅。
 
 ## 持续集成
 
@@ -72,7 +72,7 @@ nightly 的任务如下：
 
 1. 为当前账户安装特权服务，再更新。
 2. 删掉授权记录后修复。
-3. 开启任务管理器替换，确认 `taskmgr.exe` 打开 Argus，再恢复。
+3. 开启任务管理器替换，确认 `taskmgr.exe` 打开 Argus Nexus，再恢复。
 4. 用卸载程序的命令删除服务，确认注册与服务文件都已清除。
 
 #### 实机测试
@@ -190,7 +190,7 @@ docs: 补充特权服务的验证步骤
 
 ### 破坏性变更
 
-对 Argus 来说，破坏性变更指升级后用户需要额外处理的改动，例如：
+对 Argus Nexus 来说，破坏性变更指升级后用户需要额外处理的改动，例如：
 
 - 设置或历史数据的格式不再兼容
 - 特权服务的 IPC 协议需要同时升级
@@ -610,7 +610,7 @@ GitHub 上最新稳定版的 Release 提供 `releases/latest/download/latest.jso
 
 选择稳定版通道的客户端不接受预发布版本：某条线路的 `latest.json` 给出带预发布后缀的版本时（例如误送了测试版清单），无论该版本高于、等于还是低于已安装版本，都视为该线路检查失败，不按“已是最新版本”处理。**下载线路**为**自动**时继续尝试其他线路；已下载的更新不因误送而撤下。启动时也不恢复稳定版通道下缓存的预发布版本。
 
-**下载线路**为**自动**时，依次尝试 GitHub、Argus 官方镜像和加速代理。代理使用加前缀的 GitHub 地址，官方镜像使用版本化下载地址。直接连接 GitHub 时只请求 GitHub 上的地址：清单给出官方镜像的地址时换成同一版本的 GitHub 地址，给出其他主机的地址时视为该线路下载失败。见[设置 → 更新](../guide/settings/updates.md)。
+**下载线路**为**自动**时，依次尝试 GitHub、Argus Nexus 官方镜像和加速代理。代理使用加前缀的 GitHub 地址，官方镜像使用版本化下载地址。直接连接 GitHub 时只请求 GitHub 上的地址：清单给出官方镜像的地址时换成同一版本的 GitHub 地址，给出其他主机的地址时视为该线路下载失败。见[设置 → 更新](../guide/settings/updates.md)。
 
 ### 测试版清单的写入
 
@@ -742,11 +742,11 @@ gh release delete-asset vX.Y.Z Argus_X.Y.Z_x64-setup.exe
 
 安装程序有**安装或升级**、**进度**、**完成**三页；卸载程序有**确认**、**进度**、**完成**三页，可在**确认**页选择删除应用数据。
 
-页面按 Windows 的应用颜色模式使用 Argus 的浅色或深色配色。字体取各语言 `installer.json` 的 `ArgusFace`：简繁中文为 Microsoft YaHei UI 与 Microsoft JhengHei UI，日文为 Yu Gothic UI，韩文为 Malgun Gothic，其余为 Segoe UI。窗口大小在各语言下一致，并按显示缩放比例调整。
+页面按 Windows 的应用颜色模式使用 Argus Nexus 的浅色或深色配色。字体取各语言 `installer.json` 的 `ArgusFace`：简繁中文为 Microsoft YaHei UI 与 Microsoft JhengHei UI，日文为 Yu Gothic UI，韩文为 Malgun Gothic，其余为 Segoe UI。窗口大小在各语言下一致，并按显示缩放比例调整。
 
 文案在各语言的 `locales/<语言>/installer.json` 中维护，打包时由 `scripts/bundle.mjs` 生成 `installer-locales.nsh` 中的 `LangString`。
 
-NSIS 的 `SetCtlColors` 只接受编译时的颜色，因此界面使用 Argus 的默认强调色，不跟随 Windows 强调色。
+NSIS 的 `SetCtlColors` 只接受编译时的颜色，因此界面使用 Argus Nexus 的默认强调色，不跟随 Windows 强调色。
 
 主按钮和次要操作支持 Tab／Shift+Tab 导航；主按钮具有焦点边框、悬停与按下反馈，可用空格或 Enter 激活。被禁用的降级按钮不参与键盘操作。
 
@@ -774,7 +774,7 @@ NSIS 的 `SetCtlColors` 只接受编译时的颜色，因此界面使用 Argus �
 
 ### 覆盖程序与文件占用
 
-覆盖程序前，安装器从自身解出新版程序，以内部安装模式检查并复制主程序。检查通过进程路径和创建时间确认当前安装目录中的 Argus 实例，再单独请求其退出。
+覆盖程序前，安装器从自身解出新版程序，以内部安装模式检查并复制主程序。检查通过进程路径和创建时间确认当前安装目录中的 Argus Nexus 实例，再单独请求其退出。
 
 安装文件夹不需要重新设置权限时，新版程序先完整写入同一文件夹中的 `argus.exe.partial` 并写入磁盘，再一次替换原有的 `argus.exe`。复制失败、磁盘已满或安装被取消、中断时，原有程序保持完整。复制或替换失败时尝试删除 `argus.exe.partial`；未能删除或安装中断后留下的该文件，由下次安装或卸载删除。
 

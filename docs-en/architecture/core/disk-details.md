@@ -31,9 +31,9 @@ Reading first calls `hardware::disk_details::query(index)` using a local zero-ac
 
 Devices are opened with zero access and queried via Windows storage property IOCTLs. PCIe parameters are retrieved from the PnP device tree matching the physical disk number, using only properties from the nearest PCI controller node. Queries use existing system permissions and report the corresponding status when denied by the device or driver.
 
-NVMe controllers connected over Thunderbolt or USB4 are identified via the PCI bus driver's `DEVPKEY_PciDevice_IsTunneledDevice` property, which is set under both Intel Thunderbolt drivers and the Windows USB4 Connection Manager. When that property is absent, Argus walks up the device tree: if another downstream port of the same PCIe switch hosts a Thunderbolt or USB4 host interface, the drive is treated as tunneled; root ports are excluded from this check. Host interfaces are identified by driver service `nhi`, `TbtBusDrv`, or `Usb4HostRouter`, or class code `0C0340`.
+NVMe controllers connected over Thunderbolt or USB4 are identified via the PCI bus driver's `DEVPKEY_PciDevice_IsTunneledDevice` property, which is set under both Intel Thunderbolt drivers and the Windows USB4 Connection Manager. When that property is absent, Argus Nexus walks up the device tree: if another downstream port of the same PCIe switch hosts a Thunderbolt or USB4 host interface, the drive is treated as tunneled; root ports are excluded from this check. Host interfaces are identified by driver service `nhi`, `TbtBusDrv`, or `Usb4HostRouter`, or class code `0C0340`.
 
-USB link speed queries the hub port's connection info and SuperSpeed / SuperSpeedPlus flags first. When operating at SuperSpeedPlus, Argus queries `IOCTL_USB_GET_NODE_CONNECTION_SUPERSPEEDPLUS_INFORMATION` and takes the lower per-lane speed and lane count across the receive and transmit directions.
+USB link speed queries the hub port's connection info and SuperSpeed / SuperSpeedPlus flags first. When operating at SuperSpeedPlus, Argus Nexus queries `IOCTL_USB_GET_NODE_CONNECTION_SUPERSPEEDPLUS_INFORMATION` and takes the lower per-lane speed and lane count across the receive and transmit directions.
 
 ## Return fields
 
@@ -84,7 +84,7 @@ For interface specifications, see [Working with NVMe devices](https://learn.micr
 
 ## ATA and SCSI queries
 
-Under standard permissions, Argus first queries `IOCTL_STORAGE_PREDICT_FAILURE`; only valid SMART sectors from ATA/SATA buses are parsed with the ATA layout.
+Under standard permissions, Argus Nexus first queries `IOCTL_STORAGE_PREDICT_FAILURE`; only valid SMART sectors from ATA/SATA buses are parsed with the ATA layout.
 
 The privileged service issues fixed ATA IDENTIFY and SMART READ DATA / READ THRESHOLDS / RETURN STATUS commands via ATA pass-through or SAT 16/12-byte commands. When ATA identify does not succeed, it tries SCSI VPD 80h and LOG SENSE 2Fh / 0Dh / 03h / 02h.
 
@@ -108,7 +108,7 @@ NVMe drives inside USB enclosures connect through a USB-to-PCIe bridge chip. Win
 | ASMedia ASM236x/2464 | 16-byte CDB `E6h` carrying opcode and CDW10 | Data-in |
 | JMicron JMS58x | Three-phase 12-byte CDB `A1h`: send a 512-byte command block bearing the `NVME` signature, read data in, then read back a 512-byte reply and verify signature and NVMe status | Phase 1 data-out, remaining phases data-in |
 
-The command block is consumed by the bridge chip and translated into an NVMe Admin command without writing to storage media. Throughout JMicron's three-phase sequence, Argus holds the global mutex `Global\Access_JMicron_SMART`—shared with CrystalDiskInfo, SIV, and similar tools—to prevent command interleaving across processes; if the mutex cannot be acquired within 2 seconds, the read is skipped.
+The command block is consumed by the bridge chip and translated into an NVMe Admin command without writing to storage media. Throughout JMicron's three-phase sequence, Argus Nexus holds the global mutex `Global\Access_JMicron_SMART`—shared with CrystalDiskInfo, SIV, and similar tools—to prevent command interleaving across processes; if the mutex cannot be acquired within 2 seconds, the read is skipped.
 
 The health log transfer is capped at 512 bytes: reading a longer log resets JMicron bridges and causes Realtek bridges to return leftover bytes from the previous command. Responses with an empty Identify model or an all-`00h` or all-`FFh` health log are rejected as invalid. Valid results populate `nvmeIdentity` and `nvmeHealth` with `scope` set to `bridge` and query statuses recorded under `usbBridgeIdentity` and `usbBridgeHealth`.
 

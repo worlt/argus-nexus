@@ -78,7 +78,7 @@ Reports, logs, and screenshots are retained as artifacts for 7 days, and the job
 
 1. Install the privileged service for the current account, then update it.
 2. Delete the authorization record and repair it.
-3. Enable Task Manager replacement, confirm `taskmgr.exe` opens Argus, then restore Windows Task Manager.
+3. Enable Task Manager replacement, confirm `taskmgr.exe` opens Argus Nexus, then restore Windows Task Manager.
 4. Remove the service using the uninstaller command and confirm both registration and service files are gone.
 
 #### Live Tests
@@ -228,7 +228,7 @@ docs: 补充特权服务的验证步骤
 
 ### Breaking Changes
 
-For Argus, a breaking change is any change requiring user action after upgrading, such as:
+For Argus Nexus, a breaking change is any change requiring user action after upgrading, such as:
 
 - Incompatible settings or history data formats
 - Privileged service IPC protocol requiring simultaneous upgrade
@@ -629,9 +629,9 @@ Argus Nexus publishes release manifests and signed update metadata with its own 
 
 Publishing a stable release updates all four manifests to point to that release and uploads them with it. Publishing a pre-release updates only `beta.json` and `beta-v2.json`, replacing the manifests of the same names on the latest stable Release; see [Writing the Beta Manifest](#writing-the-beta-manifest).
 
-Clients on the Stable channel reject pre-release versions: if any source's `latest.json` returns a version with a pre-release suffix (for example, a misrouted beta manifest), that source fails its check regardless of whether the version is higher, equal, or lower than the installed version, rather than reporting "Argus is up to date". When **Download source** is **Automatic**, the client tries remaining sources; an already-downloaded update is not discarded due to a bad manifest, and startup never restores a cached pre-release on the Stable channel.
+Clients on the Stable channel reject pre-release versions: if any source's `latest.json` returns a version with a pre-release suffix (for example, a misrouted beta manifest), that source fails its check regardless of whether the version is higher, equal, or lower than the installed version, rather than reporting "Argus Nexus is up to date". When **Download source** is **Automatic**, the client tries remaining sources; an already-downloaded update is not discarded due to a bad manifest, and startup never restores a cached pre-release on the Stable channel.
 
-When **Download source** is **Automatic**, the client tries GitHub, the Argus official mirror, and GitHub proxies in order. Proxies prefix the GitHub URL, while the official mirror uses versioned download URLs. Direct GitHub mode requests only GitHub URLs: if a manifest gives an official-mirror URL, it rewrites to the same version's GitHub URL, and any other host fails that source. See [Settings → Updates](../guide/settings/updates.md).
+When **Download source** is **Automatic**, the client tries GitHub, the Argus Nexus official mirror, and GitHub proxies in order. Proxies prefix the GitHub URL, while the official mirror uses versioned download URLs. Direct GitHub mode requests only GitHub URLs: if a manifest gives an official-mirror URL, it rewrites to the same version's GitHub URL, and any other host fails that source. See [Settings → Updates](../guide/settings/updates.md).
 
 ### Writing the Beta Manifest
 
@@ -743,11 +743,11 @@ Installation and uninstallation are defined by two NSIS files. [`installer-templ
 
 The installer has three pages—**Install or Upgrade**, **Progress**, and **Finish**; the uninstaller has **Confirm**, **Progress**, and **Finish**, with an option on **Confirm** to delete application data.
 
-Pages follow Windows app color mode using Argus's light or dark palette. Fonts come from `ArgusFace` in each language's `installer.json`: Microsoft YaHei UI and Microsoft JhengHei UI for Simplified and Traditional Chinese, Yu Gothic UI for Japanese, Malgun Gothic for Korean, and Segoe UI for all others. Window size is uniform across languages and scales with display DPI.
+Pages follow Windows app color mode using Argus Nexus's light or dark palette. Fonts come from `ArgusFace` in each language's `installer.json`: Microsoft YaHei UI and Microsoft JhengHei UI for Simplified and Traditional Chinese, Yu Gothic UI for Japanese, Malgun Gothic for Korean, and Segoe UI for all others. Window size is uniform across languages and scales with display DPI.
 
 Copy is maintained in `locales/<locale>/installer.json`, from which `scripts/bundle.mjs` generates `LangString` definitions in `installer-locales.nsh`.
 
-Because NSIS `SetCtlColors` accepts only compile-time colors, the installer uses Argus's default accent color rather than tracking the Windows accent color.
+Because NSIS `SetCtlColors` accepts only compile-time colors, the installer uses Argus Nexus's default accent color rather than tracking the Windows accent color.
 
 Primary buttons and secondary actions support Tab / Shift+Tab navigation; primary buttons show focus rings, hover, and pressed states and activate with Space or Enter. Disabled downgrade buttons are excluded from keyboard navigation.
 

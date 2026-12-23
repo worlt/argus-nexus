@@ -1,22 +1,22 @@
 # System Tray, Monitors, and Shortcuts
 
-This page explains how Argus behaves while running in the system tray, along with the tray icon, hover card, quick panel, Desktop monitor, Taskbar monitor, and Components page settings.
+This page explains how Argus Nexus behaves while running in the system tray, along with the tray icon, hover card, quick panel, Desktop monitor, Taskbar monitor, and Components page settings.
 
 ## Running in the Background
 
-By default, closing the Argus window keeps it running in the system tray. Tray-related settings are gathered on the [Components page](#components-page) (Ctrl+7).
+By default, closing the Argus Nexus window keeps it running in the system tray. Tray-related settings are gathered on the [Components page](#components-page) (Ctrl+7).
 
 Argus Nexus enables [ultra-lightweight background mode](settings/startup.md#ultra-lightweight-background-mode) by default. When the window closes to the tray, the interface process exits while enabled components continue their required background work. Turning the mode off keeps the interface process resident while hidden. Minimizing the window does not activate this mode.
 
 ### Showing and Hiding the Window
 
-Click the tray icon or press Ctrl+Alt+Esc to show or hide the window; the shortcut can be changed or disabled in [Settings](settings/shortcuts.md#global-shortcut). When the tray icon has keyboard focus, pressing Enter or Space also toggles the window. Whether Argus hides depends on how it was triggered:
+Click the tray icon or press Ctrl+Alt+Esc to show or hide the window; the shortcut can be changed or disabled in [Settings](settings/shortcuts.md#global-shortcut). When the tray icon has keyboard focus, pressing Enter or Space also toggles the window. Whether Argus Nexus hides depends on how it was triggered:
 
 - Clicking the tray icon hides the window if it is not covered by another window.
 - Pressing the shortcut hides the window only if it is currently the active foreground window.
-- If the window is covered, minimized, or on another virtual desktop, Argus brings it to the front.
+- If the window is covered, minimized, or on another virtual desktop, Argus Nexus brings it to the front.
 
-Launching Argus again while an instance is running shows the existing window. Enabling **Start when signing in to Windows** launches Argus with `--hidden` so it starts quietly in the tray. For startup and authorization rules under **Run as administrator**, see [Permissions](settings/permissions.md#run-as-administrator).
+Launching Argus Nexus again while an instance is running shows the existing window. Enabling **Start when signing in to Windows** launches Argus Nexus with `--hidden` so it starts quietly in the tray. For startup and authorization rules under **Run as administrator**, see [Permissions](settings/permissions.md#run-as-administrator).
 
 ### Background Sampling and Memory
 
@@ -28,7 +28,7 @@ For how tray CPU, GPU, and memory overhead is measured, see [Performance measure
 
 The tray icon defaults to **App icon** and can be switched from the **Tray icon** dropdown on the Components page:
 
-- **Trend**: Each column of dots in the Argus emblem represents one sample, lighting from bottom to top according to CPU usage. The rightmost column is newest in the accent color, shifting left on each update.
+- **Trend**: Each column of dots in the Argus Nexus emblem represents one sample, lighting from bottom to top according to CPU usage. The rightmost column is newest in the accent color, shifting left on each update.
 - **Share**: Lights a proportionate number of dots for current CPU usage—25 dots (4% each) at 16–24 px, or 100 dots (1% each) at 32 px.
 - **Number**: Displays the CPU usage percentage as digits.
 - **Runner**: Cycles a 5-frame cat silhouette at a frame interval between 25 ms and 500 ms based on CPU usage, colored by memory usage (taskbar text color below 70%, amber from 70%, red from 90%).
@@ -43,12 +43,12 @@ The tray icon uses a stable identifier per executable path so Windows remembers 
 
 ## Hiding the Tray Icon
 
-Turn off **Show tray icon** on the Components page to hide the tray icon while keeping Argus running in the background with sampling, history recording, and rules unaffected. While hidden:
+Turn off **Show tray icon** on the Components page to hide the tray icon while keeping Argus Nexus running in the background with sampling, history recording, and rules unaffected. While hidden:
 
 - Unavailable: Clicking the icon to toggle the window, the hover card (if enabled), the quick panel or tray menu, and Windows notifications for new versions (if enabled).
-- Still opens the window: The [global shortcut](settings/shortcuts.md#global-shortcut) (when enabled and registered), clicking the [Taskbar monitor](#taskbar-monitor), double-clicking the [Desktop monitor](#desktop-monitor), or launching Argus again.
+- Still opens the window: The [global shortcut](settings/shortcuts.md#global-shortcut) (when enabled and registered), clicking the [Taskbar monitor](#taskbar-monitor), double-clicking the [Desktop monitor](#desktop-monitor), or launching Argus Nexus again.
 
-When at least one of the global shortcut, Taskbar monitor, or Desktop monitor is available, the icon hides immediately with a confirmation toast in the bottom-right corner. When all three are off, closing the window leaves relaunching Argus as the only way to reopen it: Argus asks for confirmation before hiding and shows an amber note on the Components page afterward.
+When at least one of the global shortcut, Taskbar monitor, or Desktop monitor is available, the icon hides immediately with a confirmation toast in the bottom-right corner. When all three are off, closing the window leaves relaunching Argus Nexus as the only way to reopen it: Argus Nexus asks for confirmation before hiding and shows an amber note on the Components page afterward.
 
 While the icon is hidden, icon-dependent settings in the System tray section (**Tray icon**, **Hover card**, **Right-clicking the tray icon**) collapse and expand again once shown. New versions are announced inside the window when opened instead; see [Updates](settings/updates.md).
 
@@ -71,7 +71,7 @@ Right-clicking the tray icon (or pressing the Menu key while it has focus) opens
 - Version number at the top; when an update is ready, an **Update** button opens the update dialog.
 - Four live cards for CPU, memory, GPU, and network, each with a 60-sample curve; click any card to jump to that device on the Performance page.
 - The three busiest processes by CPU; click any process to locate it on the Processes page.
-- Footer actions for **Open Argus**, Pause/Resume updates, **Tray settings** (opens Components), and **Exit Argus**.
+- Footer actions for **Open Argus Nexus**, Pause/Resume updates, **Tray settings** (opens Components), and **Exit Argus Nexus**.
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/guide/tray-panel-en-dark.png">
@@ -84,7 +84,7 @@ When the tray icon is inside the **Show hidden icons** overflow flyout, the hove
 
 ### Tray Menu
 
-**Right-clicking the tray icon** on the Components page can be switched to **Menu**, which lists only **Open Argus**, **Update to x.y.z** (when an update is ready), and **Exit Argus**.
+**Right-clicking the tray icon** on the Components page can be switched to **Menu**, which lists only **Open Argus Nexus**, **Update to x.y.z** (when an update is ready), and **Exit Argus Nexus**.
 
 ## Desktop Monitor
 
@@ -168,7 +168,7 @@ When first enabled—or if its previous display is disconnected when enabled—t
 
 When layout, style, or readings change, the window resizes while anchoring its right edge if positioned on the right half of the display (or its left edge otherwise), staying within the work area.
 
-Clicking does not steal focus from the active window. Double-click to open Argus, or right-click to open its menu: **Open Argus**, **Layout** (List panel, Curves panel, Gauges panel, or Strip), **Always on top**, **Lock position**, **Component settings…** (opens Components), and **Turn off desktop monitor**.
+Clicking does not steal focus from the active window. Double-click to open Argus Nexus, or right-click to open its menu: **Open Argus Nexus**, **Layout** (List panel, Curves panel, Gauges panel, or Strip), **Always on top**, **Lock position**, **Component settings…** (opens Components), and **Turn off desktop monitor**.
 
 Hovering briefly over a device group opens that device's [Detail card](#detail-cards) beside the window—to the right of a panel (or left if space is tight) aligned with the group top, or below a strip or wide short panel (above if space is tight) centered on the group.
 
@@ -258,7 +258,7 @@ By default, the Taskbar monitor sits **Next to tray**, and can be switched to **
 
 Whenever space cannot fit every reading, all styles display only complete readings (showing or omitting both disk rates or both network rates together), followed by `+N` (below on vertical taskbars) for hidden items, omitting `+N` too if it cannot fit. Hidden readings remain viewable in the card and panel; see [Clicking and panel](#clicking-and-panel).
 
-If Windows Explorer restarts, the monitor reattaches automatically; moving the taskbar to another screen edge adapts the orientation automatically. Changing taskbar button alignment or the Widgets toggle in Windows taskbar settings updates the monitor position immediately without restarting Argus—even when running as administrator. When the taskbar is set to auto-hide, moving the pointer to the screen edge occupied by the monitor unhides the taskbar normally.
+If Windows Explorer restarts, the monitor reattaches automatically; moving the taskbar to another screen edge adapts the orientation automatically. Changing taskbar button alignment or the Widgets toggle in Windows taskbar settings updates the monitor position immediately without restarting Argus Nexus—even when running as administrator. When the taskbar is set to auto-hide, moving the pointer to the screen edge occupied by the monitor unhides the taskbar normally.
 
 #### Native Windows 11 Taskbar
 
@@ -272,7 +272,7 @@ When taskbar buttons are left-aligned (or top-aligned vertically), readings sit 
 
 #### Windows 10 and Classic Taskbars
 
-On Windows 10 and classic taskbars (StartIsBack, StartAllBack, and similar), the monitor automatically narrows the task button strip to make room and supports both **Next to tray** and **Left side**. When a classic taskbar centers the Start button as well, **Left side** prefers free space left of the Start button; the monitor also coexists side by side with tools such as TrafficMonitor that narrow the taskbar. If space cannot fit even one reading, it hides temporarily, and turning off the monitor or exiting Argus restores the original taskbar space.
+On Windows 10 and classic taskbars (StartIsBack, StartAllBack, and similar), the monitor automatically narrows the task button strip to make room and supports both **Next to tray** and **Left side**. When a classic taskbar centers the Start button as well, **Left side** prefers free space left of the Start button; the monitor also coexists side by side with tools such as TrafficMonitor that narrow the taskbar. If space cannot fit even one reading, it hides temporarily, and turning off the monitor or exiting Argus Nexus restores the original taskbar space.
 
 ### Offset
 
@@ -280,7 +280,7 @@ On Windows 10 and classic taskbars (StartIsBack, StartAllBack, and similar), the
 
 ### Clicking and Panel
 
-Click the Taskbar monitor to show or hide the Argus window, just like clicking the tray icon. Resting the pointer on a reading opens that device's [Detail card](#detail-cards) (adjacent readings of the same device share one card; Motherboard fan, Battery, and Up time have no card); resting on `+N` lists readings hidden for lack of space. Moving the pointer away briefly or clicking the monitor closes the card.
+Click the Taskbar monitor to show or hide the Argus Nexus window, just like clicking the tray icon. Resting the pointer on a reading opens that device's [Detail card](#detail-cards) (adjacent readings of the same device share one card; Motherboard fan, Battery, and Up time have no card); resting on `+N` lists readings hidden for lack of space. Moving the pointer away briefly or clicking the monitor closes the card.
 
 Right-clicking opens the Taskbar monitor panel above the monitor (beside it on vertical taskbars):
 
@@ -320,21 +320,21 @@ Settings in the System tray section:
 
 | Setting | Options | Effect |
 | --- | --- | --- |
-| Show tray icon | On (default), Off | When off, Argus continues running in the background; see [Hiding the tray icon](#hiding-the-tray-icon) |
+| Show tray icon | On (default), Off | When off, Argus Nexus continues running in the background; see [Hiding the tray icon](#hiding-the-tray-icon) |
 | Tray icon | App icon (default), Trend, Share, Number, Runner | Visual style of the tray icon; see [Tray icon](#tray-icon) |
 | Hover card | On (default), Off | See [Hover card and quick panel](#hover-card-and-quick-panel) |
 | Right-clicking the tray icon | Quick panel (default), Menu | Action when right-clicking the tray icon |
-| Keep in the system tray when closed | On (default), Off | When off, closing the window exits Argus |
+| Keep in the system tray when closed | On (default), Off | When off, closing the window exits Argus Nexus |
 | Reopen from tray | Keep current page (default), Open default page | Which page appears when reopening from the tray |
 | Refresh rate in the tray | Every 0.5, 1, 2, 5 (default), 10, or 30 s | Sampling interval while hidden in the tray |
 
-When **Keep in the system tray when closed** is on, Argus samples at **Refresh rate in the tray** while hidden, keeping history and rules active.
+When **Keep in the system tray when closed** is on, Argus Nexus samples at **Refresh rate in the tray** while hidden, keeping history and rules active.
 
 ### Reopen From Tray
 
-**Reopen from tray** applies only after the window was hidden to the tray—when reopened via the global shortcut, tray icon, quick panel, tray menu, or launching Argus again. Restoring from minimized or focusing an already-visible window always keeps the current page.
+**Reopen from tray** applies only after the window was hidden to the tray—when reopened via the global shortcut, tray icon, quick panel, tray menu, or launching Argus Nexus again. Restoring from minimized or focusing an already-visible window always keeps the current page.
 
-If an open dialog is pending, Argus keeps that page so you can finish your action. In-page filters and sort orders are also preserved.
+If an open dialog is pending, Argus Nexus keeps that page so you can finish your action. In-page filters and sort orders are also preserved.
 
 ### Thresholds
 
@@ -358,7 +358,7 @@ Default High thresholds:
 | Disk temperature | Drive-reported warning temperature, or 70 °C if unreported | Shows "Auto" when left blank |
 | Battery charge | 20% | Evaluated on battery power only; triggers at or below threshold |
 | CPU and GPU clocks | None | Configured in GHz |
-| CPU power and GPU power | None | Configured in watts; when a GPU reports only % TDP, Argus converts using a known hardware power limit and skips watt comparison if no limit is known |
+| CPU power and GPU power | None | Configured in watts; when a GPU reports only % TDP, Argus Nexus converts using a known hardware power limit and skips watt comparison if no limit is known |
 | GPU fan and Motherboard fan speeds | None | Configured in RPM; Motherboard fan is listed only when provided on this PC |
 | Disk read & write rates | None | Configured in bytes/s; highlights whichever direction exceeds it |
 | Network send & receive rates | None | Check to set; follows **Network speed unit** and highlights whichever direction exceeds it |

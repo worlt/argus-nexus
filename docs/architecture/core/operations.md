@@ -17,7 +17,7 @@
 操作在以下情况下被拒绝：
 
 - 结束和暂停时，拦截关键系统进程。
-- 暂停时，另拒绝 `dwm.exe` 与 Argus 特权服务。
+- 暂停时，另拒绝 `dwm.exe` 与 Argus Nexus 特权服务。
 - Windows 冻结的进程（`PROCESS_EXTENDED_BASIC_INFORMATION` 的 `IsFrozen`，如后台的应用包），暂停与恢复两个方向都拒绝。
 
 ### 内存转储
@@ -50,7 +50,7 @@
 
 服务的操作包括启停服务、修改启动类型和删除服务。删除运行中的服务时，Windows 在服务停止后将其移除。
 
-Windows 服务控制管理器拒绝修改 MSIX 包服务的启动类型时，Argus 可在用户确认后更新注册表。写入前重新核对服务类型及 Windows 启动保护状态，并持有同一服务的句柄。只对未启用启动保护的包服务写入，在同一事务中更新 `Start` 及自动启动所需的 `DelayedAutostart`。
+Windows 服务控制管理器拒绝修改 MSIX 包服务的启动类型时，Argus Nexus 可在用户确认后更新注册表。写入前重新核对服务类型及 Windows 启动保护状态，并持有同一服务的句柄。只对未启用启动保护的包服务写入，在同一事务中更新 `Start` 及自动启动所需的 `DelayedAutostart`。
 
 注册表值与服务管理器的当前值不同时，列表显示待生效的启动类型。
 
@@ -70,16 +70,16 @@ Windows 服务控制管理器拒绝修改 MSIX 包服务的启动类型时，Arg
 
 ### 登录会话
 
-`sessions.rs` 用 `WTSEnumerateSessionsExW` 列出有用户登录的会话。每个会话包含会话编号、账户名与域、是否为 Argus 所在的会话，以及是否已断开连接。本地会话管理器在标准权限下返回全部会话。
+`sessions.rs` 用 `WTSEnumerateSessionsExW` 列出有用户登录的会话。每个会话包含会话编号、账户名与域、是否为 Argus Nexus 所在的会话，以及是否已断开连接。本地会话管理器在标准权限下返回全部会话。
 
 会话列表首次在启动时读取，此后由独立线程约每 2 秒读取一次。该调用没有超时，采样只取最新结果而不等待。会话列表随快照提供，界面按进程的会话编号归属用户。
 
 `sign_out` 注销某个用户的若干会话。它先重新读取会话列表，只处理仍属于该账户的会话，因为会话编号会被重用。
 
 > [!IMPORTANT]
-> 注销 Argus 所在会话以外的会话需要管理员权限。
+> 注销 Argus Nexus 所在会话以外的会话需要管理员权限。
 
-Argus 所在的会话用 `ExitWindowsEx` 结束，并排在最后；其他会话用 `WTSLogoffSession` 结束。
+Argus Nexus 所在的会话用 `ExitWindowsEx` 结束，并排在最后；其他会话用 `WTSLogoffSession` 结束。
 
 ## 文件占用
 

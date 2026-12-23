@@ -44,7 +44,7 @@ These administrative operations apply machine-wide:
 
 - End, suspend, or resume any non-critical process
 - Change priority, I/O priority, memory priority, and CPU cores (CPU sets) of any process
-- Start, stop, delete, or change the startup type of any service (protecting only Argus's own service)
+- Start, stop, delete, or change the startup type of any service (protecting only Argus Nexus's own service)
 - Close any IPv4 TCP connection
 - Query file locks as SYSTEM
 
@@ -96,7 +96,7 @@ Once SCM points to `argus-service.exe`, `argus-service.exe` is only ever replace
 
 Uninstallation proceeds in this order:
 
-1. Confirm that the same-named service indeed points to Argus's dedicated directory.
+1. Confirm that the same-named service indeed points to Argus Nexus's dedicated directory.
 2. Restore Windows Task Manager.
 3. Stop and delete the service.
 4. Close the helper's service handle and wait for registration to disappear.
@@ -127,21 +127,21 @@ When SCM can still open the service by name yet its key under `HKLM\SYSTEM\Curre
 
 Status queries treat this as `notInstalled`—matching post-reboot state—and log the condition. The host does not connect to such a service, and the installer's service refresh skips it.
 
-Install and uninstall delete the leftover SCM entry first; if the service is stopped, it vanishes immediately without rebooting. If the service is still running, its config cannot be checked for ownership: it is stopped only if its running process is the binary inside Argus's service directory; otherwise the operation refuses and leaves it running. Remaining steps match a clean state: install rewrites the authorization record for the current account, and uninstall deletes files in the service directory.
+Install and uninstall delete the leftover SCM entry first; if the service is stopped, it vanishes immediately without rebooting. If the service is still running, its config cannot be checked for ownership: it is stopped only if its running process is the binary inside Argus Nexus's service directory; otherwise the operation refuses and leaves it running. Remaining steps match a clean state: install rewrites the authorization record for the current account, and uninstall deletes files in the service directory.
 
 ### Ownership or Permission Anomalies
 
-If the directory or authorization record's owner or permissions were altered, or a same-named service does not belong to Argus, status returns `unavailable` with the error reason while keeping uninstall available.
+If the directory or authorization record's owner or permissions were altered, or a same-named service does not belong to Argus Nexus, status returns `unavailable` with the error reason while keeping uninstall available.
 
 Uninstallation verifies ownership using SCM's fixed service name, service type, account, and binary path, restores Task Manager, stops and deletes the service, and removes known files via the isolated cleanup path. Uninstall hooks always invoke the currently installed `argus.exe` for recovery checks.
 
 Install, update, repair, start, and service connections continue enforcing owner and ACL checks. Revocation never alters system directory permissions and never executes binaries from a damaged runtime directory.
 
-### Installing and Uninstalling Along with Argus
+### Installing and Uninstalling Along with Argus Nexus
 
 The service is installed separately from the GUI. When the installer's post-install hook detects the service's registry key, it runs `argus.exe --argus-service-refresh` under the installer's existing administrator rights to update the service, keeping the authorized account recorded in `owner.sid`; failures do not block installation.
 
-If the service binary is missing while `owner.sid` is intact, this refresh repairs the service as well. If `owner.sid` is missing, the installer leaves the service untouched because it cannot know which account should be authorized; when Argus starts and sees `broken`, it shows a bottom-right notice and offers Repair and Uninstall in Settings.
+If the service binary is missing while `owner.sid` is intact, this refresh repairs the service as well. If `owner.sid` is missing, the installer leaves the service untouched because it cannot know which account should be authorized; when Argus Nexus starts and sees `broken`, it shows a bottom-right notice and offers Repair and Uninstall in Settings.
 
 This step uses the same helper as **Update service** in Settings. If Task Manager replacement is enabled, the launcher, recovery tool, and UI copy are updated to the new version first before updating the service; the IFEO value stays unchanged and replacement remains on—see [Task Manager Replacement](task-manager.md#updates-and-uninstallation). If the update fails, the GUI detects the version mismatch on first launch and asks whether to update the service.
 
@@ -151,7 +151,7 @@ If no service registration exists yet the service directory still holds an autho
 
 ## Protected Directory
 
-All Argus executables that run as administrator or SYSTEM live in one directory with fixed filenames so security software can trust paths and identify processes reliably:
+All Argus Nexus executables that run as administrator or SYSTEM live in one directory with fixed filenames so security software can trust paths and identify processes reliably:
 
 ```text
 Program Files\Argus Privileged\
@@ -173,7 +173,7 @@ The directory may exist solely for administrator startup or kernel sensors. The 
 
 ### Replacing Running Executables
 
-A running executable cannot be overwritten or deleted, but it can be given another name. When updating a running copy (`layout::swap_in`), Argus first creates a hard link `<name>.old.exe` (trying `.old-2.exe` through `.old-9.exe` if occupied), then atomically renames the fully written new file to the fixed name.
+A running executable cannot be overwritten or deleted, but it can be given another name. When updating a running copy (`layout::swap_in`), Argus Nexus first creates a hard link `<name>.old.exe` (trying `.old-2.exe` through `.old-9.exe` if occupied), then atomically renames the fully written new file to the fixed name.
 
 The fixed name points to a complete file at every instant, so power loss leaves either the old or new version intact. The old process keeps running, and the `.old` file is removed on the next maintenance pass after it exits. If renaming hits access denied or a sharing violation (security software scanning the newly written file), it retries for up to 1 second.
 
@@ -219,7 +219,7 @@ The server impersonates the caller over the pipe to verify account SID and integ
 
 Because impersonation requires reading a request first, after accepting a connection and before handing it to a worker thread, the server checks the client process's own token for integrity level and sandboxing (disconnecting immediately without checking if slots are full). Processes below Medium integrity (the pipe's mandatory label allows read-only opens from such processes but blocks writes) or holding restricted or AppContainer tokens are disconnected immediately without consuming a connection slot or worker thread.
 
-If the client has already exited or its process/token cannot be queried by the service, the connection is handed off normally and decided by post-impersonation verification. Because this pre-check inspects the process token rather than a thread impersonation token, it complements rather than replaces post-impersonation verification: a restricted process is disconnected here even if it connects with a qualifying token. Argus's own clients never impersonate another token when connecting.
+If the client has already exited or its process/token cannot be queried by the service, the connection is handed off normally and decided by post-impersonation verification. Because this pre-check inspects the process token rather than a thread impersonation token, it complements rather than replaces post-impersonation verification: a restricted process is disconnected here even if it connects with a qualifying token. Argus Nexus's own clients never impersonate another token when connecting.
 
 ### Protocol Version and Limits
 
@@ -256,7 +256,7 @@ Reading from the cache does not extend its TTL. Before idle release, refreshes h
 
 All process actions reuse `InstancePolicy` (PID plus start time) and critical/frozen process blocking rules from `argus-core` (see [Process actions](core/operations.md#process-actions)). Server-side IPC enforces these additional boundary constraints:
 
-- Rejects ending, suspending, or acting on PIDs 0 and 4, the service itself, or the calling client; accepts no `force` parameter to bypass critical-process checks; and forbids stopping or modifying the Argus privileged service itself.
+- Rejects ending, suspending, or acting on PIDs 0 and 4, the service itself, or the calling client. No `force` parameter can bypass critical-process checks, and stopping or modifying the Argus Nexus privileged service itself is forbidden.
 - `IoPriority` accepts only Very low, Low, and Normal; `MemoryPriority` accepts levels 1–5; and `CpuSets` accepts all cores, P-cores only, or E-cores only (rejecting read-only `custom`).
 
 Services speaking older protocols reject requests before execution so the host falls back to local permissions via its existing compatibility path rather than letting older checks bypass new protections.
@@ -453,9 +453,9 @@ The pinned package is [PawnIO 2.2.0](https://github.com/namazso/PawnIO.Setup/rel
 
 The installer is written into a staging folder under the protected `setup` directory writable only by Administrators and SYSTEM, holding a read-only file handle before execution to prevent tampering. Arguments are fixed to `-install -silent`.
 
-Multiple Argus instances share an install lock. After waiting for the installer to exit, only files and folders created for this run are cleaned up without ever terminating a driver installation early; the install lock is then deleted, removing `setup` and the protected directory if empty.
+Multiple Argus Nexus instances share an install lock. After waiting for the installer to exit, only files and folders created for this run are cleaned up without ever terminating a driver installation early; the install lock is then deleted, removing `setup` and the protected directory if empty.
 
-Startup accepts only the `PawnIO` kernel service, verifying its protected official driver location and minimum version without overwriting a different service type of the same name. Compatible versions also verify the service's PnP device: both the service and device must be healthy to be considered ready; if the device is disabled, Argus prompts the user to enable it in Device Manager and retry.
+Startup accepts only the `PawnIO` kernel service, verifying its protected official driver location and minimum version without overwriting a different service type of the same name. Compatible versions also verify the service's PnP device: both the service and device must be healthy to be considered ready; if the device is disabled, Argus Nexus prompts the user to enable it in Device Manager and retry.
 
 ### Repairing Device and Installation Records
 
@@ -463,17 +463,17 @@ Because the driver creates `\Device\PawnIO` only inside `AddDevice` for the `Roo
 
 Therefore, when the installed driver version is not newer than the pinned installer, the helper runs `-uninstall -silent` with the pinned installer first and then `-install -silent` to rebuild the node, re-checking state once after downloading. Uninstall clears the registration while leaving the service and driver package intact, returns 0 even if unregistered, and can be retried if interrupted. Newer driver versions are never downgraded and report not ready instead.
 
-Before installing or repairing, Argus checks `DisplayVersion` under `Uninstall\PawnIO` across both registry views. If the highest registered version exceeds the pinned installer, Argus prompts to repair using that version before requesting elevation or downloading, and checks again after downloading to avoid disturbing a newer version just installed by other software.
+Before installing or repairing, Argus Nexus checks `DisplayVersion` under `Uninstall\PawnIO` across both registry views. If the highest registered version exceeds the pinned installer, Argus Nexus prompts to repair using that version before requesting elevation or downloading, and checks again after downloading to avoid disturbing a newer version just installed by other software.
 
-When another program deletes the `PawnIO` service or rewrites its driver path, the official uninstall entry may still remain. When the installer returns 183, Argus runs uninstall and then install once only if the registered version is verifiable and not newer than the pinned package; if the entry is missing, unverifiable, or still returns 183 on retry, it reports a registration conflict. When the version field alone is missing, the official installer may backfill it directly on initial install.
+When another program deletes the `PawnIO` service or rewrites its driver path, the official uninstall entry may still remain. When the installer returns 183, Argus Nexus runs uninstall and then install once only if the registered version is verifiable and not newer than the pinned package; if the entry is missing, unverifiable, or still returns 183 on retry, it reports a registration conflict. When the version field alone is missing, the official installer may backfill it directly on initial install.
 
-When the driver is stopped and its device reports Code 39, Argus checks `DEVPKEY_Device_DriverInfPath` on the service's sole present device, locates the bound `pawnio.inf` via `SetupGetInfDriverStoreLocationW`, and inspects the driver-store folder hierarchy—prompting to remove the damaged package only when the package folder exists and lacks `PawnIO.sys`. At that point the installer may already have repointed the service to `System32\drivers\PawnIO.sys`, so re-running it would keep reusing the damaged package.
+When the driver is stopped and its device reports Code 39, Argus Nexus checks `DEVPKEY_Device_DriverInfPath` on the service's sole present device, locates the bound `pawnio.inf` via `SetupGetInfDriverStoreLocationW`, and inspects the driver-store folder hierarchy—prompting to remove the damaged package only when the package folder exists and lacks `PawnIO.sys`. At that point the installer may already have repointed the service to `System32\drivers\PawnIO.sys`, so re-running it would keep reusing the damaged package.
 
-Argus leaves the shared driver package in place; for manual removal steps, see [Troubleshooting the driver and device](../guide/settings/kernel-sensors.md#troubleshooting-the-driver-and-device). Whenever setup fails or the installer returns a non-zero exit code, diagnostics log each install and uninstall exit code, pre- and post-operation uninstall versions, and device and driver-package states.
+Argus Nexus leaves the shared driver package in place; for manual removal steps, see [Troubleshooting the driver and device](../guide/settings/kernel-sensors.md#troubleshooting-the-driver-and-device). Whenever setup fails or the installer returns a non-zero exit code, diagnostics log each install and uninstall exit code, pre- and post-operation uninstall versions, and device and driver-package states.
 
 Device enumeration passes `CM_GETIDLIST_DONOTGENERATE` to inspect only existing device nodes. After startup completes, a fixed version IOCTL confirms device accessibility. The enabled setting is saved only after readiness is confirmed.
 
-Turning off the switch or uninstalling Argus leaves the shared PawnIO driver installed on the system. For sensor semantics, see [Hardware Data](../guide/hardware-data.md).
+Turning off the switch or uninstalling Argus Nexus leaves the shared PawnIO driver installed on the system. For sensor semantics, see [Hardware Data](../guide/hardware-data.md).
 
 ### Replacing Another Program's Registration
 
@@ -562,7 +562,7 @@ When network or sensor reads fail, background clients poll diagnostics at most o
 
 Because elevation helpers run before GUI logging initializes, failure details are written to administrator-protected reports under `setup` in the protected directory (creating the protected directory if absent). Using the process handle obtained at launch, the host verifies PID, creation time, and exit code, checks directory and file permissions, and reads the report; if the report is unavailable, both the helper exit code and the report read error are preserved. Reports are capped at 256 KiB, keeping at most the latest 16.
 
-When uninstalling Argus, the uninstall hook runs `argus.exe --argus-sensor-setup-remove` after other helpers to delete these reports, the install lock, and leftover staging folders by name, then removes empty `setup` and protected directories. Legacy `Program Files\Argus Sensor Setup` from 0.5 and earlier is cleaned up under the same rules, as well as by the post-install hook `--argus-admin-refresh` and the PawnIO setup helper.
+When uninstalling Argus Nexus, the uninstall hook runs `argus.exe --argus-sensor-setup-remove` after other helpers to delete these reports, the install lock, and leftover staging folders by name, then removes empty `setup` and protected directories. Legacy `Program Files\Argus Sensor Setup` from 0.5 and earlier is cleaned up under the same rules, as well as by the post-install hook `--argus-admin-refresh` and the PawnIO setup helper.
 
 Cleanup preserves unknown files, makes no changes if a PawnIO installation in another session still holds the install lock, and never blocks uninstallation on failure. Cleanup never creates an install lock, opens the lock file directly as itself, and skips changes if the lock file is a reparse point or hard link.
 

@@ -30,7 +30,7 @@ When **Hardware acceleration** is on, the GPU draws the interface; when off, Win
 
 Turn off hardware acceleration (and lower **Chart animations** if needed) if full GPU load causes UI stutter or you want to reduce GPU usage during gaming, rendering, or training workloads. During software rendering, Windows still composites the window to the screen, so small amounts of system GPU activity may remain. In both modes, main-window rendering stops while minimized or hidden in the tray, while active Desktop and Taskbar monitors continue updating.
 
-When the graphics driver enables NVIDIA Smooth Motion for Argus, Argus first tests the selected GPU in an isolated child process: if the test passes, that GPU renders with a solid window background; if the test fails, times out, or the previous startup was interrupted abnormally during rendering, Argus temporarily falls back to another GPU or CPU rendering for that session without altering saved settings.
+When the graphics driver enables NVIDIA Smooth Motion for Argus Nexus, Argus Nexus first tests the selected GPU in an isolated child process: if the test passes, that GPU renders with a solid window background; if the test fails, times out, or the previous startup was interrupted abnormally during rendering, Argus Nexus temporarily falls back to another GPU or CPU rendering for that session without altering saved settings.
 
 ## Rendering GPU
 

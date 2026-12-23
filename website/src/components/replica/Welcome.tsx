@@ -143,10 +143,10 @@ export default function Welcome({
           <Hundred tick={tick} />
         </div>
         <h3 id="a-dialog-title" className="a-onboarding-title">
-          欢迎使用 Argus
+          欢迎使用 Argus Nexus
         </h3>
         <p className="a-onboarding-body">
-          Argus 是一款现代的 Windows 任务管理器，可以查看进程、性能、服务、启动项与网络连接，并记录资源占用的历史。接下来用几步完成常用设置；每一步都可以跳过，之后也能在设置中修改。
+          Argus Nexus 是一款现代的 Windows 任务管理器，可以查看进程、性能、服务、启动项与网络连接，并记录资源占用的历史。接下来用几步完成常用设置；每一步都可以跳过，之后也能在设置中修改。
         </p>
         <Row title="界面语言">
           <span className="a-onboarding-language">
@@ -209,22 +209,22 @@ export default function Welcome({
             ]}
           />
         </Row>
-        <Row title="刷新频率" hint="间隔越短，数据越及时，Argus 自身的开销也越高。">
+        <Row title="刷新频率" hint="间隔越短，数据越及时，Argus Nexus 自身的开销也越高。">
           <Select label="刷新频率" value={interval} onChange={onInterval} options={[500, 1000, 2000, 5000].map((ms) => ({ value: ms, label: seconds(ms) }))} />
         </Row>
       </>
     ),
     background: (
       <>
-        <Heading icon="tray" title="常驻后台" body="Argus 可以常驻在托盘中，持续记录历史并执行规则，需要时立即打开。" />
+        <Heading icon="tray" title="常驻后台" body="Argus Nexus 可以常驻在托盘中，持续记录历史并执行规则，需要时立即打开。" />
         <Row title="登录 Windows 时启动" hint="在托盘中静默启动，不显示窗口。">
           <Switch state label="登录 Windows 时启动" checked={values.autostart} onChange={(v) => set("autostart", v)} />
         </Row>
-        <Row title="关闭窗口时保留在托盘" hint="关闭此项后，关闭窗口即退出 Argus。">
+        <Row title="关闭窗口时保留在托盘" hint="关闭此项后，关闭窗口即退出 Argus Nexus。">
           <Switch state label="关闭窗口时保留在托盘" checked={widgets.closeToTray} onChange={(closeToTray) => setWidgets({ closeToTray })} />
         </Row>
         <p className="a-onboarding-note is-rich">
-          <Rich text="按 {hotkey} 可随时显示或隐藏 Argus，可在设置中更改。" parts={{ hotkey: <Keycaps keys={["Ctrl", "Alt", "Esc"]} /> }} />
+          <Rich text="按 {hotkey} 可随时显示或隐藏 Argus Nexus，可在设置中更改。" parts={{ hotkey: <Keycaps keys={["Ctrl", "Alt", "Esc"]} /> }} />
         </p>
       </>
     ),
@@ -245,7 +245,7 @@ export default function Welcome({
     ),
     update: (
       <>
-        <Heading icon="update" title="保持最新" body="Argus 从 GitHub Releases 获取新版本。安装包须通过签名校验，安装前需手动确认。" />
+        <Heading icon="update" title="保持最新" body="Argus Nexus 从 GitHub Releases 获取新版本。安装包须通过签名校验，安装前需手动确认。" />
         <Row title="自动检查更新" hint="启动约 1 分钟后检查一次，此后每天检查一次。">
           <Switch state label="自动检查更新" checked={values.check} onChange={(v) => set("check", v)} />
         </Row>
@@ -283,7 +283,7 @@ export default function Welcome({
         <Heading
           icon="shield"
           title="管理员运行"
-          body="可允许 Argus 自动以管理员身份运行，以管理其他账户的进程与启动项。默认关闭；首次开启时由 Windows 请求授权。"
+          body="可允许 Argus Nexus 自动以管理员身份运行，以管理其他账户的进程与启动项。默认关闭；首次开启时由 Windows 请求授权。"
         />
         <FeatureCard
           icon="shield"
@@ -306,7 +306,7 @@ export default function Welcome({
         <Heading
           icon="shield"
           title="特权服务（可选）"
-          body="Argus 当前以管理员身份运行，进程管理操作无需特权服务；内核传感器和任务管理器替换仍需安装服务。可选的特权服务在后台以 SYSTEM 身份运行，安装后可以："
+          body="Argus Nexus 当前以管理员身份运行，进程管理操作无需特权服务；内核传感器和任务管理器替换仍需安装服务。可选的特权服务在后台以 SYSTEM 身份运行，安装后可以："
         />
         <List
           items={[
@@ -335,13 +335,13 @@ export default function Welcome({
         <Heading
           icon="keyboard"
           title="替换系统任务管理器（可选）"
-          body="开启后，按 Ctrl+Shift+Esc、在任务栏右键菜单中选择“任务管理器”等打开任务管理器的方式，都会打开 Argus。"
+          body="开启后，按 Ctrl+Shift+Esc、在任务栏右键菜单中选择“任务管理器”等打开任务管理器的方式，都会打开 Argus Nexus。"
         />
-        <Note>此更改作用于整台电脑，其他账户仍打开 Windows 任务管理器；Argus 无法启动时改为打开 Windows 任务管理器。</Note>
+        <Note>此更改作用于整台电脑，其他账户仍打开 Windows 任务管理器；Argus Nexus 无法启动时改为打开 Windows 任务管理器。</Note>
         <Note>可随时在“设置 → 权限”中恢复；界面或服务无法运行时，还可使用独立的恢复程序。</Note>
         <State
-          text={values.taskManager ? "已替换为 Argus" : "使用 Windows 任务管理器"}
-          hint={values.taskManager ? "任务管理器入口已交给 Argus；启动失败时尝试打开原生任务管理器。" : "开启需要管理员授权；也可跳过，之后在“设置 → 权限”中开启。"}
+          text={values.taskManager ? "已替换为 Argus Nexus" : "使用 Windows 任务管理器"}
+          hint={values.taskManager ? "任务管理器入口已交给 Argus Nexus；启动失败时尝试打开原生任务管理器。" : "开启需要管理员授权；也可跳过，之后在“设置 → 权限”中开启。"}
           done={values.taskManager}
         >
           {!values.taskManager && <Button onClick={() => set("taskManager", true)}>启用替换</Button>}
@@ -350,7 +350,7 @@ export default function Welcome({
     ),
     tips: (
       <>
-        <Heading icon="sparkle" title="准备就绪" body="以下操作可以帮助更快地使用 Argus：" />
+        <Heading icon="sparkle" title="准备就绪" body="以下操作可以帮助更快地使用 Argus Nexus：" />
         <List
           items={[
             <Rich

@@ -138,7 +138,7 @@ export function TrayPanel({ tick, card, close }: { tick: number; card: boolean; 
       <div className="w-popup w-tray-popup is-card" role="tooltip" aria-label="悬停卡片">
         <header>
           <img src="/assets/argus.svg" width="16" height="16" alt="" />
-          <b>Argus</b>
+          <b>Argus Nexus</b>
         </header>
         <div className="w-card-readings">
           {tiles.map(([id, , name, , load, value, extra]) => (
@@ -170,7 +170,7 @@ export function TrayPanel({ tick, card, close }: { tick: number; card: boolean; 
     return (
       <div className="w-popup w-tray-popup is-menu" role="menu">
         <button role="menuitem" onClick={() => command("show")}>
-          显示 Argus
+          显示 Argus Nexus
         </button>
         <hr />
         <button role="menuitem" onClick={() => command("exit")}>
@@ -179,11 +179,11 @@ export function TrayPanel({ tick, card, close }: { tick: number; card: boolean; 
       </div>
     );
   return (
-    <div className="w-popup w-tray-popup is-panel" role="dialog" aria-label="Argus 快捷面板">
+    <div className="w-popup w-tray-popup is-panel" role="dialog" aria-label="Argus Nexus 快捷面板">
       <header>
         <img src="/assets/argus.svg" width="28" height="28" alt="" />
         <div>
-          <b>Argus</b>
+          <b>Argus Nexus</b>
           <small>v{appVersion}</small>
         </div>
       </header>
@@ -222,7 +222,7 @@ export function TrayPanel({ tick, card, close }: { tick: number; card: boolean; 
         })}
       <footer className="w-popup-actions">
         <Button icon="genericApp" tone="accent" onClick={() => command("show")}>
-          打开 Argus
+          打开 Argus Nexus
         </Button>
         <Button
           icon={paused ? "play" : "pause"}
@@ -237,7 +237,7 @@ export function TrayPanel({ tick, card, close }: { tick: number; card: boolean; 
             widgetSettings("托盘");
           }}
         />
-        <Button icon="signOut" title="退出 Argus" onClick={() => command("exit")} />
+        <Button icon="signOut" title="退出 Argus Nexus" onClick={() => command("exit")} />
       </footer>
     </div>
   );
@@ -385,7 +385,7 @@ export function DesktopMonitor({ tick }: { tick: number }) {
               setMenu(false);
             }}
           >
-            打开 Argus
+            打开 Argus Nexus
           </button>
           <hr />
           <div className="w-desk-sub">

@@ -92,7 +92,7 @@ cargo test --locked -p gpui-pre-windows --lib --target-dir target/rust-analyzer 
 
 ## 表格行的两种绘制
 
-表格的行默认由 Argus 绘制（`tables::body`）。同一程序设置 `ARGUS_TABLE_ROWS=component` 后改由组件库绘制，用于逐像素对照两种绘制，以及对照滚动帧的开销。
+表格的行默认由 Argus Nexus 绘制（`tables::body`）。同一程序设置 `ARGUS_TABLE_ROWS=component` 后改由组件库绘制，用于逐像素对照两种绘制，以及对照滚动帧的开销。
 
 修改行或单元格的结构与样式后，运行 `node scripts/ui-steps.mjs table-rows`。步骤文件 `table-rows.json` 声明了这项对照，套件用同一程序以两种设置各运行一次，并逐像素比较全部截图。
 

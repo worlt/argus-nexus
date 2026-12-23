@@ -95,7 +95,7 @@ When regular painting refreshes the scroll cache, `gpu-scroll-refresh` records t
 
 ## Two table-row rendering paths
 
-Table rows are rendered by Argus (`tables::body`) by default. Setting `ARGUS_TABLE_ROWS=component` on the same binary switches to the component library renderer to compare pixels and scroll-frame overhead between the two paths.
+Table rows are rendered by Argus Nexus (`tables::body`) by default. Setting `ARGUS_TABLE_ROWS=component` on the same binary switches to the component library renderer to compare pixels and scroll-frame overhead between the two paths.
 
 After changing row or cell structure or styling, run `node scripts/ui-steps.mjs table-rows`. The step file `table-rows.json` declares this parity check; the suite runs the same binary under both settings and compares every screenshot pixel for pixel.
 

@@ -1,6 +1,6 @@
 # Design principles
 
-This page outlines Argus's UI design principles, covering information layout, colors, units, list interaction, window and typography, motion, and keyboard navigation.
+This page outlines Argus Nexus's UI design principles, covering information layout, colors, units, list interaction, window and typography, motion, and keyboard navigation.
 
 The interface follows these principles:
 

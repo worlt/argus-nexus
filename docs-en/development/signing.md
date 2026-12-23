@@ -1,6 +1,6 @@
 # Windows Code Signing
 
-Argus signs its own Windows executables with Authenticode on GitHub Actions. This page covers signing configuration, the order of the build, and verification of the installer and runtime copies.
+Argus Nexus signs its own Windows executables with Authenticode on GitHub Actions. This page covers signing configuration, the order of the build, and verification of the installer and runtime copies.
 
 ## Configuration
 

@@ -171,7 +171,7 @@ export default function Components() {
                   title={section}
                   desc={
                     kind === "desktop"
-                      ? "在桌面上以小窗口显示所选读数。双击打开 Argus，右键单击打开菜单。"
+                      ? "在桌面上以小窗口显示所选读数。双击打开 Argus Nexus，右键单击打开菜单。"
                       : "在任务栏上显示所选读数。单击显示或隐藏窗口，右键单击打开面板，可调整样式与显示的读数。"
                   }
                 >

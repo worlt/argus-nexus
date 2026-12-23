@@ -1,6 +1,6 @@
 # 技术栈
 
-本页列出 Argus 各层采用的语言、框架、平台接口与工具。各目录的职责见[架构](README.md)。
+本页列出 Argus Nexus 各层采用的语言、框架、平台接口与工具。各目录的职责见[架构](README.md)。
 
 | 层 | 技术 |
 | --- | --- |
@@ -19,7 +19,7 @@ Rust 的依赖版本见 [Cargo.lock](../../Cargo.lock)，脚本依赖见 [pnpm-l
 
 ## 进程表与实时图表
 
-`DataTable` 提供表头与列框架，可见行由 Argus 自行虚拟化与绘制。`TimePlot` 实现 GPUI 的 `Plot` 接口，曲线用 tiny-skia 栅格化，滚动时平移缓存纹理。
+`DataTable` 提供表头与列框架，可见行由 Argus Nexus 自行虚拟化与绘制。`TimePlot` 实现 GPUI 的 `Plot` 接口，曲线用 tiny-skia 栅格化，滚动时平移缓存纹理。
 
 ## 采集与系统操作
 

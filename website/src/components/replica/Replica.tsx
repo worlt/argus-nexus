@@ -2010,7 +2010,7 @@ export default function Replica({
               <button
                 type="button"
                 className="a-version"
-                title={`Argus ${appVersion} · 稳定版\n单击查看本版本的更新内容，右键复制版本号`}
+                title={`Argus Nexus ${appVersion} · 稳定版\n单击查看本版本的更新内容，右键复制版本号`}
                 onClick={() => setDialog({ kind: "whatsnew" })}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -2091,7 +2091,7 @@ export default function Replica({
                   <Icon name={paused ? "play" : "pause"} size={12} />
                 </button>
               </div>
-              <span className="a-privilege" title="Argus 正以管理员身份运行，可查看和结束绝大多数进程" role={compactCaption ? "img" : undefined} aria-label={compactCaption ? "管理员" : undefined}>
+              <span className="a-privilege" title="Argus Nexus 正以管理员身份运行，可查看和结束绝大多数进程" role={compactCaption ? "img" : undefined} aria-label={compactCaption ? "管理员" : undefined}>
                 <Icon name="shield" size={12} />
                 {!compactCaption && "管理员"}
               </span>
@@ -2358,7 +2358,7 @@ export default function Replica({
               <div className="a-dialog" role="alertdialog" tabIndex={-1} aria-modal="true" aria-labelledby="a-dialog-title">
                 <div className="a-dialog-body">
                   <h3 id="a-dialog-title">{`注销 ${dialog.row.label}？`}</h3>
-                  <p className="a-dialog-text">当前账户运行的全部程序将被关闭，Argus 也随之退出。未保存的数据可能丢失。</p>
+                  <p className="a-dialog-text">当前账户运行的全部程序将被关闭，Argus Nexus 也随之退出。未保存的数据可能丢失。</p>
                 </div>
                 <div className="a-dialog-foot">
                   <button
@@ -2466,16 +2466,16 @@ export default function Replica({
       {tray && (
         <div className="a-tray">
           <p>
-            {tray === "tray" ? "Argus 已隐藏到托盘。界面暂停绘制，采样、历史记录与规则继续运行。" : "Argus 已退出。"}
+            {tray === "tray" ? "Argus Nexus 已隐藏到托盘。界面暂停绘制，采样、历史记录与规则继续运行。" : "Argus Nexus 已退出。"}
           </p>
           <button
             type="button"
             className="a-tray-icon"
             onClick={() => setTray(null)}
-            title={`Argus · CPU ${Math.round(s.cpu)}% · 内存 ${Math.round(s.mem)}%`}
+            title={`Argus Nexus · CPU ${Math.round(s.cpu)}% · 内存 ${Math.round(s.mem)}%`}
           >
             <img src="/assets/argus.svg" width="18" height="18" alt="" />
-            <span>{tray === "tray" ? "单击托盘图标或按 Ctrl+Alt+Esc 显示" : "重新启动 Argus"}</span>
+            <span>{tray === "tray" ? "单击托盘图标或按 Ctrl+Alt+Esc 显示" : "重新启动 Argus Nexus"}</span>
           </button>
         </div>
       )}

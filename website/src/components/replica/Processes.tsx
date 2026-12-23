@@ -1434,7 +1434,7 @@ interface Fact {
   value: string;
   /** Followed by a quiet part, which copies along. */
   quiet?: string;
-  /** Quiet text, such as a reading Argus cannot take. */
+  /** Quiet text, such as a reading Argus Nexus cannot take. */
   faint?: boolean;
   /** A link that selects this process. */
   link?: number;

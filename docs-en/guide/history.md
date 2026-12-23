@@ -1,10 +1,10 @@
 # History
 
-The History page displays recorded CPU, memory, disk, network, GPU, and battery readings while Argus runs, along with the busiest processes at each moment. This page explains what is recorded, chart and process-table controls, storage location and retention policies, file formats, and process observation.
+The History page displays recorded CPU, memory, disk, network, GPU, and battery readings while Argus Nexus runs, along with the busiest processes at each moment. This page explains what is recorded, chart and process-table controls, storage location and retention policies, file formats, and process observation.
 
 ## Recorded Data
 
-While Argus runs, it records one frame every 5 seconds containing the average of samples collected during those 5 seconds:
+While Argus Nexus runs, it records one frame every 5 seconds containing the average of samples collected during those 5 seconds:
 
 - **Processor**: CPU utilization (plus peak sample), kernel time, clock speed, package power, and temperature; CPU core voltage and motherboard fan speeds are read via the privileged service.
 - **Memory and system**: Memory in use, committed, cached, compressed, paged and non-paged pool, plus process, thread, and handle counts; memory temperature records the hottest module via the privileged service.
@@ -61,7 +61,7 @@ The vertical axis rounds cleanly to the visible maximum. When the upper limit ch
 
 When a point spans 10 seconds or more, a light shaded band shows the min-to-max range within that bucket (using peak samples for CPU's upper edge). The range band can be toggled in the page bar's **More actions** menu.
 
-Unrecorded gaps appear with diagonal hatching and a label explaining the cause: sleep, shutdown or restart, Argus not running, recording off, or unknown reason. Curves break at hatched edges, extending the last value to the start of the gap. Brief gaps shorter than one merged bucket with data on both sides stay continuous without hatching.
+Unrecorded gaps appear with diagonal hatching and a label explaining the cause: sleep, shutdown or restart, Argus Nexus not running, recording off, or unknown reason. Curves break at hatched edges, extending the last value to the start of the gap. Brief gaps shorter than one merged bucket with data on both sides stay continuous without hatching.
 
 When background sampling runs every 10 or 30 seconds while the system stays awake with continuous records, those normal intervals are not marked as not running. Older records already compacted to 1-minute frames keep their original gap markers.
 
@@ -136,7 +136,7 @@ Same-named processes merge into one row; click to expand the top 4 instances plu
 
 When the selected columns exceed the table width, a horizontal scrollbar appears at the bottom so headers and rows scroll together; Shift+wheel and horizontal touchpad scrolling also work.
 
-When sorted by Name, rows group into **Apps**, **Background processes**, and **Windows processes** just like the Processes page, with counts and totals on each header, collapsible on click, and auto-expanded during search. Exited programs are grouped by the category Argus last observed for them (or Background processes if never seen live); clearing history clears these cached categories too.
+When sorted by Name, rows group into **Apps**, **Background processes**, and **Windows processes** just like the Processes page, with counts and totals on each header, collapsible on click, and auto-expanded during search. Exited programs are grouped by the category Argus Nexus last observed for them (or Background processes if never seen live); clearing history clears these cached categories too.
 
 The search box filters by name (press Ctrl+F or / to focus, Esc to clear), and **Columns** chooses visible columns saved independently for each mode. Right-click a process to overlay its curve as a dashed line on matching lanes, or copy its name and PID. **Keyboard shortcuts** in the page bar's **More actions** menu lists all keyboard and mouse chart controls.
 
@@ -158,7 +158,7 @@ Right-click a process in the process list and choose **Watch process**, or click
 
 ### Observed Metrics
 
-Even when the process does not appear in System history's top lists, Argus records its readings alongside the main sampler: private working set, private commit, working set, CPU, GPU, dedicated GPU memory, disk read/write, I/O read/write, network receive/send (when per-process network collection is active), threads, and handles.
+Even when the process does not appear in System history's top lists, Argus Nexus records its readings alongside the main sampler: private working set, private commit, working set, CPU, GPU, dedicated GPU memory, disk read/write, I/O read/write, network receive/send (when per-process network collection is active), threads, and handles.
 
 Private working set is physical memory used exclusively by the process; working set also includes pages shareable with other processes; private commit is private committed memory.
 
@@ -168,7 +168,7 @@ Charts match System history: metric pills, step curves and multiple lanes, right
 
 The chart displays the selected launch instance with the newest readings on the right; once an instance exits, the chart stops at its last record and hides **Live**. Intervals lacking valid samples appear with diagonal hatching.
 
-Below the chart, Argus lists the observed program (name, path, status, stop, and delete) and each of its launch instances; click an instance to display its recording in the chart.
+Below the chart, Argus Nexus lists the observed program (name, path, status, stop, and delete) and each of its launch instances; click an instance to display its recording in the chart.
 
 ### Program Identity
 
@@ -186,4 +186,4 @@ Observation records are stored separately inside the history folder (independent
 
 **Stop recording** preserves collected data; **Delete recording** stops observation and removes the file. Delete any existing recording before starting a new one.
 
-Exiting or restarting Argus does not automatically resume a previous observation; unfinished recordings are marked as interrupted. Unrecognized or damaged recordings can also be deleted. **Clear history** stops and deletes any active observation as well.
+Exiting or restarting Argus Nexus does not automatically resume a previous observation; unfinished recordings are marked as interrupted. Unrecognized or damaged recordings can also be deleted. **Clear history** stops and deletes any active observation as well.

@@ -33,11 +33,11 @@ Selecting a minimized or tray refresh rate shorter than 5 seconds takes effect i
 
 ### Notice when the interval was relaxed
 
-When the window returns to the foreground from minimized or tray state after using a longer background sampling interval, Argus shows a one-time notice in the bottom-right corner offering **Adjust** and **Don't remind me** (configured separately for minimized and tray states).
+When the window returns to the foreground from minimized or tray state after using a longer background sampling interval, Argus Nexus shows a one-time notice in the bottom-right corner offering **Adjust** and **Don't remind me** (configured separately for minimized and tray states).
 
 ## Free memory when hidden
 
-When the window is minimized or hidden in the tray, Argus immediately releases renderer caches and shrinks decoded icons. After staying hidden for the selected duration, Argus further releases chart images, remaining decoded icons, component previews, and idle tray popups, returning unused memory to Windows. Choosing **Never** keeps these caches. Sampling, history recording, and rules keep running normally, and charts redraw when the window reopens.
+When the window is minimized or hidden in the tray, Argus Nexus immediately releases renderer caches and shrinks decoded icons. After staying hidden for the selected duration, Argus Nexus further releases chart images, remaining decoded icons, component previews, and idle tray popups, returning unused memory to Windows. Choosing **Never** keeps these caches. Sampling, history recording, and rules keep running normally, and charts redraw when the window reopens.
 
 ## Byte and speed units
 
@@ -77,7 +77,7 @@ When both are set, whichever limit is reached first applies; excess records are 
 
 History is stored by default in `%LOCALAPPDATA%\dev.worlt.argusnexus\history`, and the Settings page shows the active path. **Open** opens that folder in File Explorer.
 
-Click **Change…** to pick an empty folder or an existing folder containing the `.argus-history` marker. If the chosen folder already contains other files, Argus uses an `Argus History` subfolder inside it; if that subfolder already contains files without the marker, choose another location.
+Click **Change…** to pick an empty folder or an existing folder containing the `.argus-history` marker. If the chosen folder already contains other files, Argus Nexus uses an `Argus History` subfolder inside it; if that subfolder already contains files without the marker, choose another location.
 
 When running as administrator, the chosen folder must also be writable by the current account with standard permissions: because both permission levels share the history location, launches with standard permissions write there too, so administrator-only folders such as those under Program Files cannot be selected.
 

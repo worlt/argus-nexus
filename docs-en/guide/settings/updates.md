@@ -2,7 +2,7 @@
 
 This page describes the settings in the **Updates** section on the Settings page, how new versions are announced and installed, post-update release notes, the Star reminder, and how data is handled when upgrading from older versions.
 
-Argus Nexus retrieves releases and signed update manifests from the [worlt/argus-nexus GitHub Releases](https://github.com/worlt/argus-nexus/releases). It does not use the original Argus download or update servers.
+Argus Nexus retrieves releases and signed update manifests from the [worlt/argus-nexus GitHub Releases](https://github.com/worlt/argus-nexus/releases). It does not use the upstream Argus download or update servers.
 
 This section contains the following settings:
 
@@ -10,9 +10,9 @@ This section contains the following settings:
 - **Notify me when an update is available**: On by default. Shows a Windows notification once per version while the window is hidden in the tray or not in front; when off, notices appear only in the bottom-right corner while the window is visible. Notifications are sent through the tray icon, so while [Hiding the tray icon](../resident-mode.md#hiding-the-tray-icon) is active, this toggle dims and new versions are announced inside the window once opened.
 - **Show what's new after updating**: On by default. Displays the new version's release notes once when the window first opens after an update; when off, shows only a notice in the bottom-right corner. **See this version's changes** on the same row reopens the current version's release notes anytime.
 - **Update channel**: **Stable** (default) receives stable releases only. **Beta** also receives pre-releases such as `1.2.0-beta.1`. After switching back from Beta to Stable, the next update occurs only once a stable release is newer than the installed version.
-- **Download source**: **Automatic** (default, trying GitHub, the official Argus mirror, and GitHub proxies in order), **GitHub only**, or **GitHub proxy only**.
+- **Download source**: **Automatic** (default, trying GitHub, the official Argus Nexus mirror, and GitHub proxies in order), **GitHub only**, or **GitHub proxy only**.
 - **GitHub proxy**: Defaults to `gh-proxy.com`, with `gh-proxy.org` and `ghfast.top` also built in, or a custom proxy prefix placed before GitHub URLs (must use `https`).
-- **Star reminder**: On by default. Shows a card in the bottom-right corner of the window at most once a day inviting you to star Argus on GitHub.
+- **Star reminder**: On by default. Shows a card in the bottom-right corner of the window at most once a day inviting you to star Argus Nexus on GitHub.
 
 ## Build types
 
@@ -25,13 +25,13 @@ The installed version supports in-app updates, including instances opened via ad
 > [!NOTE]
 > Third-party GitHub proxies can see this PC's IP address and the files it requests.
 
-Argus verifies the installer signature and the version number bound to it, installing only packages that pass verification and are newer than the current version; release notes must also pass verification before being displayed. For signature mechanics and post-quantum signing rollout stages, see [Commits and releases](../../development/release.md).
+Argus Nexus verifies the installer signature and the version number bound to it, installing only packages that pass verification and are newer than the current version; release notes must also pass verification before being displayed. For signature mechanics and post-quantum signing rollout stages, see [Commits and releases](../../development/release.md).
 
 ## Update notifications
 
-When a new version is found, Argus downloads it in the background; once downloaded and signature-verified, it announces the update in the status bar, in the bottom-right corner or via a Windows notification, and in the system tray.
+When a new version is found, Argus Nexus downloads it in the background; once downloaded and signature-verified, it announces the update in the status bar, in the bottom-right corner or via a Windows notification, and in the system tray.
 
-On a subsequent check, if a previously downloaded version has been withdrawn, Argus removes its install entry. If a replacement version is published, Argus downloads it; if downloading fails, you can retry later.
+On a subsequent check, if a previously downloaded version has been withdrawn, Argus Nexus removes its install entry. If a replacement version is published, Argus Nexus downloads it; if downloading fails, you can retry later.
 
 ### Status bar version number
 
@@ -41,13 +41,13 @@ Right-click the badge and choose **Don't remind me about this version** to dismi
 
 ### Bottom-right toast and Windows notifications
 
-While the window is in front, a one-time notice in the bottom-right corner reads "Argus x.y.z is ready to install". While the window is hidden in the tray or not in front, Argus sends a Windows notification instead; clicking it shows the window and opens the update dialog.
+While the window is in front, a one-time notice in the bottom-right corner reads "Argus Nexus x.y.z is ready to install". While the window is hidden in the tray or not in front, Argus Nexus sends a Windows notification instead; clicking it shows the window and opens the update dialog.
 
-**Notify me when an update is available** can be toggled both here and in the **Stay up to date** step of the welcome guide. When off, notices appear in the bottom-right corner while the window is shown, or wait until the next time the window opens if Argus is in the tray. While the welcome guide is open, the notice waits until the guide closes.
+**Notify me when an update is available** can be toggled both here and in the **Stay up to date** step of the welcome guide. When off, notices appear in the bottom-right corner while the window is shown, or wait until the next time the window opens if Argus Nexus is in the tray. While the welcome guide is open, the notice waits until the guide closes.
 
 Each version triggers a notice once, and choosing **Don't remind me about this version** suppresses it; the update dialog never pops up automatically at startup.
 
-Notifications are sent through Argus's tray icon with the Argus name and icon, and can be turned off individually under Windows **Settings → System → Notifications**; during Do not disturb, they go straight to the notification center. Once Argus exits, clicking an older notification left in the notification center does not reopen Argus.
+Notifications are sent through Argus Nexus's tray icon with the Argus Nexus name and icon, and can be turned off individually under Windows **Settings → System → Notifications**; during Do not disturb, they go straight to the notification center. Once Argus Nexus exits, clicking an older notification left in the notification center does not reopen Argus Nexus.
 
 ### System tray indicators
 
@@ -63,27 +63,27 @@ When spanning multiple versions, a summary bar above the list totals each catego
 
 ## Installing updates
 
-Click **Restart and update** to start installation; administrator permission is required. Argus exits during installation while the installer displays only a progress bar, then automatically restarts Argus as a standard user on the same page. Updates started from a tray-hidden state keep Argus in the tray after restarting. Declining the administrator prompt cancels installation, and the update remains available to install later.
+Click **Restart and update** to start installation; administrator permission is required. Argus Nexus exits during installation while the installer displays only a progress bar, then automatically restarts Argus Nexus as a standard user on the same page. Updates started from a tray-hidden state keep Argus Nexus in the tray after restarting. Declining the administrator prompt cancels installation, and the update remains available to install later.
 
-When the privileged service is installed, the installer updates the service within the same administrator authorization. When Task Manager replacement is enabled, replacement stays active and its UI and launcher are updated to the new version as well. If the installer cannot update the service, Argus asks whether to update it on the first launch after upgrading; see [Permissions](permissions.md).
+When the privileged service is installed, the installer updates the service within the same administrator authorization. When Task Manager replacement is enabled, replacement stays active and its UI and launcher are updated to the new version as well. If the installer cannot update the service, Argus Nexus asks whether to update it on the first launch after upgrading; see [Permissions](permissions.md).
 
 Installers are cached in `%LOCALAPPDATA%\dev.worlt.argusnexus\updates`, validated on restart, re-verified before installation, and cleaned up once installation completes.
 
-If another program holds the Argus executable open, the installer displays the locking process, error code, and diagnostic log path; close the blocking program and click **Retry** to continue, or click **Cancel** to keep the older version.
+If another program holds the Argus Nexus executable open, the installer displays the locking process, error code, and diagnostic log path; close the blocking program and click **Retry** to continue, or click **Cancel** to keep the older version.
 
 ## Post-update release notes
 
-When the window first opens after an update, Argus displays the previous and new version numbers along with all changes in between. Tray launches, the welcome guide, and Task Manager replacement launches defer the dialog until an appropriate moment. When **Show what's new after updating** is off, a brief toast in the bottom-right corner appears instead.
+When the window first opens after an update, Argus Nexus displays the previous and new version numbers along with all changes in between. Tray launches, the welcome guide, and Task Manager replacement launches defer the dialog until an appropriate moment. When **Show what's new after updating** is off, a brief toast in the bottom-right corner appears instead.
 
 To read the notes again anytime, click **See this version's changes**, **What's new** on the About page, or the version number at the left end of the status bar.
 
 ## Star reminder
 
-**Star reminder** is on by default and shows a card in the bottom-right corner of the window at most once a day inviting you to star Argus on GitHub (making no network requests). Click **Star on GitHub** or **Don't remind me** to turn it off; you can re-enable it anytime from the toggle in this section.
+**Star reminder** is on by default and shows a card in the bottom-right corner of the window at most once a day inviting you to star Argus Nexus on GitHub (making no network requests). Click **Star on GitHub** or **Don't remind me** to turn it off; you can re-enable it anytime from the toggle in this section.
 
 ## Upgrading from older versions and data
 
-When upgrading from v0.5.0 and later, app settings, interface preferences, and logs are preserved, and history files written by v0.6.0 and later remain viewable. History files written by v0.5.0 cannot be viewed; to keep them, exit Argus and back up the history folder before upgrading.
+When upgrading from v0.5.0 and later, app settings, interface preferences, and logs are preserved, and history files written by v0.6.0 and later remain viewable. History files written by v0.5.0 cannot be viewed; to keep them, exit Argus Nexus and back up the history folder before upgrading.
 
 > [!WARNING]
 > Before downgrading Argus Nexus, back up `%APPDATA%\dev.worlt.argusnexus\settings.json` and the history folder. Older versions may not read newer history or process observation files, and saving settings in an older version can discard settings introduced later.

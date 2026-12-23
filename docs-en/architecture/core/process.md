@@ -206,15 +206,15 @@ The process table displays subprocess descriptions and matches them in search ac
 - Excludes DWM-cloaked windows, while including windows on other virtual desktops.
 - Packaged app frame windows are attributed to the process owning their core window.
 
-On each sample, `app_windows::windows` also records these taskbar windows in front-to-back enumeration order—along with their owning PID, top-level window handle, and title—into `Snapshot::windows`. Titles are read into a fixed stack buffer (up to 512 UTF-16 code units) using `InternalGetWindowText`. `GetWindowTextW` and `GetWindowTextLengthW` are avoided because they send `WM_GETTEXT` to the window, which could deadlock the sampling thread against Argus's own UI thread or block on an unresponsive window.
+On each sample, `app_windows::windows` also records these taskbar windows in front-to-back enumeration order—along with their owning PID, top-level window handle, and title—into `Snapshot::windows`. Titles are read into a fixed stack buffer (up to 512 UTF-16 code units) using `InternalGetWindowText`. `GetWindowTextW` and `GetWindowTextLengthW` are avoided because they send `WM_GETTEXT` to the window, which could deadlock the sampling thread against Argus Nexus's own UI thread or block on an unresponsive window.
 
 The **Window** submenu in the process context menu reuses the same rules to locate the process's topmost taskbar window. When the menu opens, `app_windows::window` returns that window's handle and its normal, minimized, or maximized state from `GetWindowPlacement`, and each command carries that handle.
 
 `app_windows::control` verifies the PID and creation time before locating the window. When a command includes a handle, it executes only if that window still exists, is still a top-level window (not reparented by the app), and still qualifies as a taskbar window of that process under the rules above; otherwise it returns `NotFound` without falling back to another window of the same process. When no handle is supplied (test control), it targets the process's current topmost taskbar window.
 
-Actions are performed via `ShowWindowAsync`, `SetForegroundWindow`, or `PostMessageW(WM_CLOSE)`. If another app holds the foreground (for instance, focus switched before the command ran), Windows refuses to bring the window to the front without returning an error code, and Argus returns `WindowRejected`.
+Actions are performed via `ShowWindowAsync`, `SetForegroundWindow`, or `PostMessageW(WM_CLOSE)`. If another app holds the foreground (for instance, focus switched before the command ran), Windows refuses to bring the window to the front without returning an error code, and Argus Nexus returns `WindowRejected`.
 
-The process handle opened during verification is held until after the window is located, preventing PID reuse in between. For processes the current account cannot open (other accounts or protected processes), Argus instead reads a process snapshot after locating the window and proceeds only if the same instance is still listed; if reading fails, it returns `AccessDenied` without sending any action to the window.
+The process handle opened during verification is held until after the window is located, preventing PID reuse in between. For processes the current account cannot open (other accounts or protected processes), Argus Nexus instead reads a process snapshot after locating the window and proceeds only if the same instance is still listed; if reading fails, it returns `AccessDenied` without sending any action to the window.
 
 The crosshair picker (`app_windows::pick_at`) likewise enumerates top-level windows in Z-order, skipping invisible, minimized, DWM-cloaked, and click-through layered overlay windows. Hit testing prefers `DWMWA_EXTENDED_FRAME_BOUNDS` and any custom window clip region, and resolves hung ghost windows (`HungWindowFromGhostWindow`) and `ApplicationFrameWindow` hosts to the actual owning process instance.
 
@@ -291,7 +291,7 @@ The sampling thread starts the local session only after delivering the first sna
 
 `local_network` in the snapshot records local session status, while `process_network` determines whether network columns are displayed. Once the initial attempt completes, network columns appear whenever the local session is running or the service provides valid data. Local status is not written to history or process observation files.
 
-When `StartTraceW` on the system logger returns 1450, Argus proceeds to try a regular session. If the regular session also returns 1450, the failure is classified as total sessions full; if `EnableTraceEx2` returns 1450, it is classified as provider subscriptions full. Later failures opening the trace or starting the consumer preserve that stage's error code. Local access-denied switches to the service without retrying locally.
+When `StartTraceW` on the system logger returns 1450, Argus Nexus proceeds to try a regular session. If the regular session also returns 1450, the failure is classified as total sessions full; if `EnableTraceEx2` returns 1450, it is classified as provider subscriptions full. Later failures opening the trace or starting the consumer preserve that stage's error code. Local access-denied switches to the service without retrying locally.
 
 On the first startup failure under administrator permissions, `network ETW unavailable` logs the stage and error code of both calls along with total session count, system logger count, same-name session count, and the read-only `EtwMaxLoggers` value (`default` when unconfigured). When enabling a provider fails, it also logs how many sessions subscribe to that provider. Names of other sessions are never logged.
 
@@ -314,7 +314,7 @@ The GUI and the service keep separate session names and each cleans up its own l
 `power.rs` estimates each process's power usage in units of one continuously busy logical processor. The host's sampling thread computes it after filling in disk rates from the privileged service.
 
 > [!NOTE]
-> Power usage weights and levels are defined by Argus to indicate relative usage rather than watts: Windows does not publish the weights or thresholds used by Task Manager's column of the same name.
+> Power usage weights and levels are defined by Argus Nexus to indicate relative usage rather than watts: Windows does not publish the weights or thresholds used by Task Manager's column of the same name.
 
 Each resource is converted as follows:
 

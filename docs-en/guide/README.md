@@ -1,10 +1,10 @@
 # Interface and Controls
 
-This page introduces the Argus window layout, first-run onboarding, page navigation, common cross-page actions, keyboard and touch controls, permissions, and the About page.
+This page introduces the Argus Nexus window layout, first-run onboarding, page navigation, common cross-page actions, keyboard and touch controls, permissions, and the About page.
 
 ## Window Layout
 
-The Argus window has a title bar at the top, followed by the navigation bar, the current page, and the status bar at the bottom. By default, the navigation bar sits below the title bar, and can be moved to the left side of the window. The Processes page can also display a system overview band above the process list.
+The Argus Nexus window has a title bar at the top, followed by the navigation bar, the current page, and the status bar at the bottom. By default, the navigation bar sits below the title bar, and can be moved to the left side of the window. The Processes page can also display a system overview band above the process list.
 
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/screenshot-en-dark.png">
@@ -45,7 +45,7 @@ The status bar shows the version number on the left, followed by system readings
 - **Version number**: Development builds append the commit count after the version number, and hovering shows the full version and update channel. Click to view what is new in the current version, or right-click to copy the version number. When a new version is available, it turns into an update badge; see [Status bar version number](settings/updates.md#status-bar-version-number).
 - **System readings**: Threads, handles, cached memory, paged pool, and system up time. In narrow windows, items hide from the last one backward.
 - **Refresh controls**: The left side displays the current refresh status, such as "Updates every 1 s" or "Updates paused"; click to choose a refresh rate, and click again to close the menu. The button on the right pauses or resumes updates across all pages, keeping a fixed position regardless of status text length.
-- **Permission badge**: **Administrator** means Argus is running elevated; **Privileged service** means Argus is running as a standard user and delegates operations requiring administrator rights to the connected privileged service; **Standard user** means neither is active. Hover for details.
+- **Permission badge**: **Administrator** means Argus Nexus is running elevated; **Privileged service** means Argus Nexus is running as a standard user and delegates operations requiring administrator rights to the connected privileged service; **Standard user** means neither is active. Hover for details.
 
 When space is still tight after all system readings hide, the refresh controls show only a dot, an arrow, and the pause button (click the dot or arrow to choose a refresh rate), and the permission badge shows only an icon while keeping its tooltip on hover.
 
@@ -69,7 +69,7 @@ Hover over CPU temperature and power to see their sources. GPU power prefers wat
 
 ## First Run
 
-On first launch, Argus opens an onboarding guide to configure common settings. Changes in each step are saved immediately. Click **Skip** or press Esc at any step to finish onboarding; you can reopen it anytime from the [About](#about) page.
+On first launch, Argus Nexus opens an onboarding guide to configure common settings. Changes in each step are saved immediately. Click **Skip** or press Esc at any step to finish onboarding; you can reopen it anytime from the [About](#about) page.
 
 ### Onboarding Steps
 
@@ -86,7 +86,7 @@ Onboarding walks through the following steps:
 6. Optional: Enable **Run as administrator**. After authorization, permissions switch when onboarding finishes.
 7. Optional: Configure the privileged service and its authorized scope. You can install it here or skip and install it later in **Settings → Permissions**.
 8. Optional: Enable **Kernel sensors**. Enabling it automatically prepares the PawnIO driver.
-9. Choose whether to replace Windows Task Manager with Argus.
+9. Choose whether to replace Windows Task Manager with Argus Nexus.
 10. Review common tips: shortcuts for switching pages and searching, context menus and multi-select, picking a window to locate its process, dropping files to check file locks, History and process observation, and AI access.
 
 Minimized and tray refresh intervals default to 5 seconds and can be adjusted in [Data and history](settings/data.md#refresh-intervals) and on the [Components page](resident-mode.md#components-page).
@@ -113,26 +113,26 @@ The navigation bar lists the following pages in order:
 
 ## History
 
-The History page displays system readings recorded while Argus runs, along with the busiest processes at each moment. For chart controls and page usage, see [History](history.md); for the default storage location, retention limits, and merging rules, see [Data and history](settings/data.md).
+The History page displays system readings recorded while Argus Nexus runs, along with the busiest processes at each moment. For chart controls and page usage, see [History](history.md); for the default storage location, retention limits, and merging rules, see [Data and history](settings/data.md).
 
 ## Run New Task
 
 **Run new task…** is located in the **More actions** menu at the far right of the page bar on any page, or can be opened with Ctrl+N. Enter an app name, file, or folder path, optionally with startup arguments, or click **Browse…** to select a file.
 
-The **Run as** dropdown provides five identities: **Current user (standard)**, **Current user (administrator)**, **Other user…**, **SYSTEM**, and **TrustedInstaller**. Even when Argus itself is running as administrator, choosing the default standard identity launches the new task with standard permissions.
+The **Run as** dropdown provides five identities: **Current user (standard)**, **Current user (administrator)**, **Other user…**, **SYSTEM**, and **TrustedInstaller**. Even when Argus Nexus itself is running as administrator, choosing the default standard identity launches the new task with standard permissions.
 
 Selecting **Other user…** expands **User name**, **Password**, and **Run as administrator** fields, plus a button on the right to pick from currently signed-in sessions. When **Run as administrator** is unchecked, standard permissions are sufficient to launch a program on the current desktop with the target account's credentials.
 
 Checking **Enable all privileges** enables all system privileges held by the target token; checking it while using the standard identity automatically switches to **Current user (administrator)**. When **SYSTEM**, **TrustedInstaller**, or **Enable all privileges** is selected, clicking **Run** displays a red **High-privilege warning** confirmation overlay before launching. If authorization is canceled or launch fails, your input is preserved so you can edit and retry.
 
-When opening a document or URI (such as `https://…` or `ms-settings:`) as another user, SYSTEM, TrustedInstaller, or with **Enable all privileges**, Argus opens the target using that identity's file associations; a failure to open is reported as a launch failure.
+When opening a document or URI (such as `https://…` or `ms-settings:`) as another user, SYSTEM, TrustedInstaller, or with **Enable all privileges**, Argus Nexus opens the target using that identity's file associations; a failure to open is reported as a launch failure.
 
 ## Restarting Windows Explorer
 
 > [!WARNING]
 > Make sure no file operations are in progress before restarting: restarting may affect Explorer windows and ongoing file operations.
 
-On the Processes page, right-click the current desktop's Windows Explorer process, select **Restart**, and confirm to restore the desktop and taskbar. This action applies only to the instance hosting the current desktop and preserves its original account and elevation level (restarting an elevated instance requires running Argus as administrator). Choosing **End task** or **End process tree** on that instance is blocked with a prompt to use **Restart** instead.
+On the Processes page, right-click the current desktop's Windows Explorer process, select **Restart**, and confirm to restore the desktop and taskbar. This action applies only to the instance hosting the current desktop and preserves its original account and elevation level (restarting an elevated instance requires running Argus Nexus as administrator). Choosing **End task** or **End process tree** on that instance is blocked with a prompt to use **Restart** instead.
 
 If the old instance takes too long to exit and the restart times out, click **Run Explorer** in the failure notification, or open **Run new task…** and enter `explorer.exe` to restore the desktop.
 
@@ -156,7 +156,7 @@ Common surrounding quotes are removed, `file:` URLs are decoded, `%VARIABLE%` va
 
 Queries combine Restart Manager and handle scanning, deduplicating by process to show the matching path and handle count. Handle scanning runs through the authorized privileged service when available, or falls back to the current account's permissions. Symbolic links, network drives, and protected processes may return partial results; see [Known issues](../known-issues.md). When the locking process is the current desktop's Windows Explorer, the action button shows **Restart**; other processes can be closed with **End** to release the lock.
 
-When two or more locking processes can be ended, **End all** appears above the results. After confirmation it ends them and checks the paths again. Services, system-critical processes, the desktop's Windows Explorer and Argus itself are left out of **End all**; handle them one at a time in the list. Unsaved data is lost, so save work in those programs first.
+When two or more locking processes can be ended, **End all** appears above the results. After confirmation it ends them and checks the paths again. Services, system-critical processes, the desktop's Windows Explorer and Argus Nexus itself are left out of **End all**; handle them one at a time in the list. Unsaved data is lost, so save work in those programs first.
 
 ## Exporting the Current Page as CSV
 
@@ -170,7 +170,7 @@ The exported file preserves the active filter, sort order, column order, display
 
 When running as administrator, the main window remains interactive while choosing a save location. Save or cancel the current dialog and wait for writing to finish before starting another export.
 
-The default filename includes the page name, local export date and time, and row count (excluding the header); on the Processes page it also includes the view name, for example `Argus-Processes-List-2026-11-21_13-35-42-128rows.csv`.
+The default filename includes the page name, local export date and time, and row count (excluding the header). On the Processes page it also includes the view name, for example `Argus Nexus-Processes-List-2026-11-21_13-35-42-128rows.csv`.
 
 CSV files use UTF-8 with BOM so they open cleanly in Excel. Text fields such as names, descriptions, or command lines that start with formula characters are prefixed with a leading single quote so spreadsheets treat them as plain text.
 
@@ -228,11 +228,11 @@ Touchscreens support long-pressing a process, table header, device, or chart to 
 
 ## Permissions
 
-Standard permissions are sufficient to view all processes. When higher privileges are needed, enable **Run as administrator** or install the **Privileged service** on demand in [Settings → Permissions](settings/permissions.md); check the permission badge in the [Status bar](#status-bar) for the current status. When starting as administrator while the desktop Explorer has exited, Argus asks whether to restore the desktop first with standard permissions under the original desktop account.
+Standard permissions are sufficient to view all processes. When higher privileges are needed, enable **Run as administrator** or install the **Privileged service** on demand in [Settings → Permissions](settings/permissions.md); check the permission badge in the [Status bar](#status-bar) for the current status. When starting as administrator while the desktop Explorer has exited, Argus Nexus asks whether to restore the desktop first with standard permissions under the original desktop account.
 
 ## About
 
-The About page sits after **Settings** in the navigation bar. It shows the version, current permission level, and license, and provides entry points for release notes, exiting Argus, and reopening first-run onboarding.
+The About page sits after **Settings** in the navigation bar. It shows the version, current permission level, and license, and provides entry points for release notes, exiting Argus Nexus, and reopening first-run onboarding.
 
 ### Version and Links
 
@@ -240,7 +240,7 @@ Release builds show the release version number. Test builds built from unrelease
 
 Two cards below the version info link to the [Argus Nexus website](https://argus-nexus-silk.vercel.app/en/) and the [Argus Nexus GitHub repository](https://github.com/worlt/argus-nexus). Clicking a card opens its homepage, and the buttons at the bottom jump directly to common pages:
 
-- **Argus website**: **Download**, **User guide**, and **Changelog**. Download and Changelog follow the display language, and the User guide is available in English and Chinese.
+- **Argus Nexus website**: **Download**, **User guide**, and **Changelog**. Download and Changelog follow the display language, and the User guide is available in English and Chinese.
 - **GitHub repository**: **Issues** (issue template chooser), **Discussions**, and **Releases**.
 
 Under **Project and support**, three community cards open the invite or channel page, or copy the group number or full link:
@@ -268,7 +268,7 @@ Once `argus.log` exceeds 1 MiB, it rotates before writing the next entry, keepin
 
 Click **Copy diagnostic info** to copy a summary formatted for pasting into GitHub issues. The summary includes:
 
-- Full Argus version, Windows version, build, and installation type
+- Full Argus Nexus version, Windows version, build, and installation type
 - Current permission level, detected privileged service and Task Manager replacement status, kernel sensor setting and snapshot status, and snapshot timestamp (UTC)
 - CPU and memory, GPUs and drivers, disk models and buses
 - Current display resolution, window client size, system and interface scale, font size, UI and monospace fonts, display language, and refresh interval

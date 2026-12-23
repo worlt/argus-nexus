@@ -77,7 +77,7 @@ A background thread prepares rows whenever connections or owning processes chang
 
 System process hiding is inspired by [System Informer's filter implementation](https://github.com/winsiderss/systeminformer/blob/32ef60573927b26a153df29c258e63db15ab4f7c/SystemInformer/mwpgproc.c#L399): it filters displayed rows by process metadata and persists the filter state. For user-facing behavior, see [Hiding System Processes](../guide/processes.md#hiding-system-processes).
 
-System Informer checks Windows signatures, falling back to Microsoft as the company name when signature checks are disabled. Argus reuses its existing `windowsProcess` flag (system directory, Windows product/company metadata, or kernel pseudo-process identity), avoiding extra collection or signature verification.
+System Informer checks Windows signatures, falling back to Microsoft as the company name when signature checks are disabled. Argus Nexus reuses its existing `windowsProcess` flag (system directory, Windows product/company metadata, or kernel pseudo-process identity), avoiding extra collection or signature verification.
 
 `visibility.rs` edits the always-show and also-hide lists, while the rules themselves live in `visibility` in `argus-view-logic`; filtering runs before app grouping and process tree construction. The Connections list's cache key includes the visibility rules and owning processes' Windows flags so it rebuilds whenever either changes.
 
@@ -129,7 +129,7 @@ The Process Inspector dialog reuses the page bar's `segments`, `tool_face`, and 
 
 Scrolling continues using `scrollbar` and `wheel_glide`; numeric cells use `theme::count` and `theme::tabular`, and long text uses the shared tooltip widget. Inspection data never enters the primary lists' `Page`, `Row`, or sampling models.
 
-`tables` uses `DataTable` from the component library for headers, while Argus virtualizes and paints visible rows itself; see [Row Rendering](#row-rendering). The Processes table pins the Name column on the left and arranges the remaining columns in saved order.
+`tables` uses `DataTable` from the component library for headers, while Argus Nexus virtualizes and paints visible rows itself; see [Row Rendering](#row-rendering). The Processes table pins the Name column on the left and arranges the remaining columns in saved order.
 
 ### Group Headers and Group Labels
 
@@ -141,7 +141,7 @@ Sticky headers paint an opaque fill over rows beneath them, blocking hover and c
 
 ### Column Reordering
 
-Processes table headers handle dragging directly in Argus: crossing an adjacent column's midpoint swaps and saves the order, and displaced columns slide to their new positions via `flip`.
+Processes table headers handle dragging directly in Argus Nexus: crossing an adjacent column's midpoint swaps and saves the order, and displaced columns slide to their new positions via `flip`.
 
 Moving cell content is deferred and clipped to the table viewport rather than its own cell bounds.
 
@@ -163,7 +163,7 @@ Text columns such as Name and Image path record two widths: what most rows need 
 
 Manually dragged columns persist their width in `processColumns.overrides` and opt out of automatic allocation without disturbing other columns; double-clicking a column edge removes the override. **Full width** lets an un-dragged Name column take remaining width.
 
-Because the component's resize handles intercept hover on header edges, Argus places a canvas over the header that tracks the hovered edge via window-level mouse events (`header::edge_probe`) and draws the guide line.
+Because the component's resize handles intercept hover on header edges, Argus Nexus places a canvas over the header that tracks the hovered edge via window-level mouse events (`header::edge_probe`) and draws the guide line.
 
 Width changes interpolate per frame in `TableFrame` (`WidthGlide`), applying immediately when window size, font size, font family, or language changes; changing font size, font family, or language triggers re-measurement. Widths freeze during header drags or scrolling, and summary values clip within their columns and scroll in sync.
 
@@ -181,7 +181,7 @@ While dragging a column edge, `TableFrame` reallocates live so the last column f
 
 ### Row Rendering
 
-Every table rebuild lays out all visible cells, making element count the dominant per-frame cost. The component library's table wraps each visible cell in two containers and gives each row's horizontally scrolled columns a separate layout root. `tables::body` therefore lets Argus paint rows directly: the component draws only the header, while rows live in a standalone `TableBody` view.
+Every table rebuild lays out all visible cells, making element count the dominant per-frame cost. The component library's table wraps each visible cell in two containers and gives each row's horizontally scrolled columns a separate layout root. `tables::body` therefore lets Argus Nexus paint rows directly: the component draws only the header, while rows live in a standalone `TableBody` view.
 
 In a release build at 1240×800 with a fixed snapshot, vertical scrolling frame time on the process list dropped from ~4.5 ms to 2.3 ms, reducing UI-thread CPU time during scrolling by ~40%.
 
@@ -348,7 +348,7 @@ Each font list picks the first font installed on the system. The UI font chosen 
 
 When the chosen font lacks a character, remaining fonts in the same list are tried first, after which `argus_view_logic::fonts::fallbacks` selects the `japanese`, `korean`, `traditionalChinese`, `hebrew`, `arabic`, or `fallback` list according to the UI language.
 
-If a saved font is uninstalled, a symbol font, or lacks Latin characters (`system_fonts`), Argus falls back to the theme font, explains why on the Settings card, and leaves the preference untouched. Because GPUI pins unresolved font names to fallback fonts for the lifetime of the process, installing a missing font with that name takes effect after restarting.
+If a saved font is uninstalled, a symbol font, or lacks Latin characters (`system_fonts`), Argus Nexus falls back to the theme font, explains why on the Settings card, and leaves the preference untouched. Because GPUI pins unresolved font names to fallback fonts for the lifetime of the process, installing a missing font with that name takes effect after restarting.
 
 Whenever the effective font changes, `theme::font_epoch` increments. Column-width measurement (`NativeTable`'s font size and font epoch) and toolbar-tier width caches include it so switching fonts triggers re-measurement; other font-dependent caches key on `cx.theme().font_family`. The font picker reads installed fonts on a background thread, renders list names in the UI font, and previews only the selected entry so scrolling never loads every font.
 
@@ -380,7 +380,7 @@ Screen readers and other assistive technologies read the window through AccessKi
 
 ### Reporting Text
 
-Text without an ID is reported during prepaint via `Window::report_a11y_text`, covering plain strings, `StyledText`, and Argus's custom `PlainText`, `CellText`, and `InlineText`. Reported text attaches to its nearest enclosing node:
+Text without an ID is reported during prepaint via `Window::report_a11y_text`, covering plain strings, `StyledText`, and Argus Nexus's custom `PlainText`, `CellText`, and `InlineText`. Reported text attaches to its nearest enclosing node:
 
 - Buttons, tabs, menu items, and cells without their own accessible name adopt the text as their name; additional text not included in the name becomes the description.
 - Combo boxes adopt the text as their value.

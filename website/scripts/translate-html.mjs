@@ -1,5 +1,6 @@
 // Translate complete text blocks while preserving links, code and emphasis.
 import { parseFragment, serialize, serializeOuter } from "parse5";
+import { translate } from "../src/lib/translate.ts";
 const blocks = new Set(["p", "li", "th", "td", "h1", "h2", "h3", "h4", "h5", "h6"]);
 const inline = new Set(["a", "code", "strong", "em", "b", "i", "span", "br"]);
 const escape = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -29,8 +30,8 @@ export function translateHtml(html, messages, { collect = new Set(), strict = tr
   const text = source => {
     if (!source.trim() || !/[A-Za-z]/.test(source.replace(/\{(?:link|code|inline)\d+\}/g, ""))) return source;
     collect.add(source);
-    const result = messages[source];
-    if (result === undefined) {
+    const result = translate(messages, source);
+    if (result === source && !Object.hasOwn(messages, source)) {
       if (strict) throw Error("Missing HTML translation: " + source);
       return source;
     }

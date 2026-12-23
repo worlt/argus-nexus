@@ -116,7 +116,7 @@ export default function Shortcuts({
   const [open, setOpen] = useState<Record<string, boolean>>({ history, historyMouse: history });
   const cards = [
     ...common.map(([icon, title, body, keys]) => <Card key={title} icon={icon} title={title} keys={<Keys keys={keys} />} body={body} />),
-    <Card key="hotkey" icon="keyboard" title="显示或隐藏 Argus" keys={<Keys keys="Ctrl+Alt+Esc" />} body="当前配置，在其他程序中也可使用。" badge="全局" />,
+    <Card key="hotkey" icon="keyboard" title="显示或隐藏 Argus Nexus" keys={<Keys keys="Ctrl+Alt+Esc" />} body="当前配置，在其他程序中也可使用。" badge="全局" />,
   ];
   return (
     <div className="a-dialog is-shortcuts" role="dialog" aria-modal="true" aria-labelledby="a-dialog-title" tabIndex={-1}>
@@ -171,7 +171,7 @@ export default function Shortcuts({
           ))}
           <p className="a-shortcuts-system">
             <Keys keys="Ctrl+Shift+Esc" />
-            启用“替换系统任务管理器”后打开 Argus。
+            启用“替换系统任务管理器”后打开 Argus Nexus。
           </p>
           <p className="a-shortcuts-note">窗口内的快捷键不影响其他程序；输入框、弹窗或菜单中不触发结束进程。</p>
         </div>

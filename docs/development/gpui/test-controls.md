@@ -10,7 +10,7 @@
 
 同一控制中各键的处理顺序由程序固定，与书写顺序无关。检查类的键（`inspectLayout` 等）先于同一控制中的 `data`、`sample`、`page` 和 `theme` 处理，因此核对结果时，把检查放在改动之后的步骤里。顺序即 `src-gpui/src/frontend/test_control.rs` 中 `Desktop::test_control` 依次调用各组键的顺序，各组的实现在 `test_control/` 下按类别分文件。
 
-标注“仅模拟快照”的控制在实时数据（`--live`）下不生效。真实 Argus 导入预览时，实时测试身份允许填写 `importSource`，并单击 `import-preview` 只读预览控件。
+标注“仅模拟快照”的控制在实时数据（`--live`）下不生效。真实 Argus Nexus 导入预览时，实时测试身份允许填写 `importSource`，并单击 `import-preview` 只读预览控件。
 
 提交和撤销按钮默认仍被实时测试控制拦截。只有完整测试标识、绝对 `ARGUS_TEST_DATA_ROOT` 和 `ARGUS_TEST_IMPORT_MUTATIONS=1` 同时成立时，才可单击 `import-commit`、`import-undo-*` 与 `clear-import-toasts`。正式身份和模拟 fixture 不适用此开关。
 
@@ -79,7 +79,7 @@
 | `columnSearch` | 设置**选择列**对话框的搜索文字；仅模拟快照 |
 | `formValues` | 设置已打开表单中的输入；实时数据仅允许设置 `importSource` |
 
-`selectRow`、`foldRow`、`rowMenu` 的行序号指当前列表中从 0 起的序号。`formValues` 的值为 `{ "输入名": "文字" }`，设置后可通过实际键盘路径保存或取消。实时测试身份只可改导入来源字段 `importSource`，用于只读预览 Argus 文件。
+`selectRow`、`foldRow`、`rowMenu` 的行序号指当前列表中从 0 起的序号。`formValues` 的值为 `{ "输入名": "文字" }`，设置后可通过实际键盘路径保存或取消。实时测试身份只可改导入来源字段 `importSource`，用于只读预览 Argus Nexus 文件。
 
 ## 指针、键盘与触摸
 

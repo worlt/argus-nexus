@@ -24,7 +24,7 @@ This section contains the following settings:
 
 The interface supports Simplified Chinese, Traditional Chinese, English, Spanish, German, Japanese, Korean, French, Russian, Turkish, Brazilian Portuguese, Ukrainian, Arabic, and Hebrew. Each option is always shown in its native name. Switching takes effect immediately, updating the tray hover card, quick panel, tray menu, window title, and error notices as well.
 
-When **Same as Windows** is selected, Argus chooses the interface language in the following order:
+When **Same as Windows** is selected, Argus Nexus chooses the interface language in the following order:
 
 1. Windows display language
 2. Supported languages in the user's preferred language list
@@ -39,7 +39,7 @@ The privileged service and elevated maintenance helper use the Windows display l
 
 ## Regional formats
 
-Numbers and full dates follow the Windows regional format, and the time zone follows the system setting. Both are independent of the display language. After changing the Windows numeric regional format while Argus is running, restart Argus for it to take effect.
+Numbers and full dates follow the Windows regional format, and the time zone follows the system setting. Both are independent of the display language. After changing the Windows numeric regional format while Argus Nexus is running, restart Argus Nexus for it to take effect.
 
 Compact date labels on the history chart follow the display language, and the time axis uses the 24-hour clock. Across daylight saving time transitions, axis ticks follow each moment's local time; hovering or selecting a point displays the UTC offset to distinguish repeated local times during a fall-back transition.
 
@@ -49,7 +49,7 @@ Compact date labels on the history chart follow the display language, and the ti
 
 Windows 11 22H2 and later keep the Mica background by default; Windows 11 21H2 and Windows 10 automatically use a solid background.
 
-If chart curve brightness on a physical display differs from screenshots, exit Argus from the tray and launch it with `argus.exe --opaque-window`. This mode uses a solid window background while preserving curve colors and animation settings.
+If chart curve brightness on a physical display differs from screenshots, exit Argus Nexus from the tray and launch it with `argus.exe --opaque-window`. This mode uses a solid window background while preserving curve colors and animation settings.
 
 ## Navigation position
 
@@ -70,10 +70,10 @@ If chart curve brightness on a physical display differs from screenshots, exit A
 - The monospaced font list contains only monospaced fonts. Symbol fonts and fonts without Latin letters are excluded.
 - The right side previews sample text in the selected font and notes potential issues: missing characters for the interface language, proportional digits (which cause changing readings to shift sideways), or non-monospaced metrics. In narrow windows, the preview moves below the list.
 - In the search box, press ↑, ↓, Page Up, or Page Down to move the selection, and press Enter or click **Apply** to confirm; double-clicking a list item applies it directly. If search results do not include the current selection, the first match is selected automatically.
-- Installed fonts are re-read every time the dialog opens, so fonts installed while Argus is running can be selected without restarting.
+- Installed fonts are re-read every time the dialog opens, so fonts installed while Argus Nexus is running can be selected without restarting.
 
 Characters missing from the chosen font fall back first to the theme's other interface fonts, then to Japanese, Korean, Traditional Chinese, or Simplified Chinese fonts according to the interface language. Column widths and toolbar layouts are re-measured for the new font. Click **Reset** on the card to restore the theme font.
 
-If a saved font is not installed on this computer (uninstalled or copied from another PC), is a symbol font, or lacks Latin letters, Argus falls back to the theme font and explains why in red text on the card. The saved setting is preserved and takes effect again after installing the font and restarting Argus. Fonts are stored by English name, so switching the display language does not affect saved font choices.
+If a saved font is not installed on this computer (uninstalled or copied from another PC), is a symbol font, or lacks Latin letters, Argus Nexus falls back to the theme font and explains why in red text on the card. The saved setting is preserved and takes effect again after installing the font and restarting Argus Nexus. Fonts are stored by English name, so switching the display language does not affect saved font choices.
 
 The taskbar monitor renders directly on the taskbar and does not follow the interface font; its font is configured separately on the Components page. See [Taskbar monitor font](../resident-mode.md#taskbar-monitor-font).

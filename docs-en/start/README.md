@@ -19,10 +19,10 @@ The table below lists the main features of Argus Nexus. Features without a Nexus
 | History | Pick a time range and click any point on the chart to inspect the busiest processes at that moment | [History](../guide/history.md) |
 | Services and startup | Start, stop, and delete services, change startup types; enable, disable, or delete startup apps | [Services and startup](../guide/services.md) |
 | Connections | Look up connections and owning processes by port, and close connections directly | [Connections](../guide/connections.md) |
-| File-lock lookup enhancements | Keeps Argus drag-and-drop lookup and adds Ctrl+L, typed paths, and confirmed batch ending | [File locks](../guide/README.md#file-locks) |
+| File-lock lookup enhancements | Keeps upstream Argus drag-and-drop lookup and adds Ctrl+L, typed paths, and confirmed batch ending | [File locks](../guide/README.md#file-locks) |
 | Process tuning | Set priority, enable efficiency mode, or add rules applied automatically on every launch | [Processes](../guide/processes.md) |
 | Tray and monitors | Live CPU usage in the tray icon, plus persistent desktop monitor and taskbar monitor | [Background mode, tray, and shortcuts](../guide/resident-mode.md) |
-| Replace Task Manager | Replace Windows Task Manager so Ctrl+Shift+Esc opens Argus | [Replace Task Manager](../guide/settings/task-manager.md) |
+| Replace Task Manager | Replace Windows Task Manager so Ctrl+Shift+Esc opens Argus Nexus | [Replace Task Manager](../guide/settings/task-manager.md) |
 | In-app updates | Stable and Beta channels, background downloads, and built-in release notes | [Installation and updates](install.md) |
 | Ultra-lightweight background mode (added by Nexus) | Exits the interface process when the window is hidden, while enabled components continue their background work | [Startup and background](../guide/settings/startup.md#ultra-lightweight-background-mode) |
 | Argus data import and history snapshots (added by Nexus) | Preview and import settings and interface preferences, then view imported history snapshots as read-only data | [Settings](../guide/settings.md) |
@@ -40,7 +40,7 @@ Both options can be enabled during the welcome guide on first launch or in **Set
 
 Reading internal CPU sensors (such as per-core temperatures and voltages) requires enabling **Kernel sensors**, which relies on the privileged service and the signed PawnIO driver. See [Hardware data sources and limits](../guide/hardware-data.md) for data sources and limitations.
 
-Settings, history, and diagnostic logs use data locations compatible with Argus. See the [Privacy Policy](../../PRIVACY.md) for network activity and data handling.
+Settings, history, and diagnostic logs use Nexus's independent data directories. Existing Argus data can be migrated with the import feature. See the [Privacy Policy](../../PRIVACY.md) for network activity and data handling.
 
 ## License and name
 

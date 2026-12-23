@@ -68,7 +68,7 @@
 
 界面的系统进程隐藏借鉴 [System Informer 的筛选实现](https://github.com/winsiderss/systeminformer/blob/32ef60573927b26a153df29c258e63db15ab4f7c/SystemInformer/mwpgproc.c#L399)：依据进程元数据筛选展示结果，并保存筛选状态。用户可见的行为见[隐藏系统进程](../guide/processes.md#隐藏系统进程)。
 
-System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft 公司名称筛选。Argus 复用已有的 `windowsProcess`（系统目录、Windows 产品与公司信息，或内核伪进程身份），避免额外采集或验签。
+System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft 公司名称筛选。Argus Nexus 复用已有的 `windowsProcess`（系统目录、Windows 产品与公司信息，或内核伪进程身份），避免额外采集或验签。
 
 `visibility.rs` 编辑例外和额外隐藏名单，规则本身在 `argus-view-logic` 的 `visibility`，筛选在应用分组与进程树构建之前执行。连接列表的缓存输入包含筛选规则与归属进程的 Windows 标识，规则或身份变化后重新构建。
 
@@ -111,7 +111,7 @@ System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft �
 
 ## 表格、滚动与提示
 
-`tables` 的表头使用组件库的 `DataTable`，可见行由 Argus 自行虚拟化和绘制，见[行的绘制](#行的绘制)。进程表的名称列固定在左侧，其他列按保存的顺序排列。
+`tables` 的表头使用组件库的 `DataTable`，可见行由 Argus Nexus 自行虚拟化和绘制，见[行的绘制](#行的绘制)。进程表的名称列固定在左侧，其他列按保存的顺序排列。
 
 ### 分组标题与组名
 
@@ -123,7 +123,7 @@ System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft �
 
 ### 列的换位
 
-进程表头由 Argus 自行处理拖动：越过相邻列中线即交换并保存顺序，换位的列由 `flip` 从原位置滑到新位置。
+进程表头由 Argus Nexus 自行处理拖动：越过相邻列中线即交换并保存顺序，换位的列由 `flip` 从原位置滑到新位置。
 
 移动中的单元格内容以表格可视区为裁剪范围延后绘制，不受单元格自身裁剪。
 
@@ -145,7 +145,7 @@ System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft �
 
 拖动过的列在 `processColumns.overrides` 中保持手动宽度，不参与分配，其他列宽度不受影响；双击列边界移除。**全宽**让未拖动过的名称列取剩余宽度。
 
-表头的列边界由组件的调整手柄接管悬停。Argus 在表头放置画布，以窗口级鼠标事件判断指针所在的边界（`header::edge_probe`），并绘制提示线。
+表头的列边界由组件的调整手柄接管悬停。Argus Nexus 在表头放置画布，以窗口级鼠标事件判断指针所在的边界（`header::edge_probe`），并绘制提示线。
 
 宽度变化由 `TableFrame` 逐帧插值（`WidthGlide`），窗口尺寸、字号、字体或语言变化时直接应用；字号、字体或语言变化时重新测量。拖列表头或滚动期间冻结宽度，汇总值在各自列内裁剪并同步滚动。
 
@@ -163,7 +163,7 @@ System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft �
 
 ### 行的绘制
 
-表格每次重建都重新布局全部可见单元格，节点数决定一帧的开销。组件的表格为每个可见单元格建两层包装，并把每行的横向滚动列作为一个独立布局（每格一个布局根）。`tables::body` 因此改由 Argus 绘制行：组件的表格只绘制表头，行放在独立视图 `TableBody` 中。
+表格每次重建都重新布局全部可见单元格，节点数决定一帧的开销。组件的表格为每个可见单元格建两层包装，并把每行的横向滚动列作为一个独立布局（每格一个布局根）。`tables::body` 因此改由 Argus Nexus 绘制行：组件的表格只绘制表头，行放在独立视图 `TableBody` 中。
 
 发布构建、1240×800 窗口与固定快照下，进程列表纵向滑动的一帧从约 4.5 ms 降到 2.3 ms，滚动期间界面线程的 CPU 时间减少约四成。
 
@@ -364,7 +364,7 @@ System Informer 使用 Windows 签名，未启用签名查询时按 Microsoft �
 
 ### 文字的报告
 
-没有 id 的文字在预绘制时经 `Window::report_a11y_text` 报告，包括字符串、`StyledText`，以及 Argus 自行排版的 `PlainText`、`CellText` 和 `InlineText`。报告的文字按所在的最近节点归属：
+没有 id 的文字在预绘制时经 `Window::report_a11y_text` 报告，包括字符串、`StyledText`，以及 Argus Nexus 自行排版的 `PlainText`、`CellText` 和 `InlineText`。报告的文字按所在的最近节点归属：
 
 - 按钮、页签、菜单项、单元格等控件没有自己的名称时，以文字为名称；名称未包含的文字作为说明。
 - 组合框以文字为值。
