@@ -617,3 +617,11 @@ Task 1.21 仍未全部验收。最新 live-tests 有 10 个组通过、34 项测
 ## 2026-12-20 发布前检查状态
 
 本地发布前检查已完成。修复了 macOS 目标 Clippy 暴露的后台策略字段死代码和两个符号链接判断的跨平台 Clippy 问题。Windows 本机的完整 Rust、Node、文档、翻译、第三方声明和版本发布预检均通过。当前仅剩远端 macOS 目标交叉检查无法在本机复现，因为本机没有该 Rust target。推送前不再进行其他功能改动。
+
+## 2026-12-26 0.8.7 本地测试包与安装入口清理（已完成，待用户试用）
+
+- 用户要求只保留 `ArgusNexus.exe`，不再保留 Nexus 安装目录中的旧 `argus.exe` 入口。安装器模板、打包元数据、升级冒烟检查、CI 安装检查、README 和相关测试已完成修改。
+- 初次重打包发现 `scripts/bundle.mjs` 仍把内部 Rust 构建文件 `argus.exe` 作为兼容文件复制到安装目录。该包没有交付，已改为读取活动安装身份的 `legacyBinaryName`，Nexus 当前为空，并补充打包回归测试。
+- 最终本地版本为 `v0.8.7`，标签指向 `98193306`。x64 安装包为 `target/release/bundle/nsis/Argus Nexus_0.8.7_x64-setup.exe`，SHA-256 为 `29cfebef81e188cb2b2f0fcc2140cf74a183d129d02a4a22b344ff68a71d556b`。主程序为 `target/release/ArgusNexus.exe`，SHA-256 为 `f35ef4ee61529239ca7be315f393a3b9d72ff56df411892f7026b500c7c5ee23`。
+- 已通过与本次打包改动直接相关的 Node 测试 19/19、文档检查和 `git diff --check`。没有运行安装器，因项目规则禁止在开发机启动安装包；用户应在本机自行安装测试包。
+- 构建保留 NSIS `SkipIfPassive` 未引用警告，但构建退出码为 0。没有推送标签，没有创建 GitHub Release，也没有签名。
