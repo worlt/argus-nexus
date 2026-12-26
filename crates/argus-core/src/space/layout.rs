@@ -134,7 +134,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 #[cfg(test)]
                 eprintln!(
                     "NTFS stream layout rejected: type={}, step={}, identifier={}, buffer_len={}, bad_type={}, bad_identifier_alignment={}, bad_identifier_bounds={}, bad_step={}",
-                    word(s, 0).unwrap_or(u32::MAX),
+                    word(s, 0).unwrap_or(usize::MAX),
                     step,
                     identifier,
                     s.len(),
