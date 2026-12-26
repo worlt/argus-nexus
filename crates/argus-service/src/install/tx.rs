@@ -324,6 +324,8 @@ pub(super) fn clean(
     recovery_files_unused: bool,
 ) -> Result<()> {
     let mut result = directory.remove_file(OWNER_FILE);
+    result = result.and(directory.remove_file(crate::space::GRANTS));
+    result = result.and(directory.remove_file("space-grants.new"));
     for image in directory.names(image_name)? {
         result = result.and(directory.remove_file(&image));
     }

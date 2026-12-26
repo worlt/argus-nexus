@@ -56,6 +56,9 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
         return Reply::Error(e);
     }
     let result = match operation {
+        Operation::SpaceOpen { ticket } => {
+            crate::space::serve(ticket, client_pid).map_err(|_| ActionError::Refused)
+        }
         Operation::DiskDetails { index } => {
             // Bound hardware work across clients; a blocked storage driver must
             // not consume every connection or start concurrent reads of a disk.
@@ -109,6 +112,7 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
                 protocol: crate::PROTOCOL,
                 diagnostics: crate::diagnostics::snapshot(),
                 sensor_driver_version: crate::driver::running_device_version(),
+                space_scan: true,
             };
         }
         // A client cannot ask the broker to bypass the host's self-protection.

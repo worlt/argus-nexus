@@ -287,5 +287,11 @@
     "notReady": "Administrator startup authorization is not ready.",
     "taskRejected": "Windows Task Scheduler could not create the administrator startup task, so administrator startup is not enabled. Scheduled task protection in security software such as 360 may be responsible. Check the corresponding block log; if it identifies an {product} operation, allow this change and retry. If no matching record exists, provide the {product} diagnostic log.",
     "revokedRestartFailed": "Administrator startup authorization was revoked. This process still has administrator permissions; exit and reopen {product} to run with standard permissions."
+  },
+  "spaceGrant": {
+    "title": "Space analysis",
+    "revoke": "Revoke access",
+    "onceConsent": "Allow this account to see all names, paths and sizes on this volume once, including system and other users’ files? No file contents are read.",
+    "grantConsent": "Allow this account to repeatedly view all names, paths and sizes on this volume via the privileged service, including system and other users’ files? Revoke in Permissions."
   }
 }

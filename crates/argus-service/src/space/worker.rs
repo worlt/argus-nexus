@@ -1,0 +1,197 @@
+//! Both launch paths accept exactly one job. A service worker may only read a
+//! previously authorized volume. It can never grant permissions or run a task.
+use super::*;
+use std::sync::atomic::{AtomicBool, Ordering};
+use windows::Win32::{
+    Security::TOKEN_QUERY,
+    System::{Pipes::GetNamedPipeServerProcessId, Threading::*},
+    UI::WindowsAndMessaging::*,
+};
+fn client(pid: u32) -> Result<(Handle, String)> {
+    let process = Handle(
+        unsafe {
+            OpenProcess(
+                PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
+                false,
+                pid,
+            )
+        }
+        .map_err(win)?,
+    );
+    let mut token = HANDLE::default();
+    unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) }.map_err(win)?;
+    let token = Handle(token);
+    let sid = security::token_user(token.0)?;
+    if !security::owners_peer(token.0, &sid)? {
+        return Err(5);
+    }
+    Ok((process, sid))
+}
+pub(crate) fn serve(ticket: String, pid: u32) -> Result<()> {
+    static ACTIVE: AtomicBool = AtomicBool::new(false);
+    if !valid(&ticket) {
+        return Err(87);
+    }
+    let (process, sid) = client(pid)?;
+    if ACTIVE.swap(true, Ordering::AcqRel) {
+        return Err(170);
+    }
+    let r = std::thread::Builder::new()
+        .name("space-reader".into())
+        .spawn(move || {
+            let _ = work(&ticket, process, &sid, true);
+            ACTIVE.store(false, Ordering::Release);
+        });
+    if r.is_err() {
+        ACTIVE.store(false, Ordering::Release);
+        return Err(8);
+    }
+    Ok(())
+}
+pub(crate) fn helper(args: &[String]) -> Result<()> {
+    let [pid, ticket] = args else { return Err(87) };
+    if !valid(ticket) || !argus_core::privilege::is_elevated() {
+        return Err(5);
+    }
+    let (process, sid) = client(pid.parse().map_err(|_| 87u32)?)?;
+    work(ticket, process, &sid, false)
+}
+fn work(ticket: &str, process: Handle, sid: &str, service: bool) -> Result<()> {
+    space::background();
+    let channel = pipe::connect(&name(ticket))?;
+    let mut pid = 0;
+    unsafe { GetNamedPipeServerProcessId(channel.0, &mut pid) }.map_err(win)?;
+    if pid == 0
+        || pid != unsafe { GetProcessId(process.0) }
+        || unsafe { WaitForSingleObject(process.0, 0) } == WAIT_OBJECT_0
+    {
+        return Err(5);
+    }
+    let job: Job = pipe::receive(channel.0, Some(process.0), deadline())?;
+    let msg = match execute(job, sid, service, channel.0, process.0) {
+        Ok(c) => Message::End(c),
+        Err(e) => Message::Error(e),
+    };
+    pipe::send(channel.0, &msg, Some(process.0), deadline())
+}
+fn confirm(job: &Job, sid: &str) -> Result<()> {
+    let title = wide(&argus_core::tr!("spaceGrant.title"));
+    let text = match job.mode {
+        Mode::Once => argus_core::tr!("spaceGrant.onceConsent"),
+        Mode::Remember => argus_core::tr!("spaceGrant.grantConsent"),
+        Mode::Revoke => argus_core::tr!("spaceGrant.revoke"),
+        Mode::Granted => return Err(5),
+    };
+    let body = wide(&format!(
+        "{text}\n\n{}:\\   {}\n{sid}",
+        job.target.letter, job.target.volume.guid
+    ));
+    if unsafe {
+        MessageBoxW(
+            None,
+            PCWSTR(body.as_ptr()),
+            PCWSTR(title.as_ptr()),
+            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+        )
+    } != IDYES
+    {
+        return Err(1223);
+    }
+    Ok(())
+}
+fn permitted(service: bool, mode: Mode) -> bool {
+    service == (mode == Mode::Granted)
+}
+fn execute(job: Job, sid: &str, service: bool, channel: HANDLE, process: HANDLE) -> Result<Counts> {
+    let g = &job.target;
+    if !permitted(service, job.mode) || !g.letter.is_ascii_uppercase() {
+        return Err(5);
+    }
+    let authorized = || -> Result<()> {
+        if grant::read(sid)?.iter().any(|x| x.volume == g.volume) {
+            Ok(())
+        } else {
+            Err(5)
+        }
+    };
+    if job.mode == Mode::Revoke {
+        authorized()?;
+        confirm(&job, sid)?;
+        grant::update(sid, g, false)?;
+        return Ok(Counts::default());
+    }
+    if space::Drive::read(g.letter)?.ntfs.as_ref() != Some(&g.volume) {
+        return Err(1167);
+    }
+    if service {
+        authorized()?
+    } else {
+        confirm(&job, sid)?;
+        if unsafe { WaitForSingleObject(process, 0) } == WAIT_OBJECT_0 {
+            return Err(995);
+        }
+        if job.mode == Mode::Remember {
+            grant::update(sid, g, true)?
+        }
+    }
+    let mut checked = Instant::now();
+    space::fast(g.letter, &g.volume, |items| {
+        if job.mode != Mode::Once && checked.elapsed() >= Duration::from_secs(1) {
+            authorized()?;
+            checked = Instant::now()
+        }
+        // A file name can be as long as 255 UTF-16 units, including escapes.
+        let mut it = items.into_iter();
+        loop {
+            let chunk: Vec<_> = it.by_ref().take(512).collect();
+            if chunk.is_empty() {
+                break;
+            }
+            pipe::send(channel, &Message::Batch(chunk), Some(process), deadline())?;
+            let mut ack = [0u8];
+            pipe::transfer(
+                channel,
+                &mut ack,
+                false,
+                Some(process),
+                Instant::now() + Duration::from_secs(86400),
+            )?;
+            if ack != [1] {
+                return Err(995);
+            }
+        }
+        Ok(())
+    })
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn capability_does_not_enable_mutation() {
+        for mode in [Mode::Once, Mode::Remember, Mode::Revoke] {
+            assert!(!permitted(true, mode));
+            assert!(permitted(false, mode))
+        }
+        assert!(permitted(true, Mode::Granted));
+        assert!(!permitted(false, Mode::Granted))
+    }
+    #[test]
+    fn only_fixed_ticket_names() {
+        assert!(valid(&nonce().unwrap()));
+        assert!(!valid(r"..\arbitrary"));
+        assert!(!valid(&"/".repeat(32)));
+    }
+    #[test]
+    fn legacy_pong() {
+        let r: Reply =
+            serde_json::from_str(r#"{"kind":"pong","value":{"version":"old","protocol":13}}"#)
+                .unwrap();
+        assert!(matches!(
+            r,
+            Reply::Pong {
+                space_scan: false,
+                ..
+            }
+        ))
+    }
+}

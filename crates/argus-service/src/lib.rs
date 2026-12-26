@@ -24,6 +24,7 @@ mod registration;
 mod security;
 mod sensors;
 mod server;
+pub mod space;
 mod service_conflict;
 mod snapshot;
 pub mod taskmgr;
@@ -122,6 +123,7 @@ pub(crate) fn ensure_sensor_service_readable() -> Result<(), u32> {
 pub fn run_mode() -> Option<i32> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some(space::HELPER) => Some(space::helper(&args[1..]).err().unwrap_or(0) as i32),
         Some(driver::MANAGE_ARG) if args.len() == 1 => Some(diagnostics::helper(
             "sensor driver helper",
             driver::run_helper,

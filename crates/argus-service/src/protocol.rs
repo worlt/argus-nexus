@@ -14,6 +14,9 @@ pub const MAX_REPLY: usize = 1024 * 1024;
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
     Ping,
+    SpaceOpen {
+        ticket: String,
+    },
     RestoreTaskManager,
     NetworkSnapshot,
     SensorSnapshot {},
@@ -102,6 +105,8 @@ pub enum Reply {
         diagnostics: Option<crate::ServiceDiagnostics>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sensor_driver_version: Option<u32>,
+        #[serde(default)]
+        space_scan: bool,
     },
     Done,
     Network(Option<crate::NetworkFrame>),
@@ -210,6 +215,11 @@ impl RpcOperation for ApplyRuleOp {
 impl Operation {
     pub fn validate(&self) -> Result<(), ActionError> {
         match self {
+            Self::SpaceOpen { ticket } => {
+                if !crate::space::valid(ticket) {
+                    return Err(ActionError::Refused);
+                }
+            }
             Self::DiskDetails { index } => {
                 if *index > 4095 {
                     return Err(ActionError::Refused);

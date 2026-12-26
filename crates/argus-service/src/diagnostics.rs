@@ -344,6 +344,7 @@ mod tests {
         let new = crate::Reply::Pong {
             version: "0.2.0".into(),
             protocol: 9,
+            space_scan: false,
             sensor_driver_version: Some(0x0002_0200),
             diagnostics: Some(ServiceDiagnostics {
                 pid: 42,
