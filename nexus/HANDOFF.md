@@ -1,3 +1,13 @@
+## 2026-12-26 原生磁盘空间分析收尾（实现完成，待本地提交）
+
+- `60081ad4` 已加入原生磁盘空间分析。功能包含普通目录扫描、NTFS 元数据快速扫描、按账户和分区授权、一次性管理员授权、矩形树图、目录排行、大文件排行、文件类型统计、暂停继续取消、路径导航、打开文件位置与占用进程查询。扫描结果只保留在当前运行的内存状态中。
+- 本轮保留两处生命周期修正，已由 `b33e7375` 提交。普通磁盘概览和详情页不会初始化空间分析任务，切换离开空间分析页时会暂停当前任务。空间分析没有启动时初始化的扫描线程，也没有后台自动扫描。
+- 已验证 `cargo check --locked --offline -p argus --bin argus`、`cargo clippy --locked --offline -p argus --bin argus -- -D warnings`、`cargo test --locked --offline -p argus-view-logic`（237 项）和 `cargo test --locked --offline -p argus --lib space`（空间扫描相关 2 项，应用库共 4 项）通过。`node scripts/ui-steps.mjs disk-space` 通过，`corepack pnpm docs:lint` 通过，检查 111 个 Markdown 文件和 1,800 个 `docs/` 引用。
+- 最终 Release 主程序 `target/release/ArgusNexus.exe` 为 40,558,080 字节，SHA-256 为 `566faf461e4d72dc3eec80a4c5ba9908616a1ec0c87465ae8de69427488ef493`。安装包 `target/release/bundle/nsis/Argus Nexus_0.8.6+1930.g60081ad_x64-setup.exe` 为 11,563,590 字节，SHA-256 为 `b3c05efa1b59e75bfc982e88fad3ae6953bd8776b4feb687525402f1059e245a`。相对空间分析前基线，主程序增加约 0.633%，安装包增加约 0.691%。
+- Release A/B 记录显示 `space-final-fluid2` 的 CPU 差异约为 +8.9%，界面线程差异约为 +16.6%，私有内存差异约为 +0.7%。`space-final-lifecycle` 隐藏阶段 CPU 为 0，未观察到扫描后台 CPU，隐藏私有内存约高出基线 4.8 MiB。恢复阶段 CPU 与界面线程差异方向不完全一致，因此没有宣称性能回归已经解决。
+- 仍未在真实管理员隔离环境运行 NTFS 快速扫描，未安装或启动特权服务，未运行安装包，未扫描真实个人磁盘，也没有瓦数测量。实际功耗、管理员权限边界和百万级文件的真实峰值内存需要后续专门环境验证。
+- 当前工作区只保留 5 份空间分析相关文档的未提交改动。本轮应完成文档本地提交，不推送、不发布、不签名。
+
 ## 2026-12-23 官网文档品牌名称核查与修复（已本地提交，未推送）
 
 - 检查范围为内层仓库的中文、英文官网文档与官网源码。当前产品介绍、操作说明和演示文案使用 Argus Nexus。保留 Argus 上游、Argus v0.8.0、Argus 0.3.4、旧数据来源、原版发布记录和实现中的技术标识。
