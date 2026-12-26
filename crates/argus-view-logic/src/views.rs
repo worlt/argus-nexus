@@ -96,6 +96,16 @@ named_choice! {
     }
 }
 
+named_choice! {
+    /// The storage-specific view is never offered on the CPU page.
+    pub enum DiskPage {
+        #[default]
+        Overview = "overview",
+        Details = "details",
+        Space = "space",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{ConnectionView, CpuMode, DevicePage, ProcessView};
@@ -132,5 +142,8 @@ mod tests {
         assert_eq!(ConnectionView::saved(""), ConnectionView::List);
         assert_eq!(CpuMode::saved("numa"), CpuMode::Overall);
         assert_eq!(DevicePage::saved("details"), DevicePage::Details);
+        assert_eq!(super::DiskPage::saved("details"), super::DiskPage::Details);
+        assert_eq!(super::DiskPage::saved("space"), super::DiskPage::Space);
+        assert_eq!(DevicePage::named("space"), None);
     }
 }

@@ -1,0 +1,482 @@
+//! Volatile analysis state is owned by this window only. Never retain a report
+//! in a view closure, a snapshot, a pending GUI command or a preference.
+use super::*;
+use crate::space_scan::{Job, Reply, Request};
+use argus_core::space::{Drive, Index};
+use argus_service::space::{Grant, Mode};
+use std::sync::mpsc::TryRecvError;
+use widgets::Tone;
+mod render;
+mod sample;
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Tab {
+    #[default]
+    Contents,
+    Largest,
+    Types,
+}
+#[derive(Default)]
+pub(in crate::frontend) struct State {
+    device: String,
+    drives: Vec<Drive>,
+    drive: usize,
+    folder: Option<String>,
+    job: Option<Job>,
+    report: Option<Box<Index>>,
+    check_quick: bool,
+    grant_error: Option<u32>,
+    dir: u32,
+    selected: Option<usize>,
+    tab: Tab,
+    scroll: UniformListScrollHandle,
+    elapsed: u64,
+    error: Option<u32>,
+    service: bool,
+    confirm: bool,
+    grants: Option<Vec<Grant>>,
+    visible: bool,
+}
+impl State {
+    fn start(&mut self, req: Request) {
+        self.error = None;
+        self.confirm = false;
+        match Job::start(req) {
+            Ok(job) => self.job = Some(job),
+            Err(e) => {
+                self.check_quick = false;
+                self.error = Some(e)
+            }
+        }
+    }
+    fn reset(&mut self) {
+        self.job = None;
+        self.report = None;
+        self.confirm = false;
+        self.error = None;
+        self.check_quick = false;
+        self.dir = 0;
+        self.tab = Tab::Contents;
+        self.selected = None;
+        self.elapsed = 0;
+        self.scroll = UniformListScrollHandle::new();
+    }
+    fn target(&self) -> Option<Grant> {
+        let d = self.drives.get(self.drive)?;
+        Some(Grant {
+            letter: d.letter,
+            volume: d.ntfs.clone()?,
+        })
+    }
+    fn granted(&self) -> bool {
+        self.service
+            && self
+                .target()
+                .is_some_and(|t| self.grants.iter().flatten().any(|g| g.volume == t.volume))
+    }
+    fn root(&self) -> Option<String> {
+        self.folder.clone().or_else(|| {
+            self.drives
+                .get(self.drive)
+                .map(|d| format!("{}:\\", d.letter))
+        })
+    }
+    fn receive(&mut self, reply: Result<Reply, u32>) {
+        let quick = std::mem::take(&mut self.check_quick);
+        match reply {
+            Err(e) if quick => {
+                self.grants = Some(vec![]);
+                self.service = false;
+                self.confirm = self.visible;
+                self.grant_error = Some(e);
+            }
+            Err(e) => self.error = Some(e),
+            Ok(Reply::Ready(drives, grants, service)) => {
+                self.drives = drives;
+                self.service = service && grants.is_ok();
+                self.grant_error = grants.as_ref().err().copied();
+                self.grants = Some(grants.unwrap_or_default());
+            }
+            Ok(Reply::Folder(Some(path))) => {
+                self.reset();
+                self.folder = Some(path)
+            }
+            Ok(Reply::Folder(None)) => (),
+            Ok(Reply::Permissions(g, service)) => {
+                self.service = service;
+                self.grant_error = None;
+                self.grants = Some(g);
+                if quick && self.visible {
+                    if self.granted()
+                        && let Some(g) = self.target()
+                    {
+                        self.reset();
+                        self.start(Request::Fast(g, Mode::Granted));
+                    } else {
+                        self.confirm = true;
+                    }
+                }
+            }
+            Ok(Reply::Report(index, drive)) => {
+                if let Some(latest) = drive
+                    && self.folder.is_none()
+                    && let Some(d) = self.drives.get_mut(self.drive)
+                {
+                    if d.letter != latest.letter || d.ntfs != latest.ntfs {
+                        self.error = Some(1167);
+                        *d = latest;
+                        return;
+                    }
+                    *d = latest;
+                }
+                self.report = Some(index);
+            }
+        }
+    }
+    fn len(&self) -> usize {
+        let Some(r) = &self.report else { return 0 };
+        match self.tab {
+            Tab::Contents => r.children(self.dir).len(),
+            Tab::Largest => r.files.len(),
+            Tab::Types => r.types.len(),
+        }
+    }
+    fn id(&self, rank: usize) -> Option<u32> {
+        match self.tab {
+            Tab::Contents => self.report.as_ref()?.children(self.dir).get(rank).copied(),
+            Tab::Largest => self.report.as_ref()?.files.get(rank).copied(),
+            Tab::Types => None,
+        }
+    }
+    fn enter(&mut self, id: u32) {
+        let Some(idx) = &self.report else { return };
+        if !idx.nodes[id as usize].dir {
+            return;
+        }
+        self.dir = id;
+        self.tab = Tab::Contents;
+        self.selected = None;
+        self.scroll = UniformListScrollHandle::new();
+    }
+    fn select(&mut self, i: usize, enter: bool) {
+        if i >= self.len() {
+            return;
+        }
+        self.selected = Some(i);
+        self.scroll.scroll_to_item(i, ScrollStrategy::Center);
+        if enter && let Some(id) = self.id(i) {
+            self.enter(id)
+        }
+    }
+    fn error_text(&self) -> Option<String> {
+        self.error.or(self.grant_error).map(|code| {
+            if code == 1223 {
+                word("cancelled")
+            } else {
+                tr!("performance.space.failed", code = code)
+            }
+        })
+    }
+}
+fn word(key: &str) -> String {
+    label(&format!("performance.space.{key}"))
+}
+#[derive(Clone)]
+enum Action {
+    Pick,
+    Refresh,
+    Return,
+    Drive(usize),
+    Normal,
+    Quick,
+    Confirm(Mode),
+    Cancel,
+    Pause,
+    Up,
+    Root,
+    Tab(Tab),
+    Copy,
+    Locate,
+    Lock,
+    Revoke(Grant),
+}
+impl Desktop {
+    pub(super) fn space_test_state(&self) -> Value {
+        if self.options.fixture.is_none() {
+            return Value::Null;
+        }
+        let Some(s) = &self.perf.space else {
+            return Value::Null;
+        };
+        json!({"visible":s.visible, "rows":s.len(), "inside":s.dir!=0, "selected":s.selected,
+        "confirm":s.confirm,"drives":s.drives.len(), "tab":match s.tab {Tab::Contents=>1,Tab::Largest=>2,Tab::Types=>3}})
+    }
+    pub(in crate::frontend) fn pause_space(&mut self) {
+        if let Some(s) = &mut self.perf.space {
+            s.visible = false;
+            s.check_quick = false;
+            if let Some(j) = &s.job
+                && j.scanning
+            {
+                j.pause(true)
+            }
+        }
+    }
+    pub(super) fn open_space(&mut self, device: Option<&Device>) {
+        let Some(dev) =
+            device.filter(|d| d.kind == "disk" && self.perf.disk_page == DiskPage::Space)
+        else {
+            self.pause_space();
+            return;
+        };
+        if self
+            .host
+            .get_window("main")
+            .is_some_and(|w| !w.is_visible().unwrap_or(false))
+        {
+            return;
+        }
+        let s = self.perf.space.get_or_insert_with(Default::default);
+        if s.device != dev.id {
+            if s.report.is_some() || s.job.as_ref().is_some_and(|j| j.scanning) {
+                if let Some(j) = &s.job {
+                    j.pause(true);
+                }
+                s.visible = false;
+                return;
+            }
+            let Some(disk) = self
+                .snapshot
+                .as_ref()
+                .and_then(|snap| snap.hardware.disks.get(dev.index))
+            else {
+                return;
+            };
+            let letters = disk
+                .info
+                .volumes
+                .iter()
+                .filter_map(|v| v.strip_suffix(':').and_then(|l| l.chars().next()))
+                .collect();
+            **s = State {
+                device: dev.id.clone(),
+                ..Default::default()
+            };
+            if self.options.fixture.is_some() {
+                s.receive(Ok(sample::drives(letters)))
+            } else if !self.options.test {
+                s.start(Request::Inspect(letters))
+            }
+        }
+        s.visible = true;
+    }
+    pub(in crate::frontend) fn space_tick(&mut self, cx: &mut Context<Self>) {
+        let Some(s) = &mut self.perf.space else {
+            return;
+        };
+        let Some(w) = self.host.get_window("main") else {
+            self.perf.space = None;
+            return;
+        };
+        if !w.is_visible().unwrap_or(false) {
+            self.perf.space = None;
+            return;
+        }
+        let Some(j) = &s.job else { return };
+        if j.scanning
+            && (!s.visible
+                || self.nav.page != Page::Performance
+                || w.is_minimized().unwrap_or(true))
+        {
+            j.pause(true)
+        }
+        if j.scanning && !j.paused() {
+            s.elapsed = j.elapsed();
+        }
+        let result = match j.receiver.try_recv() {
+            Ok(r) => r,
+            Err(TryRecvError::Disconnected) => Err(31),
+            Err(TryRecvError::Empty) => {
+                if j.scanning && !j.paused() {
+                    cx.notify()
+                }
+                return;
+            }
+        };
+        s.job = None;
+        s.receive(result);
+        if s.grants.is_none() && s.job.is_none() && !self.options.test {
+            s.grants = Some(vec![]);
+            let error = s.error;
+            s.start(Request::Permissions);
+            s.error = error;
+        }
+        cx.notify();
+    }
+    fn space_action(&mut self, a: Action, window: &mut Window, cx: &mut Context<Self>) {
+        let demo = self.options.fixture.is_some() || self.options.test;
+        let Some(s) = &mut self.perf.space else {
+            return;
+        };
+        if s.job.is_some()
+            && !matches!(
+                a,
+                Action::Pause | Action::Cancel | Action::Revoke(_) | Action::Return
+            )
+        {
+            return;
+        }
+        match a {
+            Action::Return => {
+                let device = s.device.clone();
+                self.act(FrontendAction::Device(device), window, cx);
+            }
+            Action::Refresh => {
+                if !demo {
+                    s.start(Request::Permissions)
+                }
+            }
+            Action::Pause => {
+                if let Some(j) = &s.job {
+                    j.pause(!j.paused())
+                }
+            }
+            Action::Pick => {
+                if !demo {
+                    s.start(Request::Pick)
+                }
+            }
+            Action::Drive(i) => {
+                if s.drive == i && s.folder.is_none() {
+                    return;
+                }
+                s.reset();
+                s.drive = i;
+                s.folder = None;
+            }
+            Action::Quick => {
+                if demo {
+                    s.confirm = true;
+                } else {
+                    s.check_quick = true;
+                    s.start(Request::Permissions);
+                }
+            }
+            Action::Confirm(mode) => {
+                if let Some(g) = s.target() {
+                    s.reset();
+                    if demo {
+                        s.receive(Ok(sample::report(s.root().unwrap())))
+                    } else {
+                        if mode == Mode::Remember {
+                            s.grants = None;
+                        }
+                        s.start(Request::Fast(g, mode))
+                    }
+                }
+            }
+            Action::Normal => {
+                if let Some(path) = s.root() {
+                    s.reset();
+                    if demo {
+                        s.receive(Ok(sample::report(path)))
+                    } else {
+                        s.start(Request::Ordinary(path))
+                    }
+                }
+            }
+            Action::Cancel => {
+                if s.confirm {
+                    s.confirm = false
+                } else {
+                    s.reset()
+                }
+            }
+            Action::Root => s.enter(0),
+            Action::Up => {
+                if let Some(r) = &s.report {
+                    s.enter(r.nodes[s.dir as usize].parent)
+                }
+            }
+            Action::Tab(tab) => {
+                s.tab = tab;
+                s.selected = None;
+                s.scroll = UniformListScrollHandle::new();
+            }
+            Action::Revoke(g) => {
+                if !demo {
+                    s.reset();
+                    s.start(Request::Revoke(g))
+                }
+            }
+            Action::Copy | Action::Locate | Action::Lock => {
+                let Some(i) = s.selected.and_then(|i| s.id(i)) else {
+                    return;
+                };
+                let Some(idx) = &s.report else { return };
+                let path = idx.path(i).to_string_lossy().into_owned();
+                if !demo {
+                    match a {
+                        Action::Copy => cx.write_to_clipboard(ClipboardItem::new_string(path)),
+                        Action::Locate => self.request(
+                            crate::app_command::AppCommand::RevealInExplorer { path },
+                            None,
+                            crate::app_command::RequestMeta::default(),
+                            window,
+                            cx,
+                        ),
+                        _ => self.accept_file_paths(vec![path], window, cx),
+                    }
+                }
+            }
+        }
+        cx.notify();
+    }
+    pub(in crate::frontend) fn space_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(s) = self.perf.space.as_mut().filter(|s| s.visible) else {
+            return false;
+        };
+        match key {
+            "1" | "2" | "3" if s.report.is_some() && !s.confirm => self.space_action(
+                Action::Tab(match key {
+                    "1" => Tab::Contents,
+                    "2" => Tab::Largest,
+                    _ => Tab::Types,
+                }),
+                window,
+                cx,
+            ),
+            "f6" if s.job.is_none() && s.folder.is_none() && s.target().is_some() => {
+                self.space_action(Action::Quick, window, cx)
+            }
+            "f5" if s.job.is_none() => self.space_action(Action::Normal, window, cx),
+            "up" | "down" | "enter" if s.len() > 0 => {
+                let i = s
+                    .selected
+                    .map(|i| match key {
+                        "up" => i.saturating_sub(1),
+                        "down" => (i + 1).min(s.len() - 1),
+                        _ => i,
+                    })
+                    .unwrap_or(0);
+                s.select(i, key == "enter");
+                cx.notify()
+            }
+            "backspace" if s.tab == Tab::Contents && s.dir != 0 => {
+                self.space_action(Action::Up, window, cx)
+            }
+            "space" if s.job.as_ref().is_some_and(|j| j.scanning) => {
+                self.space_action(Action::Pause, window, cx)
+            }
+            "escape" if s.confirm || s.job.is_some() => {
+                self.space_action(Action::Cancel, window, cx)
+            }
+            _ => return false,
+        }
+        true
+    }
+}

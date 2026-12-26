@@ -25,6 +25,7 @@ pub mod prefs;
 pub mod reading_card;
 pub mod regional;
 pub mod selection;
+pub mod space_map;
 pub mod taskbar_layout;
 pub mod units;
 pub mod update_notice;

@@ -39,6 +39,30 @@ pub(crate) const LEGACY_SETUP: &str = "Argus Sensor Setup";
 /// How many replaced programs of one name may still be running.
 const ASIDE_LIMIT: u32 = 9;
 
+pub(crate) const LOCK_FILE: &str = "install.lock";
+
+/// Serialize grant changes with owner changes, repair and uninstall.
+pub(crate) fn management_lock(dir: &Path) -> Result<fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .open(dir.join(LOCK_FILE))
+        .map_err(io)
+        .inspect_err(|code| {
+            argus_core::diagnostics::warn(
+                "service management lock",
+                format!(
+                    "{}; path={}",
+                    argus_core::diagnostics::code(*code),
+                    argus_core::diagnostics::path(&dir.join(LOCK_FILE))
+                ),
+            )
+        })
+}
+
 /// The folder itself: `Argus Privileged` in Program Files, or `Argus
 /// Privileged Dev` for a development build.
 pub(crate) fn root() -> Result<PathBuf> {

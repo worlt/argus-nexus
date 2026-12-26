@@ -4,7 +4,9 @@
 mod grant;
 mod worker;
 use crate::{
-    Operation, Reply, pipe, security, uac,
+    Operation, Reply, pipe,
+    protocol::valid_space_ticket as valid,
+    security, uac,
     util::{Handle, Result, wide, win},
 };
 use argus_core::space::{self, Builder, Counts, Index, Item, Volume};
@@ -56,6 +58,7 @@ pub enum Mode {
 struct Job {
     target: Grant,
     mode: Mode,
+    locale: argus_core::i18n::Locale,
 }
 #[derive(Serialize, Deserialize)]
 enum Message {
@@ -72,8 +75,25 @@ impl pipe::Frame for Job {
 fn deadline() -> Instant {
     Instant::now() + Duration::from_secs(30)
 }
-pub(crate) fn valid(ticket: &str) -> bool {
-    ticket.len() == 32 && ticket.bytes().all(|c| c.is_ascii_hexdigit())
+fn listen(address: &str) -> Result<Handle> {
+    use windows::Win32::{Foundation::GetLastError, Storage::FileSystem::*, System::Pipes::*};
+    let sd = security::pipe_descriptor(&security::current_sid()?)?;
+    let handle = unsafe {
+        CreateNamedPipeW(
+            PCWSTR(wide(address).as_ptr()),
+            PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+            1,
+            65536,
+            65536,
+            1000,
+            Some(&sd.attributes()),
+        )
+    };
+    if handle.is_invalid() {
+        return Err(unsafe { GetLastError() }.0);
+    }
+    Ok(Handle(handle))
 }
 fn name(ticket: &str) -> String {
     format!(r"\\.\pipe\ArgusNexus.Space.{ticket}")
@@ -114,7 +134,7 @@ fn authorize(ticket: &str) -> Result<Handle> {
         _ => 31,
     })
 }
-fn accept(server: HANDLE, process: HANDLE) -> Result<()> {
+fn accept(server: HANDLE, process: HANDLE, expected: u32, abort: &Cancel) -> Result<()> {
     let done = pipe::event()?;
     let mut ov = OVERLAPPED {
         hEvent: done.0,
@@ -122,14 +142,11 @@ fn accept(server: HANDLE, process: HANDLE) -> Result<()> {
     };
     let r = unsafe { ConnectNamedPipe(server, Some(&mut ov)) };
     if !matches!(&r,Err(e) if e.code()==ERROR_PIPE_CONNECTED.to_hresult()) {
-        pipe::wait_io(server, &mut ov, r, Some(process), deadline())?;
+        pipe::wait_io(server, &mut ov, r, Some(abort.0.0), deadline())?;
     }
     let mut pid = 0;
     unsafe { GetNamedPipeClientProcessId(server, &mut pid) }.map_err(win)?;
-    if pid == 0
-        || unsafe { GetProcessId(process) } != pid
-        || unsafe { WaitForSingleObject(process, 0) } == WAIT_OBJECT_0
-    {
+    if pid == 0 || expected != pid || unsafe { WaitForSingleObject(process, 0) } == WAIT_OBJECT_0 {
         return Err(5);
     }
     Ok(())
@@ -146,8 +163,7 @@ pub fn run(
     let cancel = abort.0.0;
     check(0)?;
     let ticket = nonce()?;
-    let sd = security::pipe_descriptor(&security::current_sid()?)?;
-    let channel = crate::pipe_server::create(&name(&ticket), &sd, true)?;
+    let channel = listen(&name(&ticket))?;
     if mode == Mode::Granted {
         let (pid, process) = crate::service().pinned()?.ok_or(1062u32)?;
         let reply = pipe::request_with_timeout_pinned(
@@ -160,14 +176,29 @@ pub fn run(
         if !matches!(reply, Reply::Done) {
             return Err(5);
         }
-        accept(channel.0, process.0)?;
+        // The verified SCM handle only grants SYNCHRONIZE.
+        accept(channel.0, process.0, pid, abort)?;
     } else {
         let process = authorize(&ticket)?;
-        accept(channel.0, process.0)?;
+        accept(
+            channel.0,
+            process.0,
+            unsafe { GetProcessId(process.0) },
+            abort,
+        )?;
     }
     check(0)?;
     let mut b = Builder::new(format!("{}:\\", target.letter), budget);
-    pipe::send(channel.0, &Job { target, mode }, Some(cancel), deadline())?;
+    pipe::send(
+        channel.0,
+        &Job {
+            target,
+            mode,
+            locale: argus_core::i18n::locale(),
+        },
+        Some(cancel),
+        deadline(),
+    )?;
     let mut first = true;
     let counts = loop {
         let deadline = if first {
@@ -188,6 +219,8 @@ pub fn run(
             }
         }
     };
+    // A partial report may take time to rank. Stop the privileged sender first.
+    drop(channel);
     if mode == Mode::Revoke {
         return Ok(None);
     }
@@ -198,15 +231,17 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::System::Threading::GetCurrentProcess;
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
 
     #[test]
     fn local_batch_is_bounded_and_cancel_interrupts_a_stalled_read() {
         let address = name(&nonce().unwrap());
-        let sd = security::pipe_descriptor(&security::current_sid().unwrap()).unwrap();
-        let server = crate::pipe_server::create(&address, &sd, true).unwrap();
+        let server = listen(&address).unwrap();
         let client = pipe::connect(&address).unwrap();
-        accept(server.0, unsafe { GetCurrentProcess() }).unwrap();
+        let cancel = Cancel::new().unwrap();
+        let pid = std::process::id();
+        let process = Handle(unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }.unwrap());
+        accept(server.0, process.0, pid, &cancel).unwrap();
         let batch = Message::Batch(vec![Item {
             id: 1,
             parent: 0,
@@ -219,7 +254,6 @@ mod tests {
         assert!(
             matches!(pipe::receive::<Message>(server.0,None,deadline()),Ok(Message::Batch(b)) if b.len()==1)
         );
-        let cancel = Cancel::new().unwrap();
         cancel.stop();
         assert!(matches!(
             pipe::receive::<Message>(server.0, Some(cancel.0.0), deadline()),

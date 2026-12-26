@@ -164,6 +164,8 @@ test("the interface's logic outside GPUI runs the step files of the module that 
   assert.deepEqual(stepFilesFor("crates/argus-view-logic/src/model/sensor_layout.rs"), ["performance-menus", "cpu-cores"]);
   assert.deepEqual(stepFilesFor("crates/argus-view-logic/src/model/timeline.rs"), ["performance-menus", "desk-live"]);
   assert.deepEqual(stepFilesFor("crates/argus-view-logic/src/future_logic.rs"), ["localization"]);
+  assert.deepEqual(stepFilesFor("crates/argus-view-logic/src/space_map.rs"), ["disk-space"]);
+  assert(stepFilesFor("src-gpui/src/frontend/pages/performance/space/render.rs").includes("disk-space"));
   assert.deepEqual(
     stepFilesFor("crates/argus-view-logic/src/disk_health_sheet.rs"),
     ["disk-details-layout", "disk-details-held", "disk-counters-unavailable"],

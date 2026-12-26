@@ -11,6 +11,7 @@ mod memory;
 mod network;
 pub(in crate::frontend) mod rail;
 mod rail_view;
+pub(in crate::frontend) mod space;
 mod telemetry;
 
 use battery_npu::{battery_state, npu_percent};
@@ -212,6 +213,7 @@ impl Desktop {
                 .collect::<Vec<_>>(),
             "hidden": hidden,
             "diskOrder": self.disk_order().key(),
+            "space": self.space_test_state(),
             "arranged": self.prefs.get::<Vec<String>>(rail::ORDER, Vec::new()),
             "selected": devices.get(selected).map(|device| device.id.as_str()),
             "kernelTime": self.prefs.get(KERNEL_TIME, true),
@@ -645,7 +647,7 @@ impl Desktop {
     ) -> AnyElement {
         let details = match device.kind {
             "cpu" => self.perf.cpu_page == DevicePage::Details,
-            "disk" => self.perf.disk_page == DevicePage::Details,
+            "disk" => self.perf.disk_page != DiskPage::Overview,
             _ => false,
         };
         let body = div()

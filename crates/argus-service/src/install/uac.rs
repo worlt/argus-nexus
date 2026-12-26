@@ -1,6 +1,5 @@
-use std::fs::{self, OpenOptions};
-use std::os::windows::fs::OpenOptionsExt;
-use std::path::Path;
+pub(super) use crate::layout::LOCK_FILE;
+use crate::layout::management_lock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
@@ -18,11 +17,10 @@ use super::tx::{
 use crate::registration::{open, scm};
 use crate::security;
 use crate::util::{
-    DAMAGED, OTHER_OWNER, Result, ServiceIssue, TASK_MANAGER_FOLLOW, io, issue, wide, win,
+    DAMAGED, OTHER_OWNER, Result, ServiceIssue, TASK_MANAGER_FOLLOW, issue, wide, win,
 };
 
 static MANAGING: AtomicBool = AtomicBool::new(false);
-pub(super) const LOCK_FILE: &str = "install.lock";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -190,26 +188,6 @@ pub(crate) fn run_helper(action: &str, sid: &str) -> Result<()> {
     drop(lock);
     drop(guard);
     result
-}
-
-fn management_lock(dir: &Path) -> Result<fs::File> {
-    OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .share_mode(0)
-        .open(dir.join(LOCK_FILE))
-        .map_err(io)
-        .inspect_err(|code| {
-            argus_core::diagnostics::warn(
-                "service management lock",
-                format!(
-                    "{}; path={}",
-                    argus_core::diagnostics::code(*code),
-                    argus_core::diagnostics::path(&dir.join(LOCK_FILE))
-                ),
-            )
-        })
 }
 
 fn uninstall() -> Result<()> {

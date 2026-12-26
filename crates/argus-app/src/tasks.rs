@@ -527,7 +527,7 @@ mod native {
     /// The result stays in the elevated logon session, whose device namespace and
     /// drive mappings differ from the desktop's, so this is the fallback for when
     /// no desktop shell can start the helper.
-    fn filtered_helper(owner: usize, command: &str) -> Result<(), TaskError> {
+    fn filtered_token() -> Result<Handle, TaskError> {
         let mut token = HANDLE::default();
         unsafe {
             OpenProcessToken(
@@ -564,11 +564,16 @@ mod native {
             windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(sid.0)))
         };
         set.map_err(|e| TaskError::win("SetTokenInformation", e))?;
+        verify_standard(filtered.0)?;
+        Ok(filtered)
+    }
+
+    fn verify_standard(token: HANDLE) -> Result<(), TaskError> {
         let mut elevation = TOKEN_ELEVATION::default();
         let mut size = 0;
         unsafe {
             GetTokenInformation(
-                filtered.0,
+                token,
                 TokenElevation,
                 Some((&raw mut elevation).cast()),
                 size_of::<TOKEN_ELEVATION>() as u32,
@@ -583,6 +588,39 @@ mod native {
                 stage: "verify standard token",
             });
         }
+        Ok(())
+    }
+
+    /// Local enumeration runs on its own thread. Even an elevated host must
+    /// not silently turn an ordinary scan into a privileged one.
+    pub fn with_standard_access<T>(read: impl FnOnce() -> Result<T, u32>) -> Result<T, u32> {
+        use windows::Win32::Security::ImpersonateLoggedOnUser;
+        let open = |process| {
+            let mut token = HANDLE::default();
+            unsafe { OpenProcessToken(process, TOKEN_QUERY | TOKEN_DUPLICATE, &mut token) }
+                .map_err(|e| TaskError::win("open standard token", e))?;
+            Ok::<_, TaskError>(Handle(token))
+        };
+        let own = open(unsafe { GetCurrentProcess() }).map_err(|e| e.code)?;
+        if verify_standard(own.0).is_ok() {
+            return read();
+        }
+        let user = shell_process(Shell::OwnAccount)
+            .ok()
+            .and_then(|s| open(s.0).ok())
+            .filter(|token| verify_standard(token.0).is_ok());
+        let user = match user {
+            Some(t) => t,
+            None => filtered_token().map_err(|e| e.code)?,
+        };
+        unsafe { ImpersonateLoggedOnUser(user.0) }
+            .map_err(|e| TaskError::win("standard file access", e).code)?;
+        let _guard = super::tokens::ImpersonationScope::entered();
+        read()
+    }
+
+    fn filtered_helper(owner: usize, command: &str) -> Result<(), TaskError> {
+        let filtered = filtered_token()?;
         let mut environment = std::ptr::null_mut();
         unsafe { CreateEnvironmentBlock(&mut environment, Some(filtered.0), false) }
             .map_err(|e| TaskError::win("CreateEnvironmentBlock", e))?;
@@ -835,7 +873,7 @@ mod native {
 #[cfg(windows)]
 use native::{activate, environment_block, environment_entries, run_worker, standard};
 #[cfg(windows)]
-pub use native::{launch, launch_installed, run_mode};
+pub use native::{launch, launch_installed, run_mode, with_standard_access};
 #[cfg(windows)]
 pub(crate) use tokens::ParentAttribute;
 #[cfg(windows)]

@@ -5,8 +5,11 @@ use std::{
     os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
 };
 use windows::Win32::{
-    Foundation::HANDLE,
-    System::{IO::DeviceIoControl, Ioctl::*},
+    Foundation::{ERROR_IO_PENDING, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT},
+    System::{
+        IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED},
+        Ioctl::*,
+    },
 };
 fn bytes<const N: usize>(b: &[u8], i: usize) -> Result<[u8; N]> {
     b.get(i..i + N).ok_or(13u32)?.try_into().map_err(|_| 13)
@@ -25,7 +28,7 @@ fn root(id: u64) -> bool {
 }
 fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
     let count = word(b, 0)?;
-    if count > b.len() / 40 {
+    if count > b.len() / 40 || (count != 0 && word(b, 4)? < 16) {
         return Err(13);
     }
     let mut out = Vec::with_capacity(count);
@@ -41,6 +44,9 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             file.get(..next).ok_or(13u32)?
         };
         file = tail(file, next)?;
+        if f.len() < 40 {
+            return Err(13);
+        }
         let id = long(f, 16)?;
         let attr = word(f, 12)? as u32;
         if root(id) {
@@ -50,6 +56,9 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
         let mut at = word(f, 24)?;
         let mut name = None;
         while at != 0 {
+            if at < 40 {
+                return Err(13);
+            }
             let n = tail(f, at)?;
             let step = word(n, 0)?;
             let flags = word(n, 4)? as u32;
@@ -57,13 +66,15 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 || flags & FILE_LAYOUT_NAME_ENTRY_PRIMARY != 0
             {
                 let len = word(n, 16)?;
-                if len % 2 != 0 || len > 510 {
+                if !len.is_multiple_of(2) || len > 510 || (step != 0 && step < 24 + len) {
                     return Err(13);
                 }
                 let raw = n.get(24..24 + len).ok_or(13u32)?;
                 let units: Vec<_> = raw
-                    .chunks_exact(2)
-                    .map(|s| u16::from_le_bytes([s[0], s[1]]))
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|s| u16::from_le_bytes(*s))
                     .collect();
                 if let Ok(s) = String::from_utf16(&units) {
                     if name.is_some() {
@@ -80,7 +91,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             if step < 24 {
                 return Err(13);
             }
-            at += step;
+            at = at.checked_add(step).ok_or(13u32)?;
         }
         let Some((parent, name)) = name else {
             stats.skipped += 1;
@@ -90,8 +101,19 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
         let mut allocated = 0u64;
         let mut logical = 0u64;
         while at != 0 {
+            if at < 40 {
+                return Err(13);
+            }
             let s = tail(f, at)?;
             let step = word(s, 4)?;
+            let identifier = word(s, 44)?;
+            if word(s, 0)? != 2
+                || !identifier.is_multiple_of(2)
+                || identifier > s.len() - 48
+                || (step != 0 && step < 48 + identifier)
+            {
+                return Err(13);
+            }
             if word(s, 36)? == 0x80 {
                 let size = long(s, 16)?;
                 let eof = long(s, 24)?;
@@ -112,7 +134,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             if step < 48 {
                 return Err(13);
             }
-            at += step;
+            at = at.checked_add(step).ok_or(13u32)?;
         }
         out.push(Item {
             id,
@@ -130,6 +152,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
 pub fn fast(
     letter: char,
     expected: &Volume,
+    mut connected: impl FnMut() -> bool,
     mut batch: impl FnMut(Vec<Item>) -> Result<()>,
 ) -> Result<Counts> {
     let volume = Drive::read(letter)?.ntfs.ok_or(50u32)?;
@@ -138,6 +161,7 @@ pub fn fast(
     }
     let file = OpenOptions::new()
         .read(true)
+        .custom_flags(FILE_FLAG_OVERLAPPED.0)
         .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
         .open(volume.guid.trim_end_matches('\\'))
         .map_err(|e| e.raw_os_error().unwrap_or(31) as u32)?;
@@ -158,9 +182,18 @@ pub fn fast(
     let mut buf = vec![0u8; 512 * 1024];
     let mut stats = Counts::default();
     let mut previous = None;
+    let event =
+        crate::util::OwnedHandle(unsafe { CreateEventW(None, false, false, None) }.map_err(code)?);
     loop {
+        if !connected() {
+            return Err(995);
+        }
+        let mut ov = OVERLAPPED {
+            hEvent: event.0,
+            ..Default::default()
+        };
         let mut used = 0;
-        let r = unsafe {
+        let mut r = unsafe {
             DeviceIoControl(
                 handle,
                 FSCTL_QUERY_FILE_LAYOUT,
@@ -169,10 +202,29 @@ pub fn fast(
                 Some(buf.as_mut_ptr().cast()),
                 buf.len() as u32,
                 Some(&mut used),
-                None,
+                Some(&mut ov),
             )
         }
         .map_err(code);
+        if r == Err(ERROR_IO_PENDING.0) {
+            let started = std::time::Instant::now();
+            loop {
+                let wait = unsafe { WaitForSingleObject(event.0, 250) };
+                if wait == WAIT_OBJECT_0 {
+                    r = unsafe { GetOverlappedResult(handle, &ov, &mut used, false) }.map_err(code);
+                    break;
+                }
+                let timeout = started.elapsed().as_secs() >= 25;
+                if wait != WAIT_TIMEOUT || timeout || !connected() {
+                    // Drain before releasing the borrowed buffers and OVERLAPPED.
+                    unsafe {
+                        let _ = CancelIoEx(handle, Some(&ov));
+                        let _ = GetOverlappedResult(handle, &ov, &mut used, true);
+                    }
+                    return Err(if timeout { 1460 } else { 995 });
+                }
+            }
+        }
         match r {
             Err(18 | 38) => break,
             Err(234) if used >= 16 => (),
@@ -224,11 +276,18 @@ mod tests {
         let mut c = Counts::default();
         let a = parse(&b, &mut c).unwrap();
         assert_eq!((a[0].parent, a[0].allocated, a[0].logical), (0, 4096, 9999));
-        for i in 0..128 {
+        for i in 0..136 {
             assert!(parse(&b[..i], &mut c).is_err())
         }
         b[96] = STREAM_LAYOUT_ENTRY_RESIDENT as u8;
         assert_eq!(parse(&b, &mut c).unwrap()[0].allocated, 0);
+        b[96] = STREAM_LAYOUT_ENTRY_NO_CLUSTERS_ALLOCATED as u8;
+        let sparse = parse(&b, &mut c).unwrap();
+        assert_eq!((sparse[0].allocated, sparse[0].logical), (0, 9999));
+        b[96] = 0;
+        b[132] = 2;
+        assert!(parse(&b, &mut c).is_err());
+        b[132] = 0;
         b[56] = 1;
         assert!(parse(&b, &mut c).is_err());
     }

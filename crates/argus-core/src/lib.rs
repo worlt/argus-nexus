@@ -48,9 +48,9 @@ pub mod process;
 pub mod rules;
 mod serde_intern;
 pub mod services;
+pub mod sessions;
 #[cfg(windows)]
 pub mod space;
-pub mod sessions;
 pub mod startup;
 pub mod system;
 pub mod theme;

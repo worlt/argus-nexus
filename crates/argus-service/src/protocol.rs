@@ -10,6 +10,10 @@ use serde::{Deserialize, Serialize};
 pub const MAX_FRAME: usize = 16 * 1024;
 pub const MAX_REPLY: usize = 1024 * 1024;
 
+pub(crate) fn valid_space_ticket(ticket: &str) -> bool {
+    ticket.len() == 32 && ticket.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Operation {
@@ -216,7 +220,7 @@ impl Operation {
     pub fn validate(&self) -> Result<(), ActionError> {
         match self {
             Self::SpaceOpen { ticket } => {
-                if !crate::space::valid(ticket) {
+                if !valid_space_ticket(ticket) {
                     return Err(ActionError::Refused);
                 }
             }

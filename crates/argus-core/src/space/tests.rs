@@ -27,6 +27,8 @@ fn reverse_order_aliases_and_orphans() {
     assert_eq!(idx.counts.aliases, 1);
     assert_eq!(idx.files.len(), 1);
     assert_eq!(idx.types[0].2, 21);
+    assert_eq!(idx.children(0).len(), 1);
+    assert_eq!(idx.children(idx.children(0)[0]), idx.files);
     assert_eq!(idx.counts.skipped, 4);
     assert_eq!(
         idx.path(idx.files[0]),
@@ -64,30 +66,173 @@ fn temporary_tree() {
     std::fs::write(&p, [42; 8192]).unwrap();
     let link = root.join("other");
     std::fs::hard_link(&p, &link).unwrap();
-    let scan = ordinary(root.to_str().unwrap().into(), 16 << 20, |_| Ok(()));
+    let third = dir.join("third");
+    std::fs::hard_link(&p, &third).unwrap();
+    let scan = || ordinary(root.to_str().unwrap().into(), 16 << 20, |_| Ok(()));
+    let results = [scan(), scan(), scan()];
+    let cancel = ordinary(root.to_str().unwrap().into(), 16 << 20, |_| Err(995));
+    std::fs::remove_file(third).unwrap();
     std::fs::remove_file(p).unwrap();
     std::fs::remove_file(link).unwrap();
     std::fs::remove_dir(dir).unwrap();
     std::fs::remove_dir(root).unwrap();
-    let idx = scan.unwrap();
-    assert_eq!(idx.nodes[0].logical, 8192);
-    assert_eq!(idx.counts.aliases, 1);
-    assert_eq!(idx.files.len(), 1);
+    assert!(matches!(cancel, Err(995)));
+    for scan in results {
+        let idx = scan.unwrap();
+        assert_eq!(idx.nodes[0].logical, 8192);
+        assert_eq!(idx.counts.aliases, 2);
+        assert_eq!(idx.files.len(), 1);
+    }
 }
+
+#[test]
+fn descending_directory_ranges_and_bounded_top_files() {
+    let mut b = Builder::new("demo".into(), 16 << 20);
+    assert!(b.add(item(1, 0, true)));
+    for id in 2..=2102 {
+        let mut entry = item(id, 1, false);
+        entry.allocated = id;
+        assert!(b.add(entry));
+    }
+    let idx = b.finish(Counts::default(), || Ok(())).unwrap();
+    assert_eq!(idx.children(1).len(), 2101);
+    assert_eq!(idx.children(1)[..1000], idx.files);
+    assert!(idx.children(1).windows(2).all(|w| w[0] > w[1]));
+    assert!(idx.children(2).is_empty());
+}
+#[test]
+#[ignore = "local directory measurement"]
+fn generated_tree() {
+    let dir = std::env::temp_dir().join(format!("agn-space-measure-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let folder = |i| dir.join(format!("dir-{i}"));
+    let file = |i, j| folder(i).join(format!("demo-{j}.dat"));
+    for i in 0..64 {
+        std::fs::create_dir(folder(i)).unwrap();
+        for j in 0..64 {
+            std::fs::write(file(i, j), [42; 1024]).unwrap();
+        }
+    }
+    for _ in 0..3 {
+        let start = std::time::Instant::now();
+        let index = ordinary(dir.to_str().unwrap().into(), memory_budget(), |_| Ok(())).unwrap();
+        eprintln!(
+            "4096 files in 64 directories: {:?}, logical={}, allocated={}",
+            start.elapsed(),
+            index.nodes[0].logical,
+            index.nodes[0].allocated
+        );
+        assert_eq!(index.nodes[0].logical, 4096 * 1024);
+    }
+    for i in 0..64 {
+        for j in 0..64 {
+            std::fs::remove_file(file(i, j)).unwrap();
+        }
+        std::fs::remove_dir(folder(i)).unwrap();
+    }
+    std::fs::remove_dir(dir).unwrap();
+}
+
 #[test]
 #[ignore = "explicit benchmark"]
 fn million() {
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
+    let memory = || {
+        let mut m = PROCESS_MEMORY_COUNTERS_EX::default();
+        unsafe {
+            GetProcessMemoryInfo(
+                GetCurrentProcess(),
+                (&raw mut m).cast(),
+                size_of_val(&m) as u32,
+            )
+            .unwrap()
+        };
+        (m.PrivateUsage, m.PeakWorkingSetSize)
+    };
+    let before = memory();
     let t = std::time::Instant::now();
     let mut b = Builder::new(String::new(), 1 << 30);
     for id in 1..=1_000_000 {
         assert!(b.add(item(id, 0, false)))
     }
     let idx = b.finish(Counts::default(), || Ok(())).unwrap();
+    let after = memory();
     assert_eq!(idx.file_count, 1_000_000);
+    assert_eq!(idx.children(0).len(), 1_000_000);
     assert_eq!(idx.nodes[0].allocated, 4_096_000_000);
     eprintln!(
-        "index time {:?}, retained nodes + names {} bytes",
+        "index time {:?}, nodes + names + children {} bytes, private delta {}, process peak WS {}",
         t.elapsed(),
-        idx.nodes.capacity() * size_of::<Node>() + idx.names.capacity()
+        idx.nodes.capacity() * size_of::<Node>()
+            + idx.names.capacity()
+            + idx.children.capacity() * 4,
+        after.0.saturating_sub(before.0),
+        after.1
     )
+}
+
+/// Opt-in integration test for a dedicated local NTFS test volume in the lab.
+/// Only aggregate timing and counters leave the index.
+#[test]
+#[ignore = "requires an elevated disposable VM and dedicated test volume"]
+fn lab_fast_volume() {
+    assert_eq!(
+        std::env::var("ARGUS_DISPOSABLE_MACHINE").as_deref(),
+        Ok("1")
+    );
+    assert!(crate::privilege::is_elevated());
+    let letter = std::env::var("ARGUS_SPACE_TEST_DRIVE")
+        .unwrap()
+        .parse::<char>()
+        .unwrap();
+    assert_ne!(
+        std::env::var("SystemDrive").unwrap().to_ascii_uppercase(),
+        format!("{letter}:")
+    );
+    let volume = Drive::read(letter).unwrap().ntfs.unwrap();
+    let root = format!("{letter}:\\");
+    let sentinel = PathBuf::from(&root).join("agn-space-fixture.bin");
+    let expected = std::fs::symlink_metadata(&sentinel).unwrap().len();
+    assert!(expected > 0);
+    let mut changed = volume.clone();
+    changed.serial ^= 1;
+    assert!(matches!(
+        fast(letter, &changed, || true, |_| panic!()),
+        Err(1167)
+    ));
+    let read = |quick| {
+        let start = std::time::Instant::now();
+        let idx = if quick {
+            let mut b = Builder::new(root.clone(), memory_budget());
+            let counts = fast(
+                letter,
+                &volume,
+                || true,
+                |rows| {
+                    assert!(rows.into_iter().all(|r| b.add(r)));
+                    Ok(())
+                },
+            )
+            .unwrap();
+            b.finish(counts, || Ok(())).unwrap()
+        } else {
+            ordinary(root.clone(), memory_budget(), |_| Ok(())).unwrap()
+        };
+        eprintln!(
+            "quick={quick} wall={:?} files={} skipped={} allocated={}",
+            start.elapsed(),
+            idx.file_count,
+            idx.counts.skipped,
+            idx.nodes[0].allocated
+        );
+        let id = idx
+            .children(0)
+            .iter()
+            .find(|id| idx.name(**id) == "agn-space-fixture.bin")
+            .unwrap();
+        let item = &idx.nodes[*id as usize];
+        assert_eq!(item.logical, expected);
+        item.allocated
+    };
+    assert_eq!(read(true), read(false));
 }

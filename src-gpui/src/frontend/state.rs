@@ -88,7 +88,8 @@ pub(in crate::frontend) struct PerformanceState {
     pub device: String,
     pub cpu_mode: CpuMode,
     pub cpu_page: DevicePage,
-    pub disk_page: DevicePage,
+    pub disk_page: DiskPage,
+    pub space: Option<Box<pages::performance::space::State>>,
     /// Whether SMART raw values display in hexadecimal rather than decimal.
     pub disk_raw_hex: bool,
     /// Currently open disk details subpage, if one is open.

@@ -4,7 +4,10 @@ use super::*;
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::{
     Security::TOKEN_QUERY,
-    System::{Pipes::GetNamedPipeServerProcessId, Threading::*},
+    System::{
+        Pipes::{GetNamedPipeServerProcessId, PeekNamedPipe},
+        Threading::*,
+    },
     UI::WindowsAndMessaging::*,
 };
 fn client(pid: u32) -> Result<(Handle, String)> {
@@ -74,27 +77,66 @@ fn work(ticket: &str, process: Handle, sid: &str, service: bool) -> Result<()> {
     };
     pipe::send(channel.0, &msg, Some(process.0), deadline())
 }
-fn confirm(job: &Job, sid: &str) -> Result<()> {
-    let title = wide(&argus_core::tr!("spaceGrant.title"));
+fn connected(channel: HANDLE, process: HANDLE) -> bool {
+    unsafe {
+        WaitForSingleObject(process, 0) == windows::Win32::Foundation::WAIT_TIMEOUT
+            && PeekNamedPipe(channel, None, 0, None, None, None).is_ok()
+    }
+}
+
+// Only the one-shot helper shows this dialog. Its message loop runs the
+// timer, so a closed client cannot leave a privileged prompt hanging.
+thread_local! {
+    static PROMPT: std::cell::Cell<Option<(HANDLE,HANDLE,Instant)>> = const {std::cell::Cell::new(None)};
+}
+unsafe extern "system" fn check_prompt(
+    _: windows::Win32::Foundation::HWND,
+    _: u32,
+    _: usize,
+    _: u32,
+) {
+    if PROMPT.get().is_some_and(|(channel, process, end)| {
+        Instant::now() >= end || !connected(channel, process)
+    }) {
+        let dialog = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow() };
+        if !dialog.0.is_null() {
+            let _ = unsafe { EndDialog(dialog, IDNO.0 as isize) };
+        }
+    }
+}
+fn confirm(job: &Job, sid: &str, channel: HANDLE, process: HANDLE) -> Result<()> {
+    let label = |key| argus_core::i18n::text_in(job.locale, key);
+    let title = wide(&label("spaceGrant.title"));
     let text = match job.mode {
-        Mode::Once => argus_core::tr!("spaceGrant.onceConsent"),
-        Mode::Remember => argus_core::tr!("spaceGrant.grantConsent"),
-        Mode::Revoke => argus_core::tr!("spaceGrant.revoke"),
+        Mode::Once => label("spaceGrant.onceConsent"),
+        Mode::Remember => label("spaceGrant.grantConsent"),
+        Mode::Revoke => label("spaceGrant.revoke"),
         Mode::Granted => return Err(5),
     };
     let body = wide(&format!(
         "{text}\n\n{}:\\   {}\n{sid}",
         job.target.letter, job.target.volume.guid
     ));
-    if unsafe {
+    if !connected(channel, process) {
+        return Err(995);
+    }
+    let end = Instant::now() + Duration::from_secs(270);
+    let timer = unsafe { SetTimer(None, 0, 500, Some(check_prompt)) };
+    if timer == 0 {
+        return Err(8);
+    }
+    PROMPT.set(Some((channel, process, end)));
+    let answer = unsafe {
         MessageBoxW(
             None,
             PCWSTR(body.as_ptr()),
             PCWSTR(title.as_ptr()),
             MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
         )
-    } != IDYES
-    {
+    };
+    PROMPT.set(None);
+    let _ = unsafe { KillTimer(None, timer) };
+    if answer != IDYES || Instant::now() >= end || !connected(channel, process) {
         return Err(1223);
     }
     Ok(())
@@ -116,7 +158,7 @@ fn execute(job: Job, sid: &str, service: bool, channel: HANDLE, process: HANDLE)
     };
     if job.mode == Mode::Revoke {
         authorized()?;
-        confirm(&job, sid)?;
+        confirm(&job, sid, channel, process)?;
         grant::update(sid, g, false)?;
         return Ok(Counts::default());
     }
@@ -126,42 +168,51 @@ fn execute(job: Job, sid: &str, service: bool, channel: HANDLE, process: HANDLE)
     if service {
         authorized()?
     } else {
-        confirm(&job, sid)?;
+        confirm(&job, sid, channel, process)?;
         if unsafe { WaitForSingleObject(process, 0) } == WAIT_OBJECT_0 {
             return Err(995);
         }
         if job.mode == Mode::Remember {
+            if space::Drive::read(g.letter)?.ntfs.as_ref() != Some(&g.volume) {
+                return Err(1167);
+            }
             grant::update(sid, g, true)?
         }
     }
     let mut checked = Instant::now();
-    space::fast(g.letter, &g.volume, |items| {
-        if job.mode != Mode::Once && checked.elapsed() >= Duration::from_secs(1) {
-            authorized()?;
-            checked = Instant::now()
-        }
-        // A file name can be as long as 255 UTF-16 units, including escapes.
-        let mut it = items.into_iter();
-        loop {
-            let chunk: Vec<_> = it.by_ref().take(512).collect();
-            if chunk.is_empty() {
-                break;
+    space::fast(
+        g.letter,
+        &g.volume,
+        || connected(channel, process),
+        |items| {
+            // A file name can be as long as 255 UTF-16 units, including escapes.
+            let mut it = items.into_iter();
+            loop {
+                let chunk: Vec<_> = it.by_ref().take(512).collect();
+                if chunk.is_empty() {
+                    break;
+                }
+                if job.mode != Mode::Once && checked.elapsed() >= Duration::from_secs(1) {
+                    authorized()?;
+                    checked = Instant::now()
+                }
+                pipe::send(channel, &Message::Batch(chunk), Some(process), deadline())?;
+                let mut ack = [0u8];
+                pipe::transfer(
+                    channel,
+                    &mut ack,
+                    false,
+                    Some(process),
+                    // An outstanding read sleeps until resume, pipe close or process exit.
+                    Instant::now() + Duration::from_secs(86400),
+                )?;
+                if ack != [1] {
+                    return Err(995);
+                }
             }
-            pipe::send(channel, &Message::Batch(chunk), Some(process), deadline())?;
-            let mut ack = [0u8];
-            pipe::transfer(
-                channel,
-                &mut ack,
-                false,
-                Some(process),
-                Instant::now() + Duration::from_secs(86400),
-            )?;
-            if ack != [1] {
-                return Err(995);
-            }
-        }
-        Ok(())
-    })
+            Ok(())
+        },
+    )
 }
 #[cfg(test)]
 mod tests {
