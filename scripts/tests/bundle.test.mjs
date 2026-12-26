@@ -35,7 +35,7 @@ test("installer escapes paths and carries native updater restart flags", () => {
   assert.ok(!text.includes("{{"));
   const nexus = renderInstaller({ productName: "Argus Nexus", publisher: "Nexus", installationDirectory: "Argus Nexus", uninstallKey: "Software\\Nexus", manufacturerRootKey: "Software\\Nexus", manufacturerKey: "Software\\Nexus\\Argus Nexus", version: "1.2.3", homepage: "", identifier: "dev.worlt.argusnexus", identityKind: "nexus", copyright: "Test" }, { binary: "C:/app/argus.exe", output: "C:/setup.exe", icon: "C:/app.ico", hooks: "C:/hooks.nsh", sizeKiB: 10 });
   assert.ok(nexus.includes('!define MAINBINARYNAME "ArgusNexus"'));
-  assert.ok(nexus.includes('!define LEGACYBINARYNAME "argus.exe"'));
+  assert.ok(nexus.includes('!define LEGACYBINARYNAME ""'));
 });
 
 test("installer keeps artifact metadata visible and package precedence separate", () => {
@@ -86,7 +86,8 @@ test("Nexus installer runs identity-scoped maintenance and reports deferred repa
 
   assert.ok(text.includes('!define NEXUSIDENTITY "true"'));
   assert.ok(text.includes('!define MAINBINARYNAME "ArgusNexus"'));
-  assert.ok(text.includes('!define LEGACYBINARYNAME "argus.exe"'));
+  assert.ok(text.includes('!define LEGACYBINARYNAME ""'));
+  assert.ok(text.includes('Delete "$INSTDIR\\argus.exe"'));
   assert.ok(template.includes('!insertmacro ARGUS_COPY_BINARY "${LEGACYBINARYNAME}"'));
   assert.ok(template.includes('!insertmacro ARGUS_COPY_BINARY "${MAINBINARYNAME}.exe"'));
   assert.ok(template.includes('CheckIfAppIsRunning "$INSTDIR\\${LEGACYBINARYNAME}"'));

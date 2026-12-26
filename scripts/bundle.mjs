@@ -75,7 +75,7 @@ export function renderInstaller(metadata, paths) {
     main_binary_name: paths.legacyNexusName
       ? "argus"
       : metadata.identityKind === "nexus" ? "ArgusNexus" : "argus",
-    legacy_binary_name: metadata.identityKind === "nexus" && !paths.legacyNexusName ? "argus.exe" : "",
+    legacy_binary_name: metadata.legacyBinaryName ?? "",
     main_binary_path: paths.binary,
     bundle_id: metadata.identifier,
     nexus_identity: metadata.identityKind === "nexus" ? "true" : "false",
