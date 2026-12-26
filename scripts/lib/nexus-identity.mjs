@@ -41,7 +41,7 @@ export function installerMetadata(root = workspace) {
   const manifest = JSON.parse(readFileSync(join(root, "resources", "app.json"), "utf8"));
   const active = activeIdentity(root);
   const mainBinaryName = active.kind === "nexus" ? "ArgusNexus.exe" : "argus.exe";
-  const legacyBinaryName = active.kind === "nexus" ? "argus.exe" : null;
+  const legacyBinaryName = null;
   if (active.kind === "nexus") {
     return {
       ...manifest,

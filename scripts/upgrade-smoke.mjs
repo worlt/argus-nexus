@@ -88,22 +88,12 @@ try {
 
   install(newSetup, exe);
   activeExe = exe;
-  if (installerMetadata().legacyBinaryName)
-    assert(existsSync(oldExe), "the compatibility executable was not retained");
+  assert.equal(existsSync(oldExe), false, "the old argus.exe entry was not removed");
   const next = buildInfo(exe);
   assert(next, "the new program does not answer --argus-build-info");
   step("new installed over it", { build: next.build, displayVersion: registryValue(UNINSTALL_KEY, "DisplayVersion") });
-  if (installerMetadata().legacyBinaryName) {
-    const refreshed = buildInfo(oldExe);
-    assert(refreshed, "the compatibility executable does not answer --argus-build-info");
-    assert.equal(refreshed.build, next.build, "the old filename still contains the previous application build");
-    step("legacy filename refreshed", { build: refreshed.build });
-  } else {
-    assert.notEqual(next.build, old.build, "the new installer installed the same build");
-  }
-  const started = await runOnce("new compatibility entry");
-  activeExe = exe;
-  const primaryStarted = await runOnce("new primary entry");
+  assert.notEqual(next.build, old.build, "the new installer installed the same build");
+  const primaryStarted = await runOnce("new ArgusNexus.exe entry");
 
   const after = JSON.parse(readFileSync(settingsPath, "utf8"));
   copyFileSync(settingsPath, join(output, "settings-new.json"));

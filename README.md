@@ -42,7 +42,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><b>历史快照管理</b><br>导入的历史快照可在应用内只读查看和管理，原始文件保持不变。</td>
-<td width="50%" valign="top"><b>Nexus 安装身份与兼容</b><br>安装主程序使用 <code>ArgusNexus.exe</code>。升级时会刷新并保留旧 <code>argus.exe</code> 启动入口，同时兼容既有数据导入和更新设置。</td>
+<td width="50%" valign="top"><b>Nexus 安装身份与兼容</b><br>安装主程序只使用 <code>ArgusNexus.exe</code>。从旧版升级时会移除旧 <code>argus.exe</code> 启动入口，同时保留既有数据和更新设置。</td>
 </tr>
 <tr>
 <td colspan="2" valign="top"><b>文件占用查询增强</b><br>延续 Argus v0.8.0 的拖放查询，新增页面栏锁形入口、Ctrl+L、多种路径输入格式和确认后批量结束。详见<a href="docs/guide/README.md#文件占用">文件占用指南</a>。</td>
