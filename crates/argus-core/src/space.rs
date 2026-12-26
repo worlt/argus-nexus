@@ -1,0 +1,314 @@
+//! One-shot storage analysis. No global index, sampling hooks or path logging.
+mod layout;
+mod walk;
+use crate::util::{from_wide, wide};
+pub use layout::fast;
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, path::PathBuf};
+pub use walk::ordinary;
+use windows::{
+    Win32::{
+        Storage::FileSystem::*,
+        System::{
+            SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
+            Threading::*,
+        },
+    },
+    core::PCWSTR,
+};
+pub type Result<T> = std::result::Result<T, u32>;
+fn code(err: windows::core::Error) -> u32 {
+    err.code().0 as u32 & 0xffff
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Volume {
+    pub guid: String,
+    pub serial: u32,
+}
+#[derive(Clone, Debug, Default)]
+pub struct Drive {
+    pub letter: char,
+    pub total: u64,
+    pub free: u64,
+    pub label: String,
+    pub ntfs: Option<Volume>,
+}
+impl Drive {
+    pub fn read(letter: char) -> Result<Self> {
+        if !letter.is_ascii_uppercase() {
+            return Err(87);
+        }
+        let path = wide(&format!("{letter}:\\"));
+        let root = PCWSTR(path.as_ptr());
+        if !matches!(unsafe { GetDriveTypeW(root) }, 2 | 3) {
+            return Err(50);
+        }
+        let mut fs = [0u16; 32];
+        let mut name = [0; 261];
+        let mut serial = 0;
+        let mut total = 0;
+        let mut free = 0;
+        let mut guid = [0u16; 64];
+        unsafe {
+            GetDiskFreeSpaceExW(root, None, Some(&mut total), Some(&mut free)).map_err(code)?;
+            GetVolumeInformationW(
+                root,
+                Some(&mut name),
+                Some(&mut serial),
+                None,
+                None,
+                Some(&mut fs),
+            )
+            .map_err(code)?;
+        }
+        let ntfs = (from_wide(&fs) == "NTFS"
+            && unsafe { GetVolumeNameForVolumeMountPointW(root, &mut guid) }.is_ok())
+        .then(|| Volume {
+            guid: from_wide(&guid),
+            serial,
+        });
+        Ok(Self {
+            letter,
+            total,
+            free,
+            label: from_wide(&name),
+            ntfs,
+        })
+    }
+}
+/// Intended only for a dedicated, short-lived scanning thread.
+pub fn background() {
+    unsafe {
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+    }
+}
+pub fn memory_budget() -> usize {
+    let mut m = MEMORYSTATUSEX {
+        dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    if unsafe { GlobalMemoryStatusEx(&mut m) }.is_err() {
+        return 32 << 20;
+    }
+    ((m.ullAvailPhys / 4).min(1 << 30)) as usize
+}
+/// Only the metadata below may cross the scan pipe.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Item {
+    pub id: u64,
+    pub parent: u64,
+    pub name: String,
+    pub dir: bool,
+    pub allocated: u64,
+    pub logical: u64,
+}
+#[derive(Default, Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Counts {
+    pub skipped: u64,
+    pub aliases: u64,
+    pub limited: bool,
+}
+pub const NONE: u32 = u32::MAX;
+#[derive(Default, Debug)]
+pub struct Node {
+    pub parent: u32,
+    pub first: u32,
+    pub next: u32,
+    pub dir: bool,
+    pub allocated: u64,
+    pub logical: u64,
+    start: u32,
+    len: u32,
+}
+#[derive(Default, Debug)]
+pub struct Index {
+    pub root: String,
+    pub nodes: Vec<Node>,
+    names: String,
+    pub files: Vec<u32>,
+    pub types: Vec<(String, u64, u64)>,
+    pub counts: Counts,
+    pub file_count: u64,
+}
+impl Index {
+    pub fn name(&self, id: u32) -> &str {
+        let n = &self.nodes[id as usize];
+        &self.names[n.start as usize..(n.start + n.len) as usize]
+    }
+    pub fn path(&self, mut id: u32) -> PathBuf {
+        let mut parts = Vec::new();
+        while id != 0 {
+            parts.push(self.name(id));
+            id = self.nodes[id as usize].parent;
+        }
+        let mut path = PathBuf::from(&self.root);
+        path.extend(parts.into_iter().rev());
+        path
+    }
+    pub fn children(&self, id: u32) -> Vec<u32> {
+        let mut result = Vec::new();
+        let mut child = self.nodes[id as usize].first;
+        while child != NONE {
+            result.push(child);
+            child = self.nodes[child as usize].next;
+        }
+        result.sort_unstable_by_key(|&i| std::cmp::Reverse(self.nodes[i as usize].allocated));
+        result
+    }
+}
+pub struct Builder {
+    index: Index,
+    ids: HashMap<u64, u32>,
+    remaining: usize,
+}
+impl Builder {
+    pub fn new(root: String, budget: usize) -> Self {
+        let root_node = Node {
+            dir: true,
+            first: NONE,
+            next: NONE,
+            ..Default::default()
+        };
+        Self {
+            index: Index {
+                root,
+                nodes: vec![root_node],
+                ..Default::default()
+            },
+            ids: HashMap::new(),
+            remaining: budget.saturating_sub(4 << 20),
+        }
+    }
+    pub fn files(&self) -> u64 {
+        self.index.file_count
+    }
+    fn slot(&mut self, id: u64) -> u32 {
+        if id == 0 {
+            return 0;
+        }
+        *self.ids.entry(id).or_insert_with(|| {
+            let n = self.index.nodes.len() as u32;
+            self.index.nodes.push(Node {
+                first: NONE,
+                next: NONE,
+                parent: NONE,
+                ..Default::default()
+            });
+            n
+        })
+    }
+    pub fn add(&mut self, item: Item) -> bool {
+        if item.id == 0
+            || item.id == item.parent
+            || item.name.is_empty()
+            || item.name == "."
+            || item.name == ".."
+            || item.name.contains(['/', '\\', ':', '\0'])
+        {
+            self.index.counts.skipped += 1;
+            return true;
+        }
+        // Include spare capacity, hash growth, projections and the traversal queue.
+        let slots = usize::from(!self.ids.contains_key(&item.id))
+            + usize::from(item.parent != 0 && !self.ids.contains_key(&item.parent));
+        let charge = slots * 192 + item.name.len() * 2 + 16;
+        if charge > self.remaining {
+            self.index.counts.limited = true;
+            return false;
+        }
+        let i = self.slot(item.id);
+        if self.index.nodes[i as usize].parent != NONE {
+            self.index.counts.aliases += 1;
+            return true;
+        }
+        self.remaining -= charge;
+        let parent = self.slot(item.parent);
+        let p = &mut self.index.nodes[parent as usize];
+        let next = std::mem::replace(&mut p.first, i);
+        let start = self.index.names.len() as u32;
+        self.index.names.push_str(&item.name);
+        self.index.nodes[i as usize] = Node {
+            parent,
+            first: self.index.nodes[i as usize].first,
+            next,
+            dir: item.dir,
+            allocated: item.allocated,
+            logical: item.logical,
+            start,
+            len: item.name.len() as u32,
+        };
+        self.index.file_count += u64::from(!item.dir);
+        true
+    }
+    pub fn finish(self, counts: Counts, mut check: impl FnMut() -> Result<()>) -> Result<Index> {
+        let Self { mut index, ids, .. } = self;
+        drop(ids);
+        index.counts.skipped += counts.skipped;
+        index.counts.aliases += counts.aliases;
+        index.counts.limited |= counts.limited;
+        // Only walk nodes reachable from the root. Missing parents and cycles
+        // are possible on a live volume. The reverse order is bottom-up.
+        let mut order = vec![0u32];
+        let mut offset = 0;
+        let mut types = HashMap::<String, (u64, u64)>::new();
+        while offset < order.len() {
+            if offset % 2048 == 0 {
+                check()?
+            }
+            let id = order[offset];
+            offset += 1;
+            let node = &index.nodes[id as usize];
+            if node.dir {
+                let mut n = node.first;
+                while n != NONE {
+                    order.push(n);
+                    n = index.nodes[n as usize].next;
+                }
+            } else {
+                index.files.push(id);
+                let ext = index
+                    .name(id)
+                    .rsplit_once('.')
+                    .filter(|(base, s)| !base.is_empty() && s.len() <= 32)
+                    .map(|(_, s)| s)
+                    .unwrap_or("")
+                    .to_lowercase();
+                let key = if types.len() >= 8192 && !types.contains_key(&ext) {
+                    "…".to_string()
+                } else {
+                    ext
+                };
+                let total = types.entry(key).or_default();
+                total.0 = total.0.saturating_add(node.allocated);
+                total.1 = total.1.saturating_add(node.logical);
+            }
+        }
+        index.counts.skipped += (index.nodes.len() - order.len()) as u64;
+        for (pos, &id) in order[1..].iter().rev().enumerate() {
+            if pos % 2048 == 0 {
+                check()?
+            }
+            let n = &index.nodes[id as usize];
+            let (parent, a, l) = (n.parent, n.allocated, n.logical);
+            let p = &mut index.nodes[parent as usize];
+            p.allocated = p.allocated.saturating_add(a);
+            p.logical = p.logical.saturating_add(l);
+        }
+        index.types = types.into_iter().map(|(s, (a, l))| (s, a, l)).collect();
+        index.types.sort_unstable_by_key(|t| std::cmp::Reverse(t.1));
+        let rank = |&id: &u32| std::cmp::Reverse(index.nodes[id as usize].allocated);
+        if index.files.len() > 1000 {
+            index.files.select_nth_unstable_by_key(1000, rank);
+            index.files.truncate(1000);
+            index.files.shrink_to_fit()
+        }
+        index.files.sort_unstable_by_key(rank);
+        check()?;
+        Ok(index)
+    }
+}
+#[cfg(test)]
+mod tests;
