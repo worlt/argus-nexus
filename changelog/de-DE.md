@@ -4,6 +4,24 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.7](https://github.com/worlt/argus-nexus/compare/v0.8.6...v0.8.7) - 2026-12-26
+
+### Neue Funktionen
+
+- **core:** 支持按需统计目录和 NTFS 分区的磁盘占用 ([b1f9955](https://github.com/worlt/argus-nexus/commit/b1f995506afc42865f865e1111f4e61c5c244de2))
+- **service:** 支持仅本次或按账户和分区授权只读快速扫描 ([478b2fd](https://github.com/worlt/argus-nexus/commit/478b2fdad31c178ea9075ed38e2c2528a5484c23))
+- **space:** add native disk space analysis ([60081ad](https://github.com/worlt/argus-nexus/commit/60081ad4b9ca691f3049385a5e43af5314627698))
+
+### Fehlerbehebungen
+
+- repair GitHub release asset URLs ([8155a12](https://github.com/worlt/argus-nexus/commit/8155a12981d90b3cbb4ff540a29bff82ea91e7d0))
+- align website copy with Argus Nexus branding ([7eb5016](https://github.com/worlt/argus-nexus/commit/7eb5016a170cc4fff4ca43d144254dd3c36202b6))
+- **packaging:** remove the legacy argus.exe entrypoint ([5ff51c7](https://github.com/worlt/argus-nexus/commit/5ff51c78cc8c1be18999b8aa7ff499bd62d6bee7))
+
+### Leistung
+
+- **space:** keep scanning scoped to the analysis page ([b33e737](https://github.com/worlt/argus-nexus/commit/b33e737572a00d65597996c4acf8d0332b5ef69a))
+
 ## [0.8.6](https://github.com/worlt/argus-nexus/compare/v0.8.2...v0.8.6) - 2026-12-22
 
 ### Neue Funktionen
