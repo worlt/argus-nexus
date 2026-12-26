@@ -689,6 +689,8 @@
     "other": "Otros",
     "unknown": "Sin atribuir",
     "progress": "Archivos {n} · {time} s",
+    "scanVisual": "Los bloques aparecen a medida que se encuentran archivos. El mapa real se genera al terminar el análisis.",
+    "fastInvalid": "El análisis rápido encontró datos ilegibles (13) y no generó resultados. Prueba el análisis estándar o actualiza un permiso guardado.",
     "skipped": "Omitidos {n} · Enlaces combinados {links}",
     "limited": "Límite de memoria. Resultados incompletos.",
     "empty": "Sin elementos",

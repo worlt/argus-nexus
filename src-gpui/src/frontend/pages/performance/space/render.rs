@@ -213,11 +213,12 @@ impl Desktop {
         if running {
             let j = s.job.as_ref().unwrap();
             let paused = j.paused();
+            let files = j.count();
             controls = controls
                 .child(word(if paused { "paused" } else { "scanning" }))
                 .child(tr!(
                     "performance.space.progress",
-                    n = j.count(),
+                    n = files,
                     time = s.elapsed
                 ))
                 .child(button(
@@ -226,6 +227,39 @@ impl Desktop {
                     true,
                 ))
                 .child(button("cancel", Action::Cancel, false));
+            let revealed = (1 + (files / 768).min(47) as usize).min(48);
+            let mut mosaic = div().flex().flex_wrap().gap(px(4.)).w_full().min_h(px(34.));
+            for i in 0..48 {
+                let shown = i < revealed;
+                let color = hue(p, i);
+                mosaic = mosaic.child(
+                    div()
+                        .w(px(if i % 7 == 0 { 30. } else { 20. }))
+                        .h(px(if i % 5 == 0 { 18. } else { 13. }))
+                        .rounded(px(3.))
+                        .bg(if shown {
+                            theme::mix(p.layer, color, if i + 1 == revealed { 0.72 } else { 0.4 })
+                        } else {
+                            p.stroke.opacity(0.46)
+                        }),
+                );
+            }
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .p(px(10.))
+                    .rounded(px(8.))
+                    .bg(p.layer)
+                    .child(mosaic)
+                    .child(
+                        div()
+                            .text_size(theme::font(11.))
+                            .text_color(p.muted)
+                            .child(word("scanVisual")),
+                    ),
+            );
         }
         body = body.child(controls);
         if let Some(path) = &s.folder {

@@ -689,6 +689,8 @@
     "other": "Autre",
     "unknown": "Non attribué",
     "progress": "Fichiers {n} · {time} s",
+    "scanVisual": "Les blocs apparaissent au fur et à mesure des fichiers trouvés. La carte réelle est créée à la fin de l’analyse.",
+    "fastInvalid": "L’analyse rapide a rencontré des données illisibles (13) et n’a produit aucun résultat. Essayez l’analyse standard ou actualisez une autorisation enregistrée.",
     "skipped": "Ignorés {n} · Liens regroupés {links}",
     "limited": "Mémoire limitée. Résultats partiels.",
     "empty": "Aucun élément",
