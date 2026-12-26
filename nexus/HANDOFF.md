@@ -1,3 +1,11 @@
+## 2026-12-26 NTFS 快速扫描错误 13 修复完成
+
+- 已在管理员隔离 GitHub Actions runner 的一次性 NTFS VHDX 上复现并定位错误 13。根因为 NTFS 返回流布局版本 1，而解析器仅接受版本 2；修复后接受版本 1 和 2，并继续拒绝未知版本。
+- 实测还发现 resident stream 的分配大小被快速扫描忽略。现在按 Windows 返回的 AllocationSize 计入，与普通目录枚举保持一致。
+- 本机布局单测、`argus-core` 离线编译、目标文件 rustfmt 检查通过。Actions run `51953882624` 的 `space::tests::lab_fast_volume` 1/1 通过，临时 VHDX 已卸载并删除。
+- `45720415` 与 `2ad82549` 已推送到 `worlt/argus-nexus` 的 `origin/main`。上游 `Ray-lea/Argus` 未推送，未扫描 C: 或个人磁盘。
+- 仍待覆盖特权服务安装、授权撤销和异常回收；外部功耗实测未完成。
+
 ## 2026-12-26 本机普通权限补充核验（部分完成）
 
 - 本机测试进程处于 Windows Medium 完整性级别，Administrators 组为 deny-only，没有提权。

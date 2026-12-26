@@ -1668,3 +1668,12 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - 新增手动工作流 `.github/workflows/space-fast-volume.yml`，在一次性 Windows runner 上创建并格式化独立 NTFS VHDX，核对测试盘符对应这块虚拟盘，只将该盘符传给测试，结束时卸载并删除虚拟盘。VHDX 文件位于 runner 临时目录，扫描目标是新挂载的虚拟盘，不是 runner 的 C:。
 - 本地验证：对应 Node 测试 7/7、全量 Node 测试 300/300、`cargo check --locked --offline -p argus-core`、`space::layout::tests::layout_and_truncation` 和目标 Rust 文件格式检查通过。工作流 YAML 和其中 PowerShell 步骤均通过本机解析。
 - 真实 `lab_fast_volume` 尚未运行。工作流改动尚未推送，按用户要求不推送；没有扫描 C: 或个人磁盘。后续需用户明确允许推送后，在 GitHub Actions 手动运行该工作流。
+
+## 2026-12-26 NTFS 快速扫描错误 13 修复与隔离实测（完成）
+
+- 管理员隔离 runner 上的 NTFS VHDX 首次复现错误 13，诊断日志确认 `STREAM_LAYOUT_ENTRY.Version` 为 1，而解析器只接受 2。Windows SDK 当前结构定义为版本 2，但版本 1 实测字段与本解析路径兼容。
+- 解析器现在接受版本 1 和 2，仍拒绝其他版本；resident stream 的 AllocationSize 也按 Windows 返回值计入，和普通目录枚举一致。布局单测覆盖版本 1、2、未知版本、resident 与无簇流。
+- 本机验证通过：`rustfmt --check crates/argus-core/src/space/layout.rs`、`cargo test --locked --offline -p argus-core --lib space::layout::tests::layout_and_truncation -- --exact`、`cargo check --locked --offline -p argus-core`、`git diff --check`。
+- GitHub Actions 运行 `51953882624` 在管理员 Windows runner 的独立 NTFS VHDX 上通过，`space::tests::lab_fast_volume` 1/1。普通与快速扫描对照通过，VHDX 卸载和删除步骤成功。测试事实为 elevated=true、splitToken=false、secondVolume=true。
+- 提交 `45720415`、`2ad82549` 已推送到 `worlt/argus-nexus` 的 `origin/main`。`Ray-lea/Argus` 上游 main 仍为 `c5319986`，未推送任何提交。未扫描本机 C: 或个人磁盘。
+- 本次只覆盖快速扫描与普通扫描的隔离卷对照。特权服务安装、授权撤销和异常回收仍需后续专门测试，外部功耗测量仍未完成。
