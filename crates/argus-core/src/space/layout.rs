@@ -7,8 +7,8 @@ use std::{
 use windows::Win32::{
     Foundation::{ERROR_IO_PENDING, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT},
     System::{
-        IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED},
         Ioctl::*,
+        IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED},
     },
 };
 fn invalid_data(line: u32) -> u32 {
@@ -126,19 +126,20 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             let s = tail(f, at)?;
             let step = word(s, 4)?;
             let identifier = word(s, 44)?;
-            let bad_type = word(s, 0)? != 2;
+            let version = word(s, 0)?;
+            let bad_version = !matches!(version, 1 | 2);
             let bad_identifier_alignment = !identifier.is_multiple_of(2);
             let bad_identifier_bounds = identifier > s.len() - 48;
             let bad_step = step != 0 && step < 48 + identifier;
-            if bad_type || bad_identifier_alignment || bad_identifier_bounds || bad_step {
+            if bad_version || bad_identifier_alignment || bad_identifier_bounds || bad_step {
                 #[cfg(test)]
                 eprintln!(
-                    "NTFS stream layout rejected: type={}, step={}, identifier={}, buffer_len={}, bad_type={}, bad_identifier_alignment={}, bad_identifier_bounds={}, bad_step={}",
-                    word(s, 0).unwrap_or(usize::MAX),
+                    "NTFS stream layout rejected: version={}, step={}, identifier={}, buffer_len={}, bad_version={}, bad_identifier_alignment={}, bad_identifier_bounds={}, bad_step={}",
+                    version,
                     step,
                     identifier,
                     s.len(),
-                    bad_type,
+                    bad_version,
                     bad_identifier_alignment,
                     bad_identifier_bounds,
                     bad_step,
@@ -315,6 +316,9 @@ mod tests {
         let mut c = Counts::default();
         let a = parse(&b, &mut c).unwrap();
         assert_eq!((a[0].parent, a[0].allocated, a[0].logical), (0, 4096, 9999));
+        b[88] = 1;
+        assert_eq!((parse(&b, &mut c).unwrap()[0].allocated), 4096);
+        b[88] = 2;
         for i in 0..136 {
             assert!(parse(&b[..i], &mut c).is_err())
         }
@@ -328,6 +332,9 @@ mod tests {
         assert!(parse(&b, &mut c).is_err());
         b[132] = 0;
         b[56] = 1;
+        assert!(parse(&b, &mut c).is_err());
+        b[56] = 0;
+        b[88] = 3;
         assert!(parse(&b, &mut c).is_err());
     }
 }
