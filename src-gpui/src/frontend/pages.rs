@@ -19,6 +19,9 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if self.nav.page != Page::Performance {
+            self.pause_space();
+        }
         if self.nav.page != Page::History {
             self.perf.history.release_detached();
             self.perf.history_parked.release_detached();
@@ -653,7 +656,7 @@ impl Desktop {
                 return;
             }
             "diskPage" => {
-                self.perf.disk_page = DevicePage::saved(value.as_str().unwrap_or_default());
+                self.perf.disk_page = DiskPage::saved(value.as_str().unwrap_or_default());
             }
             "historyPage" => {
                 let page = history::Source::named(value.as_str().unwrap_or_default());

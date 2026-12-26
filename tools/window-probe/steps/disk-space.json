@@ -1,0 +1,18 @@
+{
+  "about": "在隔离模拟快照上检查磁盘空间分析、键盘进入与返回、窄窗口，并确认磁盘详情读取保护不会阻止空间分析枚举卷。F5 使用虚构目录，禁止访问真实磁盘或启动管理员助手。",
+  "window": [1040,720],
+  "steps": [
+    {"control":{"data":{"diskReadsHeld":true},"page":"performance","device":"disk:0","preference":{"diskPage":"space"},"pointerOutside":true},"wait":700,"inspect":"layout","label":"opened","expect":{"page":"performance","device":"disk:0","performance.space.drives":1},"capture":"ready"},
+    {"control":{"keys":["f6"]},"wait":350,"inspect":"layout","label":"consent","expect":{"performance.space.confirm":true,"performance.space.rows":0},"capture":"consent"},
+    {"control":{"keys":["escape","f5"]},"wait":500,"inspect":"layout","label":"root","expect":{"performance.space.confirm":false,"performance.space.drives":1,"performance.space.rows":9},"capture":"map"},
+    {"control":{"keys":["down","enter"]},"wait":300,"inspect":"layout","label":"inside","expect":{"performance.space.inside":true,"performance.space.rows":5},"capture":"inside"},
+    {"control":{"keys":["backspace","down"]},"wait":300,"inspect":"layout","label":"select","expect":{"performance.space.inside":false,"performance.space.selected":0},"capture":"selected"},
+    {"control":{"keys":["2"]},"wait":300,"inspect":"layout","label":"largest","expect":{"performance.space.tab":2,"performance.space.rows":45},"capture":"largest"},
+    {"control":{"keys":["3"]},"wait":300,"inspect":"layout","label":"types","expect":{"performance.space.tab":3,"performance.space.rows":5},"capture":"types"},
+    {"control":{"device":"disk:1"},"wait":350,"inspect":"layout","label":"away","expect":{"performance.space.visible":false},"capture":"other-disk"},
+    {"control":{"device":"disk:0"},"wait":350,"inspect":"layout","label":"retained","expect":{"performance.space.visible":true,"performance.space.rows":5}},
+    {"control":{"keys":["1"]},"wait":300,"inspect":"layout","label":"back","expect":{"performance.space.rows":9}},
+    {"probe":"size 650 560","wait":700,"capture":"narrow"},
+    {"control":{"preference":{"diskPage":"details"}},"wait":300,"inspect":"layout","label":"details","expect":{"performance.space.visible":false,"performance.diskDetails.disk":0},"capture":"old-details"}
+  ]
+}

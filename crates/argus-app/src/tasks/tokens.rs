@@ -181,7 +181,7 @@ pub(super) struct ImpersonationScope {
 
 #[cfg(windows)]
 impl ImpersonationScope {
-    fn entered() -> Self {
+    pub(super) fn entered() -> Self {
         Self { active: true }
     }
 

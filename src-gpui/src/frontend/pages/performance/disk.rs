@@ -63,22 +63,42 @@ impl Desktop {
             return Vec::new();
         };
         let info = &disk.info;
-        let details = self.perf.disk_page == DevicePage::Details;
-        let pages = self.segments(
-            "disk-page",
-            DevicePage::ALL
-                .iter()
-                .map(|&page| {
-                    (
-                        label(&format!("performance.disk.page.{page}")),
+        let details = self.perf.disk_page == DiskPage::Details;
+        let choices = DiskPage::ALL
+            .iter()
+            .map(|&page| {
+                (
+                    if page == DiskPage::Space {
+                        label("performance.space.title")
+                    } else {
+                        label(&format!("performance.disk.page.{page}"))
+                    },
+                    None,
+                    FrontendAction::Preference("diskPage".into(), json!(page)),
+                    self.perf.disk_page == page,
+                )
+            })
+            .collect::<Vec<_>>();
+        let width = self.detail_width(window);
+        let separate = width < 505. || info.volumes.len() > 3;
+        let pages = if width < 370. {
+            let mut buttons = div().flex().flex_wrap().items_center().gap(px(4.));
+            for (i, (text, _, action, selected)) in choices.into_iter().enumerate() {
+                use widgets::Tone;
+                buttons = buttons.child(
+                    self.btn_small(
+                        format!("disk-page-{i}"),
+                        text,
                         None,
-                        FrontendAction::Preference("diskPage".into(), json!(page)),
-                        self.perf.disk_page == page,
+                        if selected { Tone::Accent } else { Tone::Plain },
                     )
-                })
-                .collect(),
-            cx,
-        );
+                    .on_click(cx.listener(move |this, _, w, cx| this.act(action.clone(), w, cx))),
+                );
+            }
+            buttons.into_any_element()
+        } else {
+            self.segments("disk-page", choices, cx)
+        };
         let controls = div()
             .flex()
             .items_center()
@@ -88,13 +108,25 @@ impl Desktop {
                 d.child(self.disk_refresh_button(index, cx))
             })
             .into_any_element();
-        let head = self.perf_head(
-            device.title.clone(),
-            Some(device.model.clone()),
-            Some(controls),
-        );
+        let title =
+            |controls| self.perf_head(device.title.clone(), Some(device.model.clone()), controls);
+        let head = if separate {
+            div()
+                .flex()
+                .flex_col()
+                .flex_shrink_0()
+                .child(title(None))
+                .child(controls)
+                .mb(px(8.))
+                .into_any_element()
+        } else {
+            title(Some(controls))
+        };
         if details {
             return vec![head, self.disk_details(device, window, cx)];
+        }
+        if self.perf.disk_page == DiskPage::Space {
+            return vec![head, self.space_view(window, cx)];
         }
         let counter_volumes = disk.performance_volumes.as_deref().unwrap_or(&[]);
         let volume_note = (!counter_volumes.is_empty()).then(|| {

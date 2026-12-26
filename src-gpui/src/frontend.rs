@@ -56,7 +56,7 @@ use answers::Answer;
 use argus_core::tr;
 pub(in crate::frontend) use argus_view_logic::page::Page;
 pub(in crate::frontend) use argus_view_logic::views::{
-    ConnectionView, CpuMode, DevicePage, ProcessView,
+    ConnectionView, CpuMode, DevicePage, DiskPage, ProcessView,
 };
 use gpui_kit::base::Button;
 use gpui_kit::component::{
@@ -491,7 +491,7 @@ impl Desktop {
         let device = prefs.get("perfDevice", "cpu".into());
         let cpu_mode = CpuMode::saved(&saved("cpuMode"));
         let cpu_page = DevicePage::saved(&saved("cpuPage"));
-        let disk_page = DevicePage::saved(&saved("diskPage"));
+        let disk_page = DiskPage::saved(&saved("diskPage"));
         let disk_raw_hex = prefs.get(DISK_RAW_HEX, false);
         let interval = prefs.get("interval", 1000);
         let mut this = Self {
@@ -588,6 +588,7 @@ impl Desktop {
                 cpu_mode,
                 cpu_page,
                 disk_page,
+                space: None,
                 disk_raw_hex,
                 disk_details_open: None,
                 sidebar_width,
@@ -779,6 +780,9 @@ impl Desktop {
                             return;
                         }
                         this.tick_ui(window, cx);
+                        if this.perf.space.is_some() {
+                            this.space_tick(cx);
+                        }
                         if this.host.get_window("main").is_some_and(|w| {
                             w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)
                         }) {

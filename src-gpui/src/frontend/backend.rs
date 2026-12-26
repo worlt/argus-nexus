@@ -432,6 +432,7 @@ impl Desktop {
                     cx,
                 ),
                 HostEvent::CloseToTray => {
+                    self.perf.space = None;
                     self.save_interaction_snapshot();
                     self.check_tray_save(window, cx);
                     if let Some(main) = self.host.get_window("main") {
@@ -1529,6 +1530,16 @@ impl Desktop {
         let m = event.keystroke.modifiers;
         if self.overlay.popup.is_some() {
             self.menu_key(key, window, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if self.nav.page == Page::Performance
+            && self.overlay.modal.is_none()
+            && self.overlay.popup.is_none()
+            && !m.control
+            && !m.alt
+            && self.space_key(key, window, cx)
+        {
             cx.stop_propagation();
             return;
         }

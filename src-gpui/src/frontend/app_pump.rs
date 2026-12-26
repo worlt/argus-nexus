@@ -52,6 +52,13 @@ impl Desktop {
     /// The fade and all writes must finish for this exact window. Showing it
     /// again drops this task, including a checkpoint already in progress.
     pub(super) fn check_tray_save(&mut self, window: &gpui_kit::Window, cx: &mut Context<Self>) {
+        if self
+            .host
+            .get_window("main")
+            .is_some_and(|w| matches!(w.is_visible(), Ok(false)))
+        {
+            self.perf.space = None;
+        }
         self.tray_save = None;
         if !self.held.settings.ultra_lightweight || !crate::shell::independent_host(&self.host) {
             return;

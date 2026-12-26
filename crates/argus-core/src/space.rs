@@ -115,8 +115,9 @@ pub const NONE: u32 = u32::MAX;
 #[derive(Default, Debug)]
 pub struct Node {
     pub parent: u32,
-    pub first: u32,
-    pub next: u32,
+    // Sibling links during construction, then a range in Index::children.
+    first: u32,
+    next: u32,
     pub dir: bool,
     pub allocated: u64,
     pub logical: u64,
@@ -128,6 +129,7 @@ pub struct Index {
     pub root: String,
     pub nodes: Vec<Node>,
     names: String,
+    children: Vec<u32>,
     pub files: Vec<u32>,
     pub types: Vec<(String, u64, u64)>,
     pub counts: Counts,
@@ -148,15 +150,14 @@ impl Index {
         path.extend(parts.into_iter().rev());
         path
     }
-    pub fn children(&self, id: u32) -> Vec<u32> {
-        let mut result = Vec::new();
-        let mut child = self.nodes[id as usize].first;
-        while child != NONE {
-            result.push(child);
-            child = self.nodes[child as usize].next;
+    pub fn children(&self, id: u32) -> &[u32] {
+        let n = &self.nodes[id as usize];
+        if !n.dir || n.first == NONE || n.next == NONE {
+            return &[];
         }
-        result.sort_unstable_by_key(|&i| std::cmp::Reverse(self.nodes[i as usize].allocated));
-        result
+        self.children
+            .get(n.first as usize..n.next as usize)
+            .unwrap_or_default()
     }
 }
 pub struct Builder {
@@ -251,11 +252,12 @@ impl Builder {
         index.counts.limited |= counts.limited;
         // Only walk nodes reachable from the root. Missing parents and cycles
         // are possible on a live volume. The reverse order is bottom-up.
-        let mut order = vec![0u32];
-        let mut offset = 0;
+        let mut order = Vec::with_capacity(index.nodes.len());
+        order.push(0u32);
+        let mut offset = 0usize;
         let mut types = HashMap::<String, (u64, u64)>::new();
         while offset < order.len() {
-            if offset % 2048 == 0 {
+            if offset.is_multiple_of(2048) {
                 check()?
             }
             let id = order[offset];
@@ -263,10 +265,16 @@ impl Builder {
             let node = &index.nodes[id as usize];
             if node.dir {
                 let mut n = node.first;
+                let start = order.len();
                 while n != NONE {
+                    if order.len().is_multiple_of(2048) {
+                        check()?;
+                    }
                     order.push(n);
                     n = index.nodes[n as usize].next;
                 }
+                index.nodes[id as usize].first = start as u32;
+                index.nodes[id as usize].next = order.len() as u32;
             } else {
                 index.files.push(id);
                 let ext = index
@@ -288,7 +296,7 @@ impl Builder {
         }
         index.counts.skipped += (index.nodes.len() - order.len()) as u64;
         for (pos, &id) in order[1..].iter().rev().enumerate() {
-            if pos % 2048 == 0 {
+            if pos.is_multiple_of(2048) {
                 check()?
             }
             let n = &index.nodes[id as usize];
@@ -300,6 +308,20 @@ impl Builder {
         index.types = types.into_iter().map(|(s, (a, l))| (s, a, l)).collect();
         index.types.sort_unstable_by_key(|t| std::cmp::Reverse(t.1));
         let rank = |&id: &u32| std::cmp::Reverse(index.nodes[id as usize].allocated);
+        // Sort while still on the worker. Opening even a huge directory on
+        // the UI thread then only needs a slice, without copying the rows.
+        let mut pos = 0usize;
+        while pos < order.len() {
+            if pos.is_multiple_of(2048) {
+                check()?;
+            }
+            let dir = &index.nodes[order[pos] as usize];
+            if dir.dir {
+                order[dir.first as usize..dir.next as usize].sort_unstable_by_key(rank);
+            }
+            pos += 1;
+        }
+        index.children = order;
         if index.files.len() > 1000 {
             index.files.select_nth_unstable_by_key(1000, rank);
             index.files.truncate(1000);

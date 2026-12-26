@@ -36,7 +36,7 @@ use crate::util::{Handle, INCOMPATIBLE, Result, wide, win};
 
 const CLIENTS: usize = 8;
 
-pub(crate) fn create(name: &str, sd: &security::Descriptor, first: bool) -> Result<Handle> {
+fn create(name: &str, sd: &security::Descriptor, first: bool) -> Result<Handle> {
     let mut mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED;
     if first {
         mode |= FILE_FLAG_FIRST_PIPE_INSTANCE;
@@ -602,7 +602,7 @@ pub(crate) mod tests {
                         protocol,
                         diagnostics: None,
                         sensor_driver_version: None,
-                        space_scan:false,
+                        space_scan: false,
                     };
                     send(client.0, &pong, None, Instant::now() + READ_TIMEOUT).unwrap();
                 }

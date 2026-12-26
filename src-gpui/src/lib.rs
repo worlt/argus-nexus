@@ -25,6 +25,7 @@ mod regional;
 mod sampler;
 mod settings;
 mod shell;
+mod space_scan;
 mod subclass;
 #[cfg(target_os = "windows")]
 mod system_fonts;

@@ -86,7 +86,7 @@ fn entries(
             let info = unsafe { base.cast::<FILE_ID_BOTH_DIR_INFO>().read_unaligned() };
             let start = std::mem::offset_of!(FILE_ID_BOTH_DIR_INFO, FileName);
             let len = info.FileNameLength as usize;
-            if start + len > left || len % 2 != 0 || at % 2 != 0 {
+            if start + len > left || !len.is_multiple_of(2) || !at.is_multiple_of(2) {
                 return Err(13);
             }
             let name =
@@ -112,6 +112,14 @@ fn entries(
         }
     }
 }
+fn recover(node: u32, error: u32, counts: &mut Counts) -> Result<()> {
+    if node == 0 || matches!(error, 995 | 21 | 1167 | 1005 | 1117) {
+        return Err(error);
+    }
+    counts.skipped += 1;
+    Ok(())
+}
+
 pub fn ordinary(
     root: String,
     budget: usize,
@@ -130,7 +138,7 @@ pub fn ordinary(
             &path,
             &mut buffer,
             |name, raw, attrs, logical, mut allocated| {
-                if b.files() % 256 == 0 {
+                if b.files().is_multiple_of(256) {
                     check(b.files())?
                 }
                 if attrs & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
@@ -180,10 +188,21 @@ pub fn ordinary(
         match result {
             Ok(()) => (),
             Err(8) if b.index.counts.limited => break,
-            Err(e) if node == 0 || matches!(e, 995 | 21 | 1167) => return Err(e),
-            Err(_) => counts.skipped += 1,
+            Err(e) => recover(node, e, &mut counts)?,
         }
     }
     let files = b.files();
     b.finish(counts, || check(files))
+}
+
+#[test]
+fn skip_inaccessible_child_but_stop_on_denied_root_or_removed_volume() {
+    let mut counts = Counts::default();
+    assert_eq!(recover(0, 5, &mut counts), Err(5));
+    assert_eq!(recover(1, 5, &mut counts), Ok(()));
+    assert_eq!(recover(2, 2, &mut counts), Ok(()));
+    for e in [21, 1005, 1117, 1167, 995] {
+        assert_eq!(recover(1, e, &mut counts), Err(e));
+    }
+    assert_eq!(counts.skipped, 2);
 }
