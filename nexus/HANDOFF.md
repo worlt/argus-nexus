@@ -2,10 +2,11 @@
 
 - 本机测试进程处于 Windows Medium 完整性级别，Administrators 组为 deny-only，没有提权。
 - 普通目录扫描用例通过：`cargo test --locked --offline -p argus --lib space -- --nocapture` 为 4/4；`cargo test --locked --offline -p argus-core --lib space -- --nocapture` 为 10 项通过、3 项按设计忽略。另显式运行 `space::tests::generated_tree` 4 次，每次扫描临时目录内 4,096 个文件和 64 个子目录三轮，12 个扫描耗时为 3.68–6.82 ms，逻辑空间 4,194,304 字节、分配空间 16,777,216 字节。测试自动清理临时目录。
+- 百万条合成索引内存基准 `cargo test --locked --offline -p argus-core --lib space::tests::million -- --ignored --exact --nocapture` 通过。构建耗时 382.587 ms，节点、名称与子项数组 62,720,260 字节，进程私有内存增量 62,898,176 字节，进程峰值工作集 110,968,832 字节。该基准只在内存生成索引，没有创建或枚举百万个真实文件。
 - 功耗映射测试通过：`argus-core` 传感器测试 28 项通过、1 项忽略；`argus-service` CPU 传感器测试 35 项通过、2 项忽略。
 - `corepack pnpm exec node scripts/ui-steps.mjs disk-space` 通过，10 秒。该 UI 检查使用隔离模拟数据和虚构目录，只覆盖界面流程。
 - Windows `\Energy Meter(*)\Power` 软件计数器可在普通权限下读取。10 个 1 秒样本的 CPU 封装估算为 6.61–23.04 W，均值 14.50 W。样本只供软件参考，没有精确分离扫描阶段，不代表整机插座功耗。
-- 这些结果没有覆盖真实管理员授权回收、NTFS 快速扫描、百万级文件峰值内存或真实个人磁盘。外部功耗计未使用，相关性能限制仍保留。
+- 这些结果没有覆盖真实管理员授权回收、NTFS 快速扫描、百万级实体文件树扫描时的峰值内存或真实个人磁盘。外部功耗计未使用，相关性能限制仍保留。
 
 ## 2026-12-26 原生磁盘空间分析收尾（实现完成，待本地提交）
 
