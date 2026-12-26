@@ -23,6 +23,7 @@ pub(in crate::frontend) struct State {
     folder: Option<String>,
     job: Option<Job>,
     report: Option<Box<Index>>,
+    fast_scan: bool,
     check_quick: bool,
     grant_error: Option<u32>,
     dir: u32,
@@ -38,6 +39,7 @@ pub(in crate::frontend) struct State {
 }
 impl State {
     fn start(&mut self, req: Request) {
+        self.fast_scan = matches!(&req, Request::Fast(..));
         self.error = None;
         self.confirm = false;
         match Job::start(req) {
@@ -51,6 +53,7 @@ impl State {
     fn reset(&mut self) {
         self.job = None;
         self.report = None;
+        self.fast_scan = false;
         self.confirm = false;
         self.error = None;
         self.check_quick = false;
@@ -168,6 +171,9 @@ impl State {
         }
     }
     fn error_text(&self) -> Option<String> {
+        if self.fast_scan && self.error == Some(13) {
+            return Some(word("fastInvalid"));
+        }
         self.error.or(self.grant_error).map(|code| {
             if code == 1223 {
                 word("cancelled")

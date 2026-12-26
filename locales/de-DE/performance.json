@@ -683,6 +683,8 @@
     "other": "Sonstiges",
     "unknown": "Nicht zugeordnet",
     "progress": "Dateien {n} · {time} s",
+    "scanVisual": "Die Kacheln erscheinen mit den gefundenen Dateien. Die tatsächliche Speicherkarte wird nach dem Scan erstellt.",
+    "fastInvalid": "Der Schnellscan stieß auf nicht lesbare Daten (13) und lieferte keine Ergebnisse. Verwenden Sie einen Standardsuchlauf oder aktualisieren Sie eine gespeicherte Berechtigung.",
     "skipped": "Übersprungen {n} · Hardlinks {links}",
     "limited": "Speicherlimit erreicht. Unvollständige Ergebnisse.",
     "empty": "Keine Einträge",
