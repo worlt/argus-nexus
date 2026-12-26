@@ -9,7 +9,7 @@
 - [x] 记录 10 个 Windows RAPL 软件功耗样本供参考，CPU 封装估算 6.61–23.04 W，平均 14.50 W，不当作整机瓦数或扫描阶段精确测量。
 - [x] 记录 Release 产物大小、SHA-256、包体增量和 A/B 性能数据，未把混合方向的恢复阶段差异写成已解决的性能回归。
 - [x] 页面生命周期修正已由 `b33e7375` 本地提交。
-- [ ] 在管理员隔离环境验证 NTFS 快速扫描、特权服务授权与异常回收。
+- [x] 在 GitHub Actions 管理员隔离 runner 的独立 NTFS VHDX 上运行 `space::tests::lab_fast_volume`，快速扫描与普通扫描对照通过；仅验证扫描路径，特权服务安装、授权回收与异常回收仍待专门覆盖。
 - [x] 普通权限测试覆盖不可访问根目录、取消回收、临时树扫描和合成索引内存基准。
 - [x] 在 `target/` 可丢弃测试树中扫描 1,000,000 个实体空文件。创建耗时 58.064 秒，普通扫描耗时 590.920 ms，扫描前后私有内存增加 54,431,744 字节，测试进程峰值工作集 101,359,616 字节（包括建树阶段）；测试结束自动清理。此数据不覆盖 NTFS 快速扫描。
 - [ ] 使用外部功耗设备测量扫描平均功耗与峰值功耗。
@@ -834,14 +834,16 @@ Task 1.21 部分通过但完整验收仍有真实环境覆盖缺口。最新补�
 - [ ] 用户安装并试用测试包。
 - [ ] 用户明确要求后再推送 GitHub、发布 Release 或执行远程升级。
 
-## 2026-12-26 磁盘分析扫描反馈与错误 13（进行中）
+## 2026-12-26 磁盘分析扫描反馈与错误 13（根因已修复并实测通过）
 
 - [x] 扫描时按后台确认的文件数逐步显示色块，完成后仍使用真实空间树图；不把过渡色块解释为容量占比。
 - [x] 快速扫描错误 13 改为专门提示，并给出刷新已保存授权或使用普通扫描的路径；所有扫描数据边界校验保持不变。
 - [x] `cargo check --locked --offline -p argus --bin argus`、定向 Clippy、`node scripts/ui-steps.mjs disk-space`、`pnpm test`（300 项）和 `git diff --check` 通过。
 - [x] 界面步骤使用隔离模拟结果补充运行中的扫描画面；`scanning-progress.png` 已目视核对色块进度、文件数和提示文案。该证据不访问真实文件系统。
 - [x] 为真实实测准备错误来源诊断，测试构建会报告解析校验源代码行号或返回 13 的 Windows API 阶段；正式构建不输出诊断。
-- [x] 登记 `space::tests::lab_fast_volume` 并准备手动 GitHub Actions 工作流，使用一次性 runner 的独立 NTFS VHDX，只扫描新建测试卷并在结束时清理。
-- [ ] 错误 13 的底层返回点尚未证实。工作流仍只在本地且本轮禁止推送，所以真实管理员隔离测试未运行；没有扫描 C: 或个人磁盘。后续需用户明确允许推送后手动运行工作流，再据证据决定是否修解析器或授权读取。
+- [x] 登记并运行 `space::tests::lab_fast_volume`。GitHub Actions 一次性管理员 runner 创建独立 NTFS VHDX，只扫描新建测试卷并在结束时卸载、删除。
+- [x] 根因是 NTFS 返回版本 1 的流布局条目，解析器只接受版本 2。接受字段布局兼容的版本 1 和 2，仍拒绝未知版本；同时保留 resident stream 的 AllocationSize，使快速扫描与普通目录枚举一致。
+- [x] 修复后 Actions 运行 `51953882624` 通过，`lab_fast_volume` 1/1。VHDX 清理步骤成功。
+- [x] 提交 `45720415`、`2ad82549` 已推送到用户仓库 `worlt/argus-nexus` 的 `origin/main`。上游 `Ray-lea/Argus` 未推送，未扫描 C: 或个人磁盘。
 - [x] 本地验证：Node 全量测试 300/300、`cargo check --locked --offline -p argus-core`、`space::layout::tests::layout_and_truncation`、目标文件 rustfmt、工作流 YAML/PowerShell 解析和 `git diff --check` 通过。
 - `cargo fmt --all -- --check` 仍被既有 `crates/argus-app/src/config.rs` 格式差异挡住；本次改动文件已单独 rustfmt，未改无关文件。
