@@ -922,7 +922,12 @@ impl Desktop {
         let selected_index = selected_device(&devices, &shown, &self.perf.device);
         let selected = devices.get(selected_index).cloned();
         self.open_disk_details(selected.as_ref(), window, cx);
-        self.open_space(selected.as_ref());
+        if selected
+            .as_ref()
+            .is_some_and(|device| device.kind == "disk" && self.perf.disk_page == DiskPage::Space)
+        {
+            self.open_space(selected.as_ref());
+        }
         let p = self.nav.palette;
         let page = self.page_width(window);
         let compact = self.compact_device_layout(window);

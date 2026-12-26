@@ -657,6 +657,9 @@ impl Desktop {
             }
             "diskPage" => {
                 self.perf.disk_page = DiskPage::saved(value.as_str().unwrap_or_default());
+                if self.perf.disk_page != DiskPage::Space {
+                    self.pause_space();
+                }
             }
             "historyPage" => {
                 let page = history::Source::named(value.as_str().unwrap_or_default());
