@@ -222,7 +222,28 @@ node scripts/perf-ab.mjs <标签> <基准EXE> <新EXE> [--pairs N] -- <perf-nati
 - 私有提交量
 - 呈现帧率和帧间隔 P95
 
-周期数取自探针标记中的进程周期计数；线程时间按调度节拍累计，分辨不出空闲界面的小开销。两侧帧率相差超过 10% 的一对不计入每帧数值，输出会注明。运行时设置 `ARGUS_GPUI_FRAME_TRACE=1` 时，另比较界面线程每次绘制耗时的中位数与 P90（取自 `frame-phases`，见[帧跟踪记录](performance/frame-trace.md#帧跟踪记录)）。
+### 磁盘空间分析的测量
+
+空间分析的性能检查分为应用驻留、托盘回收、窗口恢复和实际扫描四部分。应用驻留与托盘回收使用 `perf-ab.mjs`，恢复检查使用隐藏、显示、前台的连续阶段。空间分析页面本身不会在启动或普通页面驻留扫描线程。
+
+Release 对照可以使用以下命令。两条命令都应使用相同窗口尺寸、相同调度条件和相同的 Release 配置。
+
+```powershell
+node scripts/perf-ab.mjs <标签> <基准EXE> <新EXE> --pairs 2 -- --seconds 10 --warmup 10 --no-capture
+node scripts/perf-ab.mjs <标签> <基准EXE> <新EXE> --pairs 2 -- --phases processes:off,hidden:off,processes:off --seconds 5 --warmup 5 --no-capture
+```
+
+检查结果时保留 `target/native-validation/<标签>/summary.json` 和每轮 `result.json`。前台阶段记录 CPU、GPU 与私有提交量。隐藏阶段确认 `windowAbsent=true`，并记录隐藏期间的 CPU、GPU 与内存。恢复阶段从原始事件中的 `restoreReply.ms` 读取显示请求到布局应答的时延。
+
+| 检查项 | 记录内容 |
+| --- | --- |
+| 包体 | `ArgusNexus.exe` 与安装包的字节数、SHA-256，以及相对基线的差值 |
+| 常驻开销 | 启动后未发起扫描时的线程数、CPU、GPU 和私有提交量 |
+| 扫描开销 | 普通扫描与 NTFS 快速扫描的速度、文件数、磁盘负载、峰值内存和取消回收 |
+| 生命周期 | 切页暂停、取消、托盘隐藏后的 `windowAbsent`、后台 CPU 和恢复应答时延 |
+| 功耗 | 在相同电源与负载条件下使用外部功耗测量记录平均值和峰值 |
+
+普通页面 A/B 只用于验证应用驻留和生命周期开销。扫描速度与扫描峰值需要在可丢弃的管理员隔离环境中运行，扫描数据使用专门的测试树或生成夹具。开发机没有瓦数测量时，只记录 CPU、GPU、内存和磁盘活动，功耗结论保留为未测量。
 
 ### 解读对照结果
 
