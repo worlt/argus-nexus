@@ -1644,3 +1644,14 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - 在 macOS 目标 Clippy 预检中发现并修复 3 处跨平台问题。后台策略字段在非 Windows 目标保留为接口数据，两个导入模块的符号链接判断改为同时适配 Windows 重解析点和其他系统的符号链接。
 - 本机已完成发布前检查。前端格式、文档、九语翻译、292 项 Node 测试、Rust 格式、workspace Clippy、workspace 测试、第三方声明、发布版本核对和差异检查均通过。
 - 本机没有可用的 `aarch64-apple-darwin` Rust target。macOS 目标检查仍交由 GitHub Actions 做最终交叉目标验证。
+
+## 2026-12-26 0.8.7 本地测试包（已构建，未推送）
+
+- 已从 `v0.8.6` 本地准备 `v0.8.7`，当前本地标签指向提交 `98193306`。标签和提交均未推送，GitHub Release 未创建。
+- 已移除 Nexus 安装包对旧 `argus.exe` 的安装复制。新版安装目录的主程序为 `ArgusNexus.exe`，升级时仍会关闭并删除旧版遗留的 `argus.exe`，卸载时也会清理它。
+- x64 测试安装包：`target/release/bundle/nsis/Argus Nexus_0.8.7_x64-setup.exe`，11,567,506 字节，SHA-256 `29cfebef81e188cb2b2f0fcc2140cf74a183d129d02a4a22b344ff68a71d556b`。
+- 主程序：`target/release/ArgusNexus.exe`，40,570,368 字节，文件版本和产品版本均为 `0.8.7`，SHA-256 `f35ef4ee61529239ca7be315f393a3b9d72ff56df411892f7026b500c7c5ee23`。
+- 验证通过：与安装身份和打包流程相关的 Node 测试 19/19、`corepack pnpm docs:lint`（111 个 Markdown 文件、1,800 个 `docs/` 引用）、`git diff --check`。生成的 NSIS 脚本确认 `MAINBINARYNAME` 为 `ArgusNexus`、`LEGACYBINARYNAME` 为空，并只把主程序作为安装目录入口处理。
+- NSIS 仍有已有的 `SkipIfPassive` 未引用警告，退出码为 0。安装器未在开发机运行，因此没有本机安装、升级或卸载实测证据。
+- 初次构建曾发现打包脚本仍把内部构建文件 `argus.exe` 注入为兼容入口，该包已废弃。已修正脚本、补充测试并重建，以上哈希只对应修正版包。
+- 真实管理员隔离环境的 NTFS 快速扫描、特权授权回收和外部功耗仍未验证，原有性能限制继续保留。
