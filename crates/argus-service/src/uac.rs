@@ -33,6 +33,11 @@ pub(crate) enum Error {
 }
 
 pub(crate) fn run(req: &Request<'_>) -> Result<u32, Error> {
+    let process = launch(req)?;
+    wait(req, process)
+}
+
+pub(crate) fn launch(req: &Request<'_>) -> Result<Handle, Error> {
     let exe = wide(&req.exe.to_string_lossy());
     let parameters = wide(req.parameters);
     let directory = req.directory.map(|dir| wide(&dir.to_string_lossy()));
@@ -57,7 +62,10 @@ pub(crate) fn run(req: &Request<'_>) -> Result<u32, Error> {
     if info.hProcess == HANDLE::default() {
         return Err(Error::NoProcessHandle);
     }
-    let process = Handle(info.hProcess);
+    Ok(Handle(info.hProcess))
+}
+
+fn wait(req: &Request<'_>, process: Handle) -> Result<u32, Error> {
     if unsafe { WaitForSingleObject(process.0, req.timeout_ms) } != WAIT_OBJECT_0 {
         return Err(Error::Timeout);
     }

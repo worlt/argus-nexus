@@ -288,5 +288,11 @@
     "notReady": "L’autorisation de démarrage de l’administrateur n’est pas prête.",
     "taskRejected": "Le Planificateur de tâches Windows n’a pas pu créer la tâche de démarrage en tant qu’administrateur ; ce démarrage n’est donc pas activé. La protection des tâches planifiées dans un logiciel de sécurité tel que 360 peut en être responsable. Vérifiez le journal de blocage correspondant ; s’il identifie une opération d’{product}, autorisez cette modification et réessayez. Si aucun enregistrement correspondant n’existe, fournissez le journal de diagnostic {product}.",
     "revokedRestartFailed": "L’autorisation de démarrage en tant qu’administrateur a été révoquée. Ce processus conserve ses droits d’administrateur ; quittez puis rouvrez {product} pour l’exécuter avec des droits standard."
+  },
+  "spaceGrant": {
+    "title": "Espace disque",
+    "revoke": "Révoquer",
+    "onceConsent": "Autoriser ce compte à voir une fois les noms, chemins et tailles de tous les fichiers, y compris système et autres comptes ? Aucun contenu lu.",
+    "grantConsent": "Autoriser durablement ce compte à voir via le service les noms, chemins et tailles de tous les fichiers, y compris système et autres comptes ? Révocable dans Autorisations."
   }
 }
