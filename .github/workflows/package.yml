@@ -79,7 +79,7 @@ jobs:
         run: node scripts/build.mjs --installer --arch ${{ matrix.arch }}
       - name: Build previous Nexus filename layout for migration test
         run: node scripts/bundle.mjs --arch ${{ matrix.arch }} --legacy-nexus-name
-      - name: Upgrade the previous argus.exe layout to ArgusNexus.exe
+      - name: Upgrade to ArgusNexus.exe and remove the old entry
         run: |
           $meta = node --input-type=module -e "import { installerMetadata } from './scripts/lib/nexus-identity.mjs'; console.log(JSON.stringify(installerMetadata()));" | ConvertFrom-Json
           $old = Get-ChildItem "target/release/bundle/nsis/$($meta.artifactPrefix)_*_${{ matrix.arch }}-legacy-name-setup.exe" | Select-Object -First 1
@@ -102,6 +102,7 @@ jobs:
           foreach ($file in (@($meta.mainBinaryName, $meta.legacyBinaryName, "uninstall.exe") | Where-Object { $_ })) {
             if (-not (Test-Path (Join-Path $dir $file))) { throw "安装后缺少 $file" }
           }
+          if (Test-Path (Join-Path $dir "argus.exe")) { throw "The obsolete argus.exe entry remains after install or upgrade" }
           $entry = Get-ItemProperty $key
           if ($entry.DisplayVersion -ne $version) { throw "卸载项的版本是 $($entry.DisplayVersion)" }
           if ($entry.Publisher -ne $meta.publisher) { throw "卸载项的发布者是 $($entry.Publisher)" }

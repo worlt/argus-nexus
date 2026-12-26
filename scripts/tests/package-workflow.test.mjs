@@ -16,11 +16,11 @@ test("manual unsigned packages can be built for testing without enabling distrib
   assert.match(packageWorkflow, /argus-portable\.exe/);
   assert.match(packageWorkflow, /upload-artifact/);
   assert.match(packageWorkflow, /Build previous Nexus filename layout for migration test/);
-  assert.match(packageWorkflow, /Upgrade the previous argus\.exe layout to ArgusNexus\.exe/);
+  assert.match(packageWorkflow, /Upgrade to ArgusNexus\.exe and remove the old entry/);
   assert.match(packageWorkflow, /legacy-name-setup/);
+  assert.match(packageWorkflow, /obsolete argus\.exe entry remains after install or upgrade/);
   assert.match(packageWorkflow, /installerMetadata\(\)/);
   assert.match(packageWorkflow, /\$meta\.mainBinaryName/);
-  assert.match(packageWorkflow, /\$meta\.legacyBinaryName/);
 });
 
 test("public Release remains disabled until Nexus distribution is enabled", () => {

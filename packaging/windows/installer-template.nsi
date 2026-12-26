@@ -367,6 +367,17 @@ Section Install
     ; the running legacy main process and preserves existing shortcut targets.
     !insertmacro ARGUS_COPY_BINARY "${LEGACYBINARYNAME}" argus_legacy_retry argus_legacy_quit
   !endif
+  !if "${NEXUSIDENTITY}" == "true"
+    ; The previous Nexus package installed argus.exe as a compatibility entry.
+    ; Replace it through the same helper so a running old-name process is closed,
+    ; then remove the obsolete executable from the installation directory.
+    IfFileExists "$INSTDIR\argus.exe" argus_remove_old_entry 0
+    Goto argus_old_entry_removed
+    argus_remove_old_entry:
+      !insertmacro ARGUS_COPY_BINARY "argus.exe" argus_old_entry_retry argus_old_entry_quit
+      Delete "$INSTDIR\argus.exe"
+    argus_old_entry_removed:
+  !endif
   !insertmacro ARGUS_COPY_BINARY "${MAINBINARYNAME}.exe" argus_prepare_retry argus_prepare_quit
 
   ; Argus: the installer helper has copied the executable, with retry and native error logging.
@@ -489,6 +500,9 @@ Section Uninstall
   !if "${LEGACYBINARYNAME}" != ""
     !insertmacro CheckIfAppIsRunning "$INSTDIR\${LEGACYBINARYNAME}" "${PRODUCTNAME}"
   !endif
+  !if "${NEXUSIDENTITY}" == "true"
+    !insertmacro CheckIfAppIsRunning "$INSTDIR\argus.exe" "${PRODUCTNAME}"
+  !endif
 
   ; Close verified task manager interface copies before removing their files.
   ${If} $DeleteAppDataCheckboxState = 1
@@ -503,6 +517,10 @@ Section Uninstall
   !if "${LEGACYBINARYNAME}" != ""
     Delete "$INSTDIR\${LEGACYBINARYNAME}"
     Delete "$INSTDIR\${LEGACYBINARYNAME}.partial"
+  !endif
+  !if "${NEXUSIDENTITY}" == "true"
+    Delete "$INSTDIR\argus.exe"
+    Delete "$INSTDIR\argus.exe.partial"
   !endif
 
   ; Delete uninstaller

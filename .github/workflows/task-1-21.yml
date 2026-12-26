@@ -250,7 +250,7 @@ jobs:
             $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$dir" -WindowStyle Hidden -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "Nexus first installation failed with $($p.ExitCode)" }
             if (-not (Test-Path -LiteralPath (Join-Path $dir $metadata.mainBinaryName))) { throw "Installed application is missing" }
-            if (-not (Test-Path -LiteralPath (Join-Path $dir $metadata.legacyBinaryName))) { throw "Legacy compatibility executable is missing" }
+            if (Test-Path -LiteralPath (Join-Path $dir "argus.exe")) { throw "Obsolete argus.exe entry was installed" }
             if (-not (Test-Path -LiteralPath (Join-Path $dir "uninstall.exe"))) { throw "Uninstaller is missing" }
             if (-not (Test-Path -LiteralPath $uninstallKey)) { throw "Nexus uninstall entry is missing" }
             $serviceAfter = [bool](Get-Service -Name $serviceName -ErrorAction SilentlyContinue)
@@ -327,7 +327,7 @@ jobs:
               Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
             }
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
-            while ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath (Join-Path $dir $metadata.mainBinaryName)) -or (Test-Path -LiteralPath (Join-Path $dir $metadata.legacyBinaryName))) {
+            while ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath (Join-Path $dir $metadata.mainBinaryName))) {
               if ([DateTime]::UtcNow -ge $deadline) { throw "Uninstall did not remove $dir or $key" }
               Start-Sleep -Milliseconds 250
             }

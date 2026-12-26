@@ -111,6 +111,8 @@ test("installer metadata follows the active Nexus identity", () => {
   assert.equal(metadata.installationDirectory, contract.installationDirectory);
   assert.equal(metadata.artifactPrefix, contract.productName);
   assert.match(metadata.uninstallKey, /\\Argus Nexus$/u);
+  assert.equal(metadata.mainBinaryName, "ArgusNexus.exe");
+  assert.equal(metadata.legacyBinaryName, null);
   assert.equal(contract.activeIdentitySource, "nexus");
 });
 
