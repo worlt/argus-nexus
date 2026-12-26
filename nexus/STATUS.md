@@ -7,7 +7,7 @@
 - 验证通过：`cargo check --locked --offline -p argus --bin argus`，定向 Clippy，`argus-view-logic` 237 项，`argus` 空间扫描相关 2 项，`node scripts/ui-steps.mjs disk-space`，`corepack pnpm docs:lint` 和 `git diff --check`。
 - Release 产物已重新核对。主程序 40,558,080 字节，SHA-256 为 `566faf461e4d72dc3eec80a4c5ba9908616a1ec0c87465ae8de69427488ef493`。安装包 11,563,590 字节，SHA-256 为 `b3c05efa1b59e75bfc982e88fad3ae6953bd8776b4feb687525402f1059e245a`。基线分别为 40,303,104 字节和 11,484,222 字节。
 - 性能记录：`space-final-fluid2` CPU 约 +8.9%，界面线程约 +16.6%，私有内存约 +0.7%。`space-final-lifecycle` 隐藏阶段 CPU 为 0，隐藏私有内存约高出 4.8 MiB。恢复阶段差异方向不完全一致，当前不把这组结果写成整体性能回归已解决。
-- 未覆盖真实管理员隔离环境的 NTFS 快速扫描、真实个人磁盘、特权服务安装与启动、实际功耗和百万级文件的峰值内存。安装包只完成构建，没有在开发机运行。当前工作区只保留 5 份文档改动，代码已本地提交，暂不推送。
+- 未覆盖真实管理员隔离环境的 NTFS 快速扫描、真实个人磁盘、特权服务安装与启动、实际功耗和百万级文件的峰值内存。安装包只完成构建，没有在开发机运行。代码和文档均已本地提交，暂不推送。
 
 ## 2026-12-23 官网文档品牌名称核查与修复
 
