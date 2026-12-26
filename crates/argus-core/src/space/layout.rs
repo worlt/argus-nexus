@@ -152,12 +152,8 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 if size > i64::MAX as u64 || eof > i64::MAX as u64 {
                     return Err(invalid_data(line!()));
                 }
-                if word(s, 8)? as u32
-                    & (STREAM_LAYOUT_ENTRY_RESIDENT | STREAM_LAYOUT_ENTRY_NO_CLUSTERS_ALLOCATED)
-                    == 0
-                {
-                    allocated = allocated.saturating_add(size)
-                }
+                // Match FILE_ID_BOTH_DIR_INFO::AllocationSize, including resident streams.
+                allocated = allocated.saturating_add(size);
                 logical = logical.saturating_add(eof);
             }
             if step == 0 {
@@ -323,8 +319,10 @@ mod tests {
             assert!(parse(&b[..i], &mut c).is_err())
         }
         b[96] = STREAM_LAYOUT_ENTRY_RESIDENT as u8;
-        assert_eq!(parse(&b, &mut c).unwrap()[0].allocated, 0);
+        b[104..112].copy_from_slice(&64u64.to_le_bytes());
+        assert_eq!(parse(&b, &mut c).unwrap()[0].allocated, 64);
         b[96] = STREAM_LAYOUT_ENTRY_NO_CLUSTERS_ALLOCATED as u8;
+        b[104..112].copy_from_slice(&0u64.to_le_bytes());
         let sparse = parse(&b, &mut c).unwrap();
         assert_eq!((sparse[0].allocated, sparse[0].logical), (0, 9999));
         b[96] = 0;
