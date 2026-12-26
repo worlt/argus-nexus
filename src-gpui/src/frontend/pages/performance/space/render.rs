@@ -157,8 +157,8 @@ impl Desktop {
             .gap(px(12.))
             .text_size(theme::font(13.))
             .text_color(p.ink);
-        let busy = s.job.is_some();
-        let running = s.job.as_ref().is_some_and(|j| j.scanning);
+        let busy = s.fixture_progress.is_some() || s.job.is_some();
+        let running = s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning);
         let mut controls = row();
         let button = |k, a, on| self.space_button(k, a, on, cx);
         if !s.visible {
@@ -211,9 +211,11 @@ impl Desktop {
             }
         }
         if running {
-            let j = s.job.as_ref().unwrap();
-            let paused = j.paused();
-            let files = j.count();
+            let paused = s.job.as_ref().is_some_and(|j| j.paused());
+            let files = s
+                .fixture_progress
+                .or_else(|| s.job.as_ref().map(|j| j.count()))
+                .unwrap_or_default();
             controls = controls
                 .child(word(if paused { "paused" } else { "scanning" }))
                 .child(tr!(

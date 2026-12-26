@@ -32,6 +32,11 @@ impl Desktop {
                 }
             }
         }
+        if self.options.fixture.is_some()
+            && let Some(files) = control["spaceProgress"].as_u64()
+        {
+            self.space_test_progress(files, cx);
+        }
         // A sample made up from the current one (fixture only), accepted as a
         // collected one: taken `at` ms from now on the wall clock, with `set`
         // replacing values by JSON pointer. The first one starts the chart

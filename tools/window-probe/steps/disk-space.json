@@ -12,6 +12,7 @@
     {"control":{"device":"disk:1"},"wait":350,"inspect":"layout","label":"away","expect":{"performance.space.visible":false},"capture":"other-disk"},
     {"control":{"device":"disk:0"},"wait":350,"inspect":"layout","label":"retained","expect":{"performance.space.visible":true,"performance.space.rows":5}},
     {"control":{"keys":["1"]},"wait":300,"inspect":"layout","label":"back","expect":{"performance.space.rows":9}},
+    {"control":{"spaceProgress":3840},"wait":300,"inspect":"layout","label":"scanning-progress","expect":{"performance.space.visible":true,"performance.space.running":true,"performance.space.files":3840},"capture":"scanning-progress"},
     {"probe":"size 650 560","wait":700,"capture":"narrow"},
     {"control":{"preference":{"diskPage":"details"}},"wait":300,"inspect":"layout","label":"details","expect":{"performance.space.visible":false,"performance.diskDetails.disk":0},"capture":"old-details"}
   ]
