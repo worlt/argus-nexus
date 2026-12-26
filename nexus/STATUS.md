@@ -1,3 +1,13 @@
+## 2026-12-26 隔离特权服务验收（通过，部分覆盖仍保留）
+
+- Actions run `51955552310` 基于 `23cec9b62ebb832efda812b1a994ef6624063c8d`，包构建、管理员特权场景、注册实机测试和 coverage 汇总全部成功。仅操作 `worlt/argus-nexus` 自有仓库及一次性 runner，没有向上游推送。
+- 管理员隔离验收覆盖服务安装、更新、注入 SCM 禁用造成的更新失败、服务映像哈希和文件身份回滚、服务恢复、授权记录丢失后的 repair、IFEO 外部值冲突保护、IFEO 恢复被 ACL 拒绝后的故障留档与重试、另一账户仍引用时保留服务、释放最后引用后删除服务。
+- 受限子令牌下的数据清理通过，Nexus 本地及漫游数据清理完成，联接点已移除且外部目标保留。临时标准账户的计划任务撤销测试通过，账户已删除。其余实际执行的注册实机测试组均通过。
+- 同次 live-tests 的 `space::tests::lab_fast_volume` 跳过，因为该 workflow 没有创建独立 VHDX。独立 VHDX 测试已由 run `51953882624` 完成并通过。
+- 本机 `cargo test --locked --offline -p argus-service` 通过，311 passed、25 ignored、0 failed。旧终端初始缺少 Rust PATH，按全局环境记录点源 `C:/Users/worlt/.config/dev-environment/Use-ArgusBuildEnvironment.ps1` 后运行成功。
+- Actions coverage 保持 `fullTaskAccepted=false`。跨账户管理员任务授权/撤销、多副本撤销、交互式拆分令牌、部分安装失败场景和 PawnIO 硬件冲突仍未完整验收。外接功耗设备未提供，无法完成整机或扫描阶段功率实测。
+- 报告制品下载在被忽略的 `target/task-1-21-51955552310-artifacts/`，不纳入 Git。
+
 ## 2026-12-26 本机普通权限补充核验
 
 - 测试在 Medium 完整性级别运行，Administrators 组为 deny-only。应用层普通空间任务测试 4/4，核心空间测试 10 项通过、3 项忽略。核心扫描的 `generated_tree` 显式运行 4 次，每次对 4,096 文件、64 子目录扫描三轮，12 轮为 3.68–6.82 ms，逻辑空间 4,194,304 字节、分配空间 16,777,216 字节。临时测试树由用例清理。
