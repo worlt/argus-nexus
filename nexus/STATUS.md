@@ -1664,3 +1664,7 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - UI 步骤仍使用隔离模拟数据，没有把它当作真实扫描证据。错误 13 具体来自 NTFS 布局校验或授权读取的哪一支仍未证明。当前机器只有 `C:` NTFS 卷，普通权限无法挂载临时 VHDX 测试卷，因此没有运行真实管理员授权扫描，也没有扫描 `C:` 或个人磁盘，未修改解析器的安全验证规则。
 - 本轮 UI 验证与文档更新已由 `d5e176d8` 本地提交，未推送。
 - 全仓格式检查仍报告既有 `crates/argus-app/src/config.rs` 差异。本次只对受影响的前端 Rust 文件执行格式化，没有整理无关文件。
+- 为真实复现准备了测试专用诊断：测试构建在布局校验拒绝数据时打印 `layout.rs` 行号，在 Windows API 返回 13 时打印调用阶段，正式构建不输出这些信息。`space::tests::lab_fast_volume` 已登记为 `NTFS fast volume` 实机测试组。
+- 新增手动工作流 `.github/workflows/space-fast-volume.yml`，在一次性 Windows runner 上创建并格式化独立 NTFS VHDX，核对测试盘符对应这块虚拟盘，只将该盘符传给测试，结束时卸载并删除虚拟盘。VHDX 文件位于 runner 临时目录，扫描目标是新挂载的虚拟盘，不是 runner 的 C:。
+- 本地验证：对应 Node 测试 7/7、全量 Node 测试 300/300、`cargo check --locked --offline -p argus-core`、`space::layout::tests::layout_and_truncation` 和目标 Rust 文件格式检查通过。工作流 YAML 和其中 PowerShell 步骤均通过本机解析。
+- 真实 `lab_fast_volume` 尚未运行。工作流改动尚未推送，按用户要求不推送；没有扫描 C: 或个人磁盘。后续需用户明确允许推送后，在 GitHub Actions 手动运行该工作流。

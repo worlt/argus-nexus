@@ -5,7 +5,7 @@
 // The nightly workflow runs it on its runners; in a lab VM set
 // ARGUS_DISPOSABLE_MACHINE=1.
 //
-//   node scripts/live-tests.mjs [GROUP…] [--second-volume <folder>] [--output <folder>] [--list]
+//   node scripts/live-tests.mjs [GROUP…] [--second-volume <folder>] [--space-test-drive <letter>] [--output <folder>] [--list]
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, parse, resolve } from "node:path";
@@ -62,8 +62,15 @@ const facts = {
           filterAdministratorToken: registryValue(policies, "FilterAdministratorToken"),
           sid: currentSid(),
         }),
-  values: { account: process.env.USERNAME, secondVolume: secondVolume() },
-  missing: { secondVolume: "needs a second writable volume; this machine has only the one %TEMP% is on" },
+  values: {
+    account: process.env.USERNAME,
+    secondVolume: secondVolume(),
+    spaceTestDrive: option("--space-test-drive"),
+  },
+  missing: {
+    secondVolume: "needs a second writable volume; this machine has only the one %TEMP% is on",
+    spaceTestDrive: "needs an explicitly prepared disposable NTFS volume",
+  },
 };
 const runnable = chosen.filter((group) => !unmet(group, { ...facts, values: { ...facts.values, argus: "later" } }));
 if (placeholders(runnable).has("argus")) {

@@ -68,7 +68,7 @@ test("a group runs only its ignored tests, exactly and one at a time", () => {
   assert.deepEqual(cargoArgs(group), ["test", "--locked", "-p", "argus-core", "--lib", "--", "--ignored", "--exact", "--test-threads=1", "a::b", "c"]);
   assert.deepEqual(environmentOf(group, { argus: "D:\\a\\argus.exe" }), { X: "D:\\a\\argus.exe", Y: "plain" });
   assert.throws(() => environmentOf(group, {}), /no value for \{argus\}/);
-  assert.deepEqual([...placeholders(GROUPS)].sort(), ["account", "argus", "secondVolume"]);
+  assert.deepEqual([...placeholders(GROUPS)].sort(), ["account", "argus", "secondVolume", "spaceTestDrive"]);
 });
 
 test("outcomes come from libtest's lines; a test that never ran is missing", () => {
@@ -133,10 +133,16 @@ test("a child's output between a test's name and its result does not hide the re
 });
 
 test("groups that this machine cannot run say why", () => {
-  const facts = { elevated: true, splitToken: false, values: { account: "a" }, missing: { secondVolume: "no second volume" } };
+  const facts = {
+    elevated: true,
+    splitToken: false,
+    values: { account: "a" },
+    missing: { secondVolume: "no second volume", spaceTestDrive: "needs an explicitly prepared disposable NTFS volume" },
+  };
   assert.match(unmet({ requires: ["standard rights"] }, facts), /elevated/);
   assert.match(unmet({ requires: ["split token"] }, facts), /split token/);
   assert.equal(unmet({ env: { X: "{secondVolume}" } }, facts), "no second volume");
+  assert.equal(unmet({ env: { X: "{spaceTestDrive}" } }, facts), "needs an explicitly prepared disposable NTFS volume");
   assert.equal(unmet({ env: { X: "{account}" } }, facts), null);
   assert.equal(unmet({ requires: ["split token"] }, { ...facts, splitToken: true }), null);
 });

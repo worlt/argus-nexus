@@ -8,8 +8,16 @@
 //
 // Values in braces are filled in by the runner: {argus} the development
 // build of argus.exe, {account} the current account, {secondVolume} a
-// writable folder on another volume than %TEMP%.
+// writable folder on another volume than %TEMP%, {spaceTestDrive} a dedicated
+// disposable NTFS drive letter.
 export const GROUPS = [
+  {
+    name: "NTFS fast volume",
+    about: "fast NTFS layout scan of an isolated disposable test volume",
+    cargo: ["-p", "argus-core", "--lib"],
+    tests: ["space::tests::lab_fast_volume"],
+    env: { ARGUS_SPACE_TEST_DRIVE: "{spaceTestDrive}" },
+  },
   {
     name: "collectors",
     about: "processes, GPUs, disks, sensors, CPU counters and leak findings read from this machine",
