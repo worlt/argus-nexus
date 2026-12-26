@@ -126,11 +126,23 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             let s = tail(f, at)?;
             let step = word(s, 4)?;
             let identifier = word(s, 44)?;
-            if word(s, 0)? != 2
-                || !identifier.is_multiple_of(2)
-                || identifier > s.len() - 48
-                || (step != 0 && step < 48 + identifier)
-            {
+            let bad_type = word(s, 0)? != 2;
+            let bad_identifier_alignment = !identifier.is_multiple_of(2);
+            let bad_identifier_bounds = identifier > s.len() - 48;
+            let bad_step = step != 0 && step < 48 + identifier;
+            if bad_type || bad_identifier_alignment || bad_identifier_bounds || bad_step {
+                #[cfg(test)]
+                eprintln!(
+                    "NTFS stream layout rejected: type={}, step={}, identifier={}, buffer_len={}, bad_type={}, bad_identifier_alignment={}, bad_identifier_bounds={}, bad_step={}",
+                    word(s, 0).unwrap_or(u32::MAX),
+                    step,
+                    identifier,
+                    s.len(),
+                    bad_type,
+                    bad_identifier_alignment,
+                    bad_identifier_bounds,
+                    bad_step,
+                );
                 return Err(invalid_data(line!()));
             }
             if word(s, 36)? == 0x80 {
