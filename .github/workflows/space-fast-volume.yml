@@ -1,0 +1,100 @@
+name: NTFS fast-volume diagnosis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: space-fast-volume-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan a disposable NTFS virtual disk
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Create an isolated NTFS test volume
+        id: volume
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vhdPath = Join-Path $env:RUNNER_TEMP 'argus-space-test.vhdx'
+          if (Test-Path -LiteralPath $vhdPath) { throw 'Refusing to reuse an existing test VHDX' }
+          $letter = @('R','S','T','U','V','W','X','Y','Z') | Where-Object { -not (Test-Path -LiteralPath "${_}:\") } | Select-Object -First 1
+          if (-not $letter) { throw 'No unused drive letter is available in the test range' }
+          "ARGUS_SPACE_VHD=$vhdPath" | Add-Content -Encoding utf8 $env:GITHUB_ENV
+          $commands = @"
+          create vdisk file="$vhdPath" maximum=256 type=expandable
+          select vdisk file="$vhdPath"
+          attach vdisk
+          create partition primary
+          format fs=ntfs quick label=ArgusSpaceTest
+          assign letter=$letter
+          exit
+          "@
+          $diskpartFile = Join-Path $env:RUNNER_TEMP 'argus-space-diskpart.txt'
+          Set-Content -LiteralPath $diskpartFile -Value $commands -Encoding ascii
+          $diskpartOutput = & diskpart.exe /s $diskpartFile 2>&1
+          $diskpartOutput | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "DiskPart exited with $LASTEXITCODE" }
+          $image = Get-DiskImage -ImagePath $vhdPath -ErrorAction Stop
+          if (-not $image.Attached) { throw 'The dedicated test VHDX did not attach' }
+          $disk = $image | Get-Disk -ErrorAction Stop
+          $partition = Get-Partition -DriveLetter $letter -ErrorAction Stop
+          if ($partition.DiskNumber -ne $disk.Number) { throw 'The selected drive letter is not on the owned test VHDX' }
+          $volume = Get-Volume -DriveLetter $letter -ErrorAction Stop
+          if ($volume.FileSystem -ne 'NTFS') { throw "Test volume is $($volume.FileSystem), expected NTFS" }
+          $sentinel = "${letter}:\agn-space-fixture.bin"
+          [IO.File]::WriteAllBytes($sentinel, [byte[]](1..64))
+          "letter=$letter" | Add-Content -Encoding utf8 $env:GITHUB_OUTPUT
+          "### Isolated NTFS volume`n`nCreated and formatted a 256 MiB expandable VHDX as ${letter}: for the single registered fast-volume test." | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: Run the registered fast-volume test
+        env:
+          TEST_DRIVE: ${{ steps.volume.outputs.letter }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:ARGUS_DISPOSABLE_MACHINE = '1'
+          node scripts/live-tests.mjs 'NTFS fast volume' --space-test-drive $env:TEST_DRIVE --output target/space-fast-volume
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Detach and remove the disposable test volume
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vhdPath = $env:ARGUS_SPACE_VHD
+          if ($vhdPath -and (Test-Path -LiteralPath $vhdPath)) {
+            $image = Get-DiskImage -ImagePath $vhdPath -ErrorAction SilentlyContinue
+            if ($image -and $image.Attached) {
+              $diskpartFile = Join-Path $env:RUNNER_TEMP 'argus-space-detach.txt'
+              @("select vdisk file=`"$vhdPath`"", 'detach vdisk', 'exit') | Set-Content -LiteralPath $diskpartFile -Encoding ascii
+              & diskpart.exe /s $diskpartFile
+              if ($LASTEXITCODE -ne 0) { throw "Could not detach the owned test VHDX, DiskPart exited with $LASTEXITCODE" }
+            }
+            Remove-Item -LiteralPath $vhdPath -Force
+          }
+
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ntfs-fast-volume-${{ github.run_id }}
+          path: target/space-fast-volume
+          if-no-files-found: warn
+          retention-days: 7

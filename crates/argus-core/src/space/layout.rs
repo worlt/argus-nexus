@@ -11,8 +11,27 @@ use windows::Win32::{
         Ioctl::*,
     },
 };
+fn invalid_data(line: u32) -> u32 {
+    #[cfg(test)]
+    eprintln!("NTFS layout rejected at layout.rs:{line}");
+    #[cfg(not(test))]
+    let _ = line;
+    13
+}
+fn traced_error(stage: &str, error: u32) -> u32 {
+    #[cfg(test)]
+    if error == 13 {
+        eprintln!("NTFS fast scan returned error 13 from {stage}");
+    }
+    #[cfg(not(test))]
+    let _ = stage;
+    error
+}
 fn bytes<const N: usize>(b: &[u8], i: usize) -> Result<[u8; N]> {
-    b.get(i..i + N).ok_or(13u32)?.try_into().map_err(|_| 13)
+    b.get(i..i + N)
+        .ok_or_else(|| invalid_data(line!()))?
+        .try_into()
+        .map_err(|_| invalid_data(line!()))
 }
 fn word(b: &[u8], i: usize) -> Result<usize> {
     Ok(u32::from_le_bytes(bytes(b, i)?) as usize)
@@ -21,7 +40,7 @@ fn long(b: &[u8], i: usize) -> Result<u64> {
     Ok(u64::from_le_bytes(bytes(b, i)?))
 }
 fn tail(b: &[u8], offset: usize) -> Result<&[u8]> {
-    b.get(offset..).ok_or(13)
+    b.get(offset..).ok_or_else(|| invalid_data(line!()))
 }
 fn root(id: u64) -> bool {
     id & 0x0000_ffff_ffff_ffff == 5
@@ -29,23 +48,23 @@ fn root(id: u64) -> bool {
 fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
     let count = word(b, 0)?;
     if count > b.len() / 40 || (count != 0 && word(b, 4)? < 16) {
-        return Err(13);
+        return Err(invalid_data(line!()));
     }
     let mut out = Vec::with_capacity(count);
     let mut file = tail(b, word(b, 4)?)?;
     for i in 0..count {
         let next = word(file, 4)?;
         if word(file, 0)? != 1 || (i + 1 < count && next < 40) {
-            return Err(13);
+            return Err(invalid_data(line!()));
         }
         let f = if next == 0 {
             file
         } else {
-            file.get(..next).ok_or(13u32)?
+            file.get(..next).ok_or_else(|| invalid_data(line!()))?
         };
         file = tail(file, next)?;
         if f.len() < 40 {
-            return Err(13);
+            return Err(invalid_data(line!()));
         }
         let id = long(f, 16)?;
         let attr = word(f, 12)? as u32;
@@ -57,7 +76,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
         let mut name = None;
         while at != 0 {
             if at < 40 {
-                return Err(13);
+                return Err(invalid_data(line!()));
             }
             let n = tail(f, at)?;
             let step = word(n, 0)?;
@@ -67,9 +86,9 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             {
                 let len = word(n, 16)?;
                 if !len.is_multiple_of(2) || len > 510 || (step != 0 && step < 24 + len) {
-                    return Err(13);
+                    return Err(invalid_data(line!()));
                 }
-                let raw = n.get(24..24 + len).ok_or(13u32)?;
+                let raw = n.get(24..24 + len).ok_or_else(|| invalid_data(line!()))?;
                 let units: Vec<_> = raw
                     .as_chunks::<2>()
                     .0
@@ -89,9 +108,9 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 break;
             }
             if step < 24 {
-                return Err(13);
+                return Err(invalid_data(line!()));
             }
-            at = at.checked_add(step).ok_or(13u32)?;
+            at = at.checked_add(step).ok_or_else(|| invalid_data(line!()))?;
         }
         let Some((parent, name)) = name else {
             stats.skipped += 1;
@@ -102,7 +121,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
         let mut logical = 0u64;
         while at != 0 {
             if at < 40 {
-                return Err(13);
+                return Err(invalid_data(line!()));
             }
             let s = tail(f, at)?;
             let step = word(s, 4)?;
@@ -112,13 +131,13 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 || identifier > s.len() - 48
                 || (step != 0 && step < 48 + identifier)
             {
-                return Err(13);
+                return Err(invalid_data(line!()));
             }
             if word(s, 36)? == 0x80 {
                 let size = long(s, 16)?;
                 let eof = long(s, 24)?;
                 if size > i64::MAX as u64 || eof > i64::MAX as u64 {
-                    return Err(13);
+                    return Err(invalid_data(line!()));
                 }
                 if word(s, 8)? as u32
                     & (STREAM_LAYOUT_ENTRY_RESIDENT | STREAM_LAYOUT_ENTRY_NO_CLUSTERS_ALLOCATED)
@@ -132,9 +151,9 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 break;
             }
             if step < 48 {
-                return Err(13);
+                return Err(invalid_data(line!()));
             }
-            at = at.checked_add(step).ok_or(13u32)?;
+            at = at.checked_add(step).ok_or_else(|| invalid_data(line!()))?;
         }
         out.push(Item {
             id,
@@ -155,7 +174,10 @@ pub fn fast(
     mut connected: impl FnMut() -> bool,
     mut batch: impl FnMut(Vec<Item>) -> Result<()>,
 ) -> Result<Counts> {
-    let volume = Drive::read(letter)?.ntfs.ok_or(50u32)?;
+    let volume = Drive::read(letter)
+        .map_err(|error| traced_error("Drive::read", error))?
+        .ntfs
+        .ok_or(50u32)?;
     if &volume != expected {
         return Err(1167);
     }
@@ -164,11 +186,11 @@ pub fn fast(
         .custom_flags(FILE_FLAG_OVERLAPPED.0)
         .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
         .open(volume.guid.trim_end_matches('\\'))
-        .map_err(|e| e.raw_os_error().unwrap_or(31) as u32)?;
+        .map_err(|e| traced_error("open volume GUID", e.raw_os_error().unwrap_or(31) as u32))?;
     let handle = HANDLE(file.as_raw_handle());
     let mut serial = 0;
     unsafe { GetVolumeInformationByHandleW(handle, None, Some(&mut serial), None, None, None) }
-        .map_err(code)?;
+        .map_err(|error| traced_error("GetVolumeInformationByHandleW", code(error)))?;
     if serial != volume.serial {
         return Err(1167);
     }
@@ -182,8 +204,10 @@ pub fn fast(
     let mut buf = vec![0u8; 512 * 1024];
     let mut stats = Counts::default();
     let mut previous = None;
-    let event =
-        crate::util::OwnedHandle(unsafe { CreateEventW(None, false, false, None) }.map_err(code)?);
+    let event = crate::util::OwnedHandle(
+        unsafe { CreateEventW(None, false, false, None) }
+            .map_err(|error| traced_error("CreateEventW", code(error)))?,
+    );
     loop {
         if !connected() {
             return Err(995);
@@ -205,13 +229,14 @@ pub fn fast(
                 Some(&mut ov),
             )
         }
-        .map_err(code);
+        .map_err(|error| traced_error("FSCTL_QUERY_FILE_LAYOUT", code(error)));
         if r == Err(ERROR_IO_PENDING.0) {
             let started = std::time::Instant::now();
             loop {
                 let wait = unsafe { WaitForSingleObject(event.0, 250) };
                 if wait == WAIT_OBJECT_0 {
-                    r = unsafe { GetOverlappedResult(handle, &ov, &mut used, false) }.map_err(code);
+                    r = unsafe { GetOverlappedResult(handle, &ov, &mut used, false) }
+                        .map_err(|error| traced_error("GetOverlappedResult", code(error)));
                     break;
                 }
                 let timeout = started.elapsed().as_secs() >= 25;
@@ -233,13 +258,15 @@ pub fn fast(
         if used == 0 {
             break;
         }
-        let data = buf.get(..used as usize).ok_or(13u32)?;
+        let data = buf
+            .get(..used as usize)
+            .ok_or_else(|| invalid_data(line!()))?;
         if word(data, 0)? == 0 {
             break;
         }
         let first = long(tail(data, word(data, 4)?)?, 16)?;
         if previous == Some(first) {
-            return Err(13);
+            return Err(invalid_data(line!()));
         }
         previous = Some(first);
         batch(parse(data, &mut stats)?)?;

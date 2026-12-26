@@ -840,5 +840,8 @@ Task 1.21 部分通过但完整验收仍有真实环境覆盖缺口。最新补�
 - [x] 快速扫描错误 13 改为专门提示，并给出刷新已保存授权或使用普通扫描的路径；所有扫描数据边界校验保持不变。
 - [x] `cargo check --locked --offline -p argus --bin argus`、定向 Clippy、`node scripts/ui-steps.mjs disk-space`、`pnpm test`（300 项）和 `git diff --check` 通过。
 - [x] 界面步骤使用隔离模拟结果补充运行中的扫描画面；`scanning-progress.png` 已目视核对色块进度、文件数和提示文案。该证据不访问真实文件系统。
-- [ ] 错误 13 的底层返回点尚未证实。普通开发环境没有专用 NTFS 快速扫描测试卷，未对 C: 或个人磁盘执行扫描；需要专用隔离卷复现后再修解析器或授权读取。
+- [x] 为真实实测准备错误来源诊断，测试构建会报告解析校验源代码行号或返回 13 的 Windows API 阶段；正式构建不输出诊断。
+- [x] 登记 `space::tests::lab_fast_volume` 并准备手动 GitHub Actions 工作流，使用一次性 runner 的独立 NTFS VHDX，只扫描新建测试卷并在结束时清理。
+- [ ] 错误 13 的底层返回点尚未证实。工作流仍只在本地且本轮禁止推送，所以真实管理员隔离测试未运行；没有扫描 C: 或个人磁盘。后续需用户明确允许推送后手动运行工作流，再据证据决定是否修解析器或授权读取。
+- [x] 本地验证：Node 全量测试 300/300、`cargo check --locked --offline -p argus-core`、`space::layout::tests::layout_and_truncation`、目标文件 rustfmt、工作流 YAML/PowerShell 解析和 `git diff --check` 通过。
 - `cargo fmt --all -- --check` 仍被既有 `crates/argus-app/src/config.rs` 格式差异挡住；本次改动文件已单独 rustfmt，未改无关文件。
