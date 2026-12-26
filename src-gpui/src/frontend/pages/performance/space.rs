@@ -36,6 +36,7 @@ pub(in crate::frontend) struct State {
     confirm: bool,
     grants: Option<Vec<Grant>>,
     visible: bool,
+    fixture_progress: Option<u64>,
 }
 impl State {
     fn start(&mut self, req: Request) {
@@ -57,6 +58,7 @@ impl State {
         self.confirm = false;
         self.error = None;
         self.check_quick = false;
+        self.fixture_progress = None;
         self.dir = 0;
         self.tab = Tab::Contents;
         self.selected = None;
@@ -214,7 +216,21 @@ impl Desktop {
             return Value::Null;
         };
         json!({"visible":s.visible, "rows":s.len(), "inside":s.dir!=0, "selected":s.selected,
-        "confirm":s.confirm,"drives":s.drives.len(), "tab":match s.tab {Tab::Contents=>1,Tab::Largest=>2,Tab::Types=>3}})
+        "confirm":s.confirm,"drives":s.drives.len(), "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
+        "files":s.fixture_progress.or_else(|| s.job.as_ref().map(|j| j.count())),
+        "tab":match s.tab {Tab::Contents=>1,Tab::Largest=>2,Tab::Types=>3}})
+    }
+
+    pub(crate) fn space_test_progress(&mut self, files: u64, cx: &mut Context<Self>) {
+        if self.options.fixture.is_none() {
+            return;
+        }
+        let Some(s) = &mut self.perf.space else {
+            return;
+        };
+        s.reset();
+        s.fixture_progress = Some(files);
+        cx.notify();
     }
     pub(in crate::frontend) fn pause_space(&mut self) {
         if let Some(s) = &mut self.perf.space {
@@ -285,6 +301,9 @@ impl Desktop {
         };
         if !w.is_visible().unwrap_or(false) {
             self.perf.space = None;
+            return;
+        }
+        if s.fixture_progress.is_some() {
             return;
         }
         let Some(j) = &s.job else { return };

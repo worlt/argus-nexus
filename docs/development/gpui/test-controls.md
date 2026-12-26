@@ -135,6 +135,7 @@
 | `chartTime` | 把图表时钟停在该时刻并推进一帧 |
 | `fullPaint` | `true`：下一帧不用渲染缓存，完整重绘 |
 | `freezeChartGroups` | 冻结这些组的图表；空数组解除 |
+| `spaceProgress` | 仅隔离磁盘空间 UI 步骤使用。注入固定的扫描文件数，显示扫描中的进度色块，不创建扫描线程、不访问文件系统 |
 
 各控制的取值：
 
@@ -154,6 +155,7 @@
 - `restored`：`{ "from", "firstShow", "awayMs" }`，用于核对页面策略。
 - `chartTime`：数值，输出 `ui-chart-step`。
 - `freezeChartGroups`：组为 `vitals`、`details`、`other`。
+- `spaceProgress`：非负整数，仅在模拟快照下生效。它只驱动空间分析页面的隔离进度画面，不能用于实时数据或生产运行。
 
 `sample` 首次发送后，曲线开始随时间滚动。控制只含 `sample` 时，只重绘随采样变化的区域，与真实采样相同。
 
