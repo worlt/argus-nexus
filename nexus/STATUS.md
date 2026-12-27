@@ -1,9 +1,11 @@
-## 2026-12-27 x64 测试安装包（待用户安装）
+## 2026-12-27 修复选择文件夹后空间分析空白
 
-- 基于当前 `main` 提交 `404855287a059fd54e1c99d0ac7afeecde1069e8` 生成未签名 x64 NSIS 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.7+1953.g4048552_x64-setup.exe`。
-- 文件大小 11,581,318 字节，SHA-256：`B9ABE58ECFF35BC4DD39374B74D4147B4016442875D9D61D15FB019AF2FDCB94`。Authenticode 状态为 `NotSigned`。
-- `node scripts/build.mjs --installer --arch x64` 成功，`node --test scripts/tests/bundle.test.mjs` 5/5 通过。NSIS 输出一条未引用 `SkipIfPassive` 函数警告，未影响构建结果。
-- 安装包未在开发机运行或安装，未推送、未发布。待用户自行安装体验。
+- 用户反馈点击空间分析里的“选择文件夹”后主体变为空白。定位到原生文件夹选择期间主窗口可能暂时不可见，`space_tick` 会清掉整个空间分析状态，导致返回时只剩空视图。
+- 现在文件夹选择请求仍在等待时保留页面状态；其它窗口隐藏场景仍会清理空间分析状态。
+- 基于代码提交 `92f49b9c83705fa6bb1799fb7bbbf2c1f398224f` 生成 x64 未签名安装包：`target/release/bundle/nsis/Argus Nexus_0.8.7+1955.g92f49b9_x64-setup.exe`。
+- 文件大小 11,581,848 字节，SHA-256：`4B5F3F90D324200C9C6495545CDAA53C50AF597EC92A85DBD3BA4818763F7ED1`，Authenticode 状态 `NotSigned`。
+- 回归单测 1/1、隔离 `disk-space` UI 步骤、定向 Clippy、Rust 格式检查、打包脚本测试 5/5 通过。真实系统文件夹选择器未在开发机操作；待用户安装验证。
+- 安装包未在开发机运行或安装，未推送、未发布。NSIS 保留一条未引用 `SkipIfPassive` 函数警告。
 
 ## 2026-12-27 空间分析文件类型筛选与树图高亮
 
