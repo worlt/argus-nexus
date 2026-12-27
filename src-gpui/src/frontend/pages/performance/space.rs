@@ -29,6 +29,8 @@ pub(in crate::frontend) struct State {
     grant_error: Option<u32>,
     dir: u32,
     selected: Option<usize>,
+    type_filter: Option<String>,
+    filtered_files: Option<Vec<u32>>,
     tab: Tab,
     scroll: UniformListScrollHandle,
     elapsed: u64,
@@ -64,6 +66,8 @@ impl State {
         self.dir = 0;
         self.tab = Tab::Contents;
         self.selected = None;
+        self.type_filter = None;
+        self.filtered_files = None;
         self.elapsed = 0;
         self.scroll = UniformListScrollHandle::new();
     }
@@ -144,14 +148,17 @@ impl State {
         let Some(r) = &self.report else { return 0 };
         match self.tab {
             Tab::Contents => r.children(self.dir).len(),
-            Tab::Largest => r.files.len(),
+            Tab::Largest => self.filtered_files.as_ref().map_or(r.files.len(), Vec::len),
             Tab::Types => r.types.len(),
         }
     }
     fn id(&self, rank: usize) -> Option<u32> {
         match self.tab {
             Tab::Contents => self.report.as_ref()?.children(self.dir).get(rank).copied(),
-            Tab::Largest => self.report.as_ref()?.files.get(rank).copied(),
+            Tab::Largest => match &self.filtered_files {
+                Some(files) => files.get(rank).copied(),
+                None => self.report.as_ref()?.files.get(rank).copied(),
+            },
             Tab::Types => None,
         }
     }
@@ -174,6 +181,29 @@ impl State {
         if enter && let Some(id) = self.id(i) {
             self.enter(id)
         }
+    }
+    fn filter_type(&mut self, rank: usize) {
+        let Some(report) = &self.report else { return };
+        let Some((extension, _, _)) = report.types.get(rank) else {
+            return;
+        };
+        if extension == "…" {
+            return;
+        }
+        let extension = extension.clone();
+        let files = report
+            .files
+            .iter()
+            .copied()
+            .filter(|id| {
+                argus_view_logic::space_filter::matches_extension(report.name(*id), &extension)
+            })
+            .collect();
+        self.type_filter = Some(extension);
+        self.filtered_files = Some(files);
+        self.tab = Tab::Largest;
+        self.selected = None;
+        self.scroll = UniformListScrollHandle::new();
     }
     fn error_text(&self) -> Option<String> {
         if self.fast_scan && self.error == Some(13) {
@@ -205,6 +235,7 @@ enum Action {
     Up,
     Root,
     Tab(Tab),
+    ClearTypeFilter,
     Copy,
     Locate,
     Lock,
@@ -221,6 +252,8 @@ impl Desktop {
         json!({"visible":s.visible, "rows":s.len(), "inside":s.dir!=0, "selected":s.selected,
         "previewNodes":s.preview.as_ref().map_or(0, |p| p.nodes.len()),
         "previewBytes":s.preview.as_ref().map_or(0, |p| p.nodes[0].allocated),
+        "typeFilter":s.type_filter,
+        "filteredRows":s.filtered_files.as_ref().map(Vec::len),
         "paused":s.job.as_ref().is_some_and(|j| j.paused()),
         "confirm":s.confirm,"drives":s.drives.len(), "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
         "files":s.fixture_progress.or_else(|| s.job.as_ref().map(|j| j.count())),
@@ -426,7 +459,18 @@ impl Desktop {
                 }
             }
             Action::Tab(tab) => {
+                if tab != Tab::Largest {
+                    s.type_filter = None;
+                    s.filtered_files = None;
+                }
                 s.tab = tab;
+                s.selected = None;
+                s.scroll = UniformListScrollHandle::new();
+            }
+            Action::ClearTypeFilter => {
+                s.type_filter = None;
+                s.filtered_files = None;
+                s.tab = Tab::Largest;
                 s.selected = None;
                 s.scroll = UniformListScrollHandle::new();
             }
@@ -491,7 +535,11 @@ impl Desktop {
                         _ => i,
                     })
                     .unwrap_or(0);
-                s.select(i, key == "enter");
+                if key == "enter" && s.tab == Tab::Types {
+                    s.filter_type(i);
+                } else {
+                    s.select(i, key == "enter");
+                }
                 cx.notify()
             }
             "backspace" if s.tab == Tab::Contents && s.dir != 0 => {

@@ -27,7 +27,9 @@ impl State {
         if self.tab == Tab::Types {
             let (ext, a, l) = r.types.get(rank)?;
             return Some((
-                if ext.is_empty() || ext == "…" {
+                if ext.is_empty() {
+                    word("noExtension")
+                } else if ext == "…" {
                     word("other")
                 } else {
                     format!(".{ext}")
@@ -464,6 +466,31 @@ impl Desktop {
                 .child(button("up", Action::Up, false))
         }
         body = body.child(tabs);
+        if let Some(extension) = &s.type_filter {
+            let name = if extension.is_empty() {
+                word("noExtension")
+            } else {
+                format!(".{extension}")
+            };
+            body = body.child(
+                row()
+                    .items_center()
+                    .child(div().text_color(p.muted).child(format!(
+                        "{}  {name}  ·  {}",
+                        word("typeFilter"),
+                        word("filterScope")
+                    )))
+                    .child(
+                        div()
+                            .relative()
+                            .child(button("clearFilter", Action::ClearTypeFilter, false))
+                            .child(crate::frontend::layout::anchor_probe(
+                                "space-clearFilter",
+                                self.nav.anchors.clone(),
+                            )),
+                    ),
+            );
+        }
         if s.tab == Tab::Contents && s.dir != 0 {
             body = body.child(div().truncate().child(r.path(s.dir).display().to_string()))
         }
@@ -544,6 +571,12 @@ impl Desktop {
                 .map(|rank| s.tip(rank))
                 .unwrap_or_else(|| format!("{}  {}", word("other"), size(tile.size)));
             let color = if i.is_some() { hue(p, k) } else { p.faint };
+            let filtering_types = s.tab == Tab::Types;
+            let type_is_filterable = i.is_some_and(|rank| {
+                r.types
+                    .get(rank)
+                    .is_some_and(|(extension, _, _)| extension != "…")
+            });
             map = map.child(
                 div()
                     .id(("space-tile", k))
@@ -582,16 +615,23 @@ impl Desktop {
                                 )
                             })
                     })
-                    .when_some(i, |d, i| {
-                        d.cursor_pointer().on_click(cx.listener(
-                            move |this, event: &ClickEvent, _, cx| {
-                                if let Some(s) = &mut this.perf.space {
-                                    s.select(i, event.click_count() >= 2);
-                                    cx.notify()
-                                }
-                            },
-                        ))
-                    }),
+                    .when_some(
+                        i.filter(|_| !filtering_types || type_is_filterable),
+                        |d, i| {
+                            d.cursor_pointer().on_click(cx.listener(
+                                move |this, event: &ClickEvent, _, cx| {
+                                    if let Some(s) = &mut this.perf.space {
+                                        if filtering_types {
+                                            s.filter_type(i);
+                                        } else {
+                                            s.select(i, event.click_count() >= 2);
+                                        }
+                                        cx.notify()
+                                    }
+                                },
+                            ))
+                        },
+                    ),
             );
         }
         map.into_any_element()
@@ -615,6 +655,13 @@ impl Desktop {
                         let (name, allocated, _) = s.data(i)?;
                         let tip = s.tip(i);
                         let active = s.selected == Some(i);
+                        let filtering_types = s.tab == Tab::Types;
+                        let type_is_filterable = !filtering_types
+                            || s.report.as_ref().is_some_and(|r| {
+                                r.types
+                                    .get(i)
+                                    .is_some_and(|(extension, _, _)| extension != "…")
+                            });
                         let owner = owner.clone();
                         Some(
                             div()
@@ -626,7 +673,7 @@ impl Desktop {
                                 .rounded(px(5.))
                                 .gap(px(7.))
                                 .px(px(6.))
-                                .cursor_pointer()
+                                .when(type_is_filterable, |d| d.cursor_pointer())
                                 .when(active, |d| d.bg(p.accent.opacity(0.18)))
                                 .hover(move |d| d.bg(p.hover))
                                 .tooltip(move |w, cx| widgets::tooltip(tip.clone(), w, cx))
@@ -647,8 +694,13 @@ impl Desktop {
                                 .on_click(move |event: &ClickEvent, _, cx| {
                                     let _ = owner.update(cx, |this, cx| {
                                         if let Some(s) = &mut this.perf.space {
-                                            s.select(i, event.click_count() >= 2);
-                                            cx.notify()
+                                            if filtering_types && type_is_filterable {
+                                                s.filter_type(i);
+                                                cx.notify()
+                                            } else if !filtering_types {
+                                                s.select(i, event.click_count() >= 2);
+                                                cx.notify()
+                                            }
                                         }
                                     });
                                 })
