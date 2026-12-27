@@ -247,10 +247,10 @@ impl Desktop {
                 (r, count, width, height)
             });
             let mosaic = if let Some((r, count, width, height)) = map {
+                let mut order = r.children(0).to_vec();
+                order.sort_by_key(|id| !r.nodes[*id as usize].dir);
                 let tiles = space_map::layout(
-                    r.children(0)
-                        .iter()
-                        .map(|id| r.nodes[*id as usize].allocated),
+                    order.iter().map(|id| r.nodes[*id as usize].allocated),
                     r.nodes[0].allocated,
                     width,
                     height,
@@ -264,7 +264,7 @@ impl Desktop {
                     .bg(p.layer);
                 for (k, tile) in tiles.iter().enumerate() {
                     let Some(rank) = tile.rank else { continue };
-                    let id = *r.children(0).get(rank).unwrap();
+                    let id = order[rank];
                     let color = hue(p, k);
                     let title = r.name(id).to_owned();
                     let children = r.children(id);
@@ -460,6 +460,17 @@ impl Desktop {
         ] {
             tabs = tabs.child(button(key, Action::Tab(tab), s.tab == tab))
         }
+        if s.tab == Tab::Contents {
+            tabs = tabs.child(
+                div()
+                    .relative()
+                    .child(button("inlineView", Action::ToggleInline, s.inline_view))
+                    .child(crate::frontend::layout::anchor_probe(
+                        "space-inlineView",
+                        self.nav.anchors.clone(),
+                    )),
+            );
+        }
         if s.tab == Tab::Contents && s.dir != 0 {
             tabs = tabs
                 .child(button("home", Action::Root, false))
@@ -577,62 +588,107 @@ impl Desktop {
                     .get(rank)
                     .is_some_and(|(extension, _, _)| extension != "…")
             });
-            map = map.child(
-                div()
-                    .id(("space-tile", k))
-                    .absolute()
-                    .left(px(tile.x))
-                    .top(px(tile.y))
-                    .w(px((tile.w - 2.).max(0.)))
-                    .h(px((tile.h - 2.).max(0.)))
-                    .rounded(px(5.))
-                    .overflow_hidden()
-                    .bg(theme::mix(
-                        p.layer,
-                        color,
-                        if selected { 0.52 } else { 0.28 },
-                    ))
-                    .border_1()
-                    .border_color(if selected {
-                        p.accent
-                    } else {
-                        color.opacity(0.36)
-                    })
-                    .hover(move |d| d.bg(theme::mix(p.layer, color, 0.43)))
-                    .tooltip(move |w, cx| widgets::tooltip(tip.clone(), w, cx))
-                    .when(tile.w > 42. && tile.h > 25., |d| {
-                        d.flex()
-                            .flex_col()
-                            .justify_center()
-                            .px(px(8.))
-                            .child(div().truncate().child(title))
-                            .when(tile.h > 45., |d| {
-                                d.child(
-                                    div()
-                                        .truncate()
-                                        .text_size(theme::font(12.))
-                                        .child(size(tile.size)),
-                                )
-                            })
-                    })
-                    .when_some(
-                        i.filter(|_| !filtering_types || type_is_filterable),
-                        |d, i| {
-                            d.cursor_pointer().on_click(cx.listener(
-                                move |this, event: &ClickEvent, _, cx| {
-                                    if let Some(s) = &mut this.perf.space {
-                                        if filtering_types {
-                                            s.filter_type(i);
-                                        } else {
-                                            s.select(i, event.click_count() >= 2);
-                                        }
-                                        cx.notify()
+            let inline_id = i.and_then(|rank| s.id(rank));
+            let is_inline_expanded =
+                s.inline_view && s.inline_dir.is_some() && s.inline_dir == inline_id;
+            let mut block = div()
+                .id(("space-tile", k))
+                .absolute()
+                .left(px(tile.x))
+                .top(px(tile.y))
+                .w(px((tile.w - 2.).max(0.)))
+                .h(px((tile.h - 2.).max(0.)))
+                .rounded(px(5.))
+                .overflow_hidden()
+                .bg(theme::mix(
+                    p.layer,
+                    color,
+                    if selected { 0.52 } else { 0.28 },
+                ))
+                .border_1()
+                .border_color(if selected {
+                    p.accent
+                } else {
+                    color.opacity(0.36)
+                })
+                .hover(move |d| d.bg(theme::mix(p.layer, color, 0.43)))
+                .tooltip(move |w, cx| widgets::tooltip(tip.clone(), w, cx))
+                .when(tile.w > 42. && tile.h > 25. && !is_inline_expanded, |d| {
+                    d.flex()
+                        .flex_col()
+                        .justify_center()
+                        .px(px(8.))
+                        .child(div().truncate().child(title))
+                        .when(tile.h > 45., |d| {
+                            d.child(
+                                div()
+                                    .truncate()
+                                    .text_size(theme::font(12.))
+                                    .child(size(tile.size)),
+                            )
+                        })
+                })
+                .when_some(
+                    i.filter(|_| !filtering_types || type_is_filterable),
+                    |d, i| {
+                        d.cursor_pointer().on_click(cx.listener(
+                            move |this, event: &ClickEvent, _, cx| {
+                                if let Some(s) = &mut this.perf.space {
+                                    if filtering_types {
+                                        s.filter_type(i);
+                                    } else if s.inline_view && event.click_count() < 2 {
+                                        let id = s.id(i);
+                                        s.selected = Some(i);
+                                        s.inline_dir = id.filter(|id| {
+                                            s.report
+                                                .as_ref()
+                                                .is_some_and(|r| r.nodes[*id as usize].dir)
+                                        });
+                                    } else {
+                                        s.select(i, event.click_count() >= 2);
                                     }
-                                },
-                            ))
-                        },
-                    ),
-            );
+                                    cx.notify()
+                                }
+                            },
+                        ))
+                    },
+                );
+            if is_inline_expanded && let Some(id) = inline_id {
+                let children = r.children(id);
+                let inner = space_map::layout(
+                    children
+                        .iter()
+                        .map(|child| r.nodes[*child as usize].allocated),
+                    r.nodes[id as usize].allocated,
+                    (tile.w - 10.).max(0.),
+                    (tile.h - 30.).max(0.),
+                );
+                for (j, leaf) in inner.iter().enumerate() {
+                    let Some(rank) = leaf.rank else { continue };
+                    let child = children[rank];
+                    let color = hue(p, k + j + 1);
+                    block = block.child(
+                        div()
+                            .id(("space-inline-child", (id as usize) << 20 | j))
+                            .absolute()
+                            .left(px(leaf.x + 5.))
+                            .top(px(leaf.y + 25.))
+                            .w(px((leaf.w - 7.).max(0.)))
+                            .h(px((leaf.h - 7.).max(0.)))
+                            .rounded(px(3.))
+                            .border_1()
+                            .border_color(color.opacity(0.5))
+                            .bg(theme::mix(p.layer, color, 0.32))
+                            .when(leaf.w > 48. && leaf.h > 26., |d| {
+                                d.px(px(4.))
+                                    .text_size(theme::font(11.))
+                                    .truncate()
+                                    .child(r.name(child).to_owned())
+                            }),
+                    );
+                }
+            }
+            map = map.child(block);
         }
         map.into_any_element()
     }

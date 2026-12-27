@@ -24,9 +24,6 @@ pub enum Reply {
     Report(Box<Index>, Option<Drive>),
     Permissions(Vec<Grant>, bool),
 }
-fn waiting_for_folder(req: &Request) -> bool {
-    matches!(req, Request::Pick)
-}
 fn permissions() -> Result<Vec<Grant>> {
     match broker::grants() {
         Err(2 | 3) => Ok(vec![]),
@@ -137,14 +134,12 @@ pub struct Job {
     gate: Arc<Gate>,
     pub receiver: Receiver<Result<Reply>>,
     pub scanning: bool,
-    folder_picker: bool,
     start: Instant,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 impl Job {
     pub fn start(req: Request) -> Result<Self> {
         let scanning = matches!(req, Request::Ordinary(_) | Request::Fast(..));
-        let folder_picker = waiting_for_folder(&req);
         let gate = Arc::new(Gate {
             state: Mutex::default(),
             wake: Condvar::new(),
@@ -164,13 +159,9 @@ impl Job {
             gate,
             receiver,
             scanning,
-            folder_picker,
             thread: Some(thread),
             start: Instant::now(),
         })
-    }
-    pub fn waiting_for_folder(&self) -> bool {
-        self.folder_picker
     }
     pub fn pause(&self, on: bool) {
         let mut s = self.gate.state.lock().unwrap();
@@ -221,14 +212,6 @@ impl Drop for Job {
 mod tests {
     use super::{Arc, AtomicU64, Cancel, Condvar, Gate, Instant, Job, Mutex, Ordering, mpsc};
     #[test]
-    fn only_the_native_folder_picker_keeps_space_state_while_hidden() {
-        use super::{Request, waiting_for_folder};
-
-        assert!(waiting_for_folder(&Request::Pick));
-        assert!(!waiting_for_folder(&Request::Permissions));
-        assert!(!waiting_for_folder(&Request::Ordinary(String::new())));
-    }
-    #[test]
     fn standard_folder_worker_releases_results_on_success_and_restart() {
         use super::{Duration, Reply, Request};
         let dir = std::env::temp_dir().join(format!("agn-space-worker-{}", std::process::id()));
@@ -274,7 +257,6 @@ mod tests {
             gate: gate.clone(),
             receiver: mpsc::channel().1,
             scanning: true,
-            folder_picker: false,
             thread: Some({
                 let gate = gate.clone();
                 let finished = finished.clone();

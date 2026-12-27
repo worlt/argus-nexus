@@ -334,6 +334,17 @@ impl Builder {
             index.files.shrink_to_fit()
         }
         index.files.sort_unstable_by_key(rank);
+        // The live index needs only populated storage. Construction vectors can
+        // grow geometrically and otherwise retain a large unused tail for as
+        // long as the report stays open in the UI.
+        index.nodes.shrink_to_fit();
+        index.names.shrink_to_fit();
+        index.children.shrink_to_fit();
+        index.files.shrink_to_fit();
+        index.types.shrink_to_fit();
+        for (name, _, _) in &mut index.types {
+            name.shrink_to_fit();
+        }
         check()?;
         Ok(index)
     }

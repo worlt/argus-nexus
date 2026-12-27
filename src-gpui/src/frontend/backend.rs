@@ -432,7 +432,6 @@ impl Desktop {
                     cx,
                 ),
                 HostEvent::CloseToTray => {
-                    self.perf.space = None;
                     self.save_interaction_snapshot();
                     self.check_tray_save(window, cx);
                     if let Some(main) = self.host.get_window("main") {

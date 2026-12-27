@@ -32,6 +32,8 @@ pub(in crate::frontend) struct State {
     type_filter: Option<String>,
     filtered_files: Option<Vec<u32>>,
     tab: Tab,
+    inline_dir: Option<u32>,
+    inline_view: bool,
     scroll: UniformListScrollHandle,
     elapsed: u64,
     error: Option<u32>,
@@ -65,6 +67,8 @@ impl State {
         self.fixture_progress = None;
         self.dir = 0;
         self.tab = Tab::Contents;
+        self.inline_dir = None;
+        self.inline_view = false;
         self.selected = None;
         self.type_filter = None;
         self.filtered_files = None;
@@ -168,6 +172,7 @@ impl State {
             return;
         }
         self.dir = id;
+        self.inline_dir = None;
         self.tab = Tab::Contents;
         self.selected = None;
         self.scroll = UniformListScrollHandle::new();
@@ -236,6 +241,7 @@ enum Action {
     Root,
     Tab(Tab),
     ClearTypeFilter,
+    ToggleInline,
     Copy,
     Locate,
     Lock,
@@ -254,6 +260,7 @@ impl Desktop {
         "previewBytes":s.preview.as_ref().map_or(0, |p| p.nodes[0].allocated),
         "typeFilter":s.type_filter,
         "filteredRows":s.filtered_files.as_ref().map(Vec::len),
+        "inlineView":s.inline_view,"inlineExpanded":s.inline_dir.is_some(),
         "paused":s.job.as_ref().is_some_and(|j| j.paused()),
         "confirm":s.confirm,"drives":s.drives.len(), "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
         "files":s.fixture_progress.or_else(|| s.job.as_ref().map(|j| j.count())),
@@ -331,14 +338,9 @@ impl Desktop {
             return;
         };
         let Some(w) = self.host.get_window("main") else {
-            self.perf.space = None;
             return;
         };
         if !w.is_visible().unwrap_or(false) {
-            if s.job.as_ref().is_some_and(Job::waiting_for_folder) {
-                return;
-            }
-            self.perf.space = None;
             return;
         }
         if s.fixture_progress.is_some() {
@@ -455,13 +457,19 @@ impl Desktop {
                     s.reset()
                 }
             }
-            Action::Root => s.enter(0),
+            Action::Root => {
+                s.inline_dir = None;
+                s.enter(0)
+            }
             Action::Up => {
                 if let Some(r) = &s.report {
                     s.enter(r.nodes[s.dir as usize].parent)
                 }
             }
             Action::Tab(tab) => {
+                if tab != Tab::Contents {
+                    s.inline_dir = None;
+                }
                 if tab != Tab::Largest {
                     s.type_filter = None;
                     s.filtered_files = None;
@@ -476,6 +484,10 @@ impl Desktop {
                 s.tab = Tab::Largest;
                 s.selected = None;
                 s.scroll = UniformListScrollHandle::new();
+            }
+            Action::ToggleInline => {
+                s.inline_view = !s.inline_view;
+                s.inline_dir = None;
             }
             Action::Revoke(g) => {
                 if !demo {
@@ -540,6 +552,11 @@ impl Desktop {
                     .unwrap_or(0);
                 if key == "enter" && s.tab == Tab::Types {
                     s.filter_type(i);
+                } else if key == "enter" && s.inline_view && s.tab == Tab::Contents {
+                    s.selected = Some(i);
+                    s.inline_dir = s
+                        .id(i)
+                        .filter(|id| s.report.as_ref().is_some_and(|r| r.nodes[*id as usize].dir));
                 } else {
                     s.select(i, key == "enter");
                 }

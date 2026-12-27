@@ -690,7 +690,7 @@
     "scanVisual": "Die Karte ist eine Vorschau und wächst mit den gefundenen Ordnern und Dateien.",
     "fastInvalid": "Der Schnellscan stieß auf nicht lesbare Daten (13) und lieferte keine Ergebnisse. Verwenden Sie einen Standardsuchlauf oder aktualisieren Sie eine gespeicherte Berechtigung.",
     "skipped": "Übersprungen {n} · Hardlinks {links}",
-    "limited": "Speicherlimit erreicht. Unvollständige Ergebnisse.",
+    "limited": "Zum Schutz des Speichers wurde der Scan vorzeitig beendet. Spätere Dateien fehlen im Ergebnis.",
     "empty": "Keine Einträge",
     "ready": "Laufwerk oder Ordner wählen. Beim Schließen werden die Ergebnisse verworfen.",
     "noDrive": "Kein lokales Volume. Ordner wählen.",
@@ -708,6 +708,7 @@
     "return": "Zurück zum Datenträger",
     "otherDisk": "Die Analyse von {path} ist noch verfügbar. Kehren Sie zurück oder löschen Sie das Ergebnis, um diesen Datenträger zu analysieren.",
     "noGrants": "Für dieses Konto sind keine Volumes freigegeben.",
-    "onceOnly": "Der privilegierte Dienst ist nicht verfügbar oder unterstützt keine Schnellsuche. Ein Administrator kann einen einzelnen Scan genehmigen."
+    "onceOnly": "Der privilegierte Dienst ist nicht verfügbar oder unterstützt keine Schnellsuche. Ein Administrator kann einen einzelnen Scan genehmigen.",
+    "inlineView": "Im Kachel aufklappen"
   }
 }

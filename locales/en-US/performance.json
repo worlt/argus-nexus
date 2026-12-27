@@ -687,7 +687,7 @@
     "scanVisual": "The map is a partial preview that grows as folders and files are found.",
     "fastInvalid": "Fast scan encountered unreadable data (13) and produced no results. Try a standard scan, or refresh a saved grant and retry.",
     "skipped": "Skipped {n} · Hard links merged {links}",
-    "limited": "Memory limit reached. Results are incomplete.",
+    "limited": "Memory safety limit reached. Scanning stopped early, so later files are not included.",
     "empty": "Nothing to show",
     "ready": "Choose a drive or folder. Closing the main window clears the results.",
     "noDrive": "No local volume. Choose a folder.",
@@ -705,6 +705,7 @@
     "return": "Return to disk",
     "otherDisk": "Analysis for {path} is still available. Return to it or clear it to scan this disk.",
     "noGrants": "No volumes are authorized for this account.",
-    "onceOnly": "The privileged service is unavailable or lacks fast scan support. An administrator can approve a single scan."
+    "onceOnly": "The privileged service is unavailable or lacks fast scan support. An administrator can approve a single scan.",
+    "inlineView": "Expand inside blocks"
   }
 }
