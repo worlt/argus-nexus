@@ -1,3 +1,11 @@
+## 2026-12-27 x64 测试安装包已生成
+
+- 当前源码提交 `404855287a059fd54e1c99d0ac7afeecde1069e8`（`main`），基于包含空间分析文件类型筛选/树图高亮的代码构建。
+- 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.7+1953.g4048552_x64-setup.exe`，11,581,318 字节，SHA-256 `B9ABE58ECFF35BC4DD39374B74D4147B4016442875D9D61D15FB019AF2FDCB94`，未签名。
+- `node scripts/build.mjs --installer --arch x64` 成功，构建脚本内含当前可执行文件构建信息检查；`node --test scripts/tests/bundle.test.mjs` 5/5 通过。NSIS 有未引用 `SkipIfPassive` 函数警告。
+- 没有运行安装器，没有推送或发布。构建时 Node 是 v24.21.0，低于 package.json 声明的 v24.22.3 最低版本；本次构建和测试均成功，后续如需全量 Node 验证应先加载项目指定开发环境。
+- 接手后先查看 Git 状态与本记录提交，再向用户给出上述文件路径。等待用户安装体验反馈。不要代替用户运行安装器。
+
 ## 2026-12-27 文件类型筛选与树图高亮（代码已提交，测试包已生成）
 
 - 基线为 `3c2c6b67`，分支 `main`；本次只在内层 `Argus Nexus/` 工作，未推送、未扫描真实磁盘。

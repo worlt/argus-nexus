@@ -1,3 +1,10 @@
+## 2026-12-27 x64 测试安装包（待用户安装）
+
+- 基于当前 `main` 提交 `404855287a059fd54e1c99d0ac7afeecde1069e8` 生成未签名 x64 NSIS 安装包：`target/release/bundle/nsis/Argus Nexus_0.8.7+1953.g4048552_x64-setup.exe`。
+- 文件大小 11,581,318 字节，SHA-256：`B9ABE58ECFF35BC4DD39374B74D4147B4016442875D9D61D15FB019AF2FDCB94`。Authenticode 状态为 `NotSigned`。
+- `node scripts/build.mjs --installer --arch x64` 成功，`node --test scripts/tests/bundle.test.mjs` 5/5 通过。NSIS 输出一条未引用 `SkipIfPassive` 函数警告，未影响构建结果。
+- 安装包未在开发机运行或安装，未推送、未发布。待用户自行安装体验。
+
 ## 2026-12-27 空间分析文件类型筛选与树图高亮
 
 - 文件类型页可选扩展名，切换到大文件视图并筛选已扫描结果中最大的 1,000 个文件；矩形树图保留其余排行文件为灰色参照区。
