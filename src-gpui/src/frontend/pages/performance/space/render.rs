@@ -290,7 +290,7 @@ impl Desktop {
             } else {
                 300.
             };
-            let preview_width = if surface_width >= 560. { 48. } else { 42. };
+            let preview_width = (surface_width - 20.).max(120.);
             let mosaic = if let Some(r) = preview {
                 let mut order = r.children(0).to_vec();
                 order.sort_by_key(|id| !r.nodes[*id as usize].dir);
