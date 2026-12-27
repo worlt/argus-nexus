@@ -23,6 +23,7 @@ pub(in crate::frontend) struct State {
     folder: Option<String>,
     job: Option<Job>,
     report: Option<Box<Index>>,
+    preview: Option<Box<Index>>,
     fast_scan: bool,
     check_quick: bool,
     grant_error: Option<u32>,
@@ -54,6 +55,7 @@ impl State {
     fn reset(&mut self) {
         self.job = None;
         self.report = None;
+        self.preview = None;
         self.fast_scan = false;
         self.confirm = false;
         self.error = None;
@@ -122,6 +124,7 @@ impl State {
                 }
             }
             Ok(Reply::Report(index, drive)) => {
+                self.preview = None;
                 if let Some(latest) = drive
                     && self.folder.is_none()
                     && let Some(d) = self.drives.get_mut(self.drive)
@@ -216,6 +219,9 @@ impl Desktop {
             return Value::Null;
         };
         json!({"visible":s.visible, "rows":s.len(), "inside":s.dir!=0, "selected":s.selected,
+        "previewNodes":s.preview.as_ref().map_or(0, |p| p.nodes.len()),
+        "previewBytes":s.preview.as_ref().map_or(0, |p| p.nodes[0].allocated),
+        "paused":s.job.as_ref().is_some_and(|j| j.paused()),
         "confirm":s.confirm,"drives":s.drives.len(), "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
         "files":s.fixture_progress.or_else(|| s.job.as_ref().map(|j| j.count())),
         "tab":match s.tab {Tab::Contents=>1,Tab::Largest=>2,Tab::Types=>3}})
@@ -230,24 +236,23 @@ impl Desktop {
         };
         s.reset();
         s.fixture_progress = Some(files);
+        s.preview = Some(Box::new(sample::progress(
+            s.root().unwrap_or_default(),
+            files,
+        )));
         cx.notify();
     }
-    pub(in crate::frontend) fn pause_space(&mut self) {
+    pub(in crate::frontend) fn leave_space(&mut self) {
         if let Some(s) = &mut self.perf.space {
             s.visible = false;
             s.check_quick = false;
-            if let Some(j) = &s.job
-                && j.scanning
-            {
-                j.pause(true)
-            }
         }
     }
     pub(super) fn open_space(&mut self, device: Option<&Device>) {
         let Some(dev) =
             device.filter(|d| d.kind == "disk" && self.perf.disk_page == DiskPage::Space)
         else {
-            self.pause_space();
+            self.leave_space();
             return;
         };
         if self
@@ -260,9 +265,6 @@ impl Desktop {
         let s = self.perf.space.get_or_insert_with(Default::default);
         if s.device != dev.id {
             if s.report.is_some() || s.job.as_ref().is_some_and(|j| j.scanning) {
-                if let Some(j) = &s.job {
-                    j.pause(true);
-                }
                 s.visible = false;
                 return;
             }
@@ -307,12 +309,8 @@ impl Desktop {
             return;
         }
         let Some(j) = &s.job else { return };
-        if j.scanning
-            && (!s.visible
-                || self.nav.page != Page::Performance
-                || w.is_minimized().unwrap_or(true))
-        {
-            j.pause(true)
+        if let Some(preview) = j.take_preview() {
+            s.preview = Some(preview);
         }
         if j.scanning && !j.paused() {
             s.elapsed = j.elapsed();
@@ -321,7 +319,12 @@ impl Desktop {
             Ok(r) => r,
             Err(TryRecvError::Disconnected) => Err(31),
             Err(TryRecvError::Empty) => {
-                if j.scanning && !j.paused() {
+                if j.scanning
+                    && !j.paused()
+                    && s.visible
+                    && self.nav.page == Page::Performance
+                    && !w.is_minimized().unwrap_or(true)
+                {
                     cx.notify()
                 }
                 return;

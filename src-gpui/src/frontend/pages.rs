@@ -20,7 +20,7 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if self.nav.page != Page::Performance {
-            self.pause_space();
+            self.leave_space();
         }
         if self.nav.page != Page::History {
             self.perf.history.release_detached();
@@ -658,7 +658,7 @@ impl Desktop {
             "diskPage" => {
                 self.perf.disk_page = DiskPage::saved(value.as_str().unwrap_or_default());
                 if self.perf.disk_page != DiskPage::Space {
-                    self.pause_space();
+                    self.leave_space();
                 }
             }
             "historyPage" => {

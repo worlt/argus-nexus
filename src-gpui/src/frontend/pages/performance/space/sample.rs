@@ -60,3 +60,44 @@ pub(super) fn report(root: String) -> Reply {
     let index = b.finish(Counts::default(), || Ok(())).unwrap();
     Reply::Report(Box::new(index), None)
 }
+
+pub(super) fn progress(root: String, files: u64) -> argus_core::space::Index {
+    let mut b = Builder::new(root, 16 << 20);
+    b.track_progress();
+    // A fixed, distinctly partial directory tree. The fixture only controls
+    // how much of this deterministic tree has arrived, never its byte labels.
+    let dirs = [
+        "Users",
+        "Applications",
+        "Media",
+        "Projects",
+        "Archives",
+        "Other",
+    ];
+    for (i, name) in dirs.into_iter().enumerate() {
+        let id = i as u64 + 1;
+        b.add(Item {
+            id,
+            parent: 0,
+            name: name.into(),
+            dir: true,
+            allocated: 0,
+            logical: 0,
+        });
+    }
+    let count = files.min(600) as usize;
+    for i in 0..count {
+        let parent = (i % dirs.len()) as u64 + 1;
+        let id = i as u64 + 100;
+        let bytes = 4096u64 << (i % 13);
+        b.add(Item {
+            id,
+            parent,
+            name: format!("item-{i:04}.dat"),
+            dir: false,
+            allocated: bytes,
+            logical: bytes.saturating_sub(257),
+        });
+    }
+    b.finish(Counts::default(), || Ok(())).unwrap()
+}

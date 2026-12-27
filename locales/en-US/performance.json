@@ -680,7 +680,7 @@
     "other": "Other",
     "unknown": "Unattributed space",
     "progress": "Files {n} · {time} s",
-    "scanVisual": "Blocks appear as files are found. The actual space map is built when scanning finishes.",
+    "scanVisual": "The map is a partial preview that grows as folders and files are found.",
     "fastInvalid": "Fast scan encountered unreadable data (13) and produced no results. Try a standard scan, or refresh a saved grant and retry.",
     "skipped": "Skipped {n} · Hard links merged {links}",
     "limited": "Memory limit reached. Results are incomplete.",

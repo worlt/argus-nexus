@@ -123,23 +123,48 @@ fn recover(node: u32, error: u32, counts: &mut Counts) -> Result<()> {
 pub fn ordinary(
     root: String,
     budget: usize,
+    check: impl FnMut(u64) -> Result<()>,
+) -> Result<Index> {
+    walk(root, budget, check, None)
+}
+pub fn ordinary_observed(
+    root: String,
+    budget: usize,
+    check: impl FnMut(u64) -> Result<()>,
+    mut observe: impl FnMut(&Builder),
+) -> Result<Index> {
+    walk(root, budget, check, Some(&mut observe))
+}
+fn walk(
+    root: String,
+    budget: usize,
     mut check: impl FnMut(u64) -> Result<()>,
+    mut observe: Option<&mut dyn FnMut(&Builder)>,
 ) -> Result<Index> {
     local(Path::new(&root))?;
     let mut b = Builder::new(root, budget);
+    if observe.is_some() {
+        b.track_progress();
+    }
     let mut counts = Counts::default();
     let mut dirs = vec![(0, 0u64)];
     let mut fallback = u64::MAX;
     let mut buffer = vec![0u64; 8192];
     while let Some((node, parent)) = dirs.pop() {
         check(b.files())?;
+        if let Some(observe) = &mut observe {
+            observe(&b);
+        }
         let path = b.index.path(node);
         let result = entries(
             &path,
             &mut buffer,
             |name, raw, attrs, logical, mut allocated| {
                 if b.files().is_multiple_of(256) {
-                    check(b.files())?
+                    check(b.files())?;
+                    if let Some(observe) = &mut observe {
+                        observe(&b);
+                    }
                 }
                 if attrs & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
                     counts.skipped += 1;
@@ -192,6 +217,9 @@ pub fn ordinary(
         }
     }
     let files = b.files();
+    if let Some(observe) = &mut observe {
+        observe(&b);
+    }
     b.finish(counts, || check(files))
 }
 

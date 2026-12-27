@@ -178,6 +178,9 @@ impl Desktop {
                 )
                 .into_any_element();
         }
+        if let Some(error) = s.error_text() {
+            body = body.child(div().text_color(p.danger).child(error));
+        }
         if !busy {
             for (i, d) in s.drives.iter().enumerate() {
                 let caption = format!("{}:  {}", d.letter, d.label);
@@ -229,23 +232,106 @@ impl Desktop {
                     true,
                 ))
                 .child(button("cancel", Action::Cancel, false));
-            let revealed = (1 + (files / 768).min(47) as usize).min(48);
-            let mut mosaic = div().flex().flex_wrap().gap(px(4.)).w_full().min_h(px(34.));
-            for i in 0..48 {
-                let shown = i < revealed;
-                let color = hue(p, i);
-                mosaic = mosaic.child(
-                    div()
-                        .w(px(if i % 7 == 0 { 30. } else { 20. }))
-                        .h(px(if i % 5 == 0 { 18. } else { 13. }))
-                        .rounded(px(3.))
-                        .bg(if shown {
-                            theme::mix(p.layer, color, if i + 1 == revealed { 0.72 } else { 0.4 })
-                        } else {
-                            p.stroke.opacity(0.46)
-                        }),
+            let preview = s.preview.as_deref();
+            let map = preview.map(|r| {
+                let count = r.children(0).len();
+                let width = (w - 20.).max(120.);
+                let height = if w >= 560. {
+                    self.perf_card_height(window)
+                        .map_or(300., |v| (f32::from(v) - 325.).clamp(240., 390.))
+                } else {
+                    300.
+                };
+                (r, count, width, height)
+            });
+            let mosaic = if let Some((r, count, width, height)) = map {
+                let tiles = space_map::layout(
+                    r.children(0)
+                        .iter()
+                        .map(|id| r.nodes[*id as usize].allocated),
+                    r.nodes[0].allocated,
+                    width,
+                    height,
                 );
-            }
+                let mut map = div()
+                    .relative()
+                    .w(px(width))
+                    .h(px(height))
+                    .rounded(px(7.))
+                    .overflow_hidden()
+                    .bg(p.layer);
+                for (k, tile) in tiles.iter().enumerate() {
+                    let Some(rank) = tile.rank else { continue };
+                    let id = *r.children(0).get(rank).unwrap();
+                    let color = hue(p, k);
+                    let title = r.name(id).to_owned();
+                    let children = r.children(id);
+                    let inner = if children.len() > 1 && tile.w > 90. && tile.h > 70. {
+                        space_map::layout(
+                            children
+                                .iter()
+                                .map(|child| r.nodes[*child as usize].allocated),
+                            tile.size,
+                            tile.w,
+                            tile.h,
+                        )
+                    } else {
+                        Vec::new()
+                    };
+                    let mut block = div()
+                        .id(("space-preview-dir", k))
+                        .absolute()
+                        .left(px(tile.x))
+                        .top(px(tile.y))
+                        .w(px((tile.w - 3.).max(0.)))
+                        .h(px((tile.h - 3.).max(0.)))
+                        .overflow_hidden()
+                        .rounded(px(5.))
+                        .border_1()
+                        .border_color(color.opacity(0.55))
+                        .bg(theme::mix(p.layer, color, 0.24));
+                    for (j, leaf) in inner.iter().enumerate() {
+                        let shade = hue(p, k + j + 1);
+                        block = block.child(
+                            div()
+                                .id(("space-preview-file", k * 1024 + j))
+                                .absolute()
+                                .left(px(leaf.x))
+                                .top(px(leaf.y))
+                                .w(px((leaf.w - 2.).max(0.)))
+                                .h(px((leaf.h - 2.).max(0.)))
+                                .rounded(px(2.))
+                                .border_1()
+                                .border_color(shade.opacity(0.32))
+                                .bg(theme::mix(p.layer, shade, 0.36)),
+                        );
+                    }
+                    if tile.w > 48. && tile.h > 34. {
+                        block = block.child(
+                            div()
+                                .absolute()
+                                .left(px(7.))
+                                .top(px(5.))
+                                .text_size(theme::font(12.))
+                                .text_color(p.ink)
+                                .truncate()
+                                .child(title),
+                        );
+                    }
+                    map = map.child(block);
+                }
+                map.child(
+                    div()
+                        .absolute()
+                        .right(px(7.))
+                        .bottom(px(5.))
+                        .text_size(theme::font(11.))
+                        .text_color(p.muted)
+                        .child(format!("{}  ·  {}", count, size(r.nodes[0].allocated))),
+                )
+            } else {
+                div().w_full().h(px(260.)).rounded(px(7.)).bg(p.layer)
+            };
             body = body.child(
                 div()
                     .flex()

@@ -1,11 +1,12 @@
 //! One-shot storage analysis. No global index, sampling hooks or path logging.
 mod layout;
+mod preview;
 mod walk;
 use crate::util::{from_wide, wide};
 pub use layout::fast;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::PathBuf};
-pub use walk::ordinary;
+pub use walk::{ordinary, ordinary_observed};
 use windows::{
     Win32::{
         Storage::FileSystem::*,
@@ -164,6 +165,7 @@ pub struct Builder {
     index: Index,
     ids: HashMap<u64, u32>,
     remaining: usize,
+    preview: Option<preview::Progress>,
 }
 impl Builder {
     pub fn new(root: String, budget: usize) -> Self {
@@ -181,6 +183,7 @@ impl Builder {
             },
             ids: HashMap::new(),
             remaining: budget.saturating_sub(4 << 20),
+            preview: None,
         }
     }
     pub fn files(&self) -> u64 {
@@ -242,6 +245,9 @@ impl Builder {
             len: item.name.len() as u32,
         };
         self.index.file_count += u64::from(!item.dir);
+        if let Some(preview) = &mut self.preview {
+            preview.add(i, &self.index);
+        }
         true
     }
     pub fn finish(self, counts: Counts, mut check: impl FnMut() -> Result<()>) -> Result<Index> {

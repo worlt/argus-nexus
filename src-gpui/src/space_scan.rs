@@ -41,6 +41,7 @@ struct Gate {
     wake: Condvar,
     count: AtomicU64,
     abort: Cancel,
+    preview: Mutex<Option<Box<Index>>>,
 }
 impl Gate {
     fn check(&self, n: u64) -> Result<()> {
@@ -54,6 +55,15 @@ impl Gate {
     }
     fn run(&self, req: Request) -> Result<Reply> {
         self.check(0)?;
+        let mut next_preview = Instant::now();
+        let mut publish = |b: &space::Builder| {
+            if b.files() > 0 && Instant::now() >= next_preview {
+                if let Some(preview) = b.preview() {
+                    *self.preview.lock().unwrap() = Some(Box::new(preview));
+                }
+                next_preview = Instant::now() + Duration::from_millis(500);
+            }
+        };
         let result = match req {
             Request::Inspect(letters) => {
                 return Ok(Reply::Ready(
@@ -83,14 +93,24 @@ impl Gate {
             Request::Ordinary(path) => {
                 space::background();
                 argus_app::tasks::with_standard_access(|| {
-                    space::ordinary(path, space::memory_budget(), |n| self.check(n))
+                    space::ordinary_observed(
+                        path,
+                        space::memory_budget(),
+                        |n| self.check(n),
+                        &mut publish,
+                    )
                 })?
             }
             Request::Fast(g, mode) => {
                 space::background();
-                broker::run(g, mode, space::memory_budget(), &self.abort, |n| {
-                    self.check(n)
-                })?
+                broker::run_observed(
+                    g,
+                    mode,
+                    space::memory_budget(),
+                    &self.abort,
+                    |n| self.check(n),
+                    Some(&mut publish),
+                )?
                 .ok_or(13u32)?
             }
         };
@@ -125,6 +145,7 @@ impl Job {
             wake: Condvar::new(),
             count: AtomicU64::new(0),
             abort: Cancel::new()?,
+            preview: Mutex::default(),
         });
         let (tx, receiver) = mpsc::sync_channel(1);
         let worker = gate.clone();
@@ -164,6 +185,10 @@ impl Job {
     }
     pub fn count(&self) -> u64 {
         self.gate.count.load(Ordering::Relaxed)
+    }
+    /// Latest-only delivery prevents a hidden or busy UI from queuing indexes.
+    pub fn take_preview(&self) -> Option<Box<Index>> {
+        self.gate.preview.lock().unwrap().take()
     }
 }
 impl Drop for Job {
@@ -225,6 +250,7 @@ mod tests {
             wake: Condvar::new(),
             count: AtomicU64::new(0),
             abort: Cancel::new().unwrap(),
+            preview: Mutex::default(),
         });
         let finished = Arc::new(AtomicBool::new(false));
         let job = Job {

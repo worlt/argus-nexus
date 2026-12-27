@@ -158,7 +158,17 @@ pub fn run(
     mode: Mode,
     budget: usize,
     abort: &Cancel,
+    check: impl FnMut(u64) -> Result<()>,
+) -> Result<Option<Index>> {
+    run_observed(target, mode, budget, abort, check, None)
+}
+pub fn run_observed(
+    target: Grant,
+    mode: Mode,
+    budget: usize,
+    abort: &Cancel,
     mut check: impl FnMut(u64) -> Result<()>,
+    mut observe: Option<&mut dyn FnMut(&Builder)>,
 ) -> Result<Option<Index>> {
     let cancel = abort.0.0;
     check(0)?;
@@ -189,6 +199,9 @@ pub fn run(
     }
     check(0)?;
     let mut b = Builder::new(format!("{}:\\", target.letter), budget);
+    if observe.is_some() {
+        b.track_progress();
+    }
     pipe::send(
         channel.0,
         &Job {
@@ -215,6 +228,9 @@ pub fn run(
                 if !items.into_iter().all(|i| b.add(i)) {
                     break Counts::default();
                 }
+                if let Some(observe) = &mut observe {
+                    observe(&b);
+                }
                 pipe::transfer(channel.0, &mut [1], true, Some(cancel), self::deadline())?;
             }
         }
@@ -225,6 +241,9 @@ pub fn run(
         return Ok(None);
     }
     let files = b.files();
+    if let Some(observe) = &mut observe {
+        observe(&b);
+    }
     b.finish(counts, || check(files)).map(Some)
 }
 
