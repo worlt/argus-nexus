@@ -1745,3 +1745,9 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - 文件夹选择改用带主窗口父级的异步 Windows 选择器，选择过程中页面显示状态和取消按钮，避免原先后台选择器等待时页面空白或弹窗被遮住。
 - 验证通过：目标 Rust 文件格式检查、`cargo check --locked --offline -p argus --bin argus`、空间布局单测 2/2、扫描任务单测 3/3、`corepack pnpm exec node scripts/ui-steps.mjs disk-space` 和 `git diff --check`。
 - 本轮代码尚未生成新的安装包。隔离 UI 测试不打开真实文件夹选择器，因此真实 Windows 选择器仍需安装测试包后确认。
+## 2026-12-27 修复版测试安装包（已生成）
+
+- 已生成 x64 测试安装包 `target/release/bundle/nsis/Argus Nexus_0.8.7+1963.g681a43a_x64-setup.exe`。
+- 文件大小 11,587,675 字节，SHA-256 为 `D76C86A2D571BB76478BD825F3266C1EBD1005D2B0A3E8FBB6B9AB2CEAE7C4A5`。
+- 安装包包含扫描预览右侧空白修复和文件夹选择器修复。未在开发机运行安装器，等待用户安装测试。
+- 打包仅保留已有 NSIS `SkipIfPassive` 未引用警告，构建退出码为 0。
