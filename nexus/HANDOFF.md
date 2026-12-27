@@ -1,15 +1,16 @@
-## 2026-12-27 磁盘空间实时预览与后台扫描（实现和定向检查完成，待最后复核）
+## 2026-12-27 磁盘空间实时预览与后台扫描（已完成并本地提交）
 
 - 本地基线 `77da1dfe`，工作分支 `main`。初始工作区干净。本次只在内层 `Argus Nexus/` 修改，未推送、未扫描真实卷。
 - 新增 `crates/argus-core/src/space/preview.rs`，从同一 Builder 索引维护有界目录统计，不复制完整扫描结果；普通扫描与 NTFS 快速扫描都以最新一份预览交给 UI，最多每 500 ms 一次。
 - `src-gpui/src/frontend/pages/performance/space/render.rs` 展示目录色块及其内部文件色块。模拟步骤覆盖 8 文件与 600 文件两种规模，深浅主题均已完成目视检查。
 - 移除页面切走、切换磁盘和最小化触发的自动暂停，显式手动暂停保留；窗口隐藏到托盘仍会取消并释放任务。
+- `90362cf7` 已按项目身份本地提交，没有推送。提交后通过 `node scripts/build.mjs --quick` 生成免安装 Quick 测试包。归档 `target/ArgusNexus-space-preview-test-90362cf7.zip` 含 `ArgusNexus.exe` 和中文使用说明，SHA-256 为 `CABAF13DE9C0F9571E57D88C9367B964EE59DC65153471661AD37AEF0AD10E69`。快速构建 exe SHA-256 为 `2D80A9495A53CD8311191671C8FC7F986D2F9F24DCAD161E38B148EE5EA06ED7`。
 - 更新 `docs/guide/performance.md`、`docs/architecture/host.md`、测试控制文档及九种语言的预览说明。
 - 已通过核心空间测试 12 项（3 项按环境要求忽略）、应用空间测试 4 项、`cargo clippy --locked --offline -p argus --bin argus -- -D warnings`、i18n、三篇文档 lint、隔离 UI 步骤深浅主题各一轮，以及 `git diff --check`。
 - 模拟扫描地图 A/B 两组显示约 2 FPS，帧 P95 变化约 +0.3%，私有内存约 +1.3%，每帧 CPU 周期约 +29%；对照时本机负载 10–48%，CPU ms/s 波动较大。场景只注入固定虚构索引，不访问文件系统。
 - 一次 `rustfmt --check` 跟随读取了原有未格式化的 `crates/argus-core/src/space/layout.rs`，该文件没有本次改动；全工作区 rustfmt 会同时改写原有无关格式，已撤销这两处纯格式化副作用。用 `--config skip_children=true` 对本次触及的 Rust 文件分别检查。
 - 已核对 SpaceKnife 作者公开功能说明。类别筛选/高亮可基于 Nexus 现有树图与文件类型统计独立实现，深层目录的火焰图可后续评估。快照比较会改变当前扫描结果只在内存的隐私边界，另需明确产品取舍，因此没有在本轮加入。未复制其实现或资源。参考：[SpaceKnife 作者功能介绍](https://meta.appinn.net/t/topic/93965?tl=en)。
-- 定向 rustfmt、重新执行 `node scripts/ui-steps.mjs disk-space` 与浅色主题已通过。最后复核 `git diff` 和所有文件状态后按项目规则本地提交。暂不推送。
+- 提交后的打包 exe 已通过 `node scripts/ui-steps.mjs disk-space --executable target/quick/ArgusNexus.exe` 与浅色主题版本。测试只使用隔离虚构快照，未访问真实磁盘。包未签名，也没有安装运行。
 
 ## 2026-12-26 隔离特权服务验收与磁盘分析交接
 
