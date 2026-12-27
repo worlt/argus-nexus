@@ -1731,3 +1731,11 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - GitHub Actions 运行 `51953882624` 在管理员 Windows runner 的独立 NTFS VHDX 上通过，`space::tests::lab_fast_volume` 1/1。普通与快速扫描对照通过，VHDX 卸载和删除步骤成功。测试事实为 elevated=true、splitToken=false、secondVolume=true。
 - 提交 `45720415`、`2ad82549` 已推送到 `worlt/argus-nexus` 的 `origin/main`。`Ray-lea/Argus` 上游 main 仍为 `c5319986`，未推送任何提交。未扫描本机 C: 或个人磁盘。
 - 本次只覆盖快速扫描与普通扫描的隔离卷对照。特权服务安装、授权撤销和异常回收仍需后续专门测试，外部功耗测量仍未完成。
+
+## 2026-12-27 扫描中空间预览横向铺满（已完成）
+
+- 扫描中的空间分析预览改为按可用宽度计算，色块从左到右铺满预览区域，修复原先只显示左侧窄列、右侧空白的问题。
+- 数据行仍位于上方，扫描中与完成态保持相同的“上方数据、下方分块”结构。
+- 验证通过：`cargo build --locked -p argus --bin argus`、`cargo check --locked --offline -p argus --bin argus`、目标 Rust 文件格式检查、`corepack pnpm exec node scripts/ui-steps.mjs disk-space` 和 `git diff --check`。扫描中截图已目视确认横向铺满。
+- 本地提交为 `9707ffe5`，未推送。界面步骤使用隔离模拟数据，没有扫描本机 C: 或个人磁盘。
+- 全仓 `cargo fmt --all -- --check` 仍会报告与本次无关的既有格式差异，本次仅检查受影响文件，未改动无关文件。

@@ -894,3 +894,10 @@ Task 1.21 部分通过但完整验收仍有真实环境覆盖缺口。最新补�
 - [x] 提交 `45720415`、`2ad82549` 已推送到用户仓库 `worlt/argus-nexus` 的 `origin/main`。上游 `Ray-lea/Argus` 未推送，未扫描 C: 或个人磁盘。
 - [x] 本地验证：Node 全量测试 300/300、`cargo check --locked --offline -p argus-core`、`space::layout::tests::layout_and_truncation`、目标文件 rustfmt、工作流 YAML/PowerShell 解析和 `git diff --check` 通过。
 - `cargo fmt --all -- --check` 仍被既有 `crates/argus-app/src/config.rs` 格式差异挡住；本次改动文件已单独 rustfmt，未改无关文件。
+
+## 2026-12-27 扫描中空间预览横向铺满（已完成）
+
+- [x] 扫描时的空间分块预览按可用宽度铺满，修复右侧空白。
+- [x] 保持扫描中的数据行在上方，分块在下方，并与完成态保持一致。
+- [x] 通过调试构建、定向 Rust 检查、`disk-space` 隔离 UI 步骤和差异检查。
+- [x] 提交 `9707ffe5`，未推送。
