@@ -13,14 +13,12 @@ use std::{
 pub enum Request {
     Inspect(Vec<char>),
     Permissions,
-    Pick,
     Ordinary(String, bool),
     Fast(Grant, Mode, bool),
     Revoke(Grant),
 }
 pub enum Reply {
     Ready(Vec<Drive>, Result<Vec<Grant>>, bool),
-    Folder(Option<String>),
     Report(Box<Index>, Option<Drive>),
     Permissions(Vec<Grant>, bool),
 }
@@ -77,14 +75,6 @@ impl Gate {
             }
             Request::Permissions => {
                 return Ok(Reply::Permissions(permissions()?, broker::available()));
-            }
-            Request::Pick => {
-                return Ok(Reply::Folder(
-                    rfd::FileDialog::new()
-                        .set_title(argus_core::tr!("host.pickFolder"))
-                        .pick_folder()
-                        .and_then(|p| p.into_os_string().into_string().ok()),
-                ));
             }
             Request::Revoke(g) => {
                 broker::run(g, Mode::Revoke, 0, &self.abort, |n| self.check(n))?;

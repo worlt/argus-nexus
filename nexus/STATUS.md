@@ -1739,3 +1739,9 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - 验证通过：`cargo build --locked -p argus --bin argus`、`cargo check --locked --offline -p argus --bin argus`、目标 Rust 文件格式检查、`corepack pnpm exec node scripts/ui-steps.mjs disk-space` 和 `git diff --check`。扫描中截图已目视确认横向铺满。
 - 本地提交为 `9707ffe5`，未推送。界面步骤使用隔离模拟数据，没有扫描本机 C: 或个人磁盘。
 - 全仓 `cargo fmt --all -- --check` 仍会报告与本次无关的既有格式差异，本次仅检查受影响文件，未改动无关文件。
+## 2026-12-27 扫描预览与文件夹选择修复（已完成）
+
+- 扫描中的空间树图现在会绘制布局算法合并出的“其余内容”块，真实扫描时不再只在左侧出现色块、右侧留下大片空白。
+- 文件夹选择改用带主窗口父级的异步 Windows 选择器，选择过程中页面显示状态和取消按钮，避免原先后台选择器等待时页面空白或弹窗被遮住。
+- 验证通过：目标 Rust 文件格式检查、`cargo check --locked --offline -p argus --bin argus`、空间布局单测 2/2、扫描任务单测 3/3、`corepack pnpm exec node scripts/ui-steps.mjs disk-space` 和 `git diff --check`。
+- 本轮代码尚未生成新的安装包。隔离 UI 测试不打开真实文件夹选择器，因此真实 Windows 选择器仍需安装测试包后确认。

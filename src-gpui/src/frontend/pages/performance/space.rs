@@ -43,6 +43,8 @@ pub(in crate::frontend) struct State {
     grants: Option<Vec<Grant>>,
     visible: bool,
     fixture_progress: Option<u64>,
+    picking_folder: bool,
+    pick_folder_task: Option<gpui_kit::gpui::Task<()>>,
 }
 impl State {
     fn start(&mut self, req: Request) {
@@ -75,6 +77,8 @@ impl State {
         self.filtered_files = None;
         self.elapsed = 0;
         self.scroll = UniformListScrollHandle::new();
+        self.picking_folder = false;
+        self.pick_folder_task = None;
     }
     fn target(&self) -> Option<Grant> {
         let d = self.drives.get(self.drive)?;
@@ -112,11 +116,6 @@ impl State {
                 self.grant_error = grants.as_ref().err().copied();
                 self.grants = Some(grants.unwrap_or_default());
             }
-            Ok(Reply::Folder(Some(path))) => {
-                self.reset();
-                self.folder = Some(path)
-            }
-            Ok(Reply::Folder(None)) => (),
             Ok(Reply::Permissions(g, service)) => {
                 self.service = service;
                 self.grant_error = None;
@@ -264,7 +263,8 @@ impl Desktop {
         "filteredRows":s.filtered_files.as_ref().map(Vec::len),
         "inlineView":s.inline_view,"inlineExpanded":s.inline_dir.is_some(),
         "paused":s.job.as_ref().is_some_and(|j| j.paused()),
-        "confirm":s.confirm,"drives":s.drives.len(), "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
+        "confirm":s.confirm,"drives":s.drives.len(), "pickingFolder":s.picking_folder,
+        "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
         "files":s.fixture_progress.or_else(|| s.job.as_ref().map(|j| j.count())),
         "tab":match s.tab {Tab::Contents=>1,Tab::Largest=>2,Tab::Types=>3}})
     }
@@ -380,8 +380,45 @@ impl Desktop {
         }
         cx.notify();
     }
+    fn pick_space_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(s) = self.perf.space.as_mut() else {
+            return;
+        };
+        if s.job.is_some() || s.picking_folder {
+            return;
+        }
+        s.picking_folder = true;
+        let picker = rfd::AsyncFileDialog::new()
+            .set_parent(window)
+            .set_title(argus_core::tr!("host.pickFolder"))
+            .pick_folder();
+        s.pick_folder_task = Some(cx.spawn(async move |this, cx| {
+            let path = picker
+                .await
+                .and_then(|path| path.path().to_str().map(str::to_owned));
+            let _ = this.update(cx, |this, cx| {
+                let Some(s) = this.perf.space.as_mut() else {
+                    return;
+                };
+                s.picking_folder = false;
+                s.pick_folder_task = None;
+                if let Some(path) = path {
+                    s.reset();
+                    s.folder = Some(path);
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
     fn space_action(&mut self, a: Action, window: &mut Window, cx: &mut Context<Self>) {
         let demo = self.options.fixture.is_some() || self.options.test;
+        if matches!(a, Action::Pick) {
+            if !demo {
+                self.pick_space_folder(window, cx);
+            }
+            return;
+        }
         let Some(s) = &mut self.perf.space else {
             return;
         };
@@ -408,11 +445,7 @@ impl Desktop {
                     j.pause(!j.paused())
                 }
             }
-            Action::Pick => {
-                if !demo {
-                    s.start(Request::Pick)
-                }
-            }
+            Action::Pick => unreachable!("folder picker is started before action dispatch"),
             Action::Drive(i) => {
                 if s.drive == i && s.folder.is_none() {
                     return;
@@ -456,7 +489,10 @@ impl Desktop {
                 s.complete_scan = !s.complete_scan;
             }
             Action::Cancel => {
-                if s.confirm {
+                if s.picking_folder {
+                    s.pick_folder_task = None;
+                    s.picking_folder = false;
+                } else if s.confirm {
                     s.confirm = false
                 } else {
                     s.reset()

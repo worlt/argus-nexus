@@ -162,7 +162,7 @@ impl Desktop {
         if s.complete_scan {
             body = body.child(word("completeScanWarning"));
         }
-        let busy = s.fixture_progress.is_some() || s.job.is_some();
+        let busy = s.fixture_progress.is_some() || s.job.is_some() || s.picking_folder;
         let running = s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning);
         let mut controls = row();
         let button = |k, a, on| self.space_button(k, a, on, cx);
@@ -250,6 +250,12 @@ impl Desktop {
                     true,
                 ))
                 .child(button("cancel", Action::Cancel, false));
+        } else if s.picking_folder {
+            controls = controls.child(format!("{}…", word("folder"))).child(button(
+                "cancel",
+                Action::Cancel,
+                false,
+            ));
         }
         body = body.child(controls);
         if let Some(path) = &s.folder {
@@ -308,8 +314,7 @@ impl Desktop {
                     .overflow_hidden()
                     .bg(p.layer);
                 for (k, tile) in tiles.iter().enumerate() {
-                    let Some(_rank) = tile.rank else { continue };
-                    let color = hue(p, k);
+                    let color = tile.rank.map_or(p.faint, |_| hue(p, k));
                     map = map.child(
                         div()
                             .id(("space-preview-dir", k))
