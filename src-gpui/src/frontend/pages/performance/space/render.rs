@@ -250,122 +250,6 @@ impl Desktop {
                     true,
                 ))
                 .child(button("cancel", Action::Cancel, false));
-            let preview = s.preview.as_deref();
-            let map = preview.map(|r| {
-                let count = r.children(0).len();
-                let width = (w - 20.).max(120.);
-                let height = if w >= 560. {
-                    self.perf_card_height(window)
-                        .map_or(300., |v| (f32::from(v) - 325.).clamp(240., 390.))
-                } else {
-                    300.
-                };
-                (r, count, width, height)
-            });
-            let mosaic = if let Some((r, count, width, height)) = map {
-                let mut order = r.children(0).to_vec();
-                order.sort_by_key(|id| !r.nodes[*id as usize].dir);
-                let tiles = space_map::layout(
-                    order.iter().map(|id| r.nodes[*id as usize].allocated),
-                    r.nodes[0].allocated,
-                    width,
-                    height,
-                );
-                let mut map = div()
-                    .relative()
-                    .w(px(width))
-                    .h(px(height))
-                    .rounded(px(7.))
-                    .overflow_hidden()
-                    .bg(p.layer);
-                for (k, tile) in tiles.iter().enumerate() {
-                    let Some(rank) = tile.rank else { continue };
-                    let id = order[rank];
-                    let color = hue(p, k);
-                    let title = r.name(id).to_owned();
-                    let children = r.children(id);
-                    let inner = if children.len() > 1 && tile.w > 90. && tile.h > 70. {
-                        space_map::layout(
-                            children
-                                .iter()
-                                .map(|child| r.nodes[*child as usize].allocated),
-                            tile.size,
-                            tile.w,
-                            tile.h,
-                        )
-                    } else {
-                        Vec::new()
-                    };
-                    let mut block = div()
-                        .id(("space-preview-dir", k))
-                        .absolute()
-                        .left(px(tile.x))
-                        .top(px(tile.y))
-                        .w(px((tile.w - 3.).max(0.)))
-                        .h(px((tile.h - 3.).max(0.)))
-                        .overflow_hidden()
-                        .rounded(px(5.))
-                        .border_1()
-                        .border_color(color.opacity(0.55))
-                        .bg(theme::mix(p.layer, color, 0.24));
-                    for (j, leaf) in inner.iter().enumerate() {
-                        let shade = hue(p, k + j + 1);
-                        block = block.child(
-                            div()
-                                .id(("space-preview-file", k * 1024 + j))
-                                .absolute()
-                                .left(px(leaf.x))
-                                .top(px(leaf.y))
-                                .w(px((leaf.w - 2.).max(0.)))
-                                .h(px((leaf.h - 2.).max(0.)))
-                                .rounded(px(2.))
-                                .border_1()
-                                .border_color(shade.opacity(0.32))
-                                .bg(theme::mix(p.layer, shade, 0.36)),
-                        );
-                    }
-                    if tile.w > 48. && tile.h > 34. {
-                        block = block.child(
-                            div()
-                                .absolute()
-                                .left(px(7.))
-                                .top(px(5.))
-                                .text_size(theme::font(12.))
-                                .text_color(p.ink)
-                                .truncate()
-                                .child(title),
-                        );
-                    }
-                    map = map.child(block);
-                }
-                map.child(
-                    div()
-                        .absolute()
-                        .right(px(7.))
-                        .bottom(px(5.))
-                        .text_size(theme::font(11.))
-                        .text_color(p.muted)
-                        .child(format!("{}  ·  {}", count, size(r.nodes[0].allocated))),
-                )
-            } else {
-                div().w_full().h(px(260.)).rounded(px(7.)).bg(p.layer)
-            };
-            body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(6.))
-                    .p(px(10.))
-                    .rounded(px(8.))
-                    .bg(p.layer)
-                    .child(mosaic)
-                    .child(
-                        div()
-                            .text_size(theme::font(11.))
-                            .text_color(p.muted)
-                            .child(word("scanVisual")),
-                    ),
-            );
         }
         body = body.child(controls);
         if let Some(path) = &s.folder {
@@ -394,6 +278,107 @@ impl Desktop {
                                 .rounded(px(3.))
                                 .bg(p.accent),
                         ),
+                    ),
+            );
+        }
+        if running {
+            let preview = s.preview.as_deref();
+            let surface_width = (w - 20.).max(120.);
+            let height = if w >= 560. {
+                self.perf_card_height(window)
+                    .map_or(300., |v| (f32::from(v) - 325.).clamp(240., 390.))
+            } else {
+                300.
+            };
+            let preview_width = if surface_width >= 560. { 48. } else { 42. };
+            let mosaic = if let Some(r) = preview {
+                let mut order = r.children(0).to_vec();
+                order.sort_by_key(|id| !r.nodes[*id as usize].dir);
+                let tiles = space_map::layout(
+                    order.iter().map(|id| r.nodes[*id as usize].allocated),
+                    r.nodes[0].allocated,
+                    preview_width,
+                    height - 20.,
+                );
+                let mut map = div()
+                    .relative()
+                    .w(px(preview_width))
+                    .h(px(height - 20.))
+                    .rounded(px(7.))
+                    .overflow_hidden()
+                    .bg(p.layer);
+                for (k, tile) in tiles.iter().enumerate() {
+                    let Some(_rank) = tile.rank else { continue };
+                    let color = hue(p, k);
+                    map = map.child(
+                        div()
+                            .id(("space-preview-dir", k))
+                            .absolute()
+                            .left(px(tile.x))
+                            .top(px(tile.y))
+                            .w(px((tile.w - 3.).max(0.)))
+                            .h(px((tile.h - 3.).max(0.)))
+                            .overflow_hidden()
+                            .rounded(px(5.))
+                            .border_1()
+                            .border_color(color.opacity(0.55))
+                            .bg(theme::mix(p.layer, color, 0.24)),
+                    );
+                }
+                div()
+                    .absolute()
+                    .left(px(10.))
+                    .top(px(10.))
+                    .child(map)
+                    .into_any_element()
+            } else {
+                div()
+                    .absolute()
+                    .left(px(10.))
+                    .top(px(10.))
+                    .w(px(preview_width))
+                    .h(px(height - 20.))
+                    .rounded(px(7.))
+                    .bg(p.layer)
+                    .into_any_element()
+            };
+            let mut surface = div()
+                .relative()
+                .w(px(surface_width))
+                .h(px(height))
+                .rounded(px(7.))
+                .overflow_hidden()
+                .bg(p.layer)
+                .child(mosaic);
+            if let Some(r) = preview {
+                surface = surface.child(
+                    div()
+                        .absolute()
+                        .right(px(7.))
+                        .bottom(px(5.))
+                        .text_size(theme::font(11.))
+                        .text_color(p.muted)
+                        .child(format!(
+                            "{}  \u{00B7}  {}",
+                            r.children(0).len(),
+                            size(r.nodes[0].allocated)
+                        )),
+                );
+            }
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .p(px(10.))
+                    .rounded(px(8.))
+                    .bg(p.layer)
+                    .child(surface)
+                    .child(
+                        div()
+                            .text_size(theme::font(11.))
+                            .text_color(p.muted)
+                            .child(word("scanVisual")),
                     ),
             );
         }
