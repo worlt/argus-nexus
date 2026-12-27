@@ -1,3 +1,14 @@
+## 2026-12-27 文件类型筛选与树图高亮（代码已提交，测试包已生成）
+
+- 基线为 `3c2c6b67`，分支 `main`；本次只在内层 `Argus Nexus/` 工作，未推送、未扫描真实磁盘。
+- `crates/argus-view-logic/src/space_filter.rs` 新增与空间索引一致的扩展名匹配规则和边界单测。`src-gpui/src/frontend/pages/performance/space.rs` 保存最多 1,000 个大文件范围内的筛选索引；`space/render.rs` 从类型页点击扩展名后切到大文件视图，匹配块保持主题色，未匹配文件作为灰色参照，提供清除筛选入口。
+- `locales/*/performance.json` 新增无扩展名、类型筛选、范围说明和清除文案。`docs/guide/performance.md` 说明筛选仅覆盖排行中的前 1,000 个文件。无法还原具体扩展名的聚合“其他”项不可筛选。
+- `tools/window-probe/steps/disk-space.json` 覆盖键盘进入类型筛选、9 个模拟 `.zip` 文件命中和返回类型页清理筛选。
+- 代码提交 `21b48673`。Quick 免安装测试包 `target/ArgusNexus-space-filter-test-21b48673.zip`，SHA-256 `A9DCA2B4D93F689A44ED1C16C279D0301A4049543CE03197DAD6C294CAC5EEA5`；EXE SHA-256 `78DF7F25C73249CDFF2D850DD124FB30F9A5EBFA6884106DBD1B9D89A1C0DE6F`。包内 EXE 隔离 `disk-space` 步骤通过。测试包未签名、未安装，沿用当前账户数据与设置目录。
+- 已通过 `cargo test --locked --offline -p argus-view-logic space_filter`（1/1）、Quick 与开发构建、定向 Clippy（`-D warnings`）、Rust 格式检查、`node scripts/i18n.mjs`（9 语各 3,175 键）、`corepack pnpm docs:lint docs/guide/performance.md`。隔离 `disk-space` UI 步骤在简体中文、英文、德文、深色和浅色主题均通过。截图 `target/native-validation/steps-disk-space/type-filter.png` 已核对匹配色块和灰色参照区。测试全用模拟快照。
+- 开发 watcher 当前暂停。收尾需执行 `node scripts/dev-hold.mjs off` 并确认状态。工作区临时 locale 源文件在被忽略的 `target/space-type-filter-locales.json`。
+- 后续第一步检查 `git status` 与最新文档记录提交。用户没有要求推送。
+
 ## 2026-12-27 磁盘空间实时预览与后台扫描（已完成并本地提交）
 
 - 本地基线 `77da1dfe`，工作分支 `main`。初始工作区干净。本次只在内层 `Argus Nexus/` 修改，未推送、未扫描真实卷。
