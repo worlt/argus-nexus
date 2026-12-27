@@ -645,6 +645,8 @@
     "title": "공간 분석",
     "quick": "빠른 검사",
     "normal": "일반 검사",
+    "completeScan": "전체 검사",
+    "completeScanWarning": "메모리 보호 한도를 초과해 검사합니다. 대용량 디스크에서는 컴퓨터가 느려질 수 있으며 메모리가 부족하면 Windows가 앱을 종료할 수 있습니다.",
     "folder": "폴더 선택",
     "used": "사용 중",
     "free": "여유",

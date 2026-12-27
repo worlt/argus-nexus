@@ -663,6 +663,8 @@
     "title": "Speicheranalyse",
     "quick": "Schnellscan",
     "normal": "Standardsuche",
+    "completeScan": "Vollständiger Scan",
+    "completeScanWarning": "Die Analyse kann das Speicherlimit überschreiten. Große Laufwerke können den Computer verlangsamen. Bei erschöpftem Speicher kann Windows die Anwendung schließen.",
     "folder": "Ordner wählen",
     "used": "Belegt",
     "free": "Frei",

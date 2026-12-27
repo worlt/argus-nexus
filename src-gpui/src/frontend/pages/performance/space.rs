@@ -25,6 +25,7 @@ pub(in crate::frontend) struct State {
     report: Option<Box<Index>>,
     preview: Option<Box<Index>>,
     fast_scan: bool,
+    complete_scan: bool,
     check_quick: bool,
     grant_error: Option<u32>,
     dir: u32,
@@ -125,7 +126,7 @@ impl State {
                         && let Some(g) = self.target()
                     {
                         self.reset();
-                        self.start(Request::Fast(g, Mode::Granted));
+                        self.start(Request::Fast(g, Mode::Granted, self.complete_scan));
                     } else {
                         self.confirm = true;
                     }
@@ -242,6 +243,7 @@ enum Action {
     Tab(Tab),
     ClearTypeFilter,
     ToggleInline,
+    ToggleCompleteScan,
     Copy,
     Locate,
     Lock,
@@ -436,7 +438,7 @@ impl Desktop {
                         if mode == Mode::Remember {
                             s.grants = None;
                         }
-                        s.start(Request::Fast(g, mode))
+                        s.start(Request::Fast(g, mode, s.complete_scan))
                     }
                 }
             }
@@ -446,9 +448,12 @@ impl Desktop {
                     if demo {
                         s.receive(Ok(sample::report(path)))
                     } else {
-                        s.start(Request::Ordinary(path))
+                        s.start(Request::Ordinary(path, s.complete_scan))
                     }
                 }
+            }
+            Action::ToggleCompleteScan => {
+                s.complete_scan = !s.complete_scan;
             }
             Action::Cancel => {
                 if s.confirm {

@@ -14,8 +14,8 @@ pub enum Request {
     Inspect(Vec<char>),
     Permissions,
     Pick,
-    Ordinary(String),
-    Fast(Grant, Mode),
+    Ordinary(String, bool),
+    Fast(Grant, Mode, bool),
     Revoke(Grant),
 }
 pub enum Reply {
@@ -90,23 +90,23 @@ impl Gate {
                 broker::run(g, Mode::Revoke, 0, &self.abort, |n| self.check(n))?;
                 return Ok(Reply::Permissions(permissions()?, broker::available()));
             }
-            Request::Ordinary(path) => {
+            Request::Ordinary(path, complete) => {
                 space::background();
                 argus_app::tasks::with_standard_access(|| {
                     space::ordinary_observed(
                         path,
-                        space::memory_budget(),
+                        scan_budget(complete),
                         |n| self.check(n),
                         &mut publish,
                     )
                 })?
             }
-            Request::Fast(g, mode) => {
+            Request::Fast(g, mode, complete) => {
                 space::background();
                 broker::run_observed(
                     g,
                     mode,
-                    space::memory_budget(),
+                    scan_budget(complete),
                     &self.abort,
                     |n| self.check(n),
                     Some(&mut publish),
@@ -130,6 +130,13 @@ impl Gate {
         Ok(Reply::Report(Box::new(result), drive))
     }
 }
+fn scan_budget(complete: bool) -> usize {
+    if complete {
+        usize::MAX
+    } else {
+        space::memory_budget()
+    }
+}
 pub struct Job {
     gate: Arc<Gate>,
     pub receiver: Receiver<Result<Reply>>,
@@ -139,7 +146,7 @@ pub struct Job {
 }
 impl Job {
     pub fn start(req: Request) -> Result<Self> {
-        let scanning = matches!(req, Request::Ordinary(_) | Request::Fast(..));
+        let scanning = matches!(req, Request::Ordinary(..) | Request::Fast(..));
         let gate = Arc::new(Gate {
             state: Mutex::default(),
             wake: Condvar::new(),
@@ -212,6 +219,14 @@ impl Drop for Job {
 mod tests {
     use super::{Arc, AtomicU64, Cancel, Condvar, Gate, Instant, Job, Mutex, Ordering, mpsc};
     #[test]
+    fn complete_scan_disables_only_the_configured_budget() {
+        assert_eq!(super::scan_budget(true), usize::MAX);
+        assert_eq!(
+            super::scan_budget(false),
+            argus_core::space::memory_budget()
+        );
+    }
+    #[test]
     fn standard_folder_worker_releases_results_on_success_and_restart() {
         use super::{Duration, Reply, Request};
         let dir = std::env::temp_dir().join(format!("agn-space-worker-{}", std::process::id()));
@@ -219,7 +234,8 @@ mod tests {
         let file = dir.join("demo.bin");
         std::fs::write(&file, [0; 1234]).unwrap();
         for _ in 0..3 {
-            let job = Job::start(Request::Ordinary(dir.to_str().unwrap().to_owned())).unwrap();
+            let job =
+                Job::start(Request::Ordinary(dir.to_str().unwrap().to_owned(), false)).unwrap();
             let gate = Arc::downgrade(&job.gate);
             let reply = job
                 .receiver

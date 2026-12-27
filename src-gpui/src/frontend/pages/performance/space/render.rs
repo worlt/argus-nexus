@@ -159,6 +159,9 @@ impl Desktop {
             .gap(px(12.))
             .text_size(theme::font(13.))
             .text_color(p.ink);
+        if s.complete_scan {
+            body = body.child(word("completeScanWarning"));
+        }
         let busy = s.fixture_progress.is_some() || s.job.is_some();
         let running = s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning);
         let mut controls = row();
@@ -201,6 +204,19 @@ impl Desktop {
                     );
             }
             controls = controls.child(button("folder", Action::Pick, false));
+            controls = controls.child(
+                div()
+                    .relative()
+                    .child(button(
+                        "completeScan",
+                        Action::ToggleCompleteScan,
+                        s.complete_scan,
+                    ))
+                    .child(crate::frontend::layout::anchor_probe(
+                        "space-completeScan",
+                        self.nav.anchors.clone(),
+                    )),
+            );
             if s.root().is_some() {
                 controls = controls.child(button(
                     "normal",

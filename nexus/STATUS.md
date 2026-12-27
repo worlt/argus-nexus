@@ -1715,6 +1715,14 @@ Rust 与 Node 共用两种产品、9 种标识形态、4 种运行模式的矩�
 - 本地验证：对应 Node 测试 7/7、全量 Node 测试 300/300、`cargo check --locked --offline -p argus-core`、`space::layout::tests::layout_and_truncation` 和目标 Rust 文件格式检查通过。工作流 YAML 和其中 PowerShell 步骤均通过本机解析。
 - 真实 `lab_fast_volume` 尚未运行。工作流改动尚未推送，按用户要求不推送；没有扫描 C: 或个人磁盘。后续需用户明确允许推送后，在 GitHub Actions 手动运行该工作流。
 
+## 2026-12-27 完整磁盘扫描开关（本地测试版已生成）
+
+- 完整扫描开关默认关闭。普通和快速扫描均传递该选项，关闭时保留默认内存保护，开启时允许继续超过预算。开启状态会显示内存耗尽风险提醒。
+- 修复自动化测试无法点击新按钮的问题。Debug 和 Release 隔离 UI 均确认按钮可切换，风险提醒随开关出现与消失。只使用模拟数据，未启动真实磁盘扫描。
+- 空间扫描单测 3/3、严格 Clippy、目标文件 Rust 格式、i18n 9×3,178、Node 测试 300/300、隔离 UI Debug/Release 与 `git diff --check` 通过。
+- 测试安装包为 `target/release/bundle/nsis/Argus Nexus_0.8.7+1958.gaffa908_x64-setup.exe`，11,587,725 字节，SHA-256 `A50D4CD6EF54F2148FCA431C9BE3C781597B09898DFD997D2032AFAFBD577D79`。未运行安装器。构建保留 NSIS `SkipIfPassive` 未引用警告。
+- 未扫描 C: 或个人磁盘，未推送，尚未提交。真实 NTFS `lab_fast_volume` 与错误 13 根因记录不受本轮改动影响。完整扫描模式会放弃预算上限，内存耗尽时程序仍可能被 Windows 结束。
+
 ## 2026-12-26 NTFS 快速扫描错误 13 修复与隔离实测（完成）
 
 - 管理员隔离 runner 上的 NTFS VHDX 首次复现错误 13，诊断日志确认 `STREAM_LAYOUT_ENTRY.Version` 为 1，而解析器只接受 2。Windows SDK 当前结构定义为版本 2，但版本 1 实测字段与本解析路径兼容。

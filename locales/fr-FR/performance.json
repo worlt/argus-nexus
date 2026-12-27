@@ -669,6 +669,8 @@
     "title": "Espace disque",
     "quick": "Analyse rapide",
     "normal": "Analyse standard",
+    "completeScan": "Analyse complète",
+    "completeScanWarning": "L’analyse peut dépasser la limite de mémoire. Les grands disques peuvent ralentir l’ordinateur et Windows peut fermer l’application si la mémoire vient à manquer.",
     "folder": "Choisir un dossier",
     "used": "Utilisé",
     "free": "Libre",

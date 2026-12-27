@@ -660,6 +660,8 @@
     "title": "Space analysis",
     "quick": "Fast scan",
     "normal": "Standard scan",
+    "completeScan": "Complete scan",
+    "completeScanWarning": "Scanning may exceed the memory safety budget. Large disks can slow down the computer, and Windows may close the app if memory runs out.",
     "folder": "Choose folder",
     "used": "Used",
     "free": "Free",

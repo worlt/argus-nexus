@@ -645,6 +645,8 @@
     "title": "空間分析",
     "quick": "快速掃描",
     "normal": "普通掃描",
+    "completeScan": "完整掃描",
+    "completeScanWarning": "已允許超過記憶體保護預算繼續掃描。大型磁碟可能讓電腦變慢；可用記憶體耗盡時，Windows 仍可能關閉程式。",
     "folder": "選擇資料夾",
     "used": "已使用",
     "free": "剩餘",

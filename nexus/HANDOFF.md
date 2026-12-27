@@ -1,3 +1,12 @@
+## 2026-12-27 完整磁盘扫描开关（尚未完成）
+
+- 用户需要扫描尽量完整，不希望内存保护预算直接截断；默认仍保持保护，页面提供可选的高内存完整扫描。
+- 当前工作树在 `main`，基线 `affa9083`，本任务尚未提交。扫描请求 `src-gpui/src/space_scan.rs` 已携带完整扫描选项，选中时传 `usize::MAX` 给普通与快速扫描预算；默认关闭并保留现有 `memory_budget()`。页面状态、开关动作、风险说明、九种语言和 `docs/guide/performance.md` 已改。
+- 重要未解决问题：隔离 UI 步骤使用刚重新构建的 `target/debug/argus.exe`，步骤文件通过，但目视检查 `target/native-validation/steps-disk-space/ready.png` 仍看不到新增“完整扫描”按钮。Release 与 Quick 截图也未出现。不要添加探针状态字段或临时 UI 断言来掩盖。需查明界面实际渲染为何没体现 `space/render.rs` 新增的 `completeScan` 控件，再重新验证。
+- 已运行：`cargo test --locked --offline -p argus --lib space_scan -- --nocapture`（3/3）、严格 Clippy、针对三处 Rust 文件的 rustfmt、i18n（9 语各 3,178 键）、相关文档 lint、`git diff --check`。Release 构建约 9 分 18 秒，成功；完整 UI 流程用开发构建通过，但截图中的开关缺失，因此不能视为开关验收通过。
+- 测试只使用隔离模拟快照，未扫描任何实际磁盘。未生成本任务安装包、未提交、未推送。开发 watcher 暂停曾启用，收尾时需确认已解除。
+- 接手后先检查 `git status` 和本节改动。第一步核查 `target/native-validation/steps-disk-space/logs/argus.log` 对应的程序、`space/render.rs` 的实际组件树与截图产物是否一致；用现有隔离截图观察真实结果，不增加探针字段、重复重试或为测试定制渲染。
+
 ## 2026-12-27 选择文件夹后空间分析空白修复
 
 - 用户反馈在空间分析页点击“选择文件夹”后主体空白。原生选择器等待期间，主窗口短暂不可见会让 `space_tick` 清空分析状态。修复为仅在文件夹选择请求等待期间保留状态，其它隐藏到托盘的清理行为不变。
@@ -684,6 +693,7 @@ Task 1.21 仍未全部验收。最新 live-tests 有 10 个组通过、34 项测
 错误 13 的具体来源没有在真实 NTFS 扫描中证实。为下次实测已在 `layout.rs` 加入仅测试构建输出，布局数据拒绝时打印源代码行号，Windows API 返回 13 时打印调用阶段；正式构建不输出这些诊断。`lab_fast_volume` 已登记到实机测试组，并新增手动触发的 `.github/workflows/space-fast-volume.yml`。工作流会在一次性 Windows runner 上创建 256 MiB VHDX，格式化成 NTFS，确认测试盘符属于该 VHDX，只将该盘符传给测试，并在结束时卸载、删除 VHDX。
 
 本地检查通过：对应 Node 测试 7/7、全量 Node 测试 300/300、`cargo check --locked --offline -p argus-core`、定向布局解析测试和目标文件 rustfmt 检查。测试构建输出验证能显示布局校验行号。真实 `lab_fast_volume` 仍未运行，因为本地没有管理员隔离 VM，而新工作流还只在本地，用户要求本轮不推送。没有扫描 C: 或个人磁盘。需要用户之后明确允许推送这份本地准备，才可从 GitHub 手动触发并取得真实扫描证据。
+
 ## 2026-12-27 空间分析优化已完成
 
 - 本地提交 `fc60990c1378d5ed79d63f139a9ab6b06a6284b0`，工作区干净，`main` 仅领先 `origin/main` 8 个提交。未推送。
@@ -694,4 +704,12 @@ Task 1.21 仍未全部验收。最新 live-tests 有 10 个组通过、34 项测
 - 未扫描 C 盘或个人磁盘。没有管理员隔离卷，本轮未运行 `lab_fast_volume`。没有远程动作。
 - 下一步可由用户安装此测试版核对托盘返回、块内展开和内存变化。接续时先检查 Git 状态和本文件，再按反馈继续。
 
-## 2026-12-27 选择文件夹后空间分析空白修复
+## 2026-12-27 选择文件夹后空间分析空白修复补充记录
+
+## 2026-12-27 完整磁盘扫描开关（本地测试版已生成）
+
+- 完整扫描开关默认关闭。普通扫描和快速扫描均把选项传到扫描线程。关闭时保留原有内存预算保护，开启时允许超过预算继续。内存耗尽时 Windows 仍可能结束程序，页面会显示风险提醒。
+- 发现隔离 UI 步骤此前只是报告通过，实际没有点击按钮，因为缺少点击锚点。已按现有控件方式补齐。Debug 和 Release 隔离窗口均确认开关能切换，启用时显示提醒，关闭时提醒消失。所有 UI 验证只用模拟数据。
+- 验证通过：空间扫描单测 3/3、严格 Clippy、目标 Rust 文件格式、i18n 9 种语言各 3,178 项、Node 300/300、Debug/Release 隔离 UI 和 `git diff --check`。
+- 安装包位于 `target/release/bundle/nsis/Argus Nexus_0.8.7+1958.gaffa908_x64-setup.exe`，11,587,725 字节，SHA-256 `A50D4CD6EF54F2148FCA431C9BE3C781597B09898DFD997D2032AFAFBD577D79`。主程序 `target/release/ArgusNexus.exe` 为 40,646,656 字节，SHA-256 `CE2AC00F860E32DFBC14D31EC6920D96A562B351F0E804F8920F907D81D4F0E9`。Release 构建成功但显示已有 NSIS `SkipIfPassive` 未引用警告。没有运行安装器。
+- 当前未提交、未推送。没有扫描 C: 或个人磁盘。错误 13 的 NTFS 隔离实测记录仍保留在前文，未由本轮重新运行。下一步是让用户安装测试包并反馈完整扫描行为；真实大卷压力和内存耗尽情况未在本轮模拟。

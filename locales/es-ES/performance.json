@@ -669,6 +669,8 @@
     "title": "Uso del disco",
     "quick": "Análisis rápido",
     "normal": "Análisis normal",
+    "completeScan": "Escaneo completo",
+    "completeScanWarning": "El análisis puede superar el límite de memoria. Los discos grandes pueden ralentizar el equipo y Windows podría cerrar la aplicación si se agota la memoria.",
     "folder": "Elegir carpeta",
     "used": "Usado",
     "free": "Libre",

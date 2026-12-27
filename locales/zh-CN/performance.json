@@ -645,6 +645,8 @@
     "title": "空间分析",
     "quick": "快速扫描",
     "normal": "普通扫描",
+    "completeScan": "完整扫描",
+    "completeScanWarning": "已允许超过内存保护预算继续扫描。大型磁盘可能让电脑变慢；可用内存耗尽时，Windows 仍可能关闭程序。",
     "folder": "选择文件夹",
     "used": "已使用",
     "free": "剩余",
