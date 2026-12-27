@@ -335,6 +335,9 @@ impl Desktop {
             return;
         };
         if !w.is_visible().unwrap_or(false) {
+            if s.job.as_ref().is_some_and(Job::waiting_for_folder) {
+                return;
+            }
             self.perf.space = None;
             return;
         }
