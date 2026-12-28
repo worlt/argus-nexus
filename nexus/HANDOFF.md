@@ -1,4 +1,12 @@
-## 2026-12-27 完整磁盘扫描开关（尚未完成）
+## 2026-12-28 空间分析默认完整扫描（当前入口）
+
+- 需求为默认扫描整个所选范围，启动前提示，允许关闭提醒。代码已在内层 `main` 从 `d3eca5e0` 推进到本地提交 `f77335fa`。更早的开关记录仅供回顾，无需再查找旧工具栏开关。
+- `src-gpui/src/frontend/pages/performance/space/scan.rs` 的 `request_scan`、`answer_prompt` 和 `scan_request` 处理普通扫描、已授权和需授权的快速扫描。两种途径默认完整，临时内存限制只对本次有效。只保存 `spaceSkipMemoryReminder` 布尔偏好，按取消或 Esc 不保存。恢复入口在空间分析页。快速扫描的授权仍独立核对。
+- `space.rs` 与 `space/render.rs` 处理操作、快捷键和确认卡。相邻的 `rail_view.rs` 让离开磁盘页时清除待确认操作。测试在新模块、`src-gpui/src/space_scan.rs`、`tools/window-probe/steps/disk-space.json`。同步九份 `locales/*/performance.json` 和 `docs/guide/performance.md`、`docs/architecture/host.md`、`docs/architecture/privileged-service.md`。
+- `cargo test --locked --offline -p argus --lib space -- --nocapture` 命中 7 项全部通过，其中 5 项直接覆盖空间扫描。验证了临时目录的两种预算、偏好写入和重新加载，以及授权独立性。开发构建、定向 Clippy、目标 Rust 格式、i18n、三篇文档 lint、隔离 `disk-space` UI、差异空白检查通过。开发脚本暂停已解除。
+- 先检查 `git status -sb` 和最近提交，再看 `nexus/STATUS.md` 顶部的试用版记录。后续按试用反馈核对真实文件夹选择、NTFS 授权或内存占用。本轮未扫描个人磁盘、未触发真实管理员授权，也未推送、安装或发布。
+
+## 2026-12-27 完整磁盘扫描开关（历史中间记录，已由后续提交解决）
 
 - 用户需要扫描尽量完整，不希望内存保护预算直接截断；默认仍保持保护，页面提供可选的高内存完整扫描。
 - 当前工作树在 `main`，基线 `affa9083`，本任务尚未提交。扫描请求 `src-gpui/src/space_scan.rs` 已携带完整扫描选项，选中时传 `usize::MAX` 给普通与快速扫描预算；默认关闭并保留现有 `memory_budget()`。页面状态、开关动作、风险说明、九种语言和 `docs/guide/performance.md` 已改。
