@@ -3,7 +3,7 @@
 - 代码已提交为 `b4705c44`。`crates/argus-core/src/space/walk/prefetch.rs` 按目录栈待处理分支启动深层同级预读，`walk.rs` 传入扫描前的栈长度，避免把仍在等待交付的任务排到后面。`space.rs` 在最终汇总时复用连续扩展名的小写结果，`space/tests.rs` 覆盖大小写折叠和不可用后缀。
 - 临时真实文件树的 10 轮对照显示，32,768 文件、5,461 目录的深层树由 245.4 ms 降至 143.9 ms。65,536 文件的宽树由 158.7 ms 降至 152.5 ms，32,768 文件的单目录由 28.8 ms 降至 27.9 ms。百万条合成索引汇总的均匀扩展名由 528.6 ms 降至 484.7 ms，混合扩展名由 531.4 ms 降至 530.6 ms。以上结果不代表整盘扫描速度。
 - 同一批改动此前已通过核心空间测试 15 项、服务空间测试 7 项和严格 Clippy。本次继续通过四个 Rust 文件的 rustfmt、`node scripts/docs-lint.mjs docs/architecture/host.md` 和 `git diff --check`。
-- `docs/architecture/host.md`、`nexus/STATUS.md` 和 `tasks/todo.md` 需要随本次收尾提交。应用级 cargo check 已尝试，但当前环境没有 Visual C++ `link.exe`，依赖构建在链接阶段停止。没有生成包含 `b4705c44` 的新安装包，现有 `0.8.7+1974.g78f2f33` 包不含本次改动。
+- `docs/architecture/host.md`、`nexus/STATUS.md` 和 `tasks/todo.md` 已随文档提交 `fdf8a63b` 保存。应用级 cargo check 已尝试，但当前环境没有 Visual C++ `link.exe`，依赖构建在链接阶段停止。没有生成包含 `b4705c44` 的新安装包，现有 `0.8.7+1974.g78f2f33` 包不含本次改动。
 - 接手后的第一步是核对 `git status -sb` 和最近提交。若要提供可试用包，先恢复或切换到具备 MSVC linker 的现有构建环境，再运行发行配置构建并核对包内版本与哈希。用户安装后按同一分区分别记录普通扫描和快速扫描的耗时、文件数、跳过数和重复数。快速扫描整卷仍只在一次性专用 NTFS 卷上验证，不要使用个人磁盘。
 
 ## 2026-12-28 NTFS 快速扫描与动态并发（当前入口）
