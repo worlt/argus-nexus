@@ -368,6 +368,12 @@ impl Desktop {
                 None,
             ),
             "historyRange" => (label("history.picker.title"), String::new(), None),
+            "spaceScan" => {
+                let Some(title) = self.space_prompt_title() else {
+                    return;
+                };
+                (title, String::new(), None)
+            }
             "settingsImport" => (label("settings.import.title"), String::new(), None),
             "onboarding" => (
                 label("settings.about.onboarding.title"),
@@ -685,6 +691,10 @@ impl Desktop {
             .unwrap_or_default();
         let args = &modal.args;
         match modal.kind {
+            ModalKind::SpaceScan => {
+                self.space_key("enter", window, cx);
+                return;
+            }
             ModalKind::Visibility => {
                 self.save_visibility(window, cx);
                 return;

@@ -6,6 +6,7 @@ use argus_core::space::{Drive, Index};
 use argus_service::space::{Grant, Mode};
 use std::sync::mpsc::TryRecvError;
 use widgets::Tone;
+mod preview_tip;
 mod render;
 mod sample;
 mod scan;
@@ -27,6 +28,8 @@ pub(in crate::frontend) struct State {
     report: Option<Box<Index>>,
     preview: Option<Box<Index>>,
     preview_depth: usize,
+    preview_epoch: u64,
+    preview_tip: preview_tip::Pointer,
     fast_scan: bool,
     check_quick: bool,
     grant_error: Option<u32>,
@@ -67,6 +70,7 @@ impl State {
         self.report = None;
         self.preview = None;
         self.preview_depth = 0;
+        self.preview_tip = Default::default();
         self.fast_scan = false;
         self.prompt = None;
         self.error = None;
@@ -126,6 +130,7 @@ impl State {
             }
             Ok(Reply::Report(index, drive)) => {
                 self.preview = None;
+                self.preview_tip = Default::default();
                 if let Some(latest) = drive
                     && self.folder.is_none()
                     && let Some(d) = self.drives.get_mut(self.drive)
@@ -181,6 +186,7 @@ impl State {
         }
     }
     fn update_preview(&mut self, preview: Box<Index>) {
+        self.preview_epoch = self.preview_epoch.wrapping_add(1);
         if preview.nodes[0].allocated > 0 {
             self.preview_depth = (self.preview_depth + 1).min(5);
         }
@@ -313,8 +319,9 @@ impl Desktop {
         cx.notify();
     }
     pub(in crate::frontend) fn leave_space(&mut self) {
-        if let Some(s) = &mut self.perf.space {
+        if let Some(s) = self.perf.space.as_mut().filter(|s| s.visible) {
             s.visible = false;
+            s.preview_tip = Default::default();
             s.check_quick = false;
             s.prompt = None;
         }
@@ -364,7 +371,7 @@ impl Desktop {
         }
         s.visible = true;
     }
-    pub(in crate::frontend) fn space_tick(&mut self, cx: &mut Context<Self>) {
+    pub(in crate::frontend) fn space_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(s) = &mut self.perf.space else {
             return;
         };
@@ -400,6 +407,9 @@ impl Desktop {
             }
         };
         s.job = None;
+        if result.is_err() {
+            s.preview_tip = Default::default();
+        }
         let quick = s.check_quick;
         s.receive(result);
         if quick {
@@ -410,6 +420,9 @@ impl Desktop {
             let error = s.error;
             s.start(Request::Permissions);
             s.error = error;
+        }
+        if quick {
+            self.show_space_prompt(window, cx);
         }
         cx.notify();
     }
@@ -449,8 +462,16 @@ impl Desktop {
         let Some(s) = &mut self.perf.space else {
             return;
         };
-        if s.prompt.is_some() && !matches!(a, Action::Revoke(_) | Action::Refresh) {
+        if s.prompt.is_some() {
+            if self.overlay.dialog_leaving.is_some() {
+                return;
+            }
             s.answer_prompt(a, &mut self.prefs, demo);
+            if s.prompt.is_none() {
+                self.close_overlay(window, cx);
+            } else {
+                window.refresh();
+            }
             cx.notify();
             return;
         }
@@ -471,6 +492,7 @@ impl Desktop {
         {
             return;
         }
+        let request = matches!(a, Action::Normal | Action::Quick);
         match a {
             Action::Return => {
                 let device = s.device.clone();
@@ -576,6 +598,9 @@ impl Desktop {
                 }
             }
         }
+        if request {
+            self.show_space_prompt(window, cx);
+        }
         cx.notify();
     }
     pub(in crate::frontend) fn space_key(
@@ -600,6 +625,7 @@ impl Desktop {
             return true;
         }
         match key {
+            "escape" if s.preview_tip.dismiss() => cx.notify(),
             "1" | "2" | "3" if s.report.is_some() => self.space_action(
                 Action::Tab(match key {
                     "1" => Tab::Contents,

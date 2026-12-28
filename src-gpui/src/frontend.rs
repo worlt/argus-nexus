@@ -781,7 +781,7 @@ impl Desktop {
                         }
                         this.tick_ui(window, cx);
                         if this.perf.space.is_some() {
-                            this.space_tick(cx);
+                            this.space_tick(window, cx);
                         }
                         if this.host.get_window("main").is_some_and(|w| {
                             w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)

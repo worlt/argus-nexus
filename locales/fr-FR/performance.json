@@ -699,7 +699,7 @@
     "clearFilter": "Effacer le filtre",
     "unknown": "Non attribué",
     "progress": "Fichiers {n} · {time} s",
-    "scanVisual": "La carte est un aperçu partiel qui s’agrandit au fil des dossiers et fichiers trouvés.",
+    "scanVisual": "L’aperçu évolue pendant l’analyse. Survolez ou touchez un bloc pour afficher son chemin et l’espace occupé.",
     "fastInvalid": "L’analyse rapide a rencontré des données illisibles (13) et n’a produit aucun résultat. Essayez l’analyse standard ou actualisez une autorisation enregistrée.",
     "skipped": "Ignorés {n} · Liens regroupés {links}",
     "limited": "L’analyse a été arrêtée pour protéger la mémoire. Les fichiers suivants ne sont pas inclus.",

@@ -40,6 +40,7 @@ pub(in crate::frontend) enum ModalKind {
     Notices,
     Shortcuts,
     HistoryRange,
+    SpaceScan,
     Onboarding,
     WhatsNew,
     Fonts,
@@ -72,6 +73,7 @@ impl ModalKind {
             "notices" => Some(Self::Notices),
             "shortcuts" => Some(Self::Shortcuts),
             "historyRange" => Some(Self::HistoryRange),
+            "spaceScan" => Some(Self::SpaceScan),
             "onboarding" => Some(Self::Onboarding),
             "whatsnew" => Some(Self::WhatsNew),
             "fonts" => Some(Self::Fonts),
@@ -105,6 +107,7 @@ impl ModalKind {
             Self::Notices => "notices",
             Self::Shortcuts => "shortcuts",
             Self::HistoryRange => "historyRange",
+            Self::SpaceScan => "spaceScan",
             Self::Onboarding => "onboarding",
             Self::WhatsNew => "whatsnew",
             Self::Fonts => "fonts",
@@ -308,7 +311,16 @@ impl Desktop {
         self.overlay.dialog_leaving = Some((id, Instant::now(), cancelled));
         let shown = self.overlay.dialog_shown.borrow().contains_key(&id);
         // A measuring (still transparent) dialog has no fade clock to finish.
-        if cx.reduce_motion() || !shown {
+        // A started scan has already consumed its form and replaced the index.
+        if cx.reduce_motion()
+            || !shown
+            || (self
+                .overlay
+                .modal
+                .as_ref()
+                .is_some_and(|m| m.kind == ModalKind::SpaceScan)
+                && self.space_prompt_title().is_none())
+        {
             self.finish_leaving(id, window, cx);
             return;
         }
@@ -372,6 +384,9 @@ impl Desktop {
             if modal.kind == ModalKind::HistoryRange {
                 self.history_picker_closed();
             }
+            if modal.kind == ModalKind::SpaceScan {
+                self.space_prompt_closed();
+            }
             self.forget_dialog(modal.id);
         }
     }
@@ -431,6 +446,9 @@ impl Desktop {
         }
         if closed.kind == ModalKind::HistoryRange {
             self.history_picker_closed();
+        }
+        if closed.kind == ModalKind::SpaceScan {
+            self.space_prompt_closed();
         }
         if !self
             .overlay
@@ -750,7 +768,10 @@ impl Desktop {
                     scroll: ScrollHandle::new(),
                 });
                 let centered = self.find_modal(id).is_some_and(|modal| {
-                    matches!(modal.kind, ModalKind::Update | ModalKind::WhatsNew)
+                    matches!(
+                        modal.kind,
+                        ModalKind::Update | ModalKind::WhatsNew | ModalKind::SpaceScan
+                    )
                 });
                 let (height, cap) = frame.place(
                     natural,
@@ -991,6 +1012,10 @@ impl Desktop {
                 let width = self.history_range_width();
                 let dialog = self.surface(dialog, id, width, 16., window, cx);
                 self.history_range_dialog(dialog, &modal, window, cx)
+            }
+            ModalKind::SpaceScan => {
+                let dialog = self.surface(dialog, id, 520., 16., window, cx);
+                self.space_scan_dialog(dialog, &modal, window, cx)
             }
             ModalKind::Visibility => {
                 let dialog = self.surface(dialog, id, 580., 16., window, cx);

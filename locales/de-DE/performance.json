@@ -693,7 +693,7 @@
     "clearFilter": "Filter aufheben",
     "unknown": "Nicht zugeordnet",
     "progress": "Dateien {n} · {time} s",
-    "scanVisual": "Die Karte ist eine Vorschau und wächst mit den gefundenen Ordnern und Dateien.",
+    "scanVisual": "Die Vorschau wird beim Scannen aktualisiert. Auf einen Block zeigen oder tippen, um Pfad und Speicherbelegung zu sehen.",
     "fastInvalid": "Der Schnellscan stieß auf nicht lesbare Daten (13) und lieferte keine Ergebnisse. Verwenden Sie einen Standardsuchlauf oder aktualisieren Sie eine gespeicherte Berechtigung.",
     "skipped": "Übersprungen {n} · Hardlinks {links}",
     "limited": "Zum Schutz des Speichers wurde der Scan vorzeitig beendet. Spätere Dateien fehlen im Ergebnis.",

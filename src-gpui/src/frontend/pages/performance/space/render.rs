@@ -6,7 +6,7 @@ mod treemap;
 fn row() -> Div {
     div().flex().flex_wrap().items_center().gap(px(6.))
 }
-fn size(n: u64) -> String {
+pub(super) fn size(n: u64) -> String {
     ByteUnit::current().size(n as f64)
 }
 fn hue(p: Palette, i: usize) -> Hsla {
@@ -91,7 +91,31 @@ impl Desktop {
         .on_click(cx.listener(move |this, _, w, cx| this.space_action(action.clone(), w, cx)))
         .into_any_element()
     }
-    fn scan_prompt(&self, s: &State, prompt: &Prompt, cx: &Context<Self>) -> Div {
+    pub(in crate::frontend) fn space_scan_dialog(
+        &self,
+        dialog: gpui_kit::component::dialog::Dialog,
+        modal: &dialogs::Modal,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::component::dialog::Dialog {
+        let id = modal.id;
+        let Some((s, prompt)) = self
+            .perf
+            .space
+            .as_ref()
+            .and_then(|s| s.prompt.as_ref().map(|p| (s, p)))
+        else {
+            // A page/device change invalidated the pending scan.
+            let owner = cx.entity().downgrade();
+            window.defer(cx, move |window, cx| {
+                let _ = owner.update(cx, |this, cx| {
+                    if this.overlay.modal.as_ref().is_some_and(|m| m.id == id) {
+                        this.close_overlay(window, cx);
+                    }
+                });
+            });
+            return dialog;
+        };
         let p = self.nav.palette;
         let option = |key: &'static str, checked, action: Action| {
             div()
@@ -100,7 +124,7 @@ impl Desktop {
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .py(px(2.))
+                .py(px(5.))
                 .cursor_pointer()
                 .child(self.check_box(checked, false))
                 .child(div().min_w_0().child(word(key)))
@@ -114,35 +138,50 @@ impl Desktop {
                     cx.listener(move |this, _, w, cx| this.space_action(action.clone(), w, cx)),
                 )
         };
-        let button = |key, action, accent| self.space_button(key, action, accent, cx);
+        let button = |key: &'static str, action: Action, accent| {
+            self.btn(
+                format!("modal-{id}-{key}"),
+                word(key),
+                None,
+                if accent { Tone::Accent } else { Tone::Plain },
+            )
+            .min_w(px(96.))
+            .when(self.options.test, |b| {
+                b.child(crate::frontend::layout::anchor_probe(
+                    format!("space-{key}"),
+                    self.nav.anchors.clone(),
+                ))
+            })
+            .on_click(cx.listener(move |this, _, w, cx| {
+                if this.overlay.modal.as_ref().is_some_and(|m| m.id == id) {
+                    this.space_action(action.clone(), w, cx);
+                }
+            }))
+        };
         let mut card = div()
             .flex()
             .flex_col()
-            .gap(px(10.))
-            .p(px(14.))
-            .rounded(px(8.))
-            .border_1()
-            .border_color(p.stroke)
-            .bg(p.layer)
+            .gap(px(12.))
+            .px(px(24.))
+            .pt(px(22.))
+            .pb(px(16.))
+            .text_color(p.ink)
+            .child(self.dialog_title(modal.title.clone()))
             .child(
                 div()
-                    .text_size(theme::font(15.))
+                    .px(px(10.))
+                    .py(px(7.))
+                    .rounded(px(5.))
+                    .bg(p.layer)
+                    .border_1()
+                    .border_color(p.stroke)
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(word(if prompt.scan == Scan::Ordinary {
-                        "normal"
-                    } else {
-                        "quick"
-                    })),
-            )
-            .child(
-                div()
-                    .text_color(p.muted)
                     .child(s.root().unwrap_or_default()),
             );
         if prompt.remind {
             card = card.child(word("completeScanWarning"));
         }
-        let mut choices = row();
+        let mut choices = self.dialog_footer().flex_wrap();
         if prompt.scan == Scan::NeedsGrant {
             if !s.service {
                 card = card.child(word("onceOnly"));
@@ -169,17 +208,40 @@ impl Desktop {
             ));
         }
         if prompt.remind {
-            let mut options =
-                row()
-                    .gap(px(16.))
-                    .child(option("limitOnce", prompt.limited, Action::ToggleLimit));
+            let mut options = div().flex().flex_col().child(option(
+                "limitOnce",
+                prompt.limited,
+                Action::ToggleLimit,
+            ));
             if !prompt.limited {
                 options =
                     options.child(option("skipReminder", prompt.skip, Action::ToggleReminder));
             }
             card = card.child(options);
         }
-        card.child(choices.child(button("cancel", Action::Cancel, false)))
+        // Keep focus off the grant buttons. Enter may start an ordinary
+        // scan, but must never grant access to a volume.
+        let body = self
+            .dialog_body(id)
+            .track_focus(&self.primary_focus(id, cx))
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, w, cx| {
+                let stroke = &event.keystroke;
+                if !stroke.modifiers.control
+                    && !stroke.modifiers.alt
+                    && this.overlay.modal.as_ref().is_some_and(|m| m.id == id)
+                    && this.space_key(stroke.key.as_str(), w, cx)
+                {
+                    cx.stop_propagation();
+                }
+            }))
+            .child(card);
+        dialog
+            .child(body)
+            .footer(self.measure(id, 1).child(choices.child(button(
+                "cancel",
+                Action::Cancel,
+                false,
+            ))))
     }
     pub(in crate::frontend) fn space_permissions(
         &mut self,
@@ -279,11 +341,6 @@ impl Desktop {
         }
         if let Some(error) = s.error_text() {
             body = body.child(div().text_color(p.danger).child(error));
-        }
-        if let Some(prompt) = &s.prompt {
-            return body
-                .child(self.scan_prompt(s, prompt, cx))
-                .into_any_element();
         }
         if !busy {
             for (i, d) in s.drives.iter().enumerate() {

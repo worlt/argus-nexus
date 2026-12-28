@@ -699,7 +699,7 @@
     "clearFilter": "Quitar filtro",
     "unknown": "Sin atribuir",
     "progress": "Archivos {n} · {time} s",
-    "scanVisual": "El mapa es una vista previa parcial que crece al encontrar carpetas y archivos.",
+    "scanVisual": "La vista previa se actualiza durante el análisis. Pasa el puntero sobre un bloque o tócalo para ver la ruta y el espacio ocupado.",
     "fastInvalid": "El análisis rápido encontró datos ilegibles (13) y no generó resultados. Prueba el análisis estándar o actualiza un permiso guardado.",
     "skipped": "Omitidos {n} · Enlaces combinados {links}",
     "limited": "El análisis se detuvo antes de tiempo para proteger la memoria. Los archivos posteriores no están incluidos.",

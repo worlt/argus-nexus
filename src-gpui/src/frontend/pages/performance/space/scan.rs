@@ -1,5 +1,5 @@
 //! Keep the memory reminder separate from authorization to read a volume.
-use super::{Action, Mode, Request, State, sample};
+use super::{Action, Context, Desktop, Mode, Request, State, Window, sample, word};
 use crate::frontend::prefs::Prefs;
 
 pub(super) const SKIP_REMINDER: &str = "spaceSkipMemoryReminder";
@@ -26,6 +26,34 @@ pub(super) struct Prompt {
     pub remind: bool,
     pub skip: bool,
     pub limited: bool,
+}
+
+impl Desktop {
+    pub(in crate::frontend) fn space_prompt_title(&self) -> Option<String> {
+        let prompt = self.perf.space.as_ref()?.prompt.as_ref()?;
+        Some(word(if prompt.scan == Scan::Ordinary {
+            "normal"
+        } else {
+            "quick"
+        }))
+    }
+
+    pub(in crate::frontend) fn space_prompt_closed(&mut self) {
+        if let Some(s) = &mut self.perf.space {
+            s.prompt = None;
+        }
+    }
+
+    pub(super) fn show_space_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.perf.space.as_ref().is_some_and(|s| s.prompt.is_some()) {
+            // A permission check can finish after the user opened another dialog.
+            if self.overlay.modal.is_some() {
+                self.space_prompt_closed();
+                return;
+            }
+            self.open_dialog("spaceScan", serde_json::Value::Null, window, cx);
+        }
+    }
 }
 
 impl State {

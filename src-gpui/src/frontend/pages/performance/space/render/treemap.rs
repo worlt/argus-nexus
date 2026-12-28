@@ -1,5 +1,6 @@
 //! One geometry and hit surface for the live preview and directory browser.
 //! Paint siblings in depth order so a leaf never bubbles a click to a folder.
+use super::super::preview_tip::{Hit, preview_surface};
 use super::*;
 use space_map::Tile;
 
@@ -15,6 +16,7 @@ struct Map<'a, 'cx> {
     depth: usize,
     focus: Vec<u32>,
     blocks: Vec<AnyElement>,
+    hits: Vec<Hit>,
 }
 
 impl Desktop {
@@ -49,6 +51,7 @@ impl Desktop {
             depth,
             focus,
             blocks: Vec::new(),
+            hits: Vec::new(),
         };
         let area = Tile {
             w: width,
@@ -61,7 +64,7 @@ impl Desktop {
             320
         };
         map.branch(s.dir, area, 1, None, budget);
-        div()
+        let surface = div()
             .relative()
             .w(px(width))
             .h(px(height))
@@ -69,8 +72,12 @@ impl Desktop {
             .overflow_hidden()
             .rounded(px(6.))
             .bg(self.nav.palette.chart_surface)
-            .children(map.blocks)
-            .into_any_element()
+            .children(map.blocks);
+        if preview {
+            preview_surface(surface, s, index, map.hits, self.nav.palette, cx)
+        } else {
+            surface.into_any_element()
+        }
     }
 }
 
@@ -109,6 +116,9 @@ impl Map<'_, '_> {
             tile.x += area.x;
             tile.y += area.y;
             let id = tile.rank.map(|i| ids[i]);
+            if self.preview {
+                self.hits.push(Hit::new(tile, id, parent));
+            }
             let top = row.or(tile.rank);
             let block = self.block(tile, id, top, k, budgets[k] > 0);
             self.blocks.push(block);
@@ -203,6 +213,16 @@ impl Map<'_, '_> {
             }
         }
         if self.preview {
+            if self.desktop.options.test {
+                let key = id.map_or_else(
+                    || format!("space-group-{}", self.blocks.len()),
+                    |i| format!("space-preview-{i}"),
+                );
+                block = block.child(crate::frontend::layout::anchor_probe(
+                    key,
+                    self.desktop.nav.anchors.clone(),
+                ));
+            }
             return block.into_any_element();
         }
         let Some((id, (row, rank))) = id.zip(row.zip(tile.rank)) else {

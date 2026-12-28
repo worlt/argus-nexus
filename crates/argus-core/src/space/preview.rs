@@ -123,7 +123,9 @@ impl Progress {
             let node = &source.nodes[id as usize];
             let file = !node.dir && node.parent != NONE;
             ancestry(if file { node.parent } else { id }, source, &mut path);
-            if file {
+            // An unresolved parent leaves an empty chain, just like the root.
+            // Charge its bytes to a group until the real path is known.
+            if file && (node.parent == 0 || !path.is_empty()) {
                 path.insert(0, id);
             }
             let mut parent = 0;
@@ -137,14 +139,16 @@ impl Progress {
                     break;
                 }
                 let n = &source.nodes[part as usize];
-                b.add(Item {
+                if !b.add(Item {
                     id: key,
                     parent: if parent == 0 { 0 } else { u64::from(n.parent) },
-                    name: source.name(part).chars().take(128).collect(),
+                    name: source.name(part).to_owned(),
                     dir: n.dir,
                     allocated: 0,
                     logical: 0,
-                });
+                }) {
+                    break;
+                }
                 parent = b.ids[&key];
             }
             let bucket = &mut b.index.nodes[parent as usize];
@@ -246,6 +250,33 @@ mod tests {
                 .1
                 .is_empty()
         );
+    }
+    #[test]
+    fn preview_paths_keep_full_components_and_wait_for_parents() {
+        let mut b = Builder::new("demo".into(), 16 << 20);
+        b.track_progress();
+        let mut file = item(3, 2, false);
+        file.name = format!("{}.dat", "名".repeat(160));
+        let name = file.name.clone();
+        b.add(file);
+        let pending = b.preview().unwrap();
+        assert!(pending.children(0).is_empty());
+        assert_eq!(pending.detail(0).1, &[4096]);
+        b.add(item(2, 1, true));
+        assert!(b.preview().unwrap().children(0).is_empty());
+        b.add(item(1, 0, true));
+        let resolved = b.preview().unwrap();
+        let folder = resolved.children(resolved.children(0)[0])[0];
+        let path = resolved.path(resolved.children(folder)[0]);
+        assert_eq!(
+            path,
+            std::path::Path::new("demo")
+                .join("entry-1")
+                .join("entry-2")
+                .join(name)
+        );
+        assert_eq!(resolved.nodes[0].allocated, 4096);
+        assert!(resolved.detail(0).1.is_empty());
     }
     #[test]
     fn late_parents_aliases_and_cycles_do_not_duplicate_bytes() {

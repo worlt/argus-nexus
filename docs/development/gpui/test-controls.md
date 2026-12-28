@@ -157,6 +157,7 @@
 - `freezeChartGroups`：组为 `vitals`、`details`、`other`。
 - `spaceProgress`：非负整数，仅在模拟快照下生效。使用虚构目录和最多 4,096 个文件构建扫描预览。文件数递增时逐层展开，重复或减少时重新开始。此操作不创建扫描线程或访问文件系统。
 - `performance.space.selected` 记录当前层的排行位置，`selectedNode` 记录实际选中的模拟节点编号。可通过 `space-node-<编号>` 锚点单击嵌套项，或用 `pointer` 在目录标题位置双击。
+- `dialog.kind` 为 `spaceScan` 时显示扫描确认弹窗。预览时可用 `pointer` 或 `touch` 指向 `space-preview-<节点编号>`，汇总块使用 `space-group-<绘制序号>`。节点编号和绘制序号只在当次预览中有效。
 
 `sample` 首次发送后，曲线开始随时间滚动。控制只含 `sample` 时，只重绘随采样变化的区域，与真实采样相同。
 
