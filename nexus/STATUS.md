@@ -1,3 +1,12 @@
+## 2026-12-28 扫描预览路径与确认弹窗
+
+- 代码提交 `ca3e03d5`。扫描中悬停显示当前分块的路径、分配空间与逻辑大小，轻点保留当时的提示，Esc 先关闭已保留的提示。“其他”显示所属目录和合计占用空间。保留长文件名，缺少上级目录的项目先汇总，避免显示错误路径。普通扫描和快速扫描改用居中确认弹窗，保留旧结果、内存选项和独立授权。
+- x64 测试版 `0.8.7+1970.gca3e03d` 由 `corepack pnpm exec node scripts/build.mjs --installer --arch x64` 生成。交付文件 `archives.local/2026-12-28/Argus Nexus_0.8.7+1970.gca3e03d_x64-setup.exe`，11,606,744 字节，SHA-256 `171FB4AAC6CB8CEFEB399F22C1F72DB17452855C09E076A30CA4FA5A9E837548`，与 `target/release/bundle/nsis/` 的原件一致。打包输入与发行版 ArgusNexus.exe 哈希相同。PE 架构、导入和版本检查通过，安装包未签名。NSIS 警告 6010 为未引用的 `SkipIfPassive`。
+- 核心空间测试 10 项通过、默认忽略 3 项。另显式运行 `space::tests::generated_tree` 通过，在 64 个临时目录的 4,096 个文件上核对八次预览与最终结果。应用库 `space` 筛选 8 项通过。Clippy、目标 Rust 格式、九语 3,182 键、三篇文档和差异空白检查通过。
+- 首轮弹窗没有绑定实际焦点，Esc 无法关闭。把焦点绑定至正文后，开发版深浅主题与打包使用的发行版深色主题 `disk-space` 步骤通过。发行版 62 步无失败或等待超时。窗口截图和文字识别核对了悬停位置随预览更新、轻点保留、Esc 收起、深层文件、汇总块、窄窗及弹窗下的原结果。隔离截图归档于 `archives.local/2026-12-28/space-ca3e03d5/`。
+- 在 1280 × 850 模拟预览中用 `perf-ab.mjs` 对比上一测试版 `635d9911` 与本版，两对均约 2 FPS。帧间隔 P95 约 555 / 551 ms，最忙 GPU 引擎均约 0.08%，私有内存约 83.7 / 82.9 MiB。两对 CPU 方向不同。此场景只测定时刷新，不代表真实扫描速度或持续移动指针的开销。结果见 `target/native-validation/space-paths-ca3e03d5/summary.json`。
+- 未运行安装器，未操作真实管理员授权或个人磁盘，触摸为隔离窗口合成输入。待用户自行安装试用。未推送或发布。
+
 ## 2026-12-28 空间树图 x64 测试安装包
 
 - 从本地代码提交 `4f2d9d57` 与文档提交 `635d9911` 构建发行配置 x64 安装包 `target/release/bundle/nsis/Argus Nexus_0.8.7+1968.g635d991_x64-setup.exe`。文件 11,598,864 字节，SHA-256 `220A39DDB02578A278B93BFDF814C98B9A52D27D3DB748470E6EE1DE2CA1C20C`。主程序 ProductVersion 与 FileVersion 都是 `0.8.7+1968.g635d991`。

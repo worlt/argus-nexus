@@ -1,4 +1,11 @@
-## 2026-12-28 空间树图测试安装包（当前入口）
+## 2026-12-28 扫描预览路径与确认弹窗（当前入口）
+
+- 本地 `main` 代码提交 `ca3e03d5`。用户自行安装的 x64 测试包在 `archives.local/2026-12-28/Argus Nexus_0.8.7+1970.gca3e03d_x64-setup.exe`。版本、SHA-256、验证和限制见 `nexus/STATUS.md` 顶部。未签名，不在开发机运行安装器。
+- `crates/argus-core/src/space/preview.rs` 的 `Progress::snapshot` 保留完整名称，未解析到根的文件先汇总。宿主在 `src-gpui/src/frontend/pages/performance/space/preview_tip.rs` 的 `preview_surface` 按当前树图反向查找最深方块。轻点只保留当时的路径与大小。不要在回调中持有旧预览或跨预览按节点编号找文件。
+- `space/scan.rs` 的 `show_space_prompt` 覆盖普通扫描与异步刷新授权后的快速扫描。`space/render.rs` 的 `space_scan_dialog` 使用 `dialogs/frame.rs` 的弹窗和焦点。保留正文焦点，避免回车默认授权。测试入口为 `tools/window-probe/steps/disk-space.json`。
+- 后续先核对工作树和提交，再根据用户安装反馈核对普通或快速扫描、输入方式与窗口大小。未推送或发布，开发脚本暂停已解除。
+
+## 2026-12-28 空间树图测试安装包
 
 - 代码提交 `4f2d9d57`，功能与模拟检查记录见 `nexus/STATUS.md` 中“空间树图分阶段预览与多层浏览”。x64 测试安装包已构建，名称 `target/release/bundle/nsis/Argus Nexus_0.8.7+1968.g635d991_x64-setup.exe`，字节数 11,598,864，SHA-256 `220A39DDB02578A278B93BFDF814C98B9A52D27D3DB748470E6EE1DE2CA1C20C`。主程序版本 `0.8.7+1968.g635d991`，未签名。
 - 包含空间树图测试版的免安装包在 `target/ArgusNexus-treemap-4f2d9d57.zip`。当前没有用户反馈。用户要自行安装测试，勿在开发机运行安装器。
