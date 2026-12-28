@@ -1,4 +1,10 @@
-## 2026-12-28 空间树图从大块逐步细分（当前入口）
+## 2026-12-28 空间树图测试安装包（当前入口）
+
+- 代码提交 `4f2d9d57`，功能与模拟检查记录见 `nexus/STATUS.md` 中“空间树图分阶段预览与多层浏览”。x64 测试安装包已构建，名称 `target/release/bundle/nsis/Argus Nexus_0.8.7+1968.g635d991_x64-setup.exe`，字节数 11,598,864，SHA-256 `220A39DDB02578A278B93BFDF814C98B9A52D27D3DB748470E6EE1DE2CA1C20C`。主程序版本 `0.8.7+1968.g635d991`，未签名。
+- 包含空间树图测试版的免安装包在 `target/ArgusNexus-treemap-4f2d9d57.zip`。当前没有用户反馈。用户要自行安装测试，勿在开发机运行安装器。
+- NSIS 有一条未引用 `SkipIfPassive` 警告，bundle 成功。代码和文档改动均已提交，工作树在结束时干净。
+
+## 2026-12-28 空间树图从大块逐步细分
 
 - 本次从 `5c1eefc0` 继续，代码已在内层 `main` 提交为 `4f2d9d57`。按 SpaceKnife 的嵌套树图和点选方式实现。请先核对 Git 状态与最近提交。试用包、窗口图、检查结果和限制见 `nexus/STATUS.md` 顶部。
 - `crates/argus-core/src/space/preview.rs` 的 `Progress` 跟踪大文件和折叠字节，`crates/argus-core/src/space.rs` 的 `Index::detail` 提供有界绘图数据。`crates/argus-view-logic/src/space_map.rs` 的 `directory`、`child_budgets` 和 `split` 负责分组、按面积分配细节和矩形布局。勿重新按目录优先打乱占用排序，也不要让递归遍历中的第一个目录用完全部绘图名额。
