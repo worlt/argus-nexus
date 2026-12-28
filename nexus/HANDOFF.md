@@ -1,4 +1,11 @@
-## 2026-12-28 参考 SpaceKnife 优化扫描（当前入口）
+## 2026-12-28 NTFS 快速扫描与动态并发（当前入口）
+
+- 本地 `main` 代码 `78f2f333`，x64 测试安装包在 `archives.local/2026-12-28/Argus Nexus_0.8.7+1974.g78f2f33_x64-setup.exe`。包未签名且未安装。先看 `nexus/STATUS.md` 顶部、`tasks/todo.md` 和 Git 状态。未推送或发布。
+- F6 在 `crates/argus-core/src/space/layout.rs` 的 `parse` 复用文件名缓冲，`fast` 保留同一卷句柄的顺序查询。测试版代码中的分段计时只在 Rust 测试构建启用。`crates/argus-service/src/space.rs` 的 `serialize_items` 用现有解码器兼容的六字段顺序，`receive_batches` 保留逐批确认。保留暂停检查，预算模式下不要在加入索引前确认。发送和授权复查仍在 `space/worker.rs`。
+- F5 在 `crates/argus-core/src/space/walk/prefetch.rs` 的 `Concurrency::observe` 按每个目录的首批等待调节。不要将后续批次的回复阻塞计入磁盘等待，也不要将新任务排到正在等待读取结果的线程后。相关回归测试与实现在同一文件。
+- 对照 `358d9894`，多目录热缓存耗时中位数减少 32%。F6 模拟布局解析耗时减少 20%，真实本地管道传输模拟记录及索引汇总耗时减少 43%。这些数据不能推断 F6 整盘耗时。用户试装后先区分 F5 和 F6，再核对相同分区的文件数、跳过数和时间。需要验证卷查询时在一次性管理员环境的专用 NTFS 卷运行 `space::tests::lab_fast_volume`，不可在开发机提权或使用个人盘。远程执行若需推送，先取得用户明确授权。
+
+## 2026-12-28 参考 SpaceKnife 优化扫描
 
 - 免安装 x64 Quick 试用包 `archives.local/2026-12-28/ArgusNexus-scan-08fa0f5c-x64.zip`。解压版已通过隔离 `disk-space` 模拟检查。用户试用时先从托盘退出安装版。未签名，共用账户设置。
 - 内层 `main` 性能提交 `08fa0f5c`，旧版对照为 `e8d010fd`。先核对 Git 状态、`nexus/STATUS.md` 顶部实测和 `tasks/todo.md`。普通扫描在两组多目录热缓存测试中耗时下降 41% 和 55%。单个大目录收益不确定，未对 SpaceKnife 做同机计时。
