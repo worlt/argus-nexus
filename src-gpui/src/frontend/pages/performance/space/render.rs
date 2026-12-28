@@ -81,8 +81,104 @@ impl Desktop {
             None,
             if accent { Tone::Accent } else { Tone::Plain },
         )
+        .when(self.options.test, |b| {
+            b.child(crate::frontend::layout::anchor_probe(
+                format!("space-{key}"),
+                self.nav.anchors.clone(),
+            ))
+        })
         .on_click(cx.listener(move |this, _, w, cx| this.space_action(action.clone(), w, cx)))
         .into_any_element()
+    }
+    fn scan_prompt(&self, s: &State, prompt: &Prompt, cx: &Context<Self>) -> Div {
+        let p = self.nav.palette;
+        let option = |key: &'static str, checked, action: Action| {
+            div()
+                .id(key)
+                .relative()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .py(px(2.))
+                .cursor_pointer()
+                .child(self.check_box(checked, false))
+                .child(div().min_w_0().child(word(key)))
+                .when(self.options.test, |d| {
+                    d.child(crate::frontend::layout::anchor_probe(
+                        format!("space-{key}"),
+                        self.nav.anchors.clone(),
+                    ))
+                })
+                .on_click(
+                    cx.listener(move |this, _, w, cx| this.space_action(action.clone(), w, cx)),
+                )
+        };
+        let button = |key, action, accent| self.space_button(key, action, accent, cx);
+        let mut card = div()
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .p(px(14.))
+            .rounded(px(8.))
+            .border_1()
+            .border_color(p.stroke)
+            .bg(p.layer)
+            .child(
+                div()
+                    .text_size(theme::font(15.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(word(if prompt.scan == Scan::Ordinary {
+                        "normal"
+                    } else {
+                        "quick"
+                    })),
+            )
+            .child(
+                div()
+                    .text_color(p.muted)
+                    .child(s.root().unwrap_or_default()),
+            );
+        if prompt.remind {
+            card = card.child(word("completeScanWarning"));
+        }
+        let mut choices = row();
+        if prompt.scan == Scan::NeedsGrant {
+            if !s.service {
+                card = card.child(word("onceOnly"));
+            }
+            card = card.child(word(if s.service {
+                "grantConsent"
+            } else {
+                "onceConsent"
+            }));
+            choices = choices.child(button("once", Action::Authorize(Mode::Once), true));
+            if s.service {
+                choices =
+                    choices.child(button("remember", Action::Authorize(Mode::Remember), false));
+            }
+        } else {
+            choices = choices.child(button(
+                if prompt.limited {
+                    "startScan"
+                } else {
+                    "completeScan"
+                },
+                Action::Begin,
+                true,
+            ));
+        }
+        if prompt.remind {
+            let mut options =
+                row()
+                    .gap(px(16.))
+                    .child(option("limitOnce", prompt.limited, Action::ToggleLimit));
+            if !prompt.limited {
+                options =
+                    options.child(option("skipReminder", prompt.skip, Action::ToggleReminder));
+            }
+            card = card.child(options);
+        }
+        card.child(choices.child(button("cancel", Action::Cancel, false)))
     }
     pub(in crate::frontend) fn space_permissions(
         &mut self,
@@ -159,9 +255,6 @@ impl Desktop {
             .gap(px(12.))
             .text_size(theme::font(13.))
             .text_color(p.ink);
-        if s.complete_scan {
-            body = body.child(word("completeScanWarning"));
-        }
         let busy = s.fixture_progress.is_some() || s.job.is_some() || s.picking_folder;
         let running = s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning);
         let mut controls = row();
@@ -186,6 +279,11 @@ impl Desktop {
         if let Some(error) = s.error_text() {
             body = body.child(div().text_color(p.danger).child(error));
         }
+        if let Some(prompt) = &s.prompt {
+            return body
+                .child(self.scan_prompt(s, prompt, cx))
+                .into_any_element();
+        }
         if !busy {
             for (i, d) in s.drives.iter().enumerate() {
                 let caption = format!("{}:  {}", d.letter, d.label);
@@ -204,19 +302,6 @@ impl Desktop {
                     );
             }
             controls = controls.child(button("folder", Action::Pick, false));
-            controls = controls.child(
-                div()
-                    .relative()
-                    .child(button(
-                        "completeScan",
-                        Action::ToggleCompleteScan,
-                        s.complete_scan,
-                    ))
-                    .child(crate::frontend::layout::anchor_probe(
-                        "space-completeScan",
-                        self.nav.anchors.clone(),
-                    )),
-            );
             if s.root().is_some() {
                 controls = controls.child(button(
                     "normal",
@@ -229,6 +314,9 @@ impl Desktop {
             }
             if s.report.is_some() {
                 controls = controls.child(button("clear", Action::Cancel, false))
+            }
+            if self.prefs.get(SKIP_REMINDER, false) {
+                controls = controls.child(button("restoreReminder", Action::RestoreReminder, false))
             }
         }
         if running {
@@ -387,35 +475,8 @@ impl Desktop {
                     ),
             );
         }
-        if let Some(error) = s.error_text() {
-            body = body.child(div().text_color(p.danger).child(error))
-        }
-        if s.confirm {
-            if !s.service {
-                body = body.child(word("onceOnly"));
-            }
-            let mut choices = row().child(button("once", Action::Confirm(Mode::Once), !s.service));
-            if s.service {
-                choices = choices.child(button("remember", Action::Confirm(Mode::Remember), true))
-            }
-            body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.))
-                    .p(px(12.))
-                    .rounded(px(8.))
-                    .bg(p.hover)
-                    .child(word(if s.service {
-                        "grantConsent"
-                    } else {
-                        "onceConsent"
-                    }))
-                    .child(choices.child(button("cancel", Action::Cancel, false))),
-            );
-        }
         let Some(r) = &s.report else {
-            if !busy && !s.confirm {
+            if !busy {
                 body = body.child(div().py(px(18.)).text_color(p.muted).child(word(
                     if s.root().is_none() {
                         "noDrive"
@@ -467,15 +528,7 @@ impl Desktop {
             tabs = tabs.child(button(key, Action::Tab(tab), s.tab == tab))
         }
         if s.tab == Tab::Contents {
-            tabs = tabs.child(
-                div()
-                    .relative()
-                    .child(button("inlineView", Action::ToggleInline, s.inline_view))
-                    .child(crate::frontend::layout::anchor_probe(
-                        "space-inlineView",
-                        self.nav.anchors.clone(),
-                    )),
-            );
+            tabs = tabs.child(button("inlineView", Action::ToggleInline, s.inline_view));
         }
         if s.tab == Tab::Contents && s.dir != 0 {
             tabs = tabs
@@ -497,15 +550,7 @@ impl Desktop {
                         word("typeFilter"),
                         word("filterScope")
                     )))
-                    .child(
-                        div()
-                            .relative()
-                            .child(button("clearFilter", Action::ClearTypeFilter, false))
-                            .child(crate::frontend::layout::anchor_probe(
-                                "space-clearFilter",
-                                self.nav.anchors.clone(),
-                            )),
-                    ),
+                    .child(button("clearFilter", Action::ClearTypeFilter, false)),
             );
         }
         if s.tab == Tab::Contents && s.dir != 0 {

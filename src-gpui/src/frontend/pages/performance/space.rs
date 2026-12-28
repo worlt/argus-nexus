@@ -8,6 +8,8 @@ use std::sync::mpsc::TryRecvError;
 use widgets::Tone;
 mod render;
 mod sample;
+mod scan;
+use scan::{Prompt, SKIP_REMINDER, Scan};
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Tab {
     #[default]
@@ -25,7 +27,6 @@ pub(in crate::frontend) struct State {
     report: Option<Box<Index>>,
     preview: Option<Box<Index>>,
     fast_scan: bool,
-    complete_scan: bool,
     check_quick: bool,
     grant_error: Option<u32>,
     dir: u32,
@@ -39,7 +40,7 @@ pub(in crate::frontend) struct State {
     elapsed: u64,
     error: Option<u32>,
     service: bool,
-    confirm: bool,
+    prompt: Option<Prompt>,
     grants: Option<Vec<Grant>>,
     visible: bool,
     fixture_progress: Option<u64>,
@@ -50,7 +51,7 @@ impl State {
     fn start(&mut self, req: Request) {
         self.fast_scan = matches!(&req, Request::Fast(..));
         self.error = None;
-        self.confirm = false;
+        self.prompt = None;
         match Job::start(req) {
             Ok(job) => self.job = Some(job),
             Err(e) => {
@@ -64,7 +65,7 @@ impl State {
         self.report = None;
         self.preview = None;
         self.fast_scan = false;
-        self.confirm = false;
+        self.prompt = None;
         self.error = None;
         self.check_quick = false;
         self.fixture_progress = None;
@@ -106,7 +107,6 @@ impl State {
             Err(e) if quick => {
                 self.grants = Some(vec![]);
                 self.service = false;
-                self.confirm = self.visible;
                 self.grant_error = Some(e);
             }
             Err(e) => self.error = Some(e),
@@ -120,16 +120,6 @@ impl State {
                 self.service = service;
                 self.grant_error = None;
                 self.grants = Some(g);
-                if quick && self.visible {
-                    if self.granted()
-                        && let Some(g) = self.target()
-                    {
-                        self.reset();
-                        self.start(Request::Fast(g, Mode::Granted, self.complete_scan));
-                    } else {
-                        self.confirm = true;
-                    }
-                }
             }
             Ok(Reply::Report(index, drive)) => {
                 self.preview = None;
@@ -234,7 +224,11 @@ enum Action {
     Drive(usize),
     Normal,
     Quick,
-    Confirm(Mode),
+    Begin,
+    Authorize(Mode),
+    ToggleReminder,
+    ToggleLimit,
+    RestoreReminder,
     Cancel,
     Pause,
     Up,
@@ -242,7 +236,6 @@ enum Action {
     Tab(Tab),
     ClearTypeFilter,
     ToggleInline,
-    ToggleCompleteScan,
     Copy,
     Locate,
     Lock,
@@ -263,7 +256,7 @@ impl Desktop {
         "filteredRows":s.filtered_files.as_ref().map(Vec::len),
         "inlineView":s.inline_view,"inlineExpanded":s.inline_dir.is_some(),
         "paused":s.job.as_ref().is_some_and(|j| j.paused()),
-        "confirm":s.confirm,"drives":s.drives.len(), "pickingFolder":s.picking_folder,
+        "confirm":s.prompt.is_some(),"drives":s.drives.len(), "pickingFolder":s.picking_folder,
         "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
         "files":s.fixture_progress.or_else(|| s.job.as_ref().map(|j| j.count())),
         "tab":match s.tab {Tab::Contents=>1,Tab::Largest=>2,Tab::Types=>3}})
@@ -288,6 +281,7 @@ impl Desktop {
         if let Some(s) = &mut self.perf.space {
             s.visible = false;
             s.check_quick = false;
+            s.prompt = None;
         }
     }
     pub(super) fn open_space(&mut self, device: Option<&Device>) {
@@ -307,7 +301,7 @@ impl Desktop {
         let s = self.perf.space.get_or_insert_with(Default::default);
         if s.device != dev.id {
             if s.report.is_some() || s.job.as_ref().is_some_and(|j| j.scanning) {
-                s.visible = false;
+                self.leave_space();
                 return;
             }
             let Some(disk) = self
@@ -371,7 +365,11 @@ impl Desktop {
             }
         };
         s.job = None;
+        let quick = s.check_quick;
         s.receive(result);
+        if quick {
+            s.request_scan(Scan::quick(s), &self.prefs, false);
+        }
         if s.grants.is_none() && s.job.is_none() && !self.options.test {
             s.grants = Some(vec![]);
             let error = s.error;
@@ -413,15 +411,23 @@ impl Desktop {
     }
     fn space_action(&mut self, a: Action, window: &mut Window, cx: &mut Context<Self>) {
         let demo = self.options.fixture.is_some() || self.options.test;
+        let Some(s) = &mut self.perf.space else {
+            return;
+        };
+        if s.prompt.is_some() && !matches!(a, Action::Revoke(_) | Action::Refresh) {
+            s.answer_prompt(a, &mut self.prefs, demo);
+            cx.notify();
+            return;
+        }
+        if s.picking_folder && !matches!(a, Action::Cancel) {
+            return;
+        }
         if matches!(a, Action::Pick) {
             if !demo {
                 self.pick_space_folder(window, cx);
             }
             return;
         }
-        let Some(s) = &mut self.perf.space else {
-            return;
-        };
         if s.job.is_some()
             && !matches!(
                 a,
@@ -456,44 +462,24 @@ impl Desktop {
             }
             Action::Quick => {
                 if demo {
-                    s.confirm = true;
+                    s.request_scan(Scan::quick(s), &self.prefs, true);
                 } else {
                     s.check_quick = true;
                     s.start(Request::Permissions);
                 }
             }
-            Action::Confirm(mode) => {
-                if let Some(g) = s.target() {
-                    s.reset();
-                    if demo {
-                        s.receive(Ok(sample::report(s.root().unwrap())))
-                    } else {
-                        if mode == Mode::Remember {
-                            s.grants = None;
-                        }
-                        s.start(Request::Fast(g, mode, s.complete_scan))
-                    }
-                }
-            }
-            Action::Normal => {
-                if let Some(path) = s.root() {
-                    s.reset();
-                    if demo {
-                        s.receive(Ok(sample::report(path)))
-                    } else {
-                        s.start(Request::Ordinary(path, s.complete_scan))
-                    }
-                }
-            }
-            Action::ToggleCompleteScan => {
-                s.complete_scan = !s.complete_scan;
+            Action::Normal => s.request_scan(Scan::Ordinary, &self.prefs, demo),
+            Action::RestoreReminder => self.prefs.set(SKIP_REMINDER, false),
+            Action::Begin | Action::Authorize(_) | Action::ToggleReminder | Action::ToggleLimit => {
+                return;
             }
             Action::Cancel => {
                 if s.picking_folder {
                     s.pick_folder_task = None;
                     s.picking_folder = false;
-                } else if s.confirm {
-                    s.confirm = false
+                } else if s.check_quick {
+                    s.check_quick = false;
+                    s.job = None;
                 } else {
                     s.reset()
                 }
@@ -568,8 +554,20 @@ impl Desktop {
         let Some(s) = self.perf.space.as_mut().filter(|s| s.visible) else {
             return false;
         };
+        if let Some(prompt) = &s.prompt {
+            match key {
+                "escape" => self.space_action(Action::Cancel, window, cx),
+                "enter" if prompt.scan != Scan::NeedsGrant => {
+                    self.space_action(Action::Begin, window, cx)
+                }
+                "space" => self.space_action(Action::ToggleReminder, window, cx),
+                "f5" | "f6" | "enter" | "1" | "2" | "3" | "up" | "down" | "backspace" => (),
+                _ => return false,
+            }
+            return true;
+        }
         match key {
-            "1" | "2" | "3" if s.report.is_some() && !s.confirm => self.space_action(
+            "1" | "2" | "3" if s.report.is_some() => self.space_action(
                 Action::Tab(match key {
                     "1" => Tab::Contents,
                     "2" => Tab::Largest,
@@ -609,7 +607,7 @@ impl Desktop {
             "space" if s.job.as_ref().is_some_and(|j| j.scanning) => {
                 self.space_action(Action::Pause, window, cx)
             }
-            "escape" if s.confirm || s.job.is_some() => {
+            "escape" if s.job.is_some() || s.picking_folder => {
                 self.space_action(Action::Cancel, window, cx)
             }
             _ => return false,

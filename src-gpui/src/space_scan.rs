@@ -223,9 +223,12 @@ mod tests {
         std::fs::create_dir(&dir).unwrap();
         let file = dir.join("demo.bin");
         std::fs::write(&file, [0; 1234]).unwrap();
-        for _ in 0..3 {
-            let job =
-                Job::start(Request::Ordinary(dir.to_str().unwrap().to_owned(), false)).unwrap();
+        for complete in [true, false, true] {
+            let job = Job::start(Request::Ordinary(
+                dir.to_str().unwrap().to_owned(),
+                complete,
+            ))
+            .unwrap();
             let gate = Arc::downgrade(&job.gate);
             let reply = job
                 .receiver
@@ -237,6 +240,7 @@ mod tests {
             };
             assert_eq!(index.nodes[0].logical, 1234);
             assert_eq!(index.file_count, 1);
+            assert!(!index.counts.limited);
             drop(job);
             let start = Instant::now();
             while gate.strong_count() != 0 && start.elapsed() < Duration::from_secs(1) {
