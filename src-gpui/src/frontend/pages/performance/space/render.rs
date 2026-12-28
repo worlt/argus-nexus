@@ -2,6 +2,7 @@ use super::*;
 use crate::frontend::units::{ByteUnit, ByteUnitExt};
 use argus_view_logic::space_map;
 use widgets::ButtonExt as _;
+mod treemap;
 fn row() -> Div {
     div().flex().flex_wrap().items_center().gap(px(6.))
 }
@@ -376,103 +377,24 @@ impl Desktop {
             );
         }
         if running {
-            let preview = s.preview.as_deref();
-            let surface_width = (w - 20.).max(120.);
-            let height = if w >= 560. {
-                self.perf_card_height(window)
-                    .map_or(300., |v| (f32::from(v) - 325.).clamp(240., 390.))
-            } else {
-                300.
-            };
-            let preview_width = (surface_width - 20.).max(120.);
-            let mosaic = if let Some(r) = preview {
-                let mut order = r.children(0).to_vec();
-                order.sort_by_key(|id| !r.nodes[*id as usize].dir);
-                let tiles = space_map::layout(
-                    order.iter().map(|id| r.nodes[*id as usize].allocated),
-                    r.nodes[0].allocated,
-                    preview_width,
-                    height - 20.,
-                );
-                let mut map = div()
-                    .relative()
-                    .w(px(preview_width))
-                    .h(px(height - 20.))
-                    .rounded(px(7.))
-                    .overflow_hidden()
-                    .bg(p.layer);
-                for (k, tile) in tiles.iter().enumerate() {
-                    let color = tile.rank.map_or(p.faint, |_| hue(p, k));
-                    map = map.child(
-                        div()
-                            .id(("space-preview-dir", k))
-                            .absolute()
-                            .left(px(tile.x))
-                            .top(px(tile.y))
-                            .w(px((tile.w - 3.).max(0.)))
-                            .h(px((tile.h - 3.).max(0.)))
-                            .overflow_hidden()
-                            .rounded(px(5.))
-                            .border_1()
-                            .border_color(color.opacity(0.55))
-                            .bg(theme::mix(p.layer, color, 0.24)),
-                    );
-                }
-                div()
-                    .absolute()
-                    .left(px(10.))
-                    .top(px(10.))
-                    .child(map)
-                    .into_any_element()
-            } else {
-                div()
-                    .absolute()
-                    .left(px(10.))
-                    .top(px(10.))
-                    .w(px(preview_width))
-                    .h(px(height - 20.))
-                    .rounded(px(7.))
-                    .bg(p.layer)
-                    .into_any_element()
-            };
-            let mut surface = div()
-                .relative()
-                .w(px(surface_width))
-                .h(px(height))
-                .rounded(px(7.))
-                .overflow_hidden()
-                .bg(p.layer)
-                .child(mosaic);
-            if let Some(r) = preview {
-                surface = surface.child(
-                    div()
-                        .absolute()
-                        .right(px(7.))
-                        .bottom(px(5.))
-                        .text_size(theme::font(11.))
-                        .text_color(p.muted)
-                        .child(format!(
-                            "{}  \u{00B7}  {}",
-                            r.children(0).len(),
-                            size(r.nodes[0].allocated)
-                        )),
-                );
+            let height = self
+                .perf_card_height(window)
+                .map_or(300., |v| (f32::from(v) - 325.).clamp(200., 420.));
+            let mut card = div().w(px(w)).flex().flex_col().gap(px(6.));
+            if let Some(r) = s.preview.as_deref() {
+                card = card.child(self.directory_map(s, r, w, height, cx));
             }
             body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(6.))
-                    .p(px(10.))
-                    .rounded(px(8.))
-                    .bg(p.layer)
-                    .child(surface)
-                    .child(
-                        div()
-                            .text_size(theme::font(11.))
-                            .text_color(p.muted)
-                            .child(word("scanVisual")),
-                    ),
+                card.child(
+                    row()
+                        .justify_between()
+                        .text_size(theme::font(11.))
+                        .text_color(p.muted)
+                        .child(word("scanVisual"))
+                        .when_some(s.preview.as_deref(), |d, r| {
+                            d.child(size(r.nodes[0].allocated))
+                        }),
+                ),
             );
         }
         let Some(r) = &s.report else {
@@ -528,7 +450,7 @@ impl Desktop {
             tabs = tabs.child(button(key, Action::Tab(tab), s.tab == tab))
         }
         if s.tab == Tab::Contents {
-            tabs = tabs.child(button("inlineView", Action::ToggleInline, s.inline_view));
+            tabs = tabs.child(button("inlineView", Action::ToggleInline, !s.flat_view));
         }
         if s.tab == Tab::Contents && s.dir != 0 {
             tabs = tabs
@@ -560,14 +482,18 @@ impl Desktop {
             return body.child(word("empty")).into_any_element();
         }
         let wide = w >= 560.;
-        let map_width = if wide { (w * 0.56).min(w - 256.) } else { w };
+        let map_width = if wide { (w * 0.66).min(w - 256.) } else { w };
         let height = if wide {
             self.perf_card_height(window)
                 .map_or(260., |v| (f32::from(v) - 325.).clamp(185., 490.))
         } else {
             190.
         };
-        let map = self.space_tiles(s, map_width, height, cx);
+        let map = if s.tab == Tab::Contents {
+            self.directory_map(s, r, map_width, height, cx)
+        } else {
+            self.space_tiles(s, map_width, height, cx)
+        };
         let list = self.space_list(s, if wide { height } else { 230. }, wide, cx);
         body = body.child(
             div()
@@ -577,9 +503,7 @@ impl Desktop {
                 .child(map)
                 .child(list),
         );
-        if let Some(i) = s.selected
-            && let Some(id) = s.id(i)
-        {
+        if let Some(id) = s.selection() {
             body = body
                 .child(
                     div()
@@ -600,7 +524,7 @@ impl Desktop {
         let p = self.nav.palette;
         let r = s.report.as_ref().unwrap();
         let total = match s.tab {
-            Tab::Contents => r.nodes[s.dir as usize].allocated,
+            Tab::Contents => unreachable!("directories use the nested map"),
             Tab::Types => r.nodes[0].allocated,
             Tab::Largest => r
                 .files
@@ -639,10 +563,7 @@ impl Desktop {
                     .get(rank)
                     .is_some_and(|(extension, _, _)| extension != "…")
             });
-            let inline_id = i.and_then(|rank| s.id(rank));
-            let is_inline_expanded =
-                s.inline_view && s.inline_dir.is_some() && s.inline_dir == inline_id;
-            let mut block = div()
+            let block = div()
                 .id(("space-tile", k))
                 .absolute()
                 .left(px(tile.x))
@@ -664,7 +585,7 @@ impl Desktop {
                 })
                 .hover(move |d| d.bg(theme::mix(p.layer, color, 0.43)))
                 .tooltip(move |w, cx| widgets::tooltip(tip.clone(), w, cx))
-                .when(tile.w > 42. && tile.h > 25. && !is_inline_expanded, |d| {
+                .when(tile.w > 42. && tile.h > 25., |d| {
                     d.flex()
                         .flex_col()
                         .justify_center()
@@ -687,14 +608,6 @@ impl Desktop {
                                 if let Some(s) = &mut this.perf.space {
                                     if filtering_types {
                                         s.filter_type(i);
-                                    } else if s.inline_view && event.click_count() < 2 {
-                                        let id = s.id(i);
-                                        s.selected = Some(i);
-                                        s.inline_dir = id.filter(|id| {
-                                            s.report
-                                                .as_ref()
-                                                .is_some_and(|r| r.nodes[*id as usize].dir)
-                                        });
                                     } else {
                                         s.select(i, event.click_count() >= 2);
                                     }
@@ -704,41 +617,6 @@ impl Desktop {
                         ))
                     },
                 );
-            if is_inline_expanded && let Some(id) = inline_id {
-                let children = r.children(id);
-                let inner = space_map::layout(
-                    children
-                        .iter()
-                        .map(|child| r.nodes[*child as usize].allocated),
-                    r.nodes[id as usize].allocated,
-                    (tile.w - 10.).max(0.),
-                    (tile.h - 30.).max(0.),
-                );
-                for (j, leaf) in inner.iter().enumerate() {
-                    let Some(rank) = leaf.rank else { continue };
-                    let child = children[rank];
-                    let color = hue(p, k + j + 1);
-                    block = block.child(
-                        div()
-                            .id(("space-inline-child", (id as usize) << 20 | j))
-                            .absolute()
-                            .left(px(leaf.x + 5.))
-                            .top(px(leaf.y + 25.))
-                            .w(px((leaf.w - 7.).max(0.)))
-                            .h(px((leaf.h - 7.).max(0.)))
-                            .rounded(px(3.))
-                            .border_1()
-                            .border_color(color.opacity(0.5))
-                            .bg(theme::mix(p.layer, color, 0.32))
-                            .when(leaf.w > 48. && leaf.h > 26., |d| {
-                                d.px(px(4.))
-                                    .text_size(theme::font(11.))
-                                    .truncate()
-                                    .child(r.name(child).to_owned())
-                            }),
-                    );
-                }
-            }
             map = map.child(block);
         }
         map.into_any_element()

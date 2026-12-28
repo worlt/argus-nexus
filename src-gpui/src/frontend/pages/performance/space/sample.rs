@@ -45,11 +45,26 @@ pub(super) fn report(root: String) -> Reply {
             logical: 0,
             allocated: 0,
         });
+        let mut parent = id;
+        if i == 0 {
+            for (k, name) in ["Studio", "Videos", "Recordings"].into_iter().enumerate() {
+                let child = 20 + k as u64;
+                b.add(Item {
+                    id: child,
+                    parent,
+                    name: name.into(),
+                    dir: true,
+                    allocated: 0,
+                    logical: 0,
+                });
+                parent = child;
+            }
+        }
         for (k, ext) in ["zip", "mp4", "iso", "bin", "txt"].iter().enumerate() {
             let bytes = ((*size as u64) << 30) * (5 - k as u64) / 15;
             b.add(Item {
                 id: id * 100 + k as u64,
-                parent: id,
+                parent,
                 dir: false,
                 name: format!("{name}-{k}.{ext}"),
                 allocated: bytes,
@@ -85,9 +100,23 @@ pub(super) fn progress(root: String, files: u64) -> argus_core::space::Index {
             logical: 0,
         });
     }
-    let count = files.min(600) as usize;
+    for (i, name) in ["Studio", "Libraries", "Clips"].into_iter().enumerate() {
+        b.add(Item {
+            id: 20 + i as u64,
+            parent: 1 + i as u64,
+            name: name.into(),
+            dir: true,
+            allocated: 0,
+            logical: 0,
+        });
+    }
+    let count = files.min(4096) as usize;
     for i in 0..count {
-        let parent = (i % dirs.len()) as u64 + 1;
+        let parent = match i % dirs.len() {
+            _ if i == 7 => 0,
+            k @ 0..=2 => k as u64 + 20,
+            k => k as u64 + 1,
+        };
         let id = i as u64 + 100;
         let bytes = 4096u64 << (i % 13);
         b.add(Item {
@@ -99,5 +128,5 @@ pub(super) fn progress(root: String, files: u64) -> argus_core::space::Index {
             logical: bytes.saturating_sub(257),
         });
     }
-    b.finish(Counts::default(), || Ok(())).unwrap()
+    b.preview().unwrap()
 }

@@ -1,95 +1,171 @@
-//! Bounded, transient directory detail. Every accepted allocation is charged
-//! once, even after the detail budget fills. No full-index cloning or sorting.
-use super::{Builder, Counts, HashMap, Index, Item, NONE};
+//! Keep large files even when they arrive late. Smaller allocations roll up
+//! by directory, without walking or copying the full index at refresh time.
+use super::{Builder, Counts, DETAIL_LIMIT as LIMIT, GROUPS, HashMap, Index, Item, NONE};
+use std::{cmp::Reverse, collections::BinaryHeap};
 
-const LIMIT: usize = 1024;
 const DEPTH: usize = 64;
+
+#[derive(Default, Clone)]
+struct Folded {
+    allocated: u64,
+    logical: u64,
+    // Each group is the sum of actual entries, never a division of a total.
+    groups: [u64; GROUPS],
+    next: usize,
+}
+
+impl Folded {
+    fn add(&mut self, allocated: u64, logical: u64) {
+        let group = &mut self.groups[self.next];
+        *group = group.saturating_add(allocated);
+        if allocated != 0 {
+            self.next = (self.next + 1) % GROUPS;
+        }
+        self.allocated = self.allocated.saturating_add(allocated);
+        self.logical = self.logical.saturating_add(logical);
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Progress {
-    own: HashMap<u32, (u64, u64)>,
+    files: BinaryHeap<(Reverse<u64>, u32)>,
+    folders: HashMap<u32, Folded>,
 }
+
+// A missing parent or a cycle in a live NTFS batch must not turn into a
+// loop, a duplicate charge or an invented path in the preview.
+fn ancestry(mut id: u32, index: &Index, path: &mut Vec<u32>) {
+    path.clear();
+    while id != 0 {
+        if id == NONE || path.len() == DEPTH || !index.nodes[id as usize].dir {
+            path.clear();
+            return;
+        }
+        path.push(id);
+        id = index.nodes[id as usize].parent;
+    }
+}
+
 impl Progress {
-    pub(super) fn add(&mut self, id: u32, index: &Index) {
-        let n = &index.nodes[id as usize];
-        // Reserve half the slots for directories discovered later in the walk.
-        let retain = self.own.len() < if n.dir { LIMIT } else { LIMIT / 2 };
-        let mut bucket = id;
-        if !retain && !self.own.contains_key(&id) {
-            bucket = n.parent;
-            for _ in 0..DEPTH {
-                if bucket == NONE || bucket == 0 {
-                    bucket = 0;
-                    break;
-                }
-                if self.own.contains_key(&bucket) {
-                    break;
-                }
-                // Fast NTFS batches may name a child before its parent.
-                if self.own.len() < LIMIT {
-                    self.own.insert(bucket, (0, 0));
-                    break;
-                }
-                bucket = index.nodes[bucket as usize].parent;
+    pub(super) fn add(&mut self, mut id: u32, index: &Index) {
+        let node = &index.nodes[id as usize];
+        if node.dir && node.allocated == 0 && node.logical == 0 {
+            return;
+        }
+        if !node.dir && node.allocated > 0 {
+            let entry = (Reverse(node.allocated), id);
+            if self.files.len() < LIMIT / 2 {
+                self.files.push(entry);
+                return;
             }
-            if !self.own.contains_key(&bucket) {
-                bucket = 0;
+            if entry < *self.files.peek().unwrap() {
+                id = std::mem::replace(&mut *self.files.peek_mut().unwrap(), entry).1;
             }
         }
-        let total = self.own.entry(bucket).or_default();
-        total.0 = total.0.saturating_add(n.allocated);
-        total.1 = total.1.saturating_add(n.logical);
+        let n = &index.nodes[id as usize];
+        let folder = if n.dir { id } else { n.parent };
+        self.folders
+            .entry(folder)
+            .or_default()
+            .add(n.allocated, n.logical);
+        if self.folders.len() > LIMIT {
+            self.compact(index);
+        }
     }
-    fn snapshot(&self, source: &Index) -> Index {
-        let mut b = Builder::new(source.root.clone(), 16 << 20);
-        // Stable IDs break equal-size ties deterministically across snapshots.
-        let mut ids = self.own.keys().copied().collect::<Vec<_>>();
-        ids.sort_unstable();
-        for id in ids {
-            let (allocated, logical) = self.own[&id];
-            let n = &source.nodes[id as usize];
-            if id == 0 || source.name(id).is_empty() {
-                b.index.nodes[0].allocated = b.index.nodes[0].allocated.saturating_add(allocated);
-                b.index.nodes[0].logical = b.index.nodes[0].logical.saturating_add(logical);
+
+    fn compact(&mut self, index: &Index) {
+        // Leave room for later branches. Keep the larger buckets and move
+        // the remainder to a retained ancestor or their top-level folder.
+        let mut entries = std::mem::take(&mut self.folders)
+            .into_iter()
+            .collect::<Vec<_>>();
+        entries.sort_unstable_by_key(|(id, data)| (Reverse(data.allocated), *id));
+        let mut path = Vec::new();
+        for (i, (id, data)) in entries.into_iter().enumerate() {
+            if i < LIMIT / 2 {
+                self.folders.insert(id, data);
                 continue;
             }
-            let mut cursor = n.parent;
+            ancestry(id, index, &mut path);
+            let fallback = if self.folders.len() < LIMIT * 3 / 4 {
+                path.last().copied().unwrap_or(0)
+            } else {
+                0
+            };
+            let parent = path
+                .iter()
+                .find(|p| self.folders.contains_key(p))
+                .copied()
+                .unwrap_or(fallback);
+            self.folders
+                .entry(parent)
+                .or_default()
+                .add(data.allocated, data.logical);
+        }
+    }
+
+    fn snapshot(&self, source: &Index) -> Index {
+        let mut b = Builder::new(source.root.clone(), 16 << 20);
+        let mut entries = self
+            .folders
+            .iter()
+            .map(|(&id, data)| (id, data.clone()))
+            .collect::<Vec<_>>();
+        for &(Reverse(size), id) in &self.files {
+            let mut file = Folded::default();
+            file.add(size, source.nodes[id as usize].logical);
+            entries.push((id, file));
+        }
+        entries.sort_unstable_by_key(|(id, data)| (Reverse(data.allocated), *id));
+        let mut path = Vec::new();
+        let mut groups = HashMap::<u32, [u64; GROUPS]>::new();
+        for (id, data) in entries {
+            let node = &source.nodes[id as usize];
+            let file = !node.dir && node.parent != NONE;
+            ancestry(if file { node.parent } else { id }, source, &mut path);
+            if file {
+                path.insert(0, id);
+            }
             let mut parent = 0;
-            // Validate the entire short ancestry before linking. Live-volume
-            // cycles, absent parents and deep chains remain at the root.
-            for _ in 0..DEPTH {
-                if cursor == 0 {
+            for &part in path.iter().rev() {
+                let key = u64::from(part);
+                if let Some(&slot) = b.ids.get(&key) {
+                    parent = slot;
+                    continue;
+                }
+                if b.ids.len() == LIMIT {
                     break;
                 }
-                if cursor == NONE || cursor == id {
-                    parent = 0;
-                    break;
-                }
-                let ancestor = &source.nodes[cursor as usize];
-                if parent == 0
-                    && ancestor.dir
-                    && !source.name(cursor).is_empty()
-                    && self.own.contains_key(&cursor)
-                {
-                    parent = cursor;
-                }
-                cursor = ancestor.parent;
+                let n = &source.nodes[part as usize];
+                b.add(Item {
+                    id: key,
+                    parent: if parent == 0 { 0 } else { u64::from(n.parent) },
+                    name: source.name(part).chars().take(128).collect(),
+                    dir: n.dir,
+                    allocated: 0,
+                    logical: 0,
+                });
+                parent = b.ids[&key];
             }
-            if cursor != 0 {
-                parent = 0;
+            let bucket = &mut b.index.nodes[parent as usize];
+            bucket.allocated = bucket.allocated.saturating_add(data.allocated);
+            bucket.logical = bucket.logical.saturating_add(data.logical);
+            if bucket.dir && data.allocated > 0 {
+                let parts = groups.entry(parent).or_default();
+                for (i, part) in data.groups.into_iter().enumerate() {
+                    let dst = &mut parts[(id as usize + i) % GROUPS];
+                    *dst = dst.saturating_add(part);
+                }
             }
-            b.add(Item {
-                id: id as u64 + 1,
-                parent: if parent == 0 { 0 } else { parent as u64 + 1 },
-                name: source.name(id).chars().take(128).collect(),
-                dir: n.dir,
-                allocated,
-                logical,
-            });
         }
         let mut index = b
             .finish(Counts::default(), || Ok(()))
             .expect("bounded preview");
+        for (id, parts) in groups {
+            let mut parts = parts.into_iter().filter(|n| *n > 0).collect::<Vec<_>>();
+            parts.sort_unstable_by(|a, b| b.cmp(a));
+            index.groups.insert(id, parts);
+        }
         index.file_count = source.file_count;
         index
     }
@@ -137,6 +213,39 @@ mod tests {
         assert_eq!(p.nodes[0].allocated, 10_001 * 4096);
         let full = b.finish(Counts::default(), || Ok(())).unwrap();
         assert_eq!(full.nodes[0].allocated, p.nodes[0].allocated);
+    }
+    #[test]
+    fn late_heavy_branches_and_flat_groups_survive_compaction() {
+        let mut b = Builder::new("demo".into(), 32 << 20);
+        b.track_progress();
+        for id in 1..=3000 {
+            b.add(item(id, 0, true));
+            b.add(item(id + 3000, id, false));
+        }
+        b.add(item(6001, 0, true));
+        b.add(item(6002, 6001, true));
+        for id in 6003..7003 {
+            b.add(item(id, 6002, false));
+        }
+        let mut large = item(7003, 6002, false);
+        large.allocated = 1 << 30;
+        b.add(large);
+        let p = b.preview().unwrap();
+        assert!(p.nodes.len() <= LIMIT + 1);
+        let first = p.children(0)[0];
+        assert_eq!(p.name(first), "entry-6001");
+        let second = p.children(first)[0];
+        assert_eq!(p.nodes[second as usize].allocated, (1 << 30) + 1000 * 4096);
+        assert_eq!(p.name(p.children(second)[0]), "entry-7003");
+        assert_eq!(p.detail(second).1.iter().sum::<u64>(), 1000 * 4096);
+        let full = b.finish(Counts::default(), || Ok(())).unwrap();
+        assert_eq!(p.nodes[0].allocated, full.nodes[0].allocated);
+        assert_eq!(p.nodes[0].logical, full.nodes[0].logical);
+        assert!(
+            full.detail(full.children(full.children(0)[0])[0])
+                .1
+                .is_empty()
+        );
     }
     #[test]
     fn late_parents_aliases_and_cycles_do_not_duplicate_bytes() {

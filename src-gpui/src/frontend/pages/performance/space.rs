@@ -26,6 +26,7 @@ pub(in crate::frontend) struct State {
     job: Option<Job>,
     report: Option<Box<Index>>,
     preview: Option<Box<Index>>,
+    preview_depth: usize,
     fast_scan: bool,
     check_quick: bool,
     grant_error: Option<u32>,
@@ -34,8 +35,9 @@ pub(in crate::frontend) struct State {
     type_filter: Option<String>,
     filtered_files: Option<Vec<u32>>,
     tab: Tab,
-    inline_dir: Option<u32>,
-    inline_view: bool,
+    // List selection tracks the containing row, actions use the precise hit.
+    map_node: Option<u32>,
+    flat_view: bool,
     scroll: UniformListScrollHandle,
     elapsed: u64,
     error: Option<u32>,
@@ -64,6 +66,7 @@ impl State {
         self.job = None;
         self.report = None;
         self.preview = None;
+        self.preview_depth = 0;
         self.fast_scan = false;
         self.prompt = None;
         self.error = None;
@@ -71,8 +74,8 @@ impl State {
         self.fixture_progress = None;
         self.dir = 0;
         self.tab = Tab::Contents;
-        self.inline_dir = None;
-        self.inline_view = false;
+        self.map_node = None;
+        self.flat_view = false;
         self.selected = None;
         self.type_filter = None;
         self.filtered_files = None;
@@ -156,13 +159,40 @@ impl State {
             Tab::Types => None,
         }
     }
+    fn selection(&self) -> Option<u32> {
+        self.map_node
+            .or_else(|| self.selected.and_then(|i| self.id(i)))
+    }
+    fn pick_tile(&mut self, row: usize, rank: usize, id: u32, zoom: bool) {
+        let Some(index) = &self.report else { return };
+        let node = &index.nodes[id as usize];
+        // The first click can reveal a child under the pointer. Honor the
+        // folder that received the first click of the double-click.
+        if zoom && self.map_node == Some(node.parent) {
+            self.enter(node.parent);
+        } else if zoom && node.dir {
+            self.enter(id);
+        } else if zoom && node.parent != self.dir {
+            self.enter(node.parent);
+            self.select(rank, false);
+        } else {
+            self.select(row, false);
+            self.map_node = Some(id);
+        }
+    }
+    fn update_preview(&mut self, preview: Box<Index>) {
+        if preview.nodes[0].allocated > 0 {
+            self.preview_depth = (self.preview_depth + 1).min(5);
+        }
+        self.preview = Some(preview);
+    }
     fn enter(&mut self, id: u32) {
         let Some(idx) = &self.report else { return };
         if !idx.nodes[id as usize].dir {
             return;
         }
         self.dir = id;
-        self.inline_dir = None;
+        self.map_node = None;
         self.tab = Tab::Contents;
         self.selected = None;
         self.scroll = UniformListScrollHandle::new();
@@ -171,6 +201,7 @@ impl State {
         if i >= self.len() {
             return;
         }
+        self.map_node = None;
         self.selected = Some(i);
         self.scroll.scroll_to_item(i, ScrollStrategy::Center);
         if enter && let Some(id) = self.id(i) {
@@ -254,7 +285,9 @@ impl Desktop {
         "previewBytes":s.preview.as_ref().map_or(0, |p| p.nodes[0].allocated),
         "typeFilter":s.type_filter,
         "filteredRows":s.filtered_files.as_ref().map(Vec::len),
-        "inlineView":s.inline_view,"inlineExpanded":s.inline_dir.is_some(),
+        "inlineView":!s.flat_view,"inlineExpanded":!s.flat_view && s.tab == Tab::Contents
+            && s.selection().is_some_and(|id| s.report.as_ref().is_some_and(|r| r.nodes[id as usize].dir)),
+        "selectedNode":s.selection(),
         "paused":s.job.as_ref().is_some_and(|j| j.paused()),
         "confirm":s.prompt.is_some(),"drives":s.drives.len(), "pickingFolder":s.picking_folder,
         "running":s.fixture_progress.is_some() || s.job.as_ref().is_some_and(|j| j.scanning),
@@ -269,9 +302,11 @@ impl Desktop {
         let Some(s) = &mut self.perf.space else {
             return;
         };
-        s.reset();
+        if s.fixture_progress.is_none_or(|old| files <= old) {
+            s.reset();
+        }
         s.fixture_progress = Some(files);
-        s.preview = Some(Box::new(sample::progress(
+        s.update_preview(Box::new(sample::progress(
             s.root().unwrap_or_default(),
             files,
         )));
@@ -342,10 +377,10 @@ impl Desktop {
         if s.fixture_progress.is_some() {
             return;
         }
-        let Some(j) = &s.job else { return };
-        if let Some(preview) = j.take_preview() {
-            s.preview = Some(preview);
+        if let Some(preview) = s.job.as_ref().and_then(Job::take_preview) {
+            s.update_preview(preview);
         }
+        let Some(j) = &s.job else { return };
         if j.scanning && !j.paused() {
             s.elapsed = j.elapsed();
         }
@@ -484,19 +519,14 @@ impl Desktop {
                     s.reset()
                 }
             }
-            Action::Root => {
-                s.inline_dir = None;
-                s.enter(0)
-            }
+            Action::Root => s.enter(0),
             Action::Up => {
                 if let Some(r) = &s.report {
                     s.enter(r.nodes[s.dir as usize].parent)
                 }
             }
             Action::Tab(tab) => {
-                if tab != Tab::Contents {
-                    s.inline_dir = None;
-                }
+                s.map_node = None;
                 if tab != Tab::Largest {
                     s.type_filter = None;
                     s.filtered_files = None;
@@ -513,8 +543,11 @@ impl Desktop {
                 s.scroll = UniformListScrollHandle::new();
             }
             Action::ToggleInline => {
-                s.inline_view = !s.inline_view;
-                s.inline_dir = None;
+                s.flat_view = !s.flat_view;
+                if s.map_node.is_some() && s.selection() != s.selected.and_then(|i| s.id(i)) {
+                    s.selected = None;
+                }
+                s.map_node = None;
             }
             Action::Revoke(g) => {
                 if !demo {
@@ -523,7 +556,7 @@ impl Desktop {
                 }
             }
             Action::Copy | Action::Locate | Action::Lock => {
-                let Some(i) = s.selected.and_then(|i| s.id(i)) else {
+                let Some(i) = s.selection() else {
                     return;
                 };
                 let Some(idx) = &s.report else { return };
@@ -591,11 +624,10 @@ impl Desktop {
                     .unwrap_or(0);
                 if key == "enter" && s.tab == Tab::Types {
                     s.filter_type(i);
-                } else if key == "enter" && s.inline_view && s.tab == Tab::Contents {
-                    s.selected = Some(i);
-                    s.inline_dir = s
-                        .id(i)
-                        .filter(|id| s.report.as_ref().is_some_and(|r| r.nodes[*id as usize].dir));
+                } else if key == "enter"
+                    && let Some(id) = s.map_node
+                {
+                    s.enter(id);
                 } else {
                     s.select(i, key == "enter");
                 }

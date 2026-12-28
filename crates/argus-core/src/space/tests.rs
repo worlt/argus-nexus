@@ -96,6 +96,15 @@ fn descending_directory_ranges_and_bounded_top_files() {
     }
     let idx = b.finish(Counts::default(), || Ok(())).unwrap();
     assert_eq!(idx.children(1).len(), 2101);
+    let (detail, groups) = idx.detail(1);
+    assert_eq!(detail, &idx.children(1)[..DETAIL_LIMIT]);
+    assert_eq!(groups.len(), GROUPS);
+    let named = detail
+        .iter()
+        .map(|&id| idx.nodes[id as usize].allocated)
+        .sum::<u64>();
+    assert_eq!(named + groups.iter().sum::<u64>(), idx.nodes[1].allocated);
+    assert!(groups.is_sorted_by(|a, b| a >= b));
     assert_eq!(idx.children(1)[..1000], idx.files);
     assert!(idx.children(1).windows(2).all(|w| w[0] > w[1]));
     assert!(idx.children(2).is_empty());
@@ -124,6 +133,26 @@ fn generated_tree() {
         );
         assert_eq!(index.nodes[0].logical, 4096 * 1024);
     }
+    let mut previews = Vec::new();
+    let mut next = 512;
+    let complete = ordinary_observed(
+        dir.to_str().unwrap().into(),
+        memory_budget(),
+        |_| Ok(()),
+        |b| {
+            if b.files() >= next {
+                let p = b.preview().unwrap();
+                previews.push((
+                    p.file_count,
+                    p.nodes[0].logical,
+                    p.nodes[0].allocated,
+                    p.children(0).len(),
+                ));
+                next += 512;
+            }
+        },
+    )
+    .unwrap();
     for i in 0..64 {
         for j in 0..64 {
             std::fs::remove_file(file(i, j)).unwrap();
@@ -131,6 +160,12 @@ fn generated_tree() {
         std::fs::remove_dir(folder(i)).unwrap();
     }
     std::fs::remove_dir(dir).unwrap();
+    assert_eq!(previews.len(), 8);
+    for (files, logical, _, folders) in &previews {
+        assert_eq!(*logical, files * 1024);
+        assert_eq!(*folders as u64, files / 64);
+    }
+    assert_eq!(previews.last().unwrap().2, complete.nodes[0].allocated);
 }
 
 #[test]

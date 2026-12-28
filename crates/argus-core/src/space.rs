@@ -113,6 +113,8 @@ pub struct Counts {
     pub limited: bool,
 }
 pub const NONE: u32 = u32::MAX;
+const DETAIL_LIMIT: usize = 1024;
+const GROUPS: usize = 16;
 #[derive(Default, Debug)]
 pub struct Node {
     pub parent: u32,
@@ -135,8 +137,18 @@ pub struct Index {
     pub types: Vec<(String, u64, u64)>,
     pub counts: Counts,
     pub file_count: u64,
+    groups: HashMap<u32, Vec<u64>>,
 }
 impl Index {
+    /// Bounded, descending detail and the remaining allocations. The list
+    /// and navigation still have access to all individual children.
+    pub fn detail(&self, id: u32) -> (&[u32], &[u64]) {
+        let children = self.children(id);
+        (
+            &children[..children.len().min(DETAIL_LIMIT)],
+            self.groups.get(&id).map_or(&[], Vec::as_slice),
+        )
+    }
     pub fn name(&self, id: u32) -> &str {
         let n = &self.nodes[id as usize];
         &self.names[n.start as usize..(n.start + n.len) as usize]
@@ -313,7 +325,7 @@ impl Builder {
         }
         index.types = types.into_iter().map(|(s, (a, l))| (s, a, l)).collect();
         index.types.sort_unstable_by_key(|t| std::cmp::Reverse(t.1));
-        let rank = |&id: &u32| std::cmp::Reverse(index.nodes[id as usize].allocated);
+        let rank = |&id: &u32| (std::cmp::Reverse(index.nodes[id as usize].allocated), id);
         // Sort while still on the worker. Opening even a huge directory on
         // the UI thread then only needs a slice, without copying the rows.
         let mut pos = 0usize;
@@ -323,7 +335,23 @@ impl Builder {
             }
             let dir = &index.nodes[order[pos] as usize];
             if dir.dir {
-                order[dir.first as usize..dir.next as usize].sort_unstable_by_key(rank);
+                let id = order[pos];
+                let children = &mut order[dir.first as usize..dir.next as usize];
+                children.sort_unstable_by_key(rank);
+                if let Some(tail) = children.get(DETAIL_LIMIT..).filter(|v| !v.is_empty()) {
+                    let mut groups = vec![0u64; GROUPS];
+                    for (i, &child) in tail.iter().enumerate() {
+                        if i.is_multiple_of(2048) {
+                            check()?;
+                        }
+                        let sum = &mut groups[i % GROUPS];
+                        *sum = sum.saturating_add(index.nodes[child as usize].allocated);
+                    }
+                    groups.retain(|n| *n > 0);
+                    if !groups.is_empty() {
+                        index.groups.insert(id, groups);
+                    }
+                }
             }
             pos += 1;
         }
