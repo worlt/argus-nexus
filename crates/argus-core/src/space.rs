@@ -287,6 +287,8 @@ impl Builder {
         order.push(0u32);
         let mut offset = 0usize;
         let mut types = HashMap::<String, (u64, u64)>::new();
+        let mut last_extension = String::new();
+        let mut last_lowercase = String::new();
         while offset < order.len() {
             if offset.is_multiple_of(2048) {
                 check()?
@@ -308,21 +310,31 @@ impl Builder {
                 index.nodes[id as usize].next = order.len() as u32;
             } else {
                 index.files.push(id);
-                let ext = index
+                let raw_extension = index
                     .name(id)
                     .rsplit_once('.')
                     .filter(|(base, s)| !base.is_empty() && s.len() <= 32)
                     .map(|(_, s)| s)
-                    .unwrap_or("")
-                    .to_lowercase();
-                let key = if types.len() >= 8192 && !types.contains_key(&ext) {
-                    "…".to_string()
+                    .unwrap_or("");
+                // Directory listings usually contain runs of the same suffix.
+                // Avoid allocating and lowercasing every name in those runs.
+                if last_extension != raw_extension {
+                    last_extension.clear();
+                    last_extension.push_str(raw_extension);
+                    last_lowercase = raw_extension.to_lowercase();
+                }
+                let ext = last_lowercase.as_str();
+                let key = if types.len() >= 8192 && !types.contains_key(ext) {
+                    "…"
                 } else {
                     ext
                 };
-                let total = types.entry(key).or_default();
-                total.0 = total.0.saturating_add(node.allocated);
-                total.1 = total.1.saturating_add(node.logical);
+                if let Some(total) = types.get_mut(key) {
+                    total.0 = total.0.saturating_add(node.allocated);
+                    total.1 = total.1.saturating_add(node.logical);
+                } else {
+                    types.insert(key.to_owned(), (node.allocated, node.logical));
+                }
             }
         }
         index.counts.skipped += (index.nodes.len() - order.len()) as u64;

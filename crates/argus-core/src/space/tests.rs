@@ -166,6 +166,35 @@ fn descending_directory_ranges_and_bounded_top_files() {
     assert!(idx.children(1).windows(2).all(|w| w[0] > w[1]));
     assert!(idx.children(2).is_empty());
 }
+
+#[test]
+fn extension_totals_fold_case_and_unusable_suffixes() {
+    let mut b = Builder::new("demo".into(), 16 << 20);
+    for (id, name, allocated, logical) in [
+        (1, "upper.TXT", 4_096, 21),
+        (2, "lower.txt", 8_192, 31),
+        (3, "README", 16_384, 41),
+        (4, ".hidden", 32_768, 51),
+        (5, "long.abcdefghijklmnopqrstuvwxyz12345678", 65_536, 61),
+    ] {
+        let mut entry = item(id, 0, false);
+        entry.name = name.into();
+        entry.allocated = allocated;
+        entry.logical = logical;
+        assert!(b.add(entry));
+    }
+    let idx = b.finish(Counts::default(), || Ok(())).unwrap();
+    assert_eq!(idx.types.len(), 2);
+    assert_eq!(
+        idx.types.iter().find(|(name, _, _)| name == "txt"),
+        Some(&("txt".into(), 12_288, 52))
+    );
+    assert_eq!(
+        idx.types.iter().find(|(name, _, _)| name.is_empty()),
+        Some(&("".into(), 114_688, 153))
+    );
+}
+
 #[test]
 #[ignore = "local directory measurement"]
 fn generated_tree() {

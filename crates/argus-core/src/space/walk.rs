@@ -166,6 +166,7 @@ fn walk(
         if let Some(observe) = &mut observe {
             observe(&b);
         }
+        let pending = dirs.len();
         let path = b.index.path(node);
         let result = readers.visit(node, &path, &mut buffer, |entry| {
             let Some(Entry {
@@ -231,7 +232,7 @@ fn walk(
             Err(8) if b.index.counts.limited => break,
             Err(e) => recover(node, e, &mut counts)?,
         }
-        readers.schedule(node, &dirs, &b.index);
+        readers.schedule(node, &dirs, pending, &b.index);
     }
     drop(readers);
     let files = b.files();

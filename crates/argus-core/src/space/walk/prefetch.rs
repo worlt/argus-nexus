@@ -21,7 +21,7 @@ use windows::Win32::{
 const BATCH: usize = 128;
 const LOOKAHEAD: usize = 12;
 const MAX_READERS: usize = 8;
-const MIN_SIBLINGS: usize = 7;
+const MIN_BACKLOG: usize = 7;
 
 /// Sample the first reply only. Later replies include time spent blocked
 /// on the scanner (indexing, preview or pause), not just directory I/O.
@@ -137,15 +137,28 @@ pub(super) struct Readers {
 }
 
 impl Readers {
-    pub(super) fn schedule(&mut self, current: u32, dirs: &[(u32, u64)], index: &Index) {
-        // A newly discovered subtree takes priority over the next sibling.
-        // Only start reading ahead once we know we are staying on this level.
-        let parent = index.nodes[current as usize].parent;
-        let siblings = dirs
+    pub(super) fn schedule(
+        &mut self,
+        current: u32,
+        dirs: &[(u32, u64)],
+        pending: usize,
+        index: &Index,
+    ) {
+        // On descent, read the first child locally alongside a small sibling
+        // group. Don't fill the queue with branches of a wide parent.
+        let (parent, candidates) = match dirs.len() - pending {
+            0 => (index.nodes[current as usize].parent, dirs),
+            1 => return,
+            n if n <= LOOKAHEAD - MAX_READERS => (current, &dirs[..dirs.len() - 1]),
+            _ => return,
+        };
+        let siblings = candidates
             .iter()
             .rev()
             .take_while(|(id, _)| index.nodes[*id as usize].parent == parent);
-        if !self.started && siblings.clone().nth(MIN_SIBLINGS - 1).is_some() {
+        // A deep tree may have plenty of work but only a few siblings per
+        // folder. Count the backlog across levels, still dispatch siblings only.
+        if !self.started && dirs.len() >= MIN_BACKLOG && siblings.clone().next().is_some() {
             self.started = true;
             let count = thread::available_parallelism().map_or(1, usize::from);
             self.concurrency = Concurrency::new(count.saturating_sub(1).min(MAX_READERS));
