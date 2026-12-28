@@ -50,6 +50,63 @@ fn cap_and_cancel() {
     )
 }
 #[test]
+fn exact_budget_includes_a_late_parent_only_once() {
+    // Three names at 26 bytes each, plus three node reservations.
+    let budget = (4 << 20) + 3 * (192 + 26);
+    for remaining in [budget - 1, budget] {
+        let mut b = Builder::new(String::new(), remaining);
+        assert!(b.add(item(2, 1, false)));
+        assert!(b.add(item(3, 1, false)));
+        assert_eq!(b.add(item(1, 0, true)), remaining == budget);
+        assert_eq!(b.index.counts.limited, remaining < budget);
+        assert_eq!(b.ids.len(), 3);
+        assert_eq!(b.remaining, if remaining == budget { 0 } else { 25 });
+    }
+}
+
+#[test]
+fn sibling_scans_preserve_hard_link_order_limits_and_cancellation() {
+    let root = std::env::temp_dir().join(format!("agn-siblings-{}", std::process::id()));
+    let path = root.to_str().unwrap();
+    let folder = |i| root.join(format!("folder-{i:02}"));
+    std::fs::create_dir(&root).unwrap();
+    for i in 0..16 {
+        let dir = folder(i);
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("local"), [0; 50]).unwrap();
+        if i == 0 {
+            std::fs::write(dir.join("shared"), [0; 17]).unwrap();
+        } else {
+            std::fs::hard_link(folder(0).join("shared"), dir.join("shared")).unwrap();
+        }
+    }
+    let complete = ordinary(path.into(), usize::MAX, |_| Ok(()));
+    let limited = ordinary(path.into(), (4 << 20) + 24 * 226, |_| Ok(()));
+    let cancelled = ordinary(path.into(), usize::MAX, |files| {
+        if files >= 6 { Err(995) } else { Ok(()) }
+    });
+    for i in 0..16 {
+        let dir = folder(i);
+        std::fs::remove_file(dir.join("shared")).unwrap();
+        std::fs::remove_file(dir.join("local")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+    std::fs::remove_dir(root).unwrap();
+    let idx = complete.unwrap();
+    assert_eq!(idx.file_count, 17);
+    assert_eq!(idx.counts.aliases, 15);
+    assert_eq!(idx.counts.skipped, 0);
+    assert_eq!(idx.nodes[0].logical, 817);
+    // The last directory discovered is always popped first from the stack.
+    assert_eq!(idx.nodes[16].logical, 67);
+    let partial = limited.unwrap();
+    assert!(partial.counts.limited);
+    assert!((2..17).contains(&partial.file_count));
+    assert_eq!(partial.nodes[16].logical, 67);
+    assert!(matches!(cancelled, Err(995)));
+}
+
+#[test]
 fn temporary_tree() {
     let root = std::env::temp_dir().join(format!(
         "agn-space-{}-{}",

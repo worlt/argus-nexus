@@ -1,4 +1,5 @@
 //! Enumerate directories, never open file data streams or descend into links.
+mod prefetch;
 use super::*;
 use std::{
     fs::{self, OpenOptions},
@@ -31,10 +32,18 @@ fn local(path: &Path) -> Result<()> {
     }
     Ok(())
 }
+struct Entry {
+    name: String,
+    raw: u64,
+    attrs: u32,
+    logical: u64,
+    allocated: u64,
+}
+
 fn entries(
     path: &Path,
     buffer: &mut [u64],
-    mut emit: impl FnMut(String, u64, u32, u64, u64) -> Result<()>,
+    mut emit: impl FnMut(Entry) -> Result<()>,
 ) -> Result<()> {
     let file = OpenOptions::new()
         .access_mode(FILE_LIST_DIRECTORY.0)
@@ -62,13 +71,13 @@ fn entries(
                 for item in fs::read_dir(path).map_err(io)? {
                     let item = item.map_err(io)?;
                     let m = item.metadata().map_err(io)?;
-                    emit(
-                        item.file_name().into_string().map_err(|_| 1113u32)?,
-                        0,
-                        m.file_attributes(),
-                        m.file_size(),
-                        u64::MAX,
-                    )?;
+                    emit(Entry {
+                        name: item.file_name().into_string().map_err(|_| 1113u32)?,
+                        raw: 0,
+                        attrs: m.file_attributes(),
+                        logical: m.file_size(),
+                        allocated: u64::MAX,
+                    })?;
                 }
                 return Ok(());
             }
@@ -93,13 +102,13 @@ fn entries(
                 unsafe { std::slice::from_raw_parts(base.add(start).cast::<u16>(), len / 2) };
             let name = String::from_utf16(name).map_err(|_| 1113u32)?;
             if name != "." && name != ".." {
-                emit(
+                emit(Entry {
                     name,
-                    info.FileId as u64,
-                    info.FileAttributes,
-                    info.EndOfFile.max(0) as u64,
-                    info.AllocationSize.max(0) as u64,
-                )?;
+                    raw: info.FileId as u64,
+                    attrs: info.FileAttributes,
+                    logical: info.EndOfFile.max(0) as u64,
+                    allocated: info.AllocationSize.max(0) as u64,
+                })?;
             }
             let step = info.NextEntryOffset as usize;
             if step == 0 {
@@ -150,72 +159,81 @@ fn walk(
     let mut dirs = vec![(0, 0u64)];
     let mut fallback = u64::MAX;
     let mut buffer = vec![0u64; 8192];
+    let mut readers = prefetch::Readers::default();
+    let mut since_check = 0;
     while let Some((node, parent)) = dirs.pop() {
         check(b.files())?;
         if let Some(observe) = &mut observe {
             observe(&b);
         }
         let path = b.index.path(node);
-        let result = entries(
-            &path,
-            &mut buffer,
-            |name, raw, attrs, logical, mut allocated| {
-                if b.files().is_multiple_of(256) {
-                    check(b.files())?;
-                    if let Some(observe) = &mut observe {
-                        observe(&b);
-                    }
+        let result = readers.visit(node, &path, &mut buffer, |entry| {
+            let Some(Entry {
+                name,
+                raw,
+                attrs,
+                logical,
+                mut allocated,
+            }) = entry
+            else {
+                return check(b.files());
+            };
+            since_check += 1;
+            if since_check == 256 {
+                since_check = 0;
+                check(b.files())?;
+                if let Some(observe) = &mut observe {
+                    observe(&b);
                 }
-                if attrs & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+            }
+            if attrs & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+                counts.skipped += 1;
+                return Ok(());
+            }
+            let dir = attrs & FILE_ATTRIBUTE_DIRECTORY.0 != 0;
+            if !dir
+                && (allocated == u64::MAX
+                    || attrs & (FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE).0 != 0)
+            {
+                let w = wide(&path.join(&name).to_string_lossy());
+                let mut high = 0;
+                let low = unsafe { GetCompressedFileSizeW(PCWSTR(w.as_ptr()), Some(&mut high)) };
+                if low == u32::MAX && unsafe { windows::Win32::Foundation::GetLastError() }.0 != 0 {
                     counts.skipped += 1;
                     return Ok(());
                 }
-                let dir = attrs & FILE_ATTRIBUTE_DIRECTORY.0 != 0;
-                if !dir
-                    && (allocated == u64::MAX
-                        || attrs & (FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE).0 != 0)
-                {
-                    let w = wide(&path.join(&name).to_string_lossy());
-                    let mut high = 0;
-                    let low =
-                        unsafe { GetCompressedFileSizeW(PCWSTR(w.as_ptr()), Some(&mut high)) };
-                    if low == u32::MAX
-                        && unsafe { windows::Win32::Foundation::GetLastError() }.0 != 0
-                    {
-                        counts.skipped += 1;
-                        return Ok(());
-                    }
-                    allocated = ((high as u64) << 32) | low as u64;
-                }
-                let id = if raw == 0 {
-                    fallback -= 1;
-                    fallback
-                } else {
-                    raw
-                };
-                let old = b.index.nodes.len();
-                if !b.add(Item {
-                    id,
-                    parent,
-                    name,
-                    dir,
-                    allocated: if dir { 0 } else { allocated },
-                    logical: if dir { 0 } else { logical },
-                }) {
-                    return Err(8);
-                }
-                if dir && b.index.nodes.len() > old {
-                    dirs.push((old as u32, id))
-                }
-                Ok(())
-            },
-        );
+                allocated = ((high as u64) << 32) | low as u64;
+            }
+            let id = if raw == 0 {
+                fallback -= 1;
+                fallback
+            } else {
+                raw
+            };
+            let old = b.index.nodes.len();
+            if !b.add(Item {
+                id,
+                parent,
+                name,
+                dir,
+                allocated: if dir { 0 } else { allocated },
+                logical: if dir { 0 } else { logical },
+            }) {
+                return Err(8);
+            }
+            if dir && b.index.nodes.len() > old {
+                dirs.push((old as u32, id))
+            }
+            Ok(())
+        });
         match result {
             Ok(()) => (),
             Err(8) if b.index.counts.limited => break,
             Err(e) => recover(node, e, &mut counts)?,
         }
+        readers.schedule(node, &dirs, &b.index);
     }
+    drop(readers);
     let files = b.files();
     if let Some(observe) = &mut observe {
         observe(&b);

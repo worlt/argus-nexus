@@ -176,6 +176,7 @@ impl Index {
 pub struct Builder {
     index: Index,
     ids: HashMap<u64, u32>,
+    last_parent: (u64, u32),
     remaining: usize,
     preview: Option<preview::Progress>,
 }
@@ -194,6 +195,7 @@ impl Builder {
                 ..Default::default()
             },
             ids: HashMap::new(),
+            last_parent: (0, 0),
             remaining: budget.saturating_sub(4 << 20),
             preview: None,
         }
@@ -228,20 +230,31 @@ impl Builder {
             return true;
         }
         // Include spare capacity, hash growth, projections and the traversal queue.
-        let slots = usize::from(!self.ids.contains_key(&item.id))
-            + usize::from(item.parent != 0 && !self.ids.contains_key(&item.parent));
-        let charge = slots * 192 + item.name.len() * 2 + 16;
-        if charge > self.remaining {
-            self.index.counts.limited = true;
-            return false;
+        // Usually even two new slots fit. Only probe before insertion near
+        // the limit, where a rejected item must not leave a placeholder.
+        let charge = item.name.len() * 2 + 16;
+        const SLOT: usize = 192;
+        if charge + 2 * SLOT > self.remaining {
+            let slots = usize::from(!self.ids.contains_key(&item.id))
+                + usize::from(item.parent != 0 && !self.ids.contains_key(&item.parent));
+            if charge + slots * SLOT > self.remaining {
+                self.index.counts.limited = true;
+                return false;
+            }
         }
+        let before = self.ids.len();
         let i = self.slot(item.id);
         if self.index.nodes[i as usize].parent != NONE {
             self.index.counts.aliases += 1;
             return true;
         }
-        self.remaining -= charge;
-        let parent = self.slot(item.parent);
+        // Node numbers stay stable even when the vectors grow or a missing
+        // parent arrives later. Siblings can share a single parent lookup.
+        if self.last_parent.0 != item.parent {
+            self.last_parent = (item.parent, self.slot(item.parent));
+        }
+        let parent = self.last_parent.1;
+        self.remaining -= charge + (self.ids.len() - before) * SLOT;
         let p = &mut self.index.nodes[parent as usize];
         let next = std::mem::replace(&mut p.first, i);
         let start = self.index.names.len() as u32;
