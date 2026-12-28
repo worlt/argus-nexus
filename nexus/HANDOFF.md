@@ -1,4 +1,11 @@
-## 2026-12-28 空间分析默认完整扫描（当前入口）
+## 2026-12-28 空间树图从大块逐步细分（当前入口）
+
+- 本次从 `5c1eefc0` 继续，代码已在内层 `main` 提交为 `4f2d9d57`。按 SpaceKnife 的嵌套树图和点选方式实现。请先核对 Git 状态与最近提交。试用包、窗口图、检查结果和限制见 `nexus/STATUS.md` 顶部。
+- `crates/argus-core/src/space/preview.rs` 的 `Progress` 跟踪大文件和折叠字节，`crates/argus-core/src/space.rs` 的 `Index::detail` 提供有界绘图数据。`crates/argus-view-logic/src/space_map.rs` 的 `directory`、`child_budgets` 和 `split` 负责分组、按面积分配细节和矩形布局。勿重新按目录优先打乱占用排序，也不要让递归遍历中的第一个目录用完全部绘图名额。
+- `src-gpui/src/frontend/pages/performance/space.rs` 的 `update_preview`、`pick_tile` 和 `selection` 分别控制预览层数、缩放及准确路径。`space/render.rs` 与 `space/render/treemap.rs` 共用原生树图。测试入口为 `space/sample.rs`、`tools/window-probe/steps/disk-space.json` 和 `crates/argus-core/src/space/tests.rs`。使用说明见 `docs/guide/performance.md`，另更新宿主和测试控制文档。
+- Quick 深浅主题已通过。下一步仅按试用反馈核查扫描模式、窗口尺寸与具体层级。真实大卷及管理员快速扫描尚未经本轮实测。没有修改用户安装、特权服务或远程仓库。开发脚本暂停已解除。
+
+## 2026-12-28 空间分析默认完整扫描
 
 - 需求为默认扫描整个所选范围，启动前提示，允许关闭提醒。代码已在内层 `main` 从 `d3eca5e0` 推进到本地提交 `f77335fa`。更早的开关记录仅供回顾，无需再查找旧工具栏开关。
 - `src-gpui/src/frontend/pages/performance/space/scan.rs` 的 `request_scan`、`answer_prompt` 和 `scan_request` 处理普通扫描、已授权和需授权的快速扫描。两种途径默认完整，临时内存限制只对本次有效。只保存 `spaceSkipMemoryReminder` 布尔偏好，按取消或 Esc 不保存。恢复入口在空间分析页。快速扫描的授权仍独立核对。
