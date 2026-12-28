@@ -20,8 +20,49 @@ use windows::Win32::{
 
 const BATCH: usize = 128;
 const LOOKAHEAD: usize = 12;
-const MAX_READERS: usize = 4;
+const MAX_READERS: usize = 8;
 const MIN_SIBLINGS: usize = 7;
+
+/// Sample the first reply only. Later replies include time spent blocked
+/// on the scanner (indexing, preview or pause), not just directory I/O.
+#[derive(Default)]
+struct Concurrency {
+    width: usize,
+    max: usize,
+    samples: u8,
+    waits: u8,
+    stalls: u8,
+}
+
+impl Concurrency {
+    fn new(max: usize) -> Self {
+        Self {
+            width: max.min(4),
+            max,
+            ..Self::default()
+        }
+    }
+
+    fn observe(&mut self, waited: bool, stalled: bool) {
+        // Give short waits more parallelism, but repeated 25 ms stalls
+        // take priority over ramping up. Drain existing jobs in DFS order.
+        self.samples += 1;
+        self.waits += u8::from(waited);
+        self.stalls += u8::from(stalled);
+        if self.stalls >= 2 {
+            self.width = self.width.div_ceil(2);
+        } else if self.samples < 16 {
+            return;
+        } else if self.waits >= 3 {
+            self.width = (self.width + 1).min(self.max);
+        } else if self.waits == 0 && self.width > 2 {
+            self.width -= 1;
+        }
+        self.samples = 0;
+        self.waits = 0;
+        self.stalls = 0;
+    }
+}
 
 struct Batch {
     entries: Vec<Entry>,
@@ -92,6 +133,7 @@ pub(super) struct Readers {
     started: bool,
     workers: Vec<Worker>,
     pending: HashMap<u32, Receiver<Batch>>,
+    concurrency: Concurrency,
 }
 
 impl Readers {
@@ -106,14 +148,17 @@ impl Readers {
         if !self.started && siblings.clone().nth(MIN_SIBLINGS - 1).is_some() {
             self.started = true;
             let count = thread::available_parallelism().map_or(1, usize::from);
-            self.workers = (0..count.saturating_sub(1).min(MAX_READERS))
-                .filter_map(|_| Worker::start())
-                .collect();
+            self.concurrency = Concurrency::new(count.saturating_sub(1).min(MAX_READERS));
         }
-        if self.workers.is_empty() {
-            return;
+        while self.workers.len() < self.concurrency.width {
+            let Some(worker) = Worker::start() else {
+                self.concurrency = Concurrency::new(self.workers.len());
+                break;
+            };
+            self.workers.push(worker);
         }
-        for &(node, _) in siblings.take(self.workers.len()) {
+        let width = self.concurrency.width;
+        for &(node, _) in siblings.take(width) {
             if self.pending.len() == LOOKAHEAD {
                 break;
             }
@@ -125,7 +170,7 @@ impl Readers {
                 path: index.path(node),
                 reply,
             };
-            let mut idle = self.workers.iter();
+            let mut idle = self.workers[..width].iter();
             loop {
                 let Some(worker) = idle.next() else { return };
                 match worker.send.try_send(task) {
@@ -149,9 +194,17 @@ impl Readers {
         let Some(rx) = self.pending.remove(&node) else {
             return entries(path, buffer, |entry| emit(Some(entry)));
         };
+        let mut first = true;
+        let mut stalled = false;
         loop {
-            match rx.recv_timeout(Duration::from_millis(25)) {
+            let ready = rx.try_recv().ok();
+            let waited = ready.is_none();
+            match ready.map_or_else(|| rx.recv_timeout(Duration::from_millis(25)), Ok) {
                 Ok(batch) => {
+                    if first {
+                        self.concurrency.observe(waited || stalled, stalled);
+                        first = false;
+                    }
                     for entry in batch.entries {
                         emit(Some(entry))?;
                     }
@@ -159,7 +212,10 @@ impl Readers {
                         return status;
                     }
                 }
-                Err(RecvTimeoutError::Timeout) => emit(None)?,
+                Err(RecvTimeoutError::Timeout) => {
+                    stalled = true;
+                    emit(None)?;
+                }
                 Err(RecvTimeoutError::Disconnected) => return Err(995),
             }
         }
@@ -235,6 +291,8 @@ mod tests {
                 Ok(())
             })
             .unwrap();
+        // Only the first of the three replies contributes a sample.
+        assert_eq!(readers.concurrency.samples, 1);
         let rx = task();
         // Leave the last reply unconsumed just as an early budget cutoff can.
         let first = rx.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -248,5 +306,32 @@ mod tests {
         assert_eq!(count, total);
         assert_eq!(first.entries.len(), BATCH);
         assert_eq!(first.end, None);
+    }
+
+    #[test]
+    fn concurrency_tracks_demand_and_backs_off_on_stalls() {
+        let mut c = Concurrency::new(6);
+        assert_eq!(c.width, 4);
+        for _ in 0..64 {
+            c.observe(true, false);
+        }
+        assert_eq!(c.width, 6);
+        c.observe(true, true);
+        c.observe(true, true);
+        assert_eq!(c.width, 3);
+        for _ in 0..64 {
+            c.observe(false, false);
+        }
+        assert_eq!(c.width, 2);
+        for _ in 0..6 {
+            c.observe(true, true);
+        }
+        assert_eq!(c.width, 1);
+        for _ in 0..16 {
+            c.observe(true, false);
+        }
+        assert_eq!(c.width, 2);
+        assert_eq!(Concurrency::new(0).width, 0);
+        assert_eq!(Concurrency::new(1).width, 1);
     }
 }

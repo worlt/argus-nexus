@@ -62,9 +62,23 @@ struct Job {
 }
 #[derive(Serialize, Deserialize)]
 enum Message {
-    Batch(Vec<Item>),
+    Batch(#[serde(serialize_with = "serialize_items")] Vec<Item>),
     End(Counts),
     Error(u32),
+}
+
+// Serde's existing Item decoder accepts a struct as either a map or a
+// sequence. Omit repeated keys on the scan pipe only. Keep this order in
+// sync with Item and with peers that already understand the map form.
+fn serialize_items<S: serde::Serializer>(
+    items: &[Item],
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    serializer.collect_seq(
+        items
+            .iter()
+            .map(|i| (i.id, i.parent, &i.name, i.dir, i.allocated, i.logical)),
+    )
 }
 impl pipe::Frame for Message {
     const LIMIT: usize = 1024 * 1024;
@@ -212,29 +226,14 @@ pub fn run_observed(
         Some(cancel),
         deadline(),
     )?;
-    let mut first = true;
-    let counts = loop {
-        let deadline = if first {
-            Instant::now() + Duration::from_secs(300)
-        } else {
-            deadline()
-        };
-        first = false;
-        match pipe::receive(channel.0, Some(cancel), deadline)? {
-            Message::End(stats) => break stats,
-            Message::Error(e) => return Err(e),
-            Message::Batch(items) => {
-                check(b.files())?;
-                if !items.into_iter().all(|i| b.add(i)) {
-                    break Counts::default();
-                }
-                if let Some(observe) = &mut observe {
-                    observe(&b);
-                }
-                pipe::transfer(channel.0, &mut [1], true, Some(cancel), self::deadline())?;
-            }
-        }
-    };
+    let counts = receive_batches(
+        channel.0,
+        cancel,
+        &mut b,
+        &mut check,
+        &mut observe,
+        budget == usize::MAX,
+    )?;
     // A partial report may take time to rank. Stop the privileged sender first.
     drop(channel);
     if mode == Mode::Revoke {
@@ -247,10 +246,131 @@ pub fn run_observed(
     b.finish(counts, || check(files)).map(Some)
 }
 
+fn receive_batches(
+    channel: HANDLE,
+    cancel: HANDLE,
+    b: &mut Builder,
+    check: &mut impl FnMut(u64) -> Result<()>,
+    observe: &mut Option<&mut dyn FnMut(&Builder)>,
+    overlap: bool,
+) -> Result<Counts> {
+    let acknowledge = || pipe::transfer(channel, &mut [1], true, Some(cancel), deadline());
+    let mut expires = Instant::now() + Duration::from_secs(300);
+    loop {
+        match pipe::receive(channel, Some(cancel), expires)? {
+            Message::End(stats) => return Ok(stats),
+            Message::Error(e) => return Err(e),
+            Message::Batch(items) => {
+                check(b.files())?;
+                // Acknowledge a decoded batch once, after the pause gate.
+                // The producer can prepare one more while we build this one.
+                // With a budget, do not request more until the batch fits.
+                if overlap {
+                    acknowledge()?;
+                }
+                if !items.into_iter().all(|i| b.add(i)) {
+                    return Ok(Counts::default());
+                }
+                if let Some(observe) = observe {
+                    observe(b);
+                }
+                if !overlap {
+                    acknowledge()?;
+                }
+            }
+        }
+        expires = deadline();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+
+    #[test]
+    fn compact_batches_preserve_the_existing_item_decoder_and_frame_limit() {
+        let legacy = serde_json::json!({"Batch": [{
+            "id": u64::MAX, "parent": 3, "name": "文档📚.txt",
+            "dir": false, "allocated": 4096, "logical": 5
+        }]});
+        let batch: Message = serde_json::from_value(legacy.clone()).unwrap();
+        let wire = serde_json::to_vec(&batch).unwrap();
+        assert!(wire.len() < serde_json::to_vec(&legacy).unwrap().len());
+        let Message::Batch(items) = serde_json::from_slice(&wire).unwrap() else {
+            panic!()
+        };
+        assert_eq!(serde_json::to_value(items).unwrap(), legacy["Batch"]);
+        for bad in [
+            r#"{"Batch":[[1,0,"x",false,1]]}"#,
+            r#"{"Batch":[[1,0,"x",false,1,2,3]]}"#,
+        ] {
+            assert!(serde_json::from_str::<Message>(bad).is_err());
+        }
+        let worst = Message::Batch(
+            (0..512)
+                .map(|_| Item {
+                    id: u64::MAX,
+                    parent: u64::MAX - 1,
+                    name: "\u{1}".repeat(255),
+                    dir: false,
+                    allocated: u64::MAX,
+                    logical: u64::MAX,
+                })
+                .collect(),
+        );
+        assert!(serde_json::to_vec(&worst).unwrap().len() <= <Message as pipe::Frame>::LIMIT);
+    }
+
+    #[test]
+    fn one_credit_after_the_pause_gate_and_none_on_cancel_or_budget_cutoff() {
+        use windows::Win32::System::Pipes::PeekNamedPipe;
+        for (budget, cancelled) in [
+            (usize::MAX, false),
+            (usize::MAX, true),
+            (8 << 20, false),
+            (0, false),
+        ] {
+            let address = name(&nonce().unwrap());
+            let server = listen(&address).unwrap();
+            let client = pipe::connect(&address).unwrap();
+            let cancel = Cancel::new().unwrap();
+            let credits = || {
+                let mut n = 0;
+                unsafe { PeekNamedPipe(client.0, None, 0, None, Some(&mut n), None) }.unwrap();
+                n
+            };
+            let batch = Message::Batch(vec![Item {
+                id: 7,
+                parent: 0,
+                name: "file".into(),
+                dir: false,
+                allocated: 4096,
+                logical: 50,
+            }]);
+            pipe::send(client.0, &batch, None, deadline()).unwrap();
+            pipe::send(client.0, &Message::End(Counts::default()), None, deadline()).unwrap();
+            let mut b = Builder::new(String::new(), budget);
+            let result = receive_batches(
+                server.0,
+                cancel.0.0,
+                &mut b,
+                &mut |_| {
+                    assert_eq!(credits(), 0);
+                    if cancelled { Err(995) } else { Ok(()) }
+                },
+                &mut Some(&mut |b: &Builder| {
+                    assert_eq!(b.files(), 1);
+                    assert_eq!(credits(), u32::from(budget == usize::MAX));
+                }),
+                budget == usize::MAX,
+            );
+            let accepted = !cancelled && budget > 0;
+            assert_eq!(result.err(), cancelled.then_some(995));
+            assert_eq!(credits(), u32::from(accepted));
+            assert_eq!(b.files(), u64::from(accepted));
+        }
+    }
 
     #[test]
     fn local_batch_is_bounded_and_cancel_interrupts_a_stalled_read() {

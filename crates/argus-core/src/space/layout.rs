@@ -7,8 +7,8 @@ use std::{
 use windows::Win32::{
     Foundation::{ERROR_IO_PENDING, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT},
     System::{
-        Ioctl::*,
         IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED},
+        Ioctl::*,
     },
 };
 fn invalid_data(line: u32) -> u32 {
@@ -51,6 +51,8 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
         return Err(invalid_data(line!()));
     }
     let mut out = Vec::with_capacity(count);
+    // The input can be unaligned. Reuse storage for the largest NTFS name.
+    let mut units = [0u16; 255];
     let mut file = tail(b, word(b, 4)?)?;
     for i in 0..count {
         let next = word(file, 4)?;
@@ -85,17 +87,18 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
                 || flags & FILE_LAYOUT_NAME_ENTRY_PRIMARY != 0
             {
                 let len = word(n, 16)?;
-                if !len.is_multiple_of(2) || len > 510 || (step != 0 && step < 24 + len) {
+                if !len.is_multiple_of(2)
+                    || len > size_of_val(&units)
+                    || (step != 0 && step < 24 + len)
+                {
                     return Err(invalid_data(line!()));
                 }
                 let raw = n.get(24..24 + len).ok_or_else(|| invalid_data(line!()))?;
-                let units: Vec<_> = raw
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|s| u16::from_le_bytes(*s))
-                    .collect();
-                if let Ok(s) = String::from_utf16(&units) {
+                let name_units = &mut units[..len / 2];
+                for (unit, pair) in name_units.iter_mut().zip(raw.as_chunks::<2>().0) {
+                    *unit = u16::from_le_bytes(*pair);
+                }
+                if let Ok(s) = String::from_utf16(name_units) {
                     if name.is_some() {
                         stats.aliases += 1
                     }
@@ -213,6 +216,12 @@ pub fn fast(
     let mut buf = vec![0u8; 512 * 1024];
     let mut stats = Counts::default();
     let mut previous = None;
+    #[cfg(test)]
+    let (mut queries, mut parsing, mut delivery) = (
+        std::time::Duration::ZERO,
+        std::time::Duration::ZERO,
+        std::time::Duration::ZERO,
+    );
     let event = crate::util::OwnedHandle(
         unsafe { CreateEventW(None, false, false, None) }
             .map_err(|error| traced_error("CreateEventW", code(error)))?,
@@ -226,6 +235,8 @@ pub fn fast(
             ..Default::default()
         };
         let mut used = 0;
+        #[cfg(test)]
+        let query_start = std::time::Instant::now();
         let mut r = unsafe {
             DeviceIoControl(
                 handle,
@@ -259,6 +270,10 @@ pub fn fast(
                 }
             }
         }
+        #[cfg(test)]
+        {
+            queries += query_start.elapsed();
+        }
         match r {
             Err(18 | 38) => break,
             Err(234) if used >= 16 => (),
@@ -278,17 +293,66 @@ pub fn fast(
             return Err(invalid_data(line!()));
         }
         previous = Some(first);
-        batch(parse(data, &mut stats)?)?;
+        #[cfg(test)]
+        let parse_start = std::time::Instant::now();
+        let items = parse(data, &mut stats)?;
+        #[cfg(test)]
+        let batch_start = {
+            parsing += parse_start.elapsed();
+            std::time::Instant::now()
+        };
+        batch(items)?;
+        #[cfg(test)]
+        {
+            delivery += batch_start.elapsed();
+        }
         input.Flags &= !QUERY_FILE_LAYOUT_RESTART;
     }
     if previous.is_none() {
         return Err(50);
     }
+    #[cfg(test)]
+    eprintln!("NTFS query={queries:?} parse={parsing:?} batch_callback={delivery:?}");
     Ok(stats)
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn layout_names_use_only_the_current_length_and_reject_bad_utf16() {
+        let mut data = vec![0u8; 16];
+        data[0] = 3;
+        data[4] = 16;
+        let long: Vec<u16> = "文"
+            .repeat(253)
+            .encode_utf16()
+            .chain("📚".encode_utf16())
+            .collect();
+        for (id, name) in [(7, &long[..]), (8, &[0xd800][..]), (9, &[65][..])] {
+            let size = 64 + name.len() * 2;
+            let start = data.len();
+            data.resize(start + size, 0);
+            let f = &mut data[start..];
+            f[0] = 1;
+            f[4..8].copy_from_slice(&(size as u32).to_le_bytes());
+            f[16] = id;
+            f[24] = 40;
+            f[48] = 5;
+            f[56..60].copy_from_slice(&(size_of_val(name) as u32).to_le_bytes());
+            for (dst, unit) in f[64..].as_chunks_mut::<2>().0.iter_mut().zip(name) {
+                *dst = unit.to_le_bytes();
+            }
+        }
+        let mut counts = Counts::default();
+        let rows = parse(&data, &mut counts).unwrap();
+        assert_eq!(counts.skipped, 1);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].name, String::from_utf16(&long).unwrap());
+        assert_eq!(rows[1].name, "A");
+        data[72..76].copy_from_slice(&512u32.to_le_bytes());
+        assert!(matches!(parse(&data, &mut counts), Err(13)));
+    }
+
     #[test]
     fn layout_and_truncation() {
         let mut b = vec![0u8; 136];
