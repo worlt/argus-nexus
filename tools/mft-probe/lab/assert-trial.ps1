@@ -1,4 +1,17 @@
 # Pure transcript checks. No Windows device or process APIs.
+function Measure-LabNotices([long]$Anchor, [object[]]$Records) {
+    # The first row must be the pre-mount cursor itself, even on a quiet log.
+    if ($Anchor -le 0 -or !$Records.Count -or $Records.Count -gt 256) { throw 'Unbounded or empty mount query' }
+    $count = 0
+    for ($i = 0; $i -lt $Records.Count; $i++) {
+        $item = $Records[$i]
+        if ($item.LogName -cne 'System' -or $item.RecordId -ne ($Anchor + $i)) { throw 'Mount query gap' }
+        if ($i -gt 0 -and $item.ProviderName -ceq 'Microsoft-Windows-Ntfs' -and
+            $item.Id -eq 98 -and $item.Level -eq 4) { $count++ }
+    }
+    return $count
+}
+
 function Test-LabExit([string[]]$Lines, [int]$ExitCode) {
     return ($ExitCode -in 0,1 -and $Lines.Count -ge 3 -and
         $Lines[-1] -cmatch '^(DONE|STOP) vhdx .* exited=true child=[0-9]+$' -and

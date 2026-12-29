@@ -66,3 +66,25 @@ Assert-RejectedTranscript @($bound,$short,"$prefix marker-777=6 subscription-clo
 Assert-RejectedTranscript @($bound,'TRACE us start=0 bound=2 done=4 gap=5 exit-confirmed=8 fault-observed=10',$tail) 1 gap-tail
 Assert-RejectedTranscript @($bound,'TRACE us start=0 bound=2 fault-observed=3 done=4 exit-confirmed=8',$done) 0 sample
 Write-Host 'Trial gate passed 15 valid and 22 rejected transcripts.'
+
+function New-LabRecord([long]$Id, [string]$Provider = 'Microsoft-Windows-Ntfs', [int]$Level = 4) {
+    return [pscustomobject]@{ RecordId=$Id; LogName='System'; ProviderName=$Provider; Id=98; Level=$Level }
+}
+$rows = @((New-LabRecord 40),(New-LabRecord 41 'Other'),(New-LabRecord 42 'Microsoft-Windows-Ntfs' 3))
+if ((Measure-LabNotices 40 $rows) -ne 0) { throw 'Stale or unrelated evidence counted' }
+$rows += New-LabRecord 43
+if ((Measure-LabNotices 40 $rows) -ne 1) { throw 'Missing fresh candidate' }
+foreach ($bad in 'empty','missing-anchor','gap','duplicate','channel','overflow') {
+    $records = @($rows)
+    switch ($bad) {
+        'empty' { $records = @() }
+        'missing-anchor' { $records = $rows[1..3] }
+        'gap' { $records = $rows[0,2,3] }
+        'duplicate' { $records += New-LabRecord 43 }
+        'channel' { $records += New-LabRecord 44; $records[-1].LogName = 'Application' }
+        'overflow' { $records = @(40..296 | ForEach-Object { New-LabRecord $_ }) }
+    }
+    try { $null = Measure-LabNotices 40 $records } catch { continue }
+    throw "Unsafe mount query accepted: $bad"
+}
+Write-Host 'Mount query passed 2 valid and 6 rejected sequences.'

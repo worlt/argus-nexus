@@ -1,3 +1,9 @@
+## 2026-12-29 重挂事件诊断
+
+只读重挂后，独立查询从重挂前的 System 记录开始，核对通道、首条、连续性和长度上限。原生订阅分别记录查询或解析异常、无候选、存在候选但设备不符。新设备需精确匹配唯一的结构化 DeviceName 字段，早先的 98 不计入当前挂载。没有开启新读取入口。
+
+本地工具 `cargo test --locked --offline --release --features vhdx-lab --quiet` 108 项通过、3 忽略。默认和隔离配置严格 Clippy、格式检查通过。PowerShell 15 份有效、22 份异常报告及新增 2 份有效、6 份异常查询样例通过。语法检查覆盖 9 段工作流和 3 个脚本。
+
 ## 2026-12-29 只读重挂身份一致，新挂载的 NTFS 98 未确认
 
 经第四次单独授权，`ef525594` 的隔离文件以 `fa8f191c43afaa29ad01a1d2d7d9bed756c02e6e` 为单提交，父提交 `77da1dfe`。范围为与上次相同的 41 个文件，仅工作流、三个 lab 脚本、`src/main.rs` 和 `src/system_events/lab.rs` 有变化。[运行 52497761826](https://github.com/worlt/argus-nexus/actions/runs/52497761826) 仅触发一次，`mft_lab=true`、`remount_only=true`、`delivery_only=false`。完整布局作业跳过，离线 106 项通过、3 项忽略。15 份有效和 22 份异常报告判定正确。

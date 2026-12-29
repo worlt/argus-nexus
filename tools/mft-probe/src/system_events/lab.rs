@@ -499,18 +499,25 @@ impl Binding {
     }
 
     pub fn require_notice(&self) -> Result<()> {
+        let mut candidates = 0;
         for _ in 0..12 {
-            if self.mount_notice() == Some(true) {
+            let (matched, seen) = self.mount_notice().ok_or_else(|| {
+                eprintln!("lab stage=ntfs98 invalid-query-or-record");
+                CHANGED
+            })?;
+            if matched {
                 return Ok(());
             }
+            candidates = candidates.max(seen);
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
+        eprintln!("lab stage=ntfs98 candidates={candidates} matched=false");
         Err(CHANGED)
     }
 
     // Evidence from NTFS itself, independent of the custom
     // delivery marker. Only inspect informational events since image creation.
-    fn mount_notice(&self) -> Option<bool> {
+    fn mount_notice(&self) -> Option<(bool, usize)> {
         use windows_sys::Win32::System::EventLog::EvtSubscribeStartAtOldestRecord;
         let after = field("LAB_AFTER_RECORD").ok()?.parse::<u64>().ok()?;
         let query = format!(
@@ -519,20 +526,36 @@ impl Binding {
         let mut sub =
             super::Subscription::subscribe(&query, EvtSubscribeStartAtOldestRecord).ok()?;
         let device = format!(r"\Device\HarddiskVolume{}", self.device);
-        for _ in 0..16 {
+        for seen in 0..16 {
             let Some(xml) = sub.next_xml().ok()? else {
-                return Some(false);
+                return Some((false, seen));
             };
-            let doc = roxmltree::Document::parse(&xml).ok()?;
-            if doc.descendants().any(|n| {
-                n.has_tag_name("Data")
-                    && n.attribute("Name") == Some("DeviceName")
-                    && n.text() == Some(&device)
-            }) {
-                return Some(true);
+            if Self::notice_matches(&xml, &device)? {
+                return Some((true, seen + 1));
             }
         }
         None
+    }
+
+    // The subscription filters provider, event ID, level and cursor. Do not
+    // accept duplicated, nested or ambiguous target fields in the payload.
+    fn notice_matches(xml: &str, device: &str) -> Option<bool> {
+        let doc = roxmltree::Document::parse(xml).ok()?;
+        let event = doc.root_element();
+        let mut payloads = event.children().filter(|n| n.has_tag_name("EventData"));
+        let payload = payloads.next()?;
+        if !event.has_tag_name("Event") || payloads.next().is_some() {
+            return None;
+        }
+        let mut names = payload
+            .children()
+            .filter(|n| n.has_tag_name("Data") && n.attribute("Name") == Some("DeviceName"));
+        let name = names.next()?;
+        if names.next().is_some() || name.children().count() != 1 || !name.first_child()?.is_text()
+        {
+            return None;
+        }
+        Some(name.text()? == device)
     }
 
     // Private parent/child comparison only. Never print this value.
@@ -680,6 +703,24 @@ mod tests {
             image: 12,
             creation: 21,
         }
+    }
+
+    #[test]
+    fn mount_notice_requires_one_exact_structured_device() {
+        let check = |data: &str| {
+            Binding::notice_matches(
+                &format!("<Event><EventData>{data}</EventData></Event>"),
+                r"\Device\HarddiskVolume42",
+            )
+        };
+        let target = r#"<Data Name="DeviceName">\Device\HarddiskVolume42</Data>"#;
+        assert_eq!(check(target), Some(true));
+        assert_eq!(check(&target.replace("42", "420")), Some(false));
+        assert_eq!(check(&target.replace("DeviceName", "Other")), None);
+        assert_eq!(check(&target.repeat(2)), None);
+        assert_eq!(check(&target.replace("42", "42<More/>")), None);
+        assert_eq!(check(&format!("<Nested>{target}</Nested>")), None);
+        assert_eq!(check("<"), None);
     }
 
     #[test]

@@ -142,6 +142,24 @@ function Restore-LabLetter([int]$Number) {
     $null = Get-LabPartition $primary 'R' $originalVolume $part.DiskNumber
 }
 
+function Wait-LabMountNotice([long]$Anchor) {
+    # No worker is alive. This independent count never authorizes the disk.
+    # The native pin still requires the exact new device in event 98.
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $query = "*[System[EventRecordID >= $Anchor]]"
+    do {
+        $rows = @(Get-WinEvent -LogName System -FilterXPath $query -Oldest -MaxEvents 257 -ErrorAction Stop)
+        try {
+            $count = Measure-LabNotices $Anchor $rows
+        } finally {
+            foreach ($row in $rows) { $row.Dispose() }
+        }
+        if ($count -or $timer.ElapsedMilliseconds -ge 8000) { break }
+        Start-Sleep -Milliseconds 250
+    } while ($true)
+    Write-LabEvidence "Independent mount query elapsed-ms=$($timer.ElapsedMilliseconds) following=$($rows.Count-1) ntfs98-candidates=$count"
+}
+
 function Invoke-LabRemount {
     Invoke-LabTrial remount
     # The supervisor confirmed exit and the disk image is detached. Check
@@ -155,6 +173,7 @@ function Invoke-LabRemount {
     Restore-LabLetter 0
     Assert-LabRefusal
     Write-LabEvidence 'Read-only mount checked. Original pin refused before worker launch.'
+    Wait-LabMountNotice $afterMount
     Set-LabPin remounted $primary R $originalVolume 0 $afterMount
     Invoke-LabTrial sample
 }
