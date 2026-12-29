@@ -2,6 +2,12 @@
 
 `main` 从 `46610fd6` 继续，源码、测试和[独立工具说明](../tools/mft-probe/README.md)已提交为 `ab2a2057`，本机验收记录已提交为 `ced18a13`。本机可完成的代码、离线测试、只读 Windows 事件订阅检查和接入准备均已完成。真实卷相关验证需要隔离 NTFS 卷和可控故障环境，本机未具备，因此作为环境受限的后续验证记录，不阻塞本次交付。未打开真实卷或设备、恢复或修改授权、运行旧程序和脚本，未改正式扫描、特权服务或系统设置。
 
+### 本地试用包
+
+- 已用固定 Rust 1.100.1/MSVC 环境运行 `corepack pnpm bundle`，生成 x64 Release 测试安装包 `archives.local/2026-12-29/Argus Nexus_0.8.7+1993.g2de3064_x64-setup.exe`，11,619,522 字节，SHA-256 `80C31242466D359D738C5B777E65D883FA1A365C1EFA0A61AD924F56A0D5B52A`。安装包构建脚本的 PE、版本和依赖导入校验通过。NSIS 保留既有未引用 `SkipIfPassive` 警告。安装包未签名，也未在开发机运行。
+- 独立 MFT 演练程序为 `archives.local/2026-12-29/mft-probe-offline.exe`，606,720 字节，SHA-256 `78A125E308B535B09BCA1C57D5882B751D453FBF7663AAF299729116522C9B97`。默认内存样例已运行并输出 `DONE offline bytes=8388608 signatures=8192 blocks=3`。同时提供 `mft-probe-offline-test.zip` 和 `README.txt`。
+- **两个试用对象用途不同。** Argus Nexus 安装包不包含 MFT 演练程序或真实卷监控接入。按 `packaging/AGENTS.md`，只在一次性 Windows 虚拟机试装，不在已有 Argus 安装的开发机运行。MFT 程序只跑内存样例，`windows-events` 仅额外只读订阅 Windows `System` 日志，不打开真实卷。
+
 ### 过滤、失联与回收
 
 - 用 `Get-WinEvent -ListProvider` 核对本机公开模板，补充 `Ntfs` 131 和 `Microsoft-Windows-Ntfs` 143、144、211。已修复事件 130、210 不触发急停。`disk` 未列出字段模板，保留明确磁盘号或完整设备路径的匹配规则。没有使用消息、文件名、控制器位置、卷 GUID 或裸数字推断身份。

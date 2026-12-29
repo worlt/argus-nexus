@@ -1,6 +1,6 @@
 ## 2026-12-29 MFT 存储异常监控本机工作已完成，真实环境验证暂缓
 
-- 本机可完成的代码、离线测试、只读系统事件检查、文档和接入准备均已完成，代码提交为 `ab2a2057`，验证记录提交为 `ced18a13`。真实卷验证需要一次性隔离 NTFS 环境和可控故障条件，本机当前没有这些条件，因此列为环境受限的后续验证，不阻塞本次交付。以下旧条目为历史记录，不要把它们的未勾选项当成本机交付仍未完成。
+- 本机可完成的代码、离线测试、只读系统事件检查、文档和接入准备均已完成，代码提交为 `ab2a2057`，验证记录提交为 `ced18a13`。真实卷验证需要一次性隔离 NTFS 环境和可控故障条件，本机当前没有这些条件，因此列为环境受限的后续验证，不阻塞本次交付。2026-12-29 又生成应用测试安装包和独立 MFT 演练程序，见 [状态记录](STATUS.md) 与本地归档 `archives.local/2026-12-29/README.txt`。应用安装包不包含 MFT 工具。以下旧条目为历史记录，不要把它们的未勾选项当成本机交付仍未完成。
 - 当前只需确认 `git status -sb`、最近提交和本文档记录一致。范围仅为 [独立工具](../tools/mft-probe/README.md)。
 - `tools/mft-probe/src/identity.rs` 的 `Access::verify` 检查模拟授权、卷和目标类型与值。`events/rehearsal.rs` 的 `Rehearsal::prepare` 在启动子进程前核对内置绑定。`probe.rs` 的 `read_blocks` 还会在每次读取前后复查。`windows-events` 的命令行参数仅作事件过滤，不能证明授权或真实对应关系。
 - `events/log.rs` 的 `query` 和 `decode` 统一提供程序和 ID，拒绝冲突身份和截断的字段。`system_events.rs` 的 `Subscription` 在忙闲两种状态下检查订阅。`events/feed.rs` 的 `Feed::ready` 先读空，`finish` 持续观察至少 200 毫秒后再做最终空检查，收尾限 500 毫秒，失联不能续期。`supervise.rs` 的 `monitor`、`Session::watch`、`force` 和 `reap_until` 区分首错、取消、终止请求和退出确认。不得把 `child=0` 单独当成任务成功。
