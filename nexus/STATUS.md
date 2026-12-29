@@ -16,6 +16,8 @@
 
 本机核查结果为 `qemu-system-x86_64`、`qemu-img`、`nbdkit`、`virsh` 和 Hyper-V PowerShell 模块均不存在，WSL 也没有可用发行版。`C:\ProgramData\Microsoft\Windows\Hyper-V` 目录存在不能证明 Hyper-V 管理能力已安装。当前没有可安全运行该草案的本地宿主。
 
+本轮决策是把真实存储故障监管标为补充性环境验收。由于没有专用宿主，当前跳过该项，不伪造通过结果，也不再让它阻断同一静止文件树上的 Nexus `d87652b7`、原始 MFT 和 SpaceKnife 三方对账。三方对账必须继续保留独立的统计、缓存和墙钟条件，真实故障环境以后再补。
+
 ## 2026-12-29 修复后 dirty 重挂诊断成功
 
 经授权从 `27268bee` 创建临时分支 `lab/mft-dirty-remount-fix-27268bee`，只运行一次[托管作业 52506733890](https://github.com/worlt/argus-nexus/actions/runs/52506733890)。隔离 Windows VM 前置检查、Rust 测试、专用 256 MiB NTFS VHDX 创建和清理均成功。完整扫描作业按输入条件跳过。
