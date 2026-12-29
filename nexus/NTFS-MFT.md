@@ -50,6 +50,12 @@
 
 [退出检查](../tools/mft-probe/lab/assert-trial.ps1)分别校验子进程先报告和监管端先请求停止两种顺序，保留首错观察时刻。收尾阶段才触发的缺口须在确认退出之后出现。只有场景对应的完整报告通过才清除运行标记，任一时间线矛盾都会阻止下一场景和设备操作。
 
+### 只读重挂的独立试验
+
+Windows [虚拟磁盘信息](https://learn.microsoft.com/en-us/windows/win32/api/virtdisk/ns-virtdisk-get_virtual_disk_info)分别提供 Identifier、VirtualDiskId 和 IsLoaded。[VHDX 规范第 2.2.2 节](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-vhdx/39d641c2-093c-4d4a-8c9d-bd4b9fc2ff31)说明重新打开后的首次修改可能改变 FileWriteGuid 或 DataWriteGuid。该规范不足以认定任一写入标识就是本次 API 返回的 Identifier，也不能单凭两次运行判断改变发生在卸载还是再次挂载时。
+
+新增独立步骤。读中卸载后必须先确认子进程退出，PowerShell 验证镜像已脱离，独立工具再以只读信息句柄检查 IsLoaded 为假，比较两个标识。离线核对成功即封存旧身份。以 [ReadOnly](https://learn.microsoft.com/en-us/powershell/module/storage/mount-diskimage?view=windowsserver2025-ps) 重新挂载，要求磁盘只读、原绑定拒绝和本次新挂载的事件证据。保留全部身份比较，拒绝不符的样本。不可把只读结果外推到可写重挂。
+
 ## 订阅关闭和受控观察空窗
 
 [运行 52495776054](https://github.com/worlt/argus-nexus/actions/runs/52495776054) 仅复核投递。真实订阅在第一段返回后关闭，父进程按 995 请求停止，收到通知并确认退出，没有强制终止。随后在无订阅期间写入的 775 由查询补回，另一个 776 经未来事件订阅实时送达，独立检查确认两者均保留在 System。第二次 VM 的 776 超时没有复现。此结果覆盖受控观察空窗，未制造或证明持续订阅期间的系统丢失。

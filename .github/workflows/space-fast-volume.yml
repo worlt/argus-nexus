@@ -11,6 +11,10 @@ on:
         description: With mft_lab, isolate subscription loss and live delivery on the primary image
         type: boolean
         default: false
+      remount_only:
+        description: With mft_lab, isolate detach and read-only remount on the primary image
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +25,7 @@ concurrency:
 
 jobs:
   mft:
-    if: inputs.mft_lab && github.repository == 'worlt/argus-nexus'
+    if: inputs.mft_lab && !(inputs.delivery_only && inputs.remount_only) && github.repository == 'worlt/argus-nexus'
     name: Supervise the first MFT record on an owned VHDX
     runs-on: windows-latest
     timeout-minutes: 12
@@ -62,7 +66,7 @@ jobs:
           if (Test-Path -LiteralPath $path) { throw 'Refusing to reuse a VHDX' }
           $letter = 'R'
           if ((Get-PSDrive -Name R,S -ErrorAction SilentlyContinue) -or $env:SystemDrive -in 'R:', 'S:') { throw 'Lab letter in use' }
-          foreach ($phase in 'original','remounted','peer','reused','active') {
+          foreach ($phase in 'original','detached','remounted','peer','reused','active') {
             if (Test-Path -LiteralPath ([IO.Path]::ChangeExtension($path,$phase))) { throw 'Lab state already exists' }
           }
           "ARGUS_MFT_IMAGE=$path" | Add-Content $env:GITHUB_ENV
@@ -102,6 +106,7 @@ jobs:
         env:
           ARGUS_LAB: vhdx-sample
           ARGUS_DELIVERY_ONLY: ${{ inputs.delivery_only }}
+          ARGUS_REMOUNT_ONLY: ${{ inputs.remount_only }}
         run: |
           $ErrorActionPreference = 'Stop'
           & ./tools/mft-probe/lab/run.ps1
@@ -138,7 +143,7 @@ jobs:
               }
             }
             if ($env:ARGUS_MFT_IMAGE -eq "$stem.vhdx") {
-              foreach ($phase in 'original','remounted','peer','reused') {
+              foreach ($phase in 'original','detached','remounted','peer','reused') {
                 $pin = "$stem.$phase"
                 if (Test-Path -LiteralPath $pin) { Remove-Item -LiteralPath $pin -Force }
               }
@@ -146,7 +151,7 @@ jobs:
           }
 
   scan:
-    if: ${{ !inputs.mft_lab && !inputs.delivery_only }}
+    if: ${{ !inputs.mft_lab && !inputs.delivery_only && !inputs.remount_only }}
     name: Scan a disposable NTFS virtual disk
     runs-on: windows-latest
     timeout-minutes: 30

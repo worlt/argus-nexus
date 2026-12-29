@@ -155,6 +155,12 @@ fn run() -> Result<ExitCode, Failure> {
         return Ok(ExitCode::SUCCESS);
     }
     #[cfg(all(windows, feature = "vhdx-lab"))]
+    if first == "vhdx-detached" && second.is_none() {
+        system_events::lab::Binding::detached().map_err(Failure::Open)?;
+        println!("DETACHED vhdx offline image creation");
+        return Ok(ExitCode::SUCCESS);
+    }
+    #[cfg(all(windows, feature = "vhdx-lab"))]
     if first == "vhdx-pin" && second.is_none() {
         system_events::lab::Binding::pin().map_err(Failure::Open)?;
         let binding = system_events::lab::Binding::capture().map_err(Failure::Open)?;

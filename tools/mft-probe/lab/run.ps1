@@ -17,6 +17,7 @@ $peer = "$stem-peer.vhdx"
 $originalVolume = $env:EXPECTED_VOLUME
 if ($env:ARGUS_MFT_IMAGE -ne $primary -or $env:TEST_DRIVE -ne 'R' -or !$originalVolume -or
     [int]$env:EXPECTED_DISK -le 0 -or $env:EXPECTED_PARTITION -ne '1') { throw 'Missing initial identity' }
+if ($env:ARGUS_REMOUNT_ONLY -eq 'true' -and $env:ARGUS_DELIVERY_ONLY -eq 'true') { throw 'Conflicting trials' }
 
 function Write-LabEvidence([string]$Message) {
     Write-Host $Message
@@ -32,6 +33,8 @@ function Get-LabPartition([string]$ImagePath, [string]$Letter, [string]$Guid, [i
     if ($disks.Count -ne 1 -or $disk.IsSystem -or $disk.IsBoot -or $disk.IsOffline -or
         $disk.Number -le 0 -or ($Number -and $disk.Number -ne $Number) -or
         $disk.Size -ne 256MB -or $disk.LogicalSectorSize -ne 512) { throw 'Unexpected disk' }
+    if ($ImagePath -eq $primary -and (Test-Path -LiteralPath "$stem.detached") -and
+        $disk.IsReadOnly -ne $true) { throw 'Remounted disk must be read-only' }
     $parts = @($disk | Get-Partition)
     $part = $parts[0]
     if ($parts.Count -ne 1 -or $part.DiskNumber -ne $disk.Number -or $part.PartitionNumber -ne 1 -or
@@ -139,6 +142,23 @@ function Restore-LabLetter([int]$Number) {
     $null = Get-LabPartition $primary 'R' $originalVolume $part.DiskNumber
 }
 
+function Invoke-LabRemount {
+    Invoke-LabTrial remount
+    # The supervisor confirmed exit and the disk image is detached. Check
+    # both VHDX IDs before a new attachment can change any metadata.
+    $offline = @(& $exe vhdx-detached)
+    if ($LASTEXITCODE -ne 0 -or $offline.Count -ne 1 -or
+        $offline[0] -cne 'DETACHED vhdx offline image creation') { throw 'Detached identity not proven' }
+    Write-LabEvidence $offline[0]
+    $afterMount = Get-LabCursor
+    Mount-DiskImage -ImagePath $primary -Access ReadOnly -NoDriveLetter -ErrorAction Stop | Out-Null
+    Restore-LabLetter 0
+    Assert-LabRefusal
+    Write-LabEvidence 'Read-only mount checked. Original pin refused before worker launch.'
+    Set-LabPin remounted $primary R $originalVolume 0 $afterMount
+    Invoke-LabTrial sample
+}
+
 $afterOriginal = $env:LAB_AFTER_RECORD
 Set-LabPin original $primary R $originalVolume $env:EXPECTED_DISK $afterOriginal
 $originalNumber = [int]$env:EXPECTED_DISK
@@ -168,6 +188,10 @@ function Test-LabDelivery {
 
 if ($env:ARGUS_DELIVERY_ONLY -eq 'true') {
     if (!(Test-LabDelivery)) { throw 'Live event delivery not proven' }
+    exit 0
+}
+if ($env:ARGUS_REMOUNT_ONLY -eq 'true') {
+    Invoke-LabRemount
     exit 0
 }
 Invoke-LabTrial sample
@@ -224,10 +248,5 @@ Restore-LabLetter $originalNumber
 $delivered = Test-LabDelivery
 
 # Detach last. A rejected new mount never permits any further device trial.
-Invoke-LabTrial remount
-$afterMount = Get-LabCursor
-Mount-DiskImage -ImagePath $primary -NoDriveLetter -ErrorAction Stop | Out-Null
-Restore-LabLetter 0
-Set-LabPin remounted $primary R $originalVolume 0 $afterMount
-Invoke-LabTrial sample
+Invoke-LabRemount
 if (!$delivered) { throw 'Live delivery across the controlled subscription gap not proven' }

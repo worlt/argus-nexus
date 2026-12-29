@@ -90,7 +90,9 @@ fn dos(name: &str) -> Result<String> {
     Ok(value)
 }
 
-fn image_id(path: PathBuf, disk: u32) -> Result<(u128, u128)> {
+// A detached image has no device path. Only the retirement check may
+// request that state, and it must independently prove the image is offline.
+fn image_id(path: PathBuf, disk: Option<u32>) -> Result<(u128, u128)> {
     let kind = VIRTUAL_STORAGE_TYPE {
         DeviceId: VIRTUAL_STORAGE_TYPE_DEVICE_VHDX,
         VendorId: VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT,
@@ -114,7 +116,7 @@ fn image_id(path: PathBuf, disk: u32) -> Result<(u128, u128)> {
     let mut size = size_of_val(&info) as u32;
     let mut bytes = size_of_val(&physical) as u32;
     // SAFETY: Version 2 requests information only with no access mask.
-    // The owned handle lives through both queries. The union member
+    // The owned handle lives through all queries. The union member
     // corresponds to the requested information class.
     unsafe {
         OpenVirtualDisk(
@@ -129,12 +131,27 @@ fn image_id(path: PathBuf, disk: u32) -> Result<(u128, u128)> {
         .map_err(code)
         .inspect_err(|e| eprintln!("lab stage=image-open code={e}"))?;
         let _owner = OwnedHandle::from_raw_handle(handle.0);
-        GetVirtualDiskPhysicalPath(handle, &mut bytes, PWSTR(physical.as_mut_ptr()))
-            .ok()
-            .map_err(code)
-            .inspect_err(|e| eprintln!("lab stage=image-path code={e}"))?;
-        if !wide_text(&physical)?.eq_ignore_ascii_case(&format!(r"\\.\PhysicalDrive{disk}")) {
-            return Err(CHANGED);
+        if let Some(disk) = disk {
+            GetVirtualDiskPhysicalPath(handle, &mut bytes, PWSTR(physical.as_mut_ptr()))
+                .ok()
+                .map_err(code)
+                .inspect_err(|e| eprintln!("lab stage=image-path code={e}"))?;
+            if !wide_text(&physical)?.eq_ignore_ascii_case(&format!(r"\\.\PhysicalDrive{disk}")) {
+                return Err(CHANGED);
+            }
+        } else {
+            let mut state = GET_VIRTUAL_DISK_INFO {
+                Version: GET_VIRTUAL_DISK_INFO_IS_LOADED,
+                ..Default::default()
+            };
+            GetVirtualDiskInformation(handle, &mut size, &mut state, None)
+                .ok()
+                .map_err(code)
+                .inspect_err(|e| eprintln!("lab stage=image-state code={e}"))?;
+            if state.Anonymous.IsLoaded.as_bool() {
+                return Err(CHANGED);
+            }
+            size = size_of_val(&info) as u32;
         }
         GetVirtualDiskInformation(handle, &mut size, &mut info, None)
             .ok()
@@ -171,6 +188,14 @@ pub struct Binding {
     creation: u128,
 }
 
+struct Fixture {
+    path: PathBuf,
+    pin: PathBuf,
+    letter: char,
+    disk: u32,
+    partition: u32,
+}
+
 impl Binding {
     pub fn for_read() -> Result<Self> {
         let phase = field("ARGUS_MFT_PHASE")?;
@@ -184,10 +209,14 @@ impl Binding {
         let (binding, path) =
             Self::measure().inspect_err(|e| eprintln!("lab stage=capture code={e}"))?;
         if path.extension().is_some_and(|p| p == "original")
-            && path
-                .with_extension("remounted")
+            && (path
+                .with_extension("detached")
                 .try_exists()
                 .map_err(|_| CHANGED)?
+                || path
+                    .with_extension("remounted")
+                    .try_exists()
+                    .map_err(|_| CHANGED)?)
         {
             return Err(CHANGED);
         }
@@ -196,6 +225,39 @@ impl Binding {
             return Err(CHANGED);
         }
         Ok(binding)
+    }
+
+    // No worker and no mounted volume here. Preserve the old stamp solely
+    // for comparison. A failed check must never create a new usable pin.
+    pub fn detached() -> Result<()> {
+        let Fixture { path, pin, .. } = Self::fixture()?;
+        if !pin.extension().is_some_and(|p| p == "original")
+            || pin
+                .with_extension("active")
+                .try_exists()
+                .map_err(|_| CHANGED)?
+        {
+            return Err(5);
+        }
+        let old = fs::read_to_string(&pin).map_err(|_| CHANGED)?;
+        let (image, creation) = image_id(path, None)?;
+        Self::compare_detached(&old, image, creation)?;
+        File::create_new(pin.with_extension("detached"))
+            .and_then(|mut f| f.write_all(old.as_bytes()))
+            .map_err(|_| CHANGED)
+    }
+
+    fn compare_detached(old: &str, image: u128, creation: u128) -> Result<()> {
+        let fields: Vec<_> = old.split(':').collect();
+        let [prev_image, _, _, "1", _, _, _, prev_creation, "R"] = fields.as_slice() else {
+            return Err(CHANGED);
+        };
+        let same_image = *prev_image == image.to_string();
+        let same_creation = *prev_creation == creation.to_string();
+        eprintln!("lab stage=detached same-image={same_image} same-creation={same_creation}");
+        (same_image && same_creation && image != 0 && creation != 0)
+            .then_some(())
+            .ok_or(CHANGED)
     }
 
     // Each mount has one private, write-once pin. Never learn a new identity
@@ -214,6 +276,11 @@ impl Binding {
                 eprintln!("lab stage=previous-pin");
                 CHANGED
             })?;
+            if phase == "remounted"
+                && fs::read_to_string(path.with_extension("detached")).map_err(|_| CHANGED)? != old
+            {
+                return Err(CHANGED);
+            }
             let comparison = binding.compare_mount(&old, &phase);
             // Collect both pieces of evidence even on refusal. No raw read
             // or pin is allowed unless both independently succeed.
@@ -303,7 +370,7 @@ impl Binding {
         (valid && same_partition).then_some(()).ok_or(CHANGED)
     }
 
-    fn measure() -> Result<(Self, PathBuf)> {
+    fn fixture() -> Result<Fixture> {
         for (name, value) in [
             ("GITHUB_ACTIONS", "true"),
             ("GITHUB_EVENT_NAME", "workflow_dispatch"),
@@ -345,7 +412,24 @@ impl Binding {
         if std::path::Path::new(&field("ARGUS_MFT_IMAGE")?) != path {
             return Err(5);
         }
-        let (image, creation) = image_id(path, disk)?;
+        Ok(Fixture {
+            path,
+            pin: stem.with_extension(phase),
+            disk,
+            partition,
+            letter,
+        })
+    }
+
+    fn measure() -> Result<(Self, PathBuf)> {
+        let Fixture {
+            path,
+            pin,
+            disk,
+            partition,
+            letter,
+        } = Self::fixture()?;
+        let (image, creation) = image_id(path, Some(disk))?;
         let physical = dos(&format!("PhysicalDrive{disk}"))
             .inspect_err(|_| eprintln!("lab stage=physical-device"))?;
         let instance = physical
@@ -397,7 +481,7 @@ impl Binding {
                 image,
                 creation,
             },
-            stem.with_extension(phase),
+            pin,
         ))
     }
 
@@ -590,6 +674,21 @@ mod tests {
             instance: 11,
             image: 12,
             creation: 21,
+        }
+    }
+
+    #[test]
+    fn detached_image_must_match_both_original_ids_before_remount() {
+        let old = fixture().stamp();
+        assert_eq!(Binding::compare_detached(&old, 12, 21), Ok(()));
+        for (image, creation) in [(12, 9), (8, 21), (21, 12), (0, 0)] {
+            assert_eq!(
+                Binding::compare_detached(&old, image, creation),
+                Err(CHANGED)
+            );
+        }
+        for bad in ["", &old.replace(":R", ":S"), &format!("{old}:R")] {
+            assert_eq!(Binding::compare_detached(bad, 12, 21), Err(CHANGED));
         }
     }
 
