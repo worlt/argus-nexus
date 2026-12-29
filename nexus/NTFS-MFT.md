@@ -18,7 +18,7 @@
 
 ## SpaceKnife 源码对照
 
-核对本地无改动的参考副本、`git ls-remote` 返回的 HEAD 和工作区版本，均对应 [SpaceKnife v0.3.7，50e43a032b1a0f7638fe2f874fd555d049b5c906](https://github.com/DuskXi/SpaceKnife/tree/50e43a032b1a0f7638fe2f874fd555d049b5c906)。独立实现下述 Nexus 代码，没有移植外部源码或引入依赖。
+公开版本和调用链记录对应 [SpaceKnife v0.3.7，50e43a032b1a0f7638fe2f874fd555d049b5c906](https://github.com/DuskXi/SpaceKnife/tree/50e43a032b1a0f7638fe2f874fd555d049b5c906)。当前工作区没有可复核的 SpaceKnife 源码副本、可执行文件或三方对账脚本，因此下面的源码描述只能作为设计对照，不能作为本次实测证据。Nexus 代码是独立实现，没有移植外部源码或引入依赖。
 
 1. `sk-core/src/scan/mft.rs` 检查本地 NTFS 整卷，直接路径为 `scan_volume`。服务路径从 `sk-server/src/scans.rs` 或 `cli/scan.rs` 进入 `helper/client.rs::scan_mft`，`helper/service.rs::real_scan_volume` 调用 `sk_native::mft::scan_mft`。
 2. [原生扫描模块](https://github.com/DuskXi/SpaceKnife/tree/50e43a032b1a0f7638fe2f874fd555d049b5c906/crates/sk-native/src/mft) 的 `mod.rs` 分别打开同步和异步句柄。`runs.rs::open_layout → boot_geometry → layout` 从引导扇区获取参数，在记录 0 做 USA 校验，经 `record_extents → decode_runs` 解码有符号相对偏移、稀疏段，必要时读驻留或非驻留的属性列表，跟进扩展记录，校验覆盖。单独的 `read_mft` 整表读取路径用 4 个同步句柄，与流式扫描的调用链不同。
@@ -90,6 +90,8 @@ Windows [虚拟磁盘信息](https://learn.microsoft.com/en-us/windows/win32/api
 
 本轮将真实故障监管列为补充性环境验收。当前没有专用宿主，因此跳过该项，不把它写成通过，也不让它阻断同一静止文件树上的三方对账。三方对账仍必须单独记录文件树、VM、缓存条件、统计口径和实际墙钟耗时。以后取得专用宿主后，再补做真实故障、持续订阅漏投和存储 I/O 挂起。
 
+本轮三方对账也暂时跳过。当前没有 SpaceKnife 软件，也没有已经准备好的同一 VM、同一静止文件树和相同缓存条件，不能诚实地产生三方统计或耗时。历史截图、旧版耗时和公开源码说明均不能替代这次实测。取得软件和可重复的 VM 条件后，再按下表运行 `d87652b7`、原始 MFT 与 SpaceKnife。
+
 | 场景 | 缺少的环境或证据 | 可判定通过的条件 |
 | --- | --- | --- |
 | 存储驱动报错 | 宿主能只针对专用盘的一次请求返回确定的存储错误，并独立记录发生时刻 | 核对请求、目标及驱动实际错误或事件。保留首错、停读、丢弃部分结果并确认退出。若只看到读错误，驱动事件投递仍单列未验证 |
@@ -110,6 +112,6 @@ Windows [虚拟磁盘信息](https://learn.microsoft.com/en-us/windows/win32/api
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Nexus d87652b7 | 未测 | — | — | — | — | — | — |
 | Nexus 原始 MFT | 未测 | — | — | — | — | — | — |
-| SpaceKnife 0.3.7 | 未测 | — | — | — | — | — | — |
+| SpaceKnife 0.3.7 | 暂跳过，当前没有软件 | — | — | — | — | — | — |
 
 历史用户反馈约 44 秒、旧版热缓存直扫 16.18 秒及 SpaceKnife 截图均缺少本次同卷同条件对照。离线数据见[状态记录](STATUS.md)，不得换算为整盘耗时。
