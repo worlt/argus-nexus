@@ -1,8 +1,11 @@
 use std::process::Command;
 
-// Only the new, memory-only binary built from this Cargo manifest.
+// Never inherit a trial fixture or parent binding from a hosted job.
 fn run(args: &[&str], success: bool) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_mft-probe-offline"))
+        .env_remove("ARGUS_LAB")
+        .env_remove("ARGUS_LAB_PARENT")
+        .env_remove("ARGUS_LAB_BINDING")
         .args(args)
         .output()
         .unwrap();
@@ -11,6 +14,23 @@ fn run(args: &[&str], success: bool) -> String {
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert_eq!(stdout.lines().count(), 1);
     stdout.trim().to_owned()
+}
+
+#[test]
+fn no_standalone_volume_or_worker_entrypoint() {
+    let invalid = "STOP offline stage=setup reason=arguments code=87";
+    for name in ["vhdx-lab", "--vhdx-worker"] {
+        assert_eq!(run(&[name, "drive:R"], false), invalid);
+        assert_eq!(run(&[name, "sample", "R:"], false), invalid);
+        let expected = if !cfg!(all(windows, feature = "vhdx-lab")) {
+            invalid
+        } else if name == "vhdx-lab" {
+            "STOP offline stage=open reason=io code=5"
+        } else {
+            "STOP offline stage=access reason=denied code=5"
+        };
+        assert_eq!(run(&[name, "sample"], false), expected);
+    }
 }
 
 #[test]

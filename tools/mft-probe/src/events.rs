@@ -2,6 +2,8 @@ use crate::Failure;
 
 mod feed;
 mod fixtures;
+#[cfg(all(windows, feature = "vhdx-lab"))]
+mod lab;
 mod log;
 mod rehearsal;
 

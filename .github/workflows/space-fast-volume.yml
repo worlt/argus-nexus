@@ -2,6 +2,11 @@ name: NTFS fast-volume diagnosis
 
 on:
   workflow_dispatch:
+    inputs:
+      mft_lab:
+        description: Run only the supervised record-zero trial on a new hosted VHDX
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,7 +16,157 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  mft:
+    if: inputs.mft_lab && github.repository == 'worlt/argus-nexus'
+    name: Supervise the first MFT record on an owned VHDX
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Require a hosted Windows VM and pass memory trials
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --input-type=module -e "import { requireDisposable } from './scripts/lib/machine-smoke.mjs'; requireDisposable()"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $vm = Get-CimInstance Win32_ComputerSystem
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$vm.HypervisorPresent -or
+              $vm.Model -ne 'Virtual Machine' -or $vm.Manufacturer -ne 'Microsoft Corporation' -or
+              !([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            throw 'Expected an elevated, disposable Microsoft-hosted Windows VM'
+          }
+          if ([Diagnostics.EventLog]::SourceExists('ArgusMftLab')) { throw 'Test source already exists' }
+          [Diagnostics.EventLog]::CreateEventSource('ArgusMftLab', 'System')
+          'ARGUS_MFT_SOURCE=created' | Add-Content $env:GITHUB_ENV
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --no-self-update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo +stable-x86_64-pc-windows-msvc test --locked --release --features vhdx-lab --manifest-path tools/mft-probe/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "Hosted VM verified. Image $env:ImageOS $env:ImageVersion. Memory trials passed." | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Create one new VHDX and pin its only partition
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = Join-Path $env:RUNNER_TEMP "argus-mft-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.vhdx"
+          if (Test-Path -LiteralPath $path) { throw 'Refusing to reuse a VHDX' }
+          $letter = 'R'
+          if ([IO.DriveInfo]::GetDrives().Name -contains 'R:\' -or $env:SystemDrive -eq 'R:') { throw 'Lab letter in use' }
+          "ARGUS_MFT_IMAGE=$path" | Add-Content $env:GITHUB_ENV
+          $commands = @"
+          create vdisk file="$path" maximum=256 type=expandable
+          select vdisk file="$path"
+          attach vdisk
+          create partition primary
+          format fs=ntfs unit=4096 quick label=ArgusSpaceTest
+          assign letter=R
+          exit
+          "@
+          $script = Join-Path $env:RUNNER_TEMP 'argus-mft-create.txt'
+          Set-Content -LiteralPath $script -Value $commands -Encoding ascii
+          $before = (Get-WinEvent -LogName System -MaxEvents 1).RecordId
+          "LAB_AFTER_RECORD=$before" | Add-Content $env:GITHUB_ENV
+          & diskpart.exe /s $script
+          if ($LASTEXITCODE -ne 0) { throw 'Dedicated VHDX setup failed' }
+          $image = Get-DiskImage -ImagePath $path
+          $disk = $image | Get-Disk
+          $parts = @($disk | Get-Partition)
+          $vol = Get-Volume -DriveLetter $letter
+          if (!$image.Attached -or $image.ImagePath -ne $path -or $disk.IsBoot -or $disk.IsSystem -or
+              $disk.Number -le 0 -or $disk.Size -ne 256MB -or $disk.LogicalSectorSize -ne 512 -or
+              $parts.Count -ne 1 -or $parts[0].DriveLetter -ne $letter -or $parts[0].PartitionNumber -ne 1 -or
+              $parts[0].DiskNumber -ne $disk.Number -or !$vol.UniqueId -or $vol.FileSystem -ne 'NTFS' -or
+              $vol.FileSystemLabel -ne 'ArgusSpaceTest' -or $vol.AllocationUnitSize -ne 4096) {
+            throw 'Unexpected VHDX mapping or geometry'
+          }
+          "TEST_DRIVE=$letter", "EXPECTED_DISK=$($disk.Number)", "EXPECTED_PARTITION=$($parts[0].PartitionNumber)", "EXPECTED_VOLUME=$($vol.UniqueId)" | Add-Content $env:GITHUB_ENV
+          [Diagnostics.EventLog]::WriteEntry('ArgusMftLab', 'VHDX trial source ready', [Diagnostics.EventLogEntryType]::Information, 770)
+          'New 256 MiB VHDX. One NTFS partition, 512-byte sectors, 4096-byte clusters.' | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Verify live subscription, record zero, cancellation and confirmed exit
+        timeout-minutes: 2
+        env:
+          ARGUS_LAB: vhdx-sample
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'tools/mft-probe/target/release/mft-probe-offline.exe'
+          $expected = $env:EXPECTED_DISK
+          $env:EXPECTED_DISK = [string]([int]$expected + 1000)
+          $denied = @(& $exe vhdx-lab sample)
+          $refusal = $LASTEXITCODE
+          $denied | Write-Host
+          if ($refusal -ne 1 -or $denied.Count -ne 1 -or $denied[0] -ne 'STOP offline stage=open reason=io code=1167') { throw "Expected a VHDX mismatch before launch, exit=$refusal" }
+          $env:EXPECTED_DISK = $expected
+          'Rejected wrong disk before worker launch.' | Add-Content $env:GITHUB_STEP_SUMMARY
+          $clean = 'DONE vhdx record=0 bytes=1024 opens=2 short=333 notified=false forced=false exited=true child=0'
+          $cases = [ordered]@{
+            sample = $clean
+            pause = $clean
+            revoke = 'STOP vhdx stage=monitor reason=requested code=995 notified=true forced=false exited=true child=1'
+            event = 'STOP vhdx stage=event reason=storage code=772 notified=true forced=false exited=true child=1'
+            tail = 'STOP vhdx stage=event reason=storage code=773 notified=false forced=false exited=true child=0'
+            loss = 'STOP vhdx stage=event reason=source-lost code=995 notified=false forced=false exited=true child=0'
+            stuck = 'STOP vhdx stage=event reason=storage code=772 notified=false forced=true exited=true child=1'
+          }
+          foreach ($case in $cases.Keys) {
+            $image = Get-DiskImage -ImagePath $env:ARGUS_MFT_IMAGE
+            $disk = $image | Get-Disk
+            $part = Get-Partition -DriveLetter $env:TEST_DRIVE
+            $vol = $part | Get-Volume
+            if (!$image.Attached -or $disk.Number -ne [int]$expected -or $disk.IsBoot -or $disk.IsSystem -or
+                $part.DiskNumber -ne $disk.Number -or $part.PartitionNumber -ne [int]$env:EXPECTED_PARTITION -or
+                $vol.UniqueId -ne $env:EXPECTED_VOLUME -or $vol.FileSystemLabel -ne 'ArgusSpaceTest' -or $vol.FileSystem -ne 'NTFS') {
+              throw 'Owned VHDX changed'
+            }
+            $env:LAB_CURSOR = [string](Get-WinEvent -LogName System -MaxEvents 1).RecordId
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            $lines = @(& $exe vhdx-lab $case)
+            $exit = $LASTEXITCODE
+            $timer.Stop()
+            $lines | Write-Host
+            $report = "$case ($($timer.ElapsedMilliseconds) ms) exit=$exit $($lines[-1])"
+            $report | Write-Host
+            $report | Add-Content $env:GITHUB_STEP_SUMMARY
+            if ($exit -ne [int]($cases[$case] -ne $clean) -or $lines.Count -ne 2 -or
+                $lines[0] -ne 'BOUND vhdx disk partition guid serial device drive marker=771' -or
+                $lines[1] -ne $cases[$case] -or ($case -eq 'pause' -and $timer.ElapsedMilliseconds -lt 1000)) {
+              throw "Unexpected $case trial result. Stopping all further trials."
+            }
+          }
+          exit 0
+
+      - name: Remove the temporary event source and owned image
+        if: always()
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            if ($env:ARGUS_MFT_SOURCE -eq 'created') {
+              foreach ($log in 'System', 'Application') {
+                $records = @(Get-WinEvent -LogName $log -FilterXPath "*[System[Provider[@Name='ArgusMftLab']]]" -ErrorAction SilentlyContinue)
+                $ids = ($records.Id | Sort-Object) -join ','
+                Write-Host "Lab delivery $log count=$($records.Count) ids=$ids"
+              }
+              [Diagnostics.EventLog]::DeleteEventSource('ArgusMftLab')
+            }
+          } finally {
+            $path = Join-Path $env:RUNNER_TEMP "argus-mft-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.vhdx"
+            if ($env:ARGUS_MFT_IMAGE -eq $path -and (Test-Path -LiteralPath $path)) {
+              $image = Get-DiskImage -ImagePath $path
+              if ($image.Attached) { Dismount-DiskImage -ImagePath $path | Out-Null }
+              if ((Get-DiskImage -ImagePath $path).Attached) { throw 'Image still attached' }
+              Remove-Item -LiteralPath $path -Force
+              if (Test-Path -LiteralPath $path) { throw 'Image still present' }
+              'Detached and removed the dedicated VHDX.' | Add-Content $env:GITHUB_STEP_SUMMARY
+            }
+          }
+
   scan:
+    if: ${{ !inputs.mft_lab }}
     name: Scan a disposable NTFS virtual disk
     runs-on: windows-latest
     timeout-minutes: 30

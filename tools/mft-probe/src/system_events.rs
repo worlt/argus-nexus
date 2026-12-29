@@ -1,6 +1,10 @@
 //! Pull new events from the local System log. All handles stay on the subscribing thread.
 #![cfg(windows)]
 
+#[cfg(feature = "vhdx-lab")]
+#[path = "system_events/lab.rs"]
+pub mod lab;
+
 use std::{
     io,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
@@ -175,18 +179,21 @@ impl Subscription {
                 _ => return Err(io::Error::last_os_error()),
             }
         }
+        let result = self.read_event(self.subscription.0, 0)?;
+        self.drained = result.is_none();
+        Ok(result)
+    }
+
+    fn read_event(&mut self, input: EVT_HANDLE, timeout: u32) -> io::Result<Option<String>> {
         let mut record = 0;
         let mut count = 0;
-        // SAFETY: Space for exactly one event and the returned count. Never wait for a batch.
-        if unsafe { EvtNext(self.subscription.0, 1, &mut record, 0, 0, &mut count) } == 0 {
+        // SAFETY: Space for exactly one event and the returned count.
+        if unsafe { EvtNext(input, 1, &mut record, timeout, 0, &mut count) } == 0 {
             let err = io::Error::last_os_error();
-            if matches!(
-                err.raw_os_error().map(|n| n as u32),
-                Some(ERROR_NO_MORE_ITEMS | ERROR_TIMEOUT)
-            ) {
+            let code = err.raw_os_error().map(|n| n as u32);
+            if code == Some(ERROR_NO_MORE_ITEMS) || (timeout == 0 && code == Some(ERROR_TIMEOUT)) {
                 self.check_status()?;
                 self.checked = Instant::now();
-                self.drained = true;
                 return Ok(None);
             }
             return Err(err);
@@ -198,7 +205,6 @@ impl Subscription {
         if count != 1 {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        self.drained = false;
         let mut bytes = 0;
         let mut properties = 0;
         // SAFETY: The buffer is aligned for UTF-16 and its capacity is given in

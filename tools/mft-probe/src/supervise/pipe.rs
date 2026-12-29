@@ -19,6 +19,22 @@ pub enum Event {
 }
 
 fn parse(line: &str, done: &str) -> Event {
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    if done == crate::lab::DONE {
+        if line == crate::lab::READY {
+            return Event::Ready;
+        }
+        if line == READY {
+            return Event::Invalid;
+        }
+        if let Some(code) = line
+            .strip_prefix("STOP offline stage=read reason=io code=")
+            .and_then(|s| s.parse::<u32>().ok())
+            .filter(|&n| n != 0 && Failure::Read(n).line() == line)
+        {
+            return Event::Terminal(Err(Failure::Read(code)));
+        }
+    }
     match line {
         READY => Event::Ready,
         _ if line == done => Event::Terminal(Ok(())),

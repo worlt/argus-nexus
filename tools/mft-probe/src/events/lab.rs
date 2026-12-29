@@ -1,0 +1,148 @@
+use super::{Feed, SourceEvent, Target, log};
+use crate::{Failure, lab::Case};
+use std::time::{Duration, Instant};
+use system_events::lab::{Binding, Journal, signal};
+
+// A marker is proof of end-to-end System delivery, not a driver fault.
+// Storage records still go through the normal provider and level filters.
+fn marker_id(xml: &str, marker: &str) -> Result<Option<u16>, ()> {
+    let doc = roxmltree::Document::parse(xml).map_err(|_| ())?;
+    let root = doc.root_element();
+    let system = root
+        .children()
+        .find(|n| n.has_tag_name("System"))
+        .ok_or(())?;
+    let field = |s: &str| system.children().find(|n| n.has_tag_name(s)).ok_or(());
+    if field("Provider")?.attribute("Name") != Some("ArgusMftLab") {
+        return Ok(None);
+    }
+    let data = root
+        .children()
+        .find(|n| n.has_tag_name("EventData"))
+        .ok_or(())?;
+    let mut values = data.children().filter(|n| n.has_tag_name("Data"));
+    if field("Channel")?.text() != Some("System")
+        || field("Level")?.text() != Some("4")
+        || values.next().and_then(|n| n.text()) != Some(marker)
+        || values.next().is_some()
+    {
+        return Err(());
+    }
+    match field("EventID")?.text().ok_or(())?.parse() {
+        Ok(id @ 771..=774) => Ok(Some(id)),
+        _ => Err(()),
+    }
+}
+
+fn storage(xml: &str, targets: [Target; 3]) -> Result<SourceEvent, ()> {
+    for target in targets {
+        if let fault @ SourceEvent::WindowsFault(_) = log::decode(xml, target)? {
+            return Ok(fault);
+        }
+    }
+    Ok(SourceEvent::Unrelated)
+}
+
+impl Feed {
+    pub(crate) fn bound(binding: Binding, case: Case) -> Result<Self, Failure> {
+        let targets = [
+            Target::Disk(binding.disk),
+            Target::Volume(binding.device),
+            Target::Drive(binding.letter as u8),
+        ];
+        let marker = binding.marker(std::process::id());
+        Self::spawn(move || {
+            let mut sub = Journal::open().map_err(|e| {
+                eprintln!("lab stage=subscription code={:?}", e.raw_os_error());
+            })?;
+            binding.verify().map_err(|_| ())?;
+            signal(771, &marker).map_err(|_| ())?;
+            let start = Instant::now();
+            let mut ready = false;
+            let mut tail = None;
+            let mut sealed = false;
+            Ok(move |finishing: bool| {
+                binding.verify().map_err(|_| ())?;
+                if finishing && case == Case::Loss {
+                    // Drop the actual subscription. Do not stop the log service.
+                    return Err(());
+                }
+                if finishing && tail.is_none() {
+                    tail = Some(Instant::now());
+                    signal(if case == Case::Tail { 773 } else { 774 }, &marker).map_err(|_| ())?;
+                }
+                loop {
+                    if !ready && start.elapsed() >= Duration::from_secs(2) {
+                        return Err(());
+                    }
+                    if !sealed && tail.is_some_and(|t| t.elapsed() >= Duration::from_millis(500)) {
+                        return Err(());
+                    }
+                    let Some(xml) = sub.next_xml().map_err(|e| {
+                        eprintln!("lab stage=delivery code={:?}", e.raw_os_error());
+                    })?
+                    else {
+                        if ready && (!finishing || sealed) {
+                            binding.verify().map_err(|_| ())?;
+                            return Ok(None);
+                        }
+                        continue;
+                    };
+                    match marker_id(&xml, &marker)
+                        .inspect_err(|_| eprintln!("lab stage=marker-mismatch"))?
+                    {
+                        Some(771) if !ready => ready = true,
+                        Some(774) if ready && finishing && case != Case::Tail => sealed = true,
+                        Some(id @ (772 | 773)) if ready => {
+                            return Ok(Some(SourceEvent::WindowsFault(id)));
+                        }
+                        Some(_) => return Err(()),
+                        None => return storage(&xml, targets).map(Some),
+                    }
+                }
+            })
+        })?
+        .ready()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_measured_identity_can_stop_the_same_session() {
+        let targets = [Target::Disk(3), Target::Volume(17), Target::Drive(b'R')];
+        for (name, value, hit) in [
+            ("DiskNumber", "3", true),
+            ("VolumeName", r"\Device\HarddiskVolume17", true),
+            ("DriveName", "R:", true),
+            ("VolumeName", r"\Device\HarddiskVolume3", false),
+            ("DiskNumber", "17", false),
+            ("DriveName", "S:", false),
+        ] {
+            let xml = format!(
+                "<Event><System><Provider Name='Microsoft-Windows-Ntfs'/><Channel>System</Channel><Level>2</Level><EventID>140</EventID></System><EventData><Data Name='{name}'>{value}</Data></EventData></Event>"
+            );
+            assert_eq!(
+                storage(&xml, targets),
+                Ok(if hit {
+                    SourceEvent::WindowsFault(140)
+                } else {
+                    SourceEvent::Unrelated
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn test_marker_requires_the_bound_payload_and_own_provider() {
+        let xml = "<Event><System><Provider Name='ArgusMftLab'/><Channel>System</Channel><Level>4</Level><EventID>771</EventID></System><EventData><Data>sample</Data></EventData></Event>";
+        assert_eq!(marker_id(xml, "sample"), Ok(Some(771)));
+        assert_eq!(marker_id(xml, "other"), Err(()));
+        assert_eq!(
+            marker_id(&xml.replace("ArgusMftLab", "disk"), "sample"),
+            Ok(None)
+        );
+    }
+}

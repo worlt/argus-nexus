@@ -8,6 +8,8 @@ use std::{
 
 use crate::events::{Feed, Fixture, Rehearsal};
 use crate::identity::Target;
+#[cfg(all(windows, feature = "vhdx-lab"))]
+use crate::lab::{self, Case};
 use crate::{Failure, Scenario};
 use pipe::{DONE, Event};
 
@@ -22,6 +24,8 @@ const POLL: Duration = Duration::from_millis(10);
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Action {
     Run,
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    Lab(Case),
     Cancel,
     Disconnect,
     MissHeartbeat,
@@ -90,8 +94,36 @@ fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode
         Scenario::Records | Scenario::Torn | Scenario::Blocked => crate::records::DONE,
         _ => DONE,
     };
-    let mut child = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?)
-        .args(["--worker", fixture])
+    let mut command = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?);
+    command.args(["--worker", fixture]);
+    launch(command, action, feed, done)
+}
+
+#[cfg(all(windows, feature = "vhdx-lab"))]
+pub fn lab(case: Case) -> Result<ExitCode, Failure> {
+    let binding = system_events::lab::Binding::capture().map_err(Failure::Open)?;
+    if case == Case::Sample {
+        eprintln!("NTFS event 98 bound device={:?}", binding.mount_notice());
+    }
+    let mut feed = Feed::bound(binding.clone(), case)?;
+    binding.verify().map_err(Failure::Open)?;
+    feed.poll()?;
+    println!("BOUND vhdx disk partition guid serial device drive marker=771");
+    let mut command = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?);
+    command
+        .args(["--vhdx-worker", case.name()])
+        .env(lab::STAMP, binding.stamp())
+        .env(lab::PARENT, std::process::id().to_string());
+    launch(command, Action::Lab(case), Some(feed), lab::DONE)
+}
+
+fn launch(
+    mut command: Command,
+    action: Action,
+    feed: Option<Feed>,
+    done: &'static str,
+) -> Result<ExitCode, Failure> {
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -146,6 +178,8 @@ struct Session {
     terminal: Option<Result<(), Failure>>,
     failure: Option<Failure>,
     forced: bool,
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    resume: Option<Instant>,
 }
 
 impl Session {
@@ -162,6 +196,8 @@ impl Session {
             terminal: None,
             failure: None,
             forced: false,
+            #[cfg(all(windows, feature = "vhdx-lab"))]
+            resume: None,
         }
     }
 
@@ -183,6 +219,12 @@ impl Session {
                 self.ready = true;
                 match self.action {
                     Action::Run => {}
+                    #[cfg(all(windows, feature = "vhdx-lab"))]
+                    Action::Lab(case) => match case {
+                        Case::Revoke => self.fail(Failure::Cancelled),
+                        Case::Pause => self.resume = Some(Instant::now() + Duration::from_secs(1)),
+                        _ => {}
+                    },
                     Action::Cancel => self.handle(Event::Cancel),
                     Action::Disconnect => self.stop(false),
                     Action::MissHeartbeat => self.pulse = None,
@@ -195,6 +237,13 @@ impl Session {
             }
             Event::Cancel => self.fail(Failure::Cancelled),
             Event::Terminal(result) if self.terminal.is_none() => {
+                #[cfg(all(windows, feature = "vhdx-lab"))]
+                if matches!(self.action, Action::Lab(_))
+                    && result.is_ok()
+                    && (!self.ready || self.resume.is_some())
+                {
+                    self.fail(Failure::Protocol);
+                }
                 self.terminal = Some(result);
                 if let Err(reason) = result {
                     self.failure.get_or_insert(reason);
@@ -278,6 +327,15 @@ impl Session {
             if exited.is_some() && self.closed {
                 return exited;
             }
+            #[cfg(all(windows, feature = "vhdx-lab"))]
+            if self.resume.is_some_and(|due| now >= due)
+                && let Some(input) = &self.input
+            {
+                self.resume = None;
+                if input.send(b'R').is_err() {
+                    self.fail(Failure::Disconnected);
+                }
+            }
             if self.pulse.is_some_and(|due| now >= due)
                 && let Some(input) = &self.input
             {
@@ -289,7 +347,14 @@ impl Session {
     }
 
     fn complete(&self, status: Option<ExitStatus>) -> bool {
-        (self.action == Action::Run
+        let allowed = match self.action {
+            #[cfg(all(windows, feature = "vhdx-lab"))]
+            Action::Lab(Case::Sample | Case::Pause | Case::Tail | Case::Loss) => {
+                self.ready && self.resume.is_none()
+            }
+            _ => self.action == Action::Run,
+        };
+        (allowed
             || (self.ready
                 && matches!(
                     self.action,
@@ -312,6 +377,12 @@ impl Session {
             done.to_owned()
         } else {
             self.failure.unwrap_or(Failure::ChildExit).line()
+        };
+        #[cfg(all(windows, feature = "vhdx-lab"))]
+        let line = if matches!(self.action, Action::Lab(_)) {
+            line.replace("STOP offline", "STOP vhdx")
+        } else {
+            line
         };
         let exit = status
             .and_then(|s| s.code())

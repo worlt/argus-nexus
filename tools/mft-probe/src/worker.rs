@@ -15,6 +15,13 @@ const BACKSTOP: Duration = Duration::from_secs(2);
 pub const READY: &str = "READY offline";
 
 pub fn connect(scenario: Scenario) -> Result<(Arc<Monitor>, Probe), Failure> {
+    connection(scenario, None)
+}
+
+pub(super) fn connection(
+    scenario: Scenario,
+    mut resume: Option<mpsc::Sender<()>>,
+) -> Result<(Arc<Monitor>, Probe), Failure> {
     let (monitor, probe) = watch::with_limits(LEASE, Duration::from_secs(8));
     let monitor = Arc::new(monitor);
     let control = monitor.clone();
@@ -40,6 +47,9 @@ pub fn connect(scenario: Scenario) -> Result<(Arc<Monitor>, Probe), Failure> {
                     b'C' => {
                         control.cancel();
                         break;
+                    }
+                    b'R' if resume.is_some() => {
+                        let _ = resume.take().unwrap().send(());
                     }
                     _ => {
                         control.disconnect();

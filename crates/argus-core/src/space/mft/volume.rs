@@ -1,16 +1,19 @@
-//! Windows side of the isolated trial. No live issuer of a monitored
-//! session exists in this build. Never accept a path or drive from the CLI.
+// Windows side of the isolated trial. Never accept a path or drive from the CLI.
+#[cfg(test)]
 use super::{
-    super::{Counts, Drive, Item, Volume, code},
+    super::{Counts, Item},
+    scan,
+};
+use super::{
+    super::{Drive, Volume, code},
     BAD, Geometry, Result,
     device::{Control, Device},
-    require, scan,
+    require,
 };
 use std::{
     fs::{File, OpenOptions},
     io::{Read, Seek, SeekFrom},
     os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
-    thread,
 };
 use windows::Win32::{
     Foundation::HANDLE,
@@ -42,10 +45,27 @@ trait Session: Sync {
     fn stop(&self, code: u32);
 }
 
+#[cfg(test)]
 fn supervised(
     session: &impl Session,
     deliver: impl FnMut(Vec<Item>) -> Result<()>,
 ) -> Result<(Counts, usize)> {
+    guarded(session, |target, control| {
+        let width = std::thread::available_parallelism().map_or(1, usize::from);
+        scan::scan(
+            control,
+            || VolumeReader::open(target),
+            width,
+            2 << 20,
+            deliver,
+        )
+    })
+}
+
+fn guarded<T>(
+    session: &impl Session,
+    run: impl FnOnce(&Target, &Control) -> Result<T>,
+) -> Result<T> {
     let target = session.attest()?;
     if !('R'..='Z').contains(&target.letter)
         || target.disk == 0
@@ -67,14 +87,10 @@ fn supervised(
         guard: &guard,
         notify: &|code| session.stop(code),
     };
-    let width = thread::available_parallelism().map_or(1, usize::from);
-    scan::scan(
-        &control,
-        || VolumeReader::open(&target),
-        width,
-        2 << 20,
-        deliver,
-    )
+    control.check()?;
+    let result = run(&target, &control).map_err(|e| control.stop(e))?;
+    control.check()?;
+    Ok(result)
 }
 
 struct VolumeReader<'a> {

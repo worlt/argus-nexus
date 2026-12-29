@@ -1,4 +1,5 @@
-#![forbid(unsafe_code)]
+#![cfg_attr(not(all(windows, feature = "vhdx-lab")), forbid(unsafe_code))]
+#![deny(unsafe_code)]
 
 use std::{
     io::{self, Write},
@@ -13,6 +14,8 @@ use watch::Monitor;
 
 mod events;
 mod identity;
+#[cfg(all(windows, feature = "vhdx-lab"))]
+mod lab;
 mod plan;
 mod probe;
 mod records;
@@ -128,6 +131,18 @@ fn run() -> Result<ExitCode, Failure> {
     let first = args.next().unwrap_or_else(|| "normal".into());
     let first = first.to_str().ok_or(Failure::Arguments)?;
     let second = args.next();
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    if matches!(first, "vhdx-lab" | "--vhdx-worker") {
+        if args.next().is_some() {
+            return Err(Failure::Arguments);
+        }
+        let case = lab::Case::parse(second.as_deref().and_then(|s| s.to_str()))?;
+        return if first == "vhdx-lab" {
+            supervise::lab(case)
+        } else {
+            lab::worker(case)
+        };
+    }
     if first == "monitor" && second.as_deref() == Some("windows-events".as_ref()) {
         let target = args.next().ok_or(Failure::Arguments)?;
         if args.next().is_some() {

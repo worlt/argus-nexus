@@ -1,6 +1,7 @@
-//! The offline program deliberately has no dependency on the application,
-//! Windows volume code, serde or the elevated service. Model only the rows
-//! consumed here; the core tests use the real Item, Counts and Builder.
+//! The default binary uses memory only. Even the hosted VHDX trial has no
+//! application or service dependency. Core tests use the real row types.
+#[cfg(all(windows, feature = "vhdx-lab"))]
+use system_events::lab::{Drive, Volume, code};
 type Result<T> = std::result::Result<T, u32>;
 struct Item {
     id: u64,
@@ -10,7 +11,7 @@ struct Item {
     logical: u64,
     allocated: u64,
 }
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Counts {
     aliases: u64,
     skipped: u64,
@@ -20,6 +21,12 @@ pub const DONE: &str = "DONE offline records=21 files=5 directories=1 logical=25
 
 pub mod engine {
     include!("../../../crates/argus-core/src/space/mft/shared.rs");
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    #[allow(unsafe_code)]
+    pub(crate) mod volume {
+        include!("../../../crates/argus-core/src/space/mft/volume.rs");
+        include!("sample.rs");
+    }
     use crate::{Failure, SAMPLE, Scenario, identity::Access, watch::Probe};
     use fixture::{GEO, at, id};
     #[test]
