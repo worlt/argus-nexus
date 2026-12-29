@@ -6,6 +6,7 @@
 
 - 已用固定 Rust 1.100.1/MSVC 环境运行 `corepack pnpm bundle`，生成 x64 Release 测试安装包 `archives.local/2026-12-29/Argus Nexus_0.8.7+1993.g2de3064_x64-setup.exe`，11,619,522 字节，SHA-256 `80C31242466D359D738C5B777E65D883FA1A365C1EFA0A61AD924F56A0D5B52A`。安装包构建脚本的 PE、版本和依赖导入校验通过。NSIS 保留既有未引用 `SkipIfPassive` 警告。安装包未签名，也未在开发机运行。
 - 独立 MFT 演练程序为 `archives.local/2026-12-29/mft-probe-offline.exe`，606,720 字节，SHA-256 `78A125E308B535B09BCA1C57D5882B751D453FBF7663AAF299729116522C9B97`。默认内存样例已运行并输出 `DONE offline bytes=8388608 signatures=8192 blocks=3`。同时提供 `mft-probe-offline-test.zip` 和 `README.txt`。
+- 用户在 PowerShell 中实际运行 `monitor guard-clean`、`log-template`、`log-missing-identity`、`log-delayed-fault`、`log-corrupt` 和 `windows-events disk:4294967294`。六项输出均符合预期：`guard-clean`、`log-missing-identity` 和只读订阅演练成功完成；目标故障和损坏事件源演练分别报告 `storage code=51` 与 `source-lost code=995`，且都确认 `exited=true`。此前对同一构建的进程退出码核对结果为成功场景 0、故障演练 1。这证明虚构事件与内存演练路径按预期工作，不证明真实卷监控。
 - **两个试用对象用途不同。** Argus Nexus 安装包不包含 MFT 演练程序或真实卷监控接入。按 `packaging/AGENTS.md`，只在一次性 Windows 虚拟机试装，不在已有 Argus 安装的开发机运行。MFT 程序只跑内存样例，`windows-events` 仅额外只读订阅 Windows `System` 日志，不打开真实卷。
 
 ### 过滤、失联与回收
