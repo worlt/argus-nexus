@@ -3,12 +3,14 @@ use crate::Failure;
 mod feed;
 mod fixtures;
 mod log;
+mod rehearsal;
 
+use crate::identity::Target;
 pub use feed::Feed;
 pub use fixtures::Fixture;
-pub use log::Target;
+pub use rehearsal::Rehearsal;
 
-const SYNTHETIC_VOLUME: u128 = crate::VOLUME;
+const SYNTHETIC_VOLUME: u128 = crate::SAMPLE.volume;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceEvent {

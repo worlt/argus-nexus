@@ -16,16 +16,33 @@ pub enum Fixture {
     LogTemplate,
     LogMissingIdentity,
     LogDelayedFault,
+    LogBurstFault,
+    LogCorrupt,
+    LogMixedNoise,
 }
 
-fn record(device: &str) -> Result<SourceEvent, ()> {
+fn disk_data(data: &str) -> Result<SourceEvent, ()> {
     let xml = format!(
         r#"<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
         <System><Provider Name="disk"/><EventID Qualifiers="32772">51</EventID>
         <Level>3</Level><Channel>System</Channel></System>
-        <EventData><Data>{device}</Data></EventData></Event>"#
+        <EventData>{data}</EventData></Event>"#
     );
     log::decode(&xml, Target::Disk(8))
+}
+
+fn record(device: &str) -> Result<SourceEvent, ()> {
+    disk_data(&format!("<Data>{device}</Data>"))
+}
+
+fn mixed_noise(step: usize) -> Result<SourceEvent, ()> {
+    match step % 5 {
+        0 => record(r"\Device\Harddisk80\DR8"),
+        1 => disk_data(r#"<Data Name="DiskNumber">8</Data><Data Name="DiskNumber">80</Data>"#),
+        2 => disk_data(r#"<Data Name="FileName">\Device\Harddisk8\DR42</Data>"#),
+        3 => disk_data(r#"<Data Name="DeviceName">\Device\HarddiskVolume8</Data>"#),
+        _ => missing_identity_record(),
+    }
 }
 
 fn structured_record() -> Result<SourceEvent, ()> {
@@ -56,7 +73,7 @@ impl Fixture {
 
         Feed::spawn(move || {
             let mut step = 0;
-            Ok(move || {
+            Ok(move |_| {
                 step += 1;
                 let event = match (self, step) {
                     (Self::StorageEvent | Self::EventSourceLost, 1) => Unrelated,
@@ -78,6 +95,10 @@ impl Fixture {
                         record(r"\Device\Harddisk80\DR8")?
                     }
                     (Self::LogFault, 2) => record(r"\Device\Harddisk8\DR42")?,
+                    (Self::LogMixedNoise | Self::LogBurstFault, 1..=128) => mixed_noise(step)?,
+                    (Self::LogBurstFault, 129) => structured_record()?,
+                    (Self::LogBurstFault, 130) => return Err(()),
+                    (Self::LogCorrupt, 1) => log::decode("<Event", Target::Disk(8))?,
                     (Self::LogTemplate, 1) => structured_record()?,
                     (Self::LogMissingIdentity, 1..=32) => missing_identity_record()?,
                     (Self::LogDelayedFault, 1) => Unrelated,

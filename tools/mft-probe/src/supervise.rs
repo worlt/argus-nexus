@@ -1,11 +1,13 @@
 use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
     process::{Child, Command, ExitCode, ExitStatus, Stdio},
     sync::mpsc::{Receiver, RecvTimeoutError, Sender},
     thread,
     time::{Duration, Instant},
 };
 
-use crate::events::{Feed, Fixture, Target};
+use crate::events::{Feed, Fixture, Rehearsal};
+use crate::identity::Target;
 use crate::{Failure, Scenario};
 use pipe::{DONE, Event};
 
@@ -23,6 +25,7 @@ enum Action {
     Cancel,
     Disconnect,
     MissHeartbeat,
+    SupervisorPanic,
     Inject(Fixture),
 }
 
@@ -32,11 +35,27 @@ pub fn windows(target: Target) -> Result<ExitCode, Failure> {
 }
 
 pub fn run(name: &str) -> Result<ExitCode, Failure> {
+    if let Some(case) = name.strip_prefix("guard-") {
+        let rehearsal = match case {
+            "clean" => Rehearsal::Clean,
+            "denied" => Rehearsal::Denied,
+            "unbound" => Rehearsal::Unbound,
+            "mismatch" => Rehearsal::Mismatch,
+            "initial-fault" => Rehearsal::InitialFault,
+            "initial-loss" => Rehearsal::InitialLoss,
+            "tail-fault" => Rehearsal::TailFault,
+            "tail-loss" => Rehearsal::TailLoss,
+            "tail-stall" => Rehearsal::TailStall,
+            _ => return Err(Failure::Arguments),
+        };
+        return monitor("normal", Action::Run, Some(rehearsal.prepare()?));
+    }
     let (fixture, action) = match name {
         "cancel" => ("slow", Action::Cancel),
         "cancel-hang" => ("hang", Action::Cancel),
         "disconnect" => ("slow", Action::Disconnect),
         "miss-heartbeat" => ("slow", Action::MissHeartbeat),
+        "monitor-panic" => ("hang", Action::SupervisorPanic),
         "storage-event" => ("hang", Action::Inject(Fixture::StorageEvent)),
         "event-source-lost" => ("hang", Action::Inject(Fixture::EventSourceLost)),
         "event-noise" => ("slow", Action::Inject(Fixture::EventNoise)),
@@ -48,6 +67,10 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
         "log-template" => ("hang", Action::Inject(Fixture::LogTemplate)),
         "log-missing-identity" => ("slow", Action::Inject(Fixture::LogMissingIdentity)),
         "log-delayed-fault" => ("hang", Action::Inject(Fixture::LogDelayedFault)),
+        "log-cooperative" => ("slow", Action::Inject(Fixture::LogFault)),
+        "log-burst-fault" => ("hang", Action::Inject(Fixture::LogBurstFault)),
+        "log-corrupt" => ("hang", Action::Inject(Fixture::LogCorrupt)),
+        "log-mixed-noise" => ("slow", Action::Inject(Fixture::LogMixedNoise)),
         _ => (name, Action::Run),
     };
     monitor(fixture, action, None)
@@ -66,7 +89,7 @@ fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode
         Ok(pipes) => pipes,
         Err(_) => {
             let _ = child.kill();
-            if reap(&mut child).is_none() {
+            if reap_until(&mut child, Instant::now() + REAP).is_none() {
                 Failure::Reap.report();
                 return Ok(ExitCode::from(2));
             }
@@ -74,26 +97,29 @@ fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode
         }
     };
     let mut session = Session::new(action, input, feed);
-    let status = session.watch(&mut child, events);
+    // Dropping Child during unwinding would abandon the worker. Keep the
+    // handle outside the unwind boundary and avoid re-entering a failed loop.
+    let status = catch_unwind(AssertUnwindSafe(|| session.watch(&mut child, &events)))
+        .unwrap_or_else(|_| {
+            session.fail(Failure::SupervisorPanic);
+            reap_until(&mut child, session.deadline).or_else(|| session.force(&mut child))
+        });
     if session.complete(status)
         && let Some(feed) = session.feed.take()
-        && let Err(reason) = feed.finish()
+        && let Err(reason) = feed.finish(|| matches!(events.try_recv(), Ok(Event::Cancel)))
     {
         session.fail(reason);
     }
     Ok(session.report(status))
 }
 
-fn reap(child: &mut Child) -> Option<ExitStatus> {
-    let until = Instant::now() + REAP;
+fn reap_until(child: &mut Child, until: Instant) -> Option<ExitStatus> {
     loop {
         if let Ok(Some(status)) = child.try_wait() {
             return Some(status);
         }
-        if Instant::now() >= until {
-            return None;
-        }
-        thread::sleep(POLL);
+        let left = until.checked_duration_since(Instant::now())?;
+        thread::sleep(POLL.min(left));
     }
 }
 
@@ -148,6 +174,7 @@ impl Session {
                     Action::Cancel => self.handle(Event::Cancel),
                     Action::Disconnect => self.stop(false),
                     Action::MissHeartbeat => self.pulse = None,
+                    Action::SupervisorPanic => panic!("synthetic monitor failure"),
                     Action::Inject(script) => match script.start() {
                         Ok(feed) => self.feed = Some(feed),
                         Err(reason) => self.fail(reason),
@@ -164,6 +191,9 @@ impl Session {
             }
             Event::Closed => {
                 self.closed = true;
+                if self.terminal.is_none() {
+                    self.failure.get_or_insert(Failure::ChildExit);
+                }
                 self.stop(false);
             }
             _ => self.fail(Failure::Protocol),
@@ -175,13 +205,22 @@ impl Session {
         self.stop(true);
     }
 
+    fn force(&mut self, child: &mut Child) -> Option<ExitStatus> {
+        self.forced = child.kill().is_ok();
+        reap_until(child, Instant::now() + REAP)
+    }
+
+    fn check_work_deadline(&mut self) {
+        if self.input.is_some() && Instant::now() >= self.deadline {
+            self.fail(Failure::Timeout);
+        }
+    }
+
     fn poll(&mut self, events: &Receiver<Event>) {
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         let event = events.recv_timeout(POLL.min(remaining));
         // A late DONE cannot replace the work deadline with a fresh grace period.
-        if self.input.is_some() && Instant::now() >= self.deadline {
-            self.fail(Failure::Timeout);
-        }
+        self.check_work_deadline();
         match event {
             Ok(event) => self.handle(event),
             Err(RecvTimeoutError::Disconnected) => {
@@ -194,7 +233,7 @@ impl Session {
         }
     }
 
-    fn watch(&mut self, child: &mut Child, events: Receiver<Event>) -> Option<ExitStatus> {
+    fn watch(&mut self, child: &mut Child, events: &Receiver<Event>) -> Option<ExitStatus> {
         let mut exited = None;
         loop {
             if let Some(feed) = &mut self.feed
@@ -209,18 +248,23 @@ impl Session {
                     Err(_) => self.fail(Failure::ChildExit),
                 }
             }
-            if exited.is_some() && self.closed {
-                return exited;
-            }
+            // Never emit another heartbeat after the absolute work deadline.
+            self.check_work_deadline();
             let now = Instant::now();
             if self.input.is_none() && now >= self.deadline {
                 if exited.is_some() {
-                    self.failure.get_or_insert(Failure::Protocol);
+                    self.failure.get_or_insert(if self.closed {
+                        Failure::Timeout
+                    } else {
+                        Failure::Protocol
+                    });
                     return exited;
                 }
                 self.failure.get_or_insert(Failure::Timeout);
-                self.forced = child.kill().is_ok();
-                return reap(child);
+                return self.force(child);
+            }
+            if exited.is_some() && self.closed {
+                return exited;
             }
             if self.pulse.is_some_and(|due| now >= due)
                 && let Some(input) = &self.input
@@ -228,7 +272,7 @@ impl Session {
                 let _ = input.send(b'H');
                 self.pulse = Some(now + PULSE);
             }
-            self.poll(&events);
+            self.poll(events);
         }
     }
 
@@ -238,7 +282,10 @@ impl Session {
                 && matches!(
                     self.action,
                     Action::Inject(
-                        Fixture::EventNoise | Fixture::LogNoise | Fixture::LogMissingIdentity,
+                        Fixture::EventNoise
+                            | Fixture::LogNoise
+                            | Fixture::LogMissingIdentity
+                            | Fixture::LogMixedNoise,
                     )
                 )))
             && self.failure.is_none()
@@ -263,9 +310,13 @@ impl Session {
             self.forced,
             status.is_some(),
         );
+        self.exit_code(status)
+    }
+
+    fn exit_code(&self, status: Option<ExitStatus>) -> ExitCode {
         if status.is_none() {
             ExitCode::from(2)
-        } else if success {
+        } else if self.complete(status) {
             ExitCode::SUCCESS
         } else {
             ExitCode::FAILURE
@@ -277,6 +328,33 @@ impl Session {
 mod tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn an_unconfirmed_exit_is_distinct_from_a_successful_kill_request() {
+        let (input, _) = mpsc::channel();
+        let mut session = Session::new(Action::Run, input, None);
+        session.fail(Failure::StorageEvent(51));
+        for forced in [false, true] {
+            session.forced = forced;
+            assert_eq!(session.exit_code(None), ExitCode::from(2));
+            assert_eq!(
+                session.exit_code(Some(ExitStatus::default())),
+                ExitCode::FAILURE
+            );
+            assert_eq!(session.failure, Some(Failure::StorageEvent(51)));
+        }
+    }
+
+    #[test]
+    fn missing_terminal_record_is_latched_before_later_source_loss() {
+        let (input, _) = mpsc::channel();
+        let mut session = Session::new(Action::Run, input, None);
+        session.handle(Event::Closed);
+        let grace = session.deadline;
+        session.fail(Failure::EventSourceLost);
+        assert_eq!(session.failure, Some(Failure::ChildExit));
+        assert_eq!(session.deadline, grace);
+    }
 
     #[test]
     fn late_success_and_further_events_cannot_reset_either_deadline() {

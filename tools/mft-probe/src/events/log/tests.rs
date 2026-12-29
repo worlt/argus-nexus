@@ -178,3 +178,152 @@ fn live_strict_subscription_polls_repeatedly() {
         }
     }
 }
+
+#[test]
+fn provider_templates_distinguish_uncorrected_damage_from_repair() {
+    for (provider, id, name) in [
+        ("Ntfs", 55, "DriveName"),
+        ("Ntfs", 131, "VolumeId"),
+        ("Microsoft-Windows-Ntfs", 7, "VolumeName"),
+        ("Microsoft-Windows-Ntfs", 140, "VolumeId"),
+        ("Microsoft-Windows-Ntfs", 143, "VolumeName"),
+        ("Microsoft-Windows-Ntfs", 144, "VolumeName"),
+        ("Microsoft-Windows-Ntfs", 150, "VolumeName"),
+        ("Microsoft-Windows-Ntfs", 162, "VolumeId"),
+        ("Microsoft-Windows-Ntfs", 163, "VolumeId"),
+        ("Microsoft-Windows-Ntfs", 211, "VolumeId"),
+    ] {
+        let fields = format!(r#"<Data Name="{name}">q:</Data><Data Name="VolumeLabel">R:</Data>"#);
+        let xml = event(provider, id, &fields);
+        assert_eq!(
+            decode(&xml, Target::Drive(b'Q')),
+            Ok(SourceEvent::WindowsFault(id))
+        );
+        assert_eq!(
+            decode(&xml, Target::Drive(b'R')),
+            Ok(SourceEvent::Unrelated)
+        );
+    }
+    for (provider, id) in [("Ntfs", 130), ("Microsoft-Windows-Ntfs", 210)] {
+        let fields = r#"<Data Name="VolumeId">q:</Data>"#;
+        assert_eq!(
+            decode(&event(provider, id, fields), Target::Drive(b'Q')),
+            Ok(SourceEvent::Unrelated)
+        );
+    }
+}
+
+#[test]
+fn classic_insertion_strings_are_scoped_and_never_create_aliases() {
+    let volume = r"<Data>\Device\HarddiskVolume81</Data>";
+    let drive = r"<Data>q:\</Data>";
+    for data in [volume, drive] {
+        let target = if data == volume {
+            Target::Volume(81)
+        } else {
+            Target::Drive(b'Q')
+        };
+        assert_eq!(
+            decode(&event("Ntfs", 57, data), target),
+            Ok(SourceEvent::WindowsFault(57))
+        );
+        assert_eq!(
+            decode(&event("disk", 51, data), target),
+            Ok(SourceEvent::Unrelated)
+        );
+        assert_eq!(
+            decode(&event("Microsoft-Windows-Ntfs", 140, data), target),
+            Ok(SourceEvent::Unrelated)
+        );
+    }
+    for data in [
+        r#"<Data Name="VolumeName">Q:\folder</Data>"#,
+        r#"<Data Name="VolumeName">\\?\Volume{00000000-0000-0000-0000-000000000000}\</Data>"#,
+        r#"<Data Name="VolumeId">Q:</Data><Data Name="DriveName">R:</Data>"#,
+        r#"<Data Name="DeviceName">\Device\HarddiskVolume81</Data><Data Name="VolumeName">\Device\HarddiskVolume8</Data>"#,
+    ] {
+        for target in [
+            Target::Drive(b'Q'),
+            Target::Drive(b'R'),
+            Target::Volume(8),
+            Target::Volume(81),
+        ] {
+            assert_eq!(
+                decode(&event("Ntfs", 55, data), target),
+                Ok(SourceEvent::Unrelated)
+            );
+        }
+    }
+}
+
+#[test]
+fn only_scalar_identity_fields_in_the_template_can_match() {
+    for body in [
+        r#"<EventData><Data Name="DiskNumber">8</Data><Data>\Device\Harddisk80\DR8</Data></EventData>"#,
+        r#"<EventData><Data Name="DiskNumber">8<x/>0</Data></EventData>"#,
+        r#"<EventData><Data Name="DiskNumber">8<!--split-->0</Data></EventData>"#,
+        r#"<EventData><Message><Data>\Device\Harddisk8\DR1</Data></Message></EventData>"#,
+        r#"<UserData><Message><DiskNumber>8</DiskNumber></Message></UserData>"#,
+        r#"<UserData><DiskError><FileName><DiskNumber>8</DiskNumber></FileName></DiskError></UserData>"#,
+        r#"<UserData><DiskError><Data>\Device\Harddisk8\DR42</Data></DiskError></UserData>"#,
+        r#"<UserData><DiskError><DiskNumber>80</DiskNumber><DiskNumber>8</DiskNumber></DiskError></UserData>"#,
+        r#"<EventData><Data>8</Data><Data Name="DeviceName">\Device\Harddisk80\DR8</Data></EventData>"#,
+    ] {
+        let xml = event("disk", 51, "").replace("<EventData></EventData>", body);
+        assert_eq!(
+            decode(&xml, Target::Disk(8)),
+            Ok(SourceEvent::Unrelated),
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn prefixed_userdata_and_classic_fields_can_identify_the_same_target() {
+    for body in [
+        r#"<UserData><d:DiskError xmlns:d="urn:test"><d:Data Name="DiskNumber">8</d:Data></d:DiskError></UserData>"#,
+        r#"<UserData><DiskNumber>8</DiskNumber></UserData>"#,
+        r#"<EventData><Data Name="DeviceName">\DEVICE\Harddisk8\DR81</Data><Data Name="DiskNumber">8</Data></EventData>"#,
+    ] {
+        let xml = event("disk", 51, "").replace("<EventData></EventData>", body);
+        assert_eq!(
+            decode(&xml, Target::Disk(8)),
+            Ok(SourceEvent::WindowsFault(51))
+        );
+    }
+}
+
+#[test]
+fn ntstatus_zero_is_exact_and_applies_to_the_correct_template_only() {
+    for (id, field) in [(140, "Error"), (150, "FailureStatus")] {
+        for zero in ["0", " 0X00000000 ", "00000000000"] {
+            let data =
+                format!(r#"<Data Name="{field}">{zero}</Data><Data Name="VolumeName">Q:</Data>"#);
+            let xml = event("Microsoft-Windows-Ntfs", id, &data);
+            assert_eq!(
+                decode(&xml, Target::Drive(b'Q')),
+                Ok(SourceEvent::Unrelated)
+            );
+        }
+        let data = format!(
+            r#"<Data Name="VolumeName">Q:</Data><Data Name="{field}">0xc0000185</Data><Data Name="WorkerStatus">0</Data>"#
+        );
+        let xml = event("Microsoft-Windows-Ntfs", id, &data);
+        assert_eq!(
+            decode(&xml, Target::Drive(b'Q')),
+            Ok(SourceEvent::WindowsFault(id))
+        );
+    }
+}
+
+#[test]
+fn ambiguous_system_metadata_fails_closed() {
+    let xml = event("disk", 51, r#"<Data Name="DiskNumber">8</Data>"#);
+    for invalid in [
+        xml.replace("</System>", "<EventID>7</EventID></System>"),
+        xml.replace("</System>", "</System><System/>"),
+        xml.replace("51</EventID>", "51<x/>1</EventID>"),
+    ] {
+        assert_eq!(decode(&invalid, Target::Disk(8)), Err(()));
+    }
+}

@@ -1,9 +1,11 @@
-use super::SourceEvent;
+use roxmltree::Node;
+
+use super::{SourceEvent, Target};
 use crate::Failure;
 
 const DISK: &[u16] = &[7, 11, 15, 51, 153, 157];
-const NTFS: &[u16] = &[7, 140, 150, 162, 163];
-const CLASSIC_NTFS: &[u16] = &[55, 57, 137];
+const NTFS: &[u16] = &[7, 140, 143, 144, 150, 162, 163, 211];
+const CLASSIC_NTFS: &[u16] = &[55, 57, 131, 137];
 const PROVIDERS: &[(&str, &[u16])] = &[
     ("disk", DISK),
     ("Microsoft-Windows-Ntfs", NTFS),
@@ -37,15 +39,6 @@ pub(super) fn query() -> String {
     xml
 }
 
-// These identifiers are only compared with event fields. Never resolve aliases
-// through a device, mount point, volume, registry, or authorization service.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Target {
-    Disk(u32),
-    Volume(u32),
-    Drive(u8),
-}
-
 fn number(s: &str) -> Option<u32> {
     if s.len() > 10 || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -67,33 +60,80 @@ impl Target {
         .ok_or(Failure::Arguments)
     }
 
-    fn matches(self, name: Option<&str>, value: &str) -> bool {
+    // Parse only the requested kind, including a *different* ID so that a
+    // contradictory pair cannot match either target by field order.
+    fn identity(self, name: Option<&str>, value: &str) -> Option<Self> {
         match self {
-            Self::Disk(n) if name == Some("DiskNumber") => number(value) == Some(n),
-            Self::Disk(n) if matches!(name, None | Some("DeviceName")) => {
+            Self::Disk(_) if name == Some("DiskNumber") => number(value).map(Self::Disk),
+            Self::Disk(_) if matches!(name, None | Some("DeviceName")) => {
                 let value = value.to_ascii_lowercase();
-                let Some((disk, instance)) = value
-                    .strip_prefix(r"\device\harddisk")
-                    .and_then(|s| s.split_once(r"\dr"))
-                else {
-                    return false;
-                };
-                number(disk) == Some(n) && number(instance).is_some()
+                let (disk, instance) = value
+                    .strip_prefix(r"\device\harddisk")?
+                    .split_once(r"\dr")?;
+                number(instance)?;
+                number(disk).map(Self::Disk)
             }
-            Self::Volume(n)
+            Self::Volume(_)
                 if matches!(name, None | Some("DeviceName" | "VolumeName" | "VolumeId")) =>
             {
-                value.eq_ignore_ascii_case(&format!(r"\Device\HarddiskVolume{n}"))
+                number(
+                    value
+                        .to_ascii_lowercase()
+                        .strip_prefix(r"\device\harddiskvolume")?,
+                )
+                .map(Self::Volume)
             }
-            Self::Drive(letter)
+            Self::Drive(_)
                 if matches!(name, None | Some("DriveName" | "VolumeName" | "VolumeId")) =>
             {
                 let drive = value.strip_suffix('\\').unwrap_or(value);
-                drive.as_bytes().eq_ignore_ascii_case(&[letter, b':'])
+                match drive.as_bytes() {
+                    [letter, b':'] if letter.is_ascii_alphabetic() => {
+                        Some(Self::Drive(letter.to_ascii_uppercase()))
+                    }
+                    _ => None,
+                }
             }
-            _ => false,
+            _ => None,
         }
     }
+}
+
+fn unique<'a, 'input>(node: Node<'a, 'input>, name: &str) -> Result<Node<'a, 'input>, ()> {
+    let mut fields = node.children().filter(|n| n.has_tag_name(name));
+    let field = fields.next().ok_or(())?;
+    if fields.next().is_some() || field.tag_name().namespace() != node.tag_name().namespace() {
+        return Err(());
+    }
+    Ok(field)
+}
+
+// Node::text alone would accept the prefix of a value split by markup.
+fn scalar<'a>(node: Node<'a, '_>) -> Option<&'a str> {
+    let text = node.first_child()?;
+    if text.next_sibling().is_some() || !text.is_text() {
+        return None;
+    }
+    text.text()
+}
+
+fn field_name<'a>(node: Node<'a, '_>, user: bool) -> Option<&'a str> {
+    if node.has_tag_name("Data") {
+        node.attribute("Name")
+    } else if user && USERDATA_FIELDS.contains(&node.tag_name().name()) {
+        Some(node.tag_name().name())
+    } else {
+        None
+    }
+}
+
+fn zero_status(value: &str) -> bool {
+    let value = value.trim();
+    let digits = value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+        .unwrap_or(value);
+    !digits.is_empty() && digits.bytes().all(|b| b == b'0')
 }
 
 pub(super) fn decode(xml: &str, target: Target) -> Result<SourceEvent, ()> {
@@ -102,19 +142,12 @@ pub(super) fn decode(xml: &str, target: Target) -> Result<SourceEvent, ()> {
     if !root.has_tag_name("Event") {
         return Err(());
     }
-    let system = root
-        .children()
-        .find(|n| n.has_tag_name("System"))
-        .ok_or(())?;
-    let field = |name: &str| system.children().find(|n| n.has_tag_name(name)).ok_or(());
-    let provider = field("Provider")?.attribute("Name").ok_or(())?;
-    let id: u16 = field("EventID")?
-        .text()
-        .ok_or(())?
-        .parse()
-        .map_err(|_| ())?;
-    let level: u8 = field("Level")?.text().ok_or(())?.parse().map_err(|_| ())?;
-    if field("Channel")?.text() != Some("System")
+    let system = unique(root, "System")?;
+    let field = |name: &str| scalar(unique(system, name)?).ok_or(());
+    let provider = unique(system, "Provider")?.attribute("Name").ok_or(())?;
+    let id: u16 = field("EventID")?.parse().map_err(|_| ())?;
+    let level: u8 = field("Level")?.parse().map_err(|_| ())?;
+    if field("Channel")? != "System"
         || !(1..=3).contains(&level)
         || !PROVIDERS
             .iter()
@@ -122,44 +155,56 @@ pub(super) fn decode(xml: &str, target: Target) -> Result<SourceEvent, ()> {
     {
         return Ok(SourceEvent::Unrelated);
     }
-    // Classic disk and Ntfs records can have unnamed insertion strings.
-    // Do not search the localized message, binary payload, or arbitrary paths.
+    // Only classic providers may supply unnamed insertion strings. Never
+    // interpret a bare number, localized message or binary data as an ID.
+    let classic = match target {
+        Target::Disk(_) => provider == "disk",
+        Target::Volume(_) | Target::Drive(_) => provider == "Ntfs" && matches!(id, 55 | 57 | 137),
+    };
     let mut matched = false;
     for section in root
         .children()
         .filter(|n| n.has_tag_name("EventData") || n.has_tag_name("UserData"))
     {
-        for data in section.descendants().filter(|n| n.is_element()) {
-            let name = if data.has_tag_name("Data") {
-                // Unnamed insertion strings are a classic EventData shape.
-                // UserData must identify the value through an explicit field.
-                if section.has_tag_name("EventData") || data.attribute("Name").is_some() {
-                    Some(data.attribute("Name"))
-                } else {
-                    None
-                }
-            } else if section.has_tag_name("UserData")
-                && USERDATA_FIELDS.contains(&data.tag_name().name())
-            {
-                Some(Some(data.tag_name().name()))
-            } else {
-                None
-            };
-            let Some(name) = name else { continue };
-            let value = data.text().unwrap_or_default();
+        let user = section.has_tag_name("UserData");
+        if section.tag_name().namespace() != root.tag_name().namespace() {
+            continue;
+        }
+        // EventData has direct Data children. UserData may have a namespaced
+        // template wrapper, but its fields must themselves be scalar leaves.
+        let wrapped = section
+            .children()
+            .filter(|n| {
+                user && n.is_element()
+                    && !matches!(
+                        n.tag_name().name(),
+                        "Message" | "FileName" | "Binary" | "RenderingInfo" | "Data"
+                    )
+                    && !USERDATA_FIELDS.contains(&n.tag_name().name())
+            })
+            .flat_map(|n| n.children());
+        for data in section.children().chain(wrapped).filter(|n| n.is_element()) {
+            let name = field_name(data, user);
+            if !user && data.tag_name().namespace() != section.tag_name().namespace() {
+                continue;
+            }
+            if name.is_none() && (user || !classic || !data.has_tag_name("Data")) {
+                continue;
+            }
+            let Some(value) = scalar(data) else { continue };
             if matches!(
                 (id, name),
                 (140, Some("Error")) | (150, Some("FailureStatus"))
-            ) && number(
-                value
-                    .strip_prefix("0x")
-                    .or_else(|| value.strip_prefix("0X"))
-                    .unwrap_or(value),
-            ) == Some(0)
+            ) && zero_status(value)
             {
                 return Ok(SourceEvent::Unrelated);
             }
-            matched |= target.matches(name, value);
+            if let Some(identity) = target.identity(name, value) {
+                if identity != target {
+                    return Ok(SourceEvent::Unrelated);
+                }
+                matched = true;
+            }
         }
     }
     Ok(if matched {

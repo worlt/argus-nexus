@@ -1,4 +1,4 @@
-use crate::Failure;
+use crate::{Failure, identity::Binding};
 
 const CHUNK: u64 = 4 << 20;
 // Bound the size of the offline plan even for malformed synthetic maps.
@@ -13,7 +13,7 @@ pub struct Run {
 
 #[derive(Clone, Copy)]
 pub struct Layout {
-    pub volume: u128,
+    pub binding: Binding,
     pub cluster: u64,
     pub record: usize,
     pub valid: u64,

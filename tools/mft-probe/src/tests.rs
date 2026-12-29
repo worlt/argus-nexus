@@ -1,7 +1,8 @@
 use super::{
     Failure,
+    identity::{Access, Binding, Target},
     plan::{Layout, Plan, Run},
-    probe::{Access, Reader, Stats},
+    probe::{Reader, Stats},
     watch::{self, Monitor, Probe},
 };
 use std::{
@@ -14,7 +15,10 @@ use std::{
 };
 
 const WAIT: Duration = Duration::from_secs(5);
-const ID: u128 = (1 << 80) + 7;
+const ID: Binding = Binding {
+    volume: (1 << 80) + 7,
+    target: Target::Volume(81),
+};
 
 fn watch() -> (Monitor, Probe) {
     let (monitor, probe) = watch::watch();
@@ -32,7 +36,7 @@ fn fragmented(n: u64) -> Plan {
         .collect();
     Plan::new(
         Layout {
-            volume: ID,
+            binding: ID,
             cluster: 1024,
             record: 1024,
             valid: n * 1024,
@@ -49,7 +53,7 @@ type Unopened = Fake<fn(u64, &mut [u8]) -> Result<usize, u32>>;
 impl<F: FnMut(u64, &mut [u8]) -> Result<usize, u32>> Reader for Fake<F> {
     fn access(&self) -> Access {
         Access {
-            volume: ID,
+            observed: Some(ID),
             granted: true,
         }
     }
@@ -186,7 +190,7 @@ fn cleanup_cannot_mask_a_read_failure() {
     impl Reader for ReaderWithCleanup<'_> {
         fn access(&self) -> Access {
             Access {
-                volume: ID,
+                observed: Some(ID),
                 granted: true,
             }
         }
@@ -238,7 +242,7 @@ fn cancellation_during_a_short_read_stops_before_retry() {
 fn parallel_short_reads_match_serial_reference_with_nonstandard_records() {
     let blocks = 97;
     let layout = Layout {
-        volume: ID,
+        binding: ID,
         cluster: 8192,
         record: 2048,
         valid: blocks * 8192 - 2048,
@@ -321,7 +325,11 @@ fn revoked_grant_or_changed_identity_blocks_the_next_read() {
         fn access(&self) -> Access {
             Access {
                 granted: !self.revoked || self.reads == 0,
-                volume: if self.reads == 0 { ID } else { 7 },
+                observed: Some(if self.reads == 0 {
+                    ID
+                } else {
+                    Binding { volume: 7, ..ID }
+                }),
             }
         }
         fn read_at(&mut self, _: u64, _: &mut [u8]) -> Result<usize, u32> {
@@ -338,6 +346,65 @@ fn revoked_grant_or_changed_identity_blocks_the_next_read() {
             |_| Ok(Changing { reads: 0, revoked }),
             |_| {},
         );
+        assert_eq!(result, Err(expected));
+    }
+}
+
+#[test]
+fn the_last_full_read_is_discarded_on_revoke_lost_binding_or_target_change() {
+    struct Changed {
+        read: bool,
+        granted: bool,
+        after: Option<Binding>,
+    }
+    impl Reader for Changed {
+        fn access(&self) -> Access {
+            Access {
+                granted: !self.read || self.granted,
+                observed: if self.read { self.after } else { Some(ID) },
+            }
+        }
+
+        fn read_at(&mut self, _: u64, buf: &mut [u8]) -> Result<usize, u32> {
+            self.read = true;
+            Ok(buf.len())
+        }
+    }
+    for (granted, after, expected) in [
+        (false, Some(ID), Failure::Denied),
+        (true, None, Failure::WrongVolume),
+        (
+            true,
+            Some(Binding {
+                target: Target::Disk(81),
+                ..ID
+            }),
+            Failure::WrongVolume,
+        ),
+        (
+            true,
+            Some(Binding {
+                target: Target::Volume(82),
+                ..ID
+            }),
+            Failure::WrongVolume,
+        ),
+    ] {
+        let (_monitor, probe) = watch();
+        let mut notice = None;
+        let result = probe.run(
+            &fragmented(1),
+            1,
+            |_| {
+                Ok(Changed {
+                    read: false,
+                    granted,
+                    after,
+                })
+            },
+            |reason| notice = Some(reason),
+        );
+        assert_eq!(notice, Some(expected));
         assert_eq!(result, Err(expected));
     }
 }
@@ -435,7 +502,7 @@ fn external_stop_joins_all_in_flight_readers_and_discards_partial_success() {
     impl Reader for Held<'_> {
         fn access(&self) -> Access {
             Access {
-                volume: ID,
+                observed: Some(ID),
                 granted: true,
             }
         }

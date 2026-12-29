@@ -9,14 +9,10 @@ use std::{
 
 use crate::{
     Failure,
+    identity::Access,
     plan::Plan,
     watch::{Control, Probe},
 };
-
-pub struct Access {
-    pub volume: u128,
-    pub granted: bool,
-}
 
 pub trait Reader {
     fn access(&self) -> Access;
@@ -94,24 +90,13 @@ impl Probe {
     }
 }
 
-fn verify(reader: &impl Reader, plan: &Plan) -> Result<(), Failure> {
-    let access = reader.access();
-    if !access.granted {
-        return Err(Failure::Denied);
-    }
-    if access.volume != plan.layout.volume {
-        return Err(Failure::WrongVolume);
-    }
-    Ok(())
-}
-
 fn read_blocks(
     reader: &mut impl Reader,
     plan: &Plan,
     next: &AtomicUsize,
     control: &Control,
 ) -> Result<Stats, Failure> {
-    verify(reader, plan)?;
+    reader.access().verify(plan.layout.binding)?;
     let mut stats = Stats::default();
     let mut buffer = Vec::new();
     loop {
@@ -123,7 +108,7 @@ fn read_blocks(
         let mut filled = 0;
         while filled < block.len {
             control.check()?;
-            verify(reader, plan)?;
+            reader.access().verify(plan.layout.binding)?;
             control.check()?;
             let count = reader
                 .read_at(block.physical + filled as u64, &mut buffer[filled..])
@@ -134,6 +119,10 @@ fn read_blocks(
             if count > block.len - filled {
                 return Err(Failure::InvalidRead);
             }
+            // A revoke or rebind during the very last read must also invalidate
+            // the result. No bytes are counted before the post-read check.
+            control.check()?;
+            reader.access().verify(plan.layout.binding)?;
             filled += count;
         }
         control.check()?;

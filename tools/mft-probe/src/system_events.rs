@@ -5,6 +5,7 @@ use std::{
     io,
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     ptr::null,
+    time::{Duration, Instant},
 };
 
 use windows_sys::{
@@ -38,8 +39,11 @@ pub struct Subscription {
     channel: EventHandle,
     signal: OwnedHandle,
     drained: bool,
+    checked: Instant,
     buffer: Vec<u16>,
 }
+
+const POLL_MS: u32 = 40;
 
 impl Subscription {
     pub fn open(query: &str) -> io::Result<Self> {
@@ -78,13 +82,18 @@ impl Subscription {
         if subscription == 0 {
             return Err(io::Error::last_os_error());
         }
-        Ok(Self {
+        let source = Self {
             subscription: EventHandle(subscription),
             channel,
             signal,
-            drained: false,
+            // Future-only subscriptions have no backlog. Consume the signal
+            // before the first EvtNext, just as after every other empty batch.
+            drained: origin == EvtSubscribeToFutureEvents,
+            checked: Instant::now(),
             buffer: vec![0; 128 * 1024],
-        })
+        };
+        source.check_status()?;
+        Ok(source)
     }
 
     fn check_status(&self) -> io::Result<()> {
@@ -118,6 +127,9 @@ impl Subscription {
         {
             return Err(io::Error::last_os_error());
         }
+        if !(size_of::<EVT_VARIANT>()..=size_of_val(&buffer)).contains(&(used as usize)) {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
         let status = &buffer[0];
         if status.Type != EVT_VARIANT_TYPE_ARRAY | EvtVarTypeUInt32 as u32 || status.Count == 0 {
             return Err(io::ErrorKind::InvalidData.into());
@@ -125,10 +137,11 @@ impl Subscription {
         // SAFETY: The tag above selects the DWORD array member.
         let ptr = unsafe { status.Anonymous.UInt32Arr };
         let count = status.Count as usize;
-        let range = buffer.as_ptr_range();
+        let start = buffer.as_ptr().addr();
+        let end = start + used as usize;
         if !ptr.is_aligned()
-            || ptr.addr() < range.start.addr()
-            || count > range.end.addr().saturating_sub(ptr.addr()) / size_of::<u32>()
+            || ptr.addr() < start + size_of::<EVT_VARIANT>()
+            || count > end.saturating_sub(ptr.addr()) / size_of::<u32>()
         {
             return Err(io::ErrorKind::InvalidData.into());
         }
@@ -142,14 +155,21 @@ impl Subscription {
     }
 
     pub fn next_xml(&mut self) -> io::Result<Option<String>> {
+        // A busy channel may never hit an empty batch. Successful rendering
+        // alone cannot vouch for the subscription status of every selector.
+        if self.checked.elapsed() >= Duration::from_millis(POLL_MS.into()) {
+            self.check_status()?;
+            self.checked = Instant::now();
+        }
         // Once drained, another EvtNext before notification is an invalid
         // operation. Verify subscription status while waiting on a quiet log.
         if self.drained {
             // SAFETY: The signal is live and exclusively owned by this subscription.
-            match unsafe { WaitForSingleObject(self.signal.as_raw_handle(), 40) } {
+            match unsafe { WaitForSingleObject(self.signal.as_raw_handle(), POLL_MS) } {
                 WAIT_OBJECT_0 => {}
                 WAIT_TIMEOUT => {
                     self.check_status()?;
+                    self.checked = Instant::now();
                     return Ok(None);
                 }
                 _ => return Err(io::Error::last_os_error()),
@@ -165,15 +185,19 @@ impl Subscription {
                 Some(ERROR_NO_MORE_ITEMS | ERROR_TIMEOUT)
             ) {
                 self.check_status()?;
+                self.checked = Instant::now();
                 self.drained = true;
                 return Ok(None);
             }
             return Err(err);
         }
-        if record == 0 || count != 1 {
+        if record == 0 {
             return Err(io::ErrorKind::InvalidData.into());
         }
         let record = EventHandle(record);
+        if count != 1 {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
         self.drained = false;
         let mut bytes = 0;
         let mut properties = 0;
@@ -193,16 +217,29 @@ impl Subscription {
         if ok == 0 {
             return Err(io::Error::last_os_error());
         }
-        let xml = self
-            .buffer
-            .get(..bytes as usize / 2)
-            .filter(|_| bytes.is_multiple_of(2))
-            .and_then(|s| s.strip_suffix(&[0]))
-            .ok_or(io::ErrorKind::InvalidData)?;
-        String::from_utf16(xml)
-            .map(Some)
-            .map_err(|_| io::ErrorKind::InvalidData.into())
+        rendered_xml(&self.buffer, bytes).map(Some)
     }
+}
+
+fn rendered_xml(buffer: &[u16], bytes: u32) -> io::Result<String> {
+    let xml = buffer
+        .get(..bytes as usize / 2)
+        .filter(|_| bytes.is_multiple_of(2))
+        .and_then(|s| s.strip_suffix(&[0]))
+        .filter(|s| !s.is_empty() && !s.contains(&0))
+        .ok_or(io::ErrorKind::InvalidData)?;
+    String::from_utf16(xml).map_err(|_| io::ErrorKind::InvalidData.into())
+}
+
+#[test]
+fn render_rejects_truncation_invalid_utf16_and_hidden_suffixes() {
+    let buf = [65, 0, 66, 0];
+    assert_eq!(rendered_xml(&buf, 4).unwrap(), "A");
+    for bytes in [0, 2, 3, 5, 6, 8, 10] {
+        assert!(rendered_xml(&buf, bytes).is_err());
+    }
+    assert!(rendered_xml(&[0], 2).is_err());
+    assert!(rendered_xml(&[0xD800, 0], 4).is_err());
 }
 
 #[test]

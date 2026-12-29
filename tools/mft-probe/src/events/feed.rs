@@ -1,25 +1,26 @@
 use std::{
-    sync::mpsc::{self, Receiver, Sender, TryRecvError},
+    sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError},
     thread,
     time::{Duration, Instant},
 };
 
-use super::{SourceEvent, classify, log::Target};
+use super::{SourceEvent, Target, classify};
 use crate::Failure;
 
 const CAPACITY: usize = 8;
-#[cfg(any(windows, test))]
 const START: Duration = Duration::from_secs(2);
 const LEASE: Duration = Duration::from_millis(500);
+// An empty read immediately after worker exit is not a delivery barrier.
+const DRAIN: Duration = Duration::from_millis(200);
 
 enum Message {
     Poll(Instant, Option<SourceEvent>),
-    Finished,
+    Finished(Instant),
 }
 
 pub struct Feed {
     rx: Receiver<Message>,
-    finish: Sender<()>,
+    finish: Sender<Instant>,
     due: Instant,
 }
 
@@ -30,26 +31,27 @@ impl Feed {
         open: impl FnOnce() -> Result<F, ()> + Send + 'static,
     ) -> Result<Self, Failure>
     where
-        F: FnMut() -> Result<Option<SourceEvent>, ()>,
+        F: FnMut(bool) -> Result<Option<SourceEvent>, ()>,
     {
         let (tx, rx) = mpsc::sync_channel(CAPACITY);
         let (finish, request) = mpsc::channel();
         thread::Builder::new()
             .spawn(move || {
                 let Ok(mut next) = open() else { return };
-                let mut finishing = false;
+                let mut final_check = None;
                 loop {
-                    if !finishing {
-                        match request.try_recv() {
-                            Ok(()) => finishing = true,
-                            Err(TryRecvError::Disconnected) => return,
-                            Err(TryRecvError::Empty) => {}
-                        }
+                    match request.try_recv() {
+                        Ok(at) => final_check = Some(at),
+                        Err(TryRecvError::Disconnected) => return,
+                        Err(TryRecvError::Empty) => {}
                     }
-                    let Ok(event) = next() else { return };
-                    if finishing && event.is_none() {
+                    let final_poll = final_check.is_some_and(|at| Instant::now() >= at);
+                    let Ok(event) = next(final_check.is_some()) else {
+                        return;
+                    };
+                    if final_poll && event.is_none() {
                         drop(next);
-                        let _ = tx.send(Message::Finished);
+                        let _ = tx.send(Message::Finished(Instant::now()));
                         return;
                     }
                     if tx.send(Message::Poll(Instant::now(), event)).is_err() {
@@ -72,7 +74,7 @@ impl Feed {
         let feed = Self::spawn(move || {
             let mut subscription =
                 system_events::Subscription::open(&log::query()).map_err(|_| ())?;
-            Ok(move || {
+            Ok(move |_| {
                 subscription
                     .next_xml()
                     .map_err(|_| ())?
@@ -89,16 +91,29 @@ impl Feed {
         Err(Failure::EventSourceLost)
     }
 
-    // Require a successful check (even on an idle log) before spawning a worker.
-    #[cfg(any(windows, test))]
-    fn ready(mut self) -> Result<Self, Failure> {
-        self.due = Instant::now() + START;
-        let message = self
-            .rx
-            .recv_timeout(START)
-            .map_err(|_| Failure::EventSourceLost)?;
-        self.accept(message)?;
-        Ok(self)
+    // Reach an idle check before starting the worker: unrelated records at
+    // the front of the queue must not hide an already pending target fault.
+    pub(super) fn ready(mut self) -> Result<Self, Failure> {
+        let end = Instant::now() + START;
+        self.due = end;
+        loop {
+            let deadline = end.min(self.due);
+            let left = deadline
+                .checked_duration_since(Instant::now())
+                .ok_or(Failure::EventSourceLost)?;
+            let message = self
+                .rx
+                .recv_timeout(left)
+                .map_err(|_| Failure::EventSourceLost)?;
+            let idle = matches!(message, Message::Poll(_, None));
+            self.accept(message)?;
+            if Instant::now() >= end.min(self.due) {
+                return Err(Failure::EventSourceLost);
+            }
+            if idle {
+                return Ok(self);
+            }
+        }
     }
 
     fn accept(&mut self, message: Message) -> Result<(), Failure> {
@@ -133,22 +148,35 @@ impl Feed {
 
     // Only wait after confirmed worker exit. A queued fault wins over source
     // disconnection, and a final healthy idle check is required for success.
-    pub fn finish(mut self) -> Result<(), Failure> {
-        let _ = self.finish.send(());
-        let end = Instant::now() + LEASE;
+    pub fn finish(mut self, cancelled: impl Fn() -> bool) -> Result<(), Failure> {
+        let start = Instant::now();
+        let end = start + LEASE;
+        // If the request fails, still read any fault preceding disconnection.
+        let _ = self.finish.send(start + DRAIN);
         loop {
-            let left = end
-                .min(self.due)
+            if cancelled() {
+                return Err(Failure::Cancelled);
+            }
+            let deadline = end.min(self.due);
+            let left = deadline
                 .checked_duration_since(Instant::now())
                 .ok_or(Failure::EventSourceLost)?;
-            let message = self
-                .rx
-                .recv_timeout(left)
-                .map_err(|_| Failure::EventSourceLost)?;
-            if matches!(message, Message::Finished) {
-                return Ok(());
+            let received = self.rx.recv_timeout(left.min(Duration::from_millis(10)));
+            if Instant::now() >= deadline {
+                return Err(Failure::EventSourceLost);
             }
-            self.accept(message)?;
+            match received {
+                Ok(Message::Finished(at)) if at >= start + DRAIN && at < deadline => {
+                    return if cancelled() {
+                        Err(Failure::Cancelled)
+                    } else {
+                        Ok(())
+                    };
+                }
+                Ok(message) => self.accept(message)?,
+                Err(RecvTimeoutError::Timeout) => continue,
+                Err(RecvTimeoutError::Disconnected) => return Err(Failure::EventSourceLost),
+            }
         }
     }
 }
@@ -159,18 +187,50 @@ mod tests {
 
     #[test]
     fn setup_or_first_poll_failure_never_grants_readiness() {
-        let unopened = Feed::spawn::<fn() -> Result<Option<SourceEvent>, ()>>(|| Err(())).unwrap();
-        let broken = Feed::spawn(|| Ok(|| Err(()))).unwrap();
+        let unopened =
+            Feed::spawn::<fn(bool) -> Result<Option<SourceEvent>, ()>>(|| Err(())).unwrap();
+        let broken = Feed::spawn(|| Ok(|_| Err(()))).unwrap();
         for feed in [unopened, broken] {
             assert_eq!(feed.ready().err(), Some(Failure::EventSourceLost));
         }
-        let fault = Feed::spawn(|| Ok(|| Ok(Some(SourceEvent::WindowsFault(7))))).unwrap();
+        let fault = Feed::spawn(|| Ok(|_| Ok(Some(SourceEvent::WindowsFault(7))))).unwrap();
         assert_eq!(fault.ready().err(), Some(Failure::StorageEvent(7)));
     }
 
     #[test]
+    fn setup_drains_multiple_batches_before_granting_readiness() {
+        let feed = Feed::spawn(|| {
+            let mut remaining = 3 * CAPACITY;
+            Ok(move |_| {
+                if remaining == 0 {
+                    return Ok(Some(SourceEvent::WindowsFault(157)));
+                }
+                remaining -= 1;
+                Ok(Some(SourceEvent::Unrelated))
+            })
+        })
+        .unwrap();
+        assert_eq!(feed.ready().err(), Some(Failure::StorageEvent(157)));
+    }
+
+    #[test]
+    fn a_stalled_subscription_cannot_grant_readiness() {
+        let (_hold, wait) = mpsc::channel::<()>();
+        let feed = Feed::spawn(move || {
+            Ok(move |_| {
+                let _ = wait.recv();
+                Ok(None)
+            })
+        })
+        .unwrap();
+        let start = Instant::now();
+        assert_eq!(feed.ready().err(), Some(Failure::EventSourceLost));
+        assert!(start.elapsed() >= START);
+    }
+
+    #[test]
     fn a_late_health_report_cannot_rearm_an_expired_feed() {
-        let mut feed = Feed::spawn(|| Ok(|| Ok(None))).unwrap();
+        let mut feed = Feed::spawn(|| Ok(|_| Ok(None))).unwrap();
         let late = Message::Poll(feed.due, None);
         assert_eq!(feed.accept(late), Err(Failure::EventSourceLost));
     }
@@ -186,47 +246,46 @@ mod tests {
         ] {
             let feed = Feed::spawn(move || {
                 let mut stream = [Ok(None), event].into_iter();
-                Ok(move || stream.next().unwrap_or(Err(())))
+                Ok(move |_| stream.next().unwrap_or(Err(())))
             })
             .unwrap()
             .ready()
             .unwrap();
-            assert_eq!(feed.finish(), Err(expected));
+            assert_eq!(feed.finish(|| false), Err(expected));
         }
     }
 
     #[test]
-    fn final_check_processes_a_fault_delayed_after_shutdown_was_requested() {
-        let (started, wait) = mpsc::channel();
-        let (release, resume) = mpsc::channel();
-        let feed = Feed::spawn(move || {
-            let mut step = 0;
-            Ok(move || {
-                step += 1;
-                match step {
-                    1 => Ok(None),
-                    2 => {
-                        started.send(()).unwrap();
-                        resume.recv().unwrap();
-                        Ok(Some(SourceEvent::WindowsFault(51)))
+    fn empty_polls_after_exit_do_not_mask_a_delayed_fault_or_source_failure() {
+        for (result, expected) in [
+            (
+                Ok(Some(SourceEvent::WindowsFault(51))),
+                Failure::StorageEvent(51),
+            ),
+            (Err(()), Failure::EventSourceLost),
+        ] {
+            let feed = Feed::spawn(move || {
+                let mut idle = 0;
+                Ok(move |finishing| {
+                    if finishing {
+                        idle += 1;
+                        if idle == 3 {
+                            return result;
+                        }
                     }
-                    _ => Ok(None),
-                }
+                    Ok(None)
+                })
             })
-        })
-        .unwrap()
-        .ready()
-        .unwrap();
-        wait.recv_timeout(Duration::from_secs(1)).unwrap();
-        let result = thread::spawn(move || feed.finish());
-        thread::sleep(Duration::from_millis(20));
-        release.send(()).unwrap();
-        assert_eq!(result.join().unwrap(), Err(Failure::StorageEvent(51)));
+            .unwrap()
+            .ready()
+            .unwrap();
+            assert_eq!(feed.finish(|| false), Err(expected));
+        }
     }
 
     #[test]
     fn a_fault_arriving_after_the_health_lease_is_still_fail_safe() {
-        let mut feed = Feed::spawn(|| Ok(|| Ok(None))).unwrap();
+        let mut feed = Feed::spawn(|| Ok(|_| Ok(None))).unwrap();
         let late = Message::Poll(feed.due, Some(SourceEvent::WindowsFault(51)));
         assert_eq!(feed.accept(late), Err(Failure::EventSourceLost));
     }
@@ -235,15 +294,71 @@ mod tests {
     fn idle_polls_renew_health_and_shutdown_closes_the_source() {
         let (tx, closed) = mpsc::channel::<()>();
         let feed = Feed::spawn(move || {
-            Ok(move || {
+            Ok(move |_| {
                 let _keep_alive = &tx;
+                thread::sleep(Duration::from_millis(5));
                 Ok(None)
             })
         })
         .unwrap()
         .ready()
         .unwrap();
-        feed.finish().unwrap();
+        let start = Instant::now();
+        feed.finish(|| false).unwrap();
+        assert!(start.elapsed() >= DRAIN);
         assert_eq!(closed.try_recv(), Err(TryRecvError::Disconnected));
+    }
+
+    #[test]
+    fn final_acknowledgement_cannot_skip_observation_or_extend_health() {
+        for offset in [Duration::ZERO, LEASE] {
+            let (tx, rx) = mpsc::sync_channel(1);
+            let (finish, _request) = mpsc::channel();
+            let start = Instant::now();
+            let feed = Feed {
+                rx,
+                finish,
+                due: start + LEASE,
+            };
+            tx.send(Message::Finished(start + offset)).unwrap();
+            assert_eq!(feed.finish(|| false), Err(Failure::EventSourceLost));
+        }
+    }
+
+    #[test]
+    fn continuous_noise_cannot_extend_the_final_deadline() {
+        let feed = Feed::spawn(|| {
+            Ok(|finishing: bool| {
+                thread::sleep(Duration::from_millis(5));
+                Ok(finishing.then_some(SourceEvent::Unrelated))
+            })
+        })
+        .unwrap()
+        .ready()
+        .unwrap();
+        let start = Instant::now();
+        assert_eq!(feed.finish(|| false), Err(Failure::EventSourceLost));
+        assert!(start.elapsed() < START);
+    }
+
+    #[test]
+    fn cancellation_still_wins_while_waiting_for_the_final_check() {
+        let (tx, rx) = mpsc::channel();
+        let feed = Feed::spawn(move || {
+            Ok(move |finishing| {
+                if finishing {
+                    let _ = tx.send(());
+                }
+                thread::sleep(Duration::from_millis(5));
+                Ok(None)
+            })
+        })
+        .unwrap()
+        .ready()
+        .unwrap();
+        assert_eq!(
+            feed.finish(|| rx.try_recv().is_ok()),
+            Err(Failure::Cancelled)
+        );
     }
 }

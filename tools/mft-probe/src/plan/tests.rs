@@ -2,7 +2,7 @@ use super::*;
 
 const MIB: u64 = 1 << 20;
 const LAYOUT: Layout = Layout {
-    volume: 1,
+    binding: crate::SAMPLE,
     cluster: 4096,
     record: 1024,
     valid: 8 * MIB,

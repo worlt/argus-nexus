@@ -62,8 +62,8 @@ fn receive(input: impl Read, tx: Sender<Event>) {
 pub fn connect(child: &mut Child) -> io::Result<(Sender<u8>, Receiver<Event>)> {
     let (commands, rx) = mpsc::channel();
     let (events, inbox) = mpsc::channel();
-    let mut input = child.stdin.take().unwrap();
-    let output = child.stdout.take().unwrap();
+    let mut input = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
+    let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
     // No pipe reads, writes or joins on the thread enforcing the deadlines.
     thread::Builder::new().spawn(move || {
         for byte in rx {

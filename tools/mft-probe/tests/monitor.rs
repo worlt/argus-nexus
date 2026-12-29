@@ -52,6 +52,14 @@ fn pulses_keep_a_long_running_read_alive_and_results_match() {
     }
 }
 
+#[cfg(windows)]
+#[test]
+#[ignore = "opt-in, read-only System subscription with a synthetic selector and memory worker"]
+fn live_subscription_guards_a_memory_worker_through_final_drain() {
+    let child = spawn(&["monitor", "windows-events", "disk:4294967294"]);
+    assert_eq!(line(child, 0), COMPLETE);
+}
+
 #[test]
 fn stop_reasons_survive_the_process_boundary() {
     for (name, stage, reason, code) in [
@@ -98,6 +106,9 @@ fn rejects_unrecognized_inputs_before_spawning_a_worker() {
         &["monitor", "windows-events"],
         &["monitor", "windows-events", "disk:8 or *"],
         &["monitor", "windows-events", "drive:Q", "extra"],
+        &["monitor", "guard-clean", "disk:8"],
+        &["monitor", "guard-real"],
+        &["--worker", "guard-clean"],
         &["--worker", "windows-events"],
         &["monitor", "hang", "extra"],
         &["hang"],
@@ -128,6 +139,13 @@ fn forced(name: &str, reason: &str, notified: bool) -> Duration {
 #[test]
 fn first_error_starts_grace_without_waiting_for_the_total_timeout() {
     let elapsed = forced("error-hang", "stage=read reason=io code=23", true);
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn supervisor_unwind_still_reaps_its_own_hung_worker() {
+    let elapsed = forced("monitor-panic", "stage=monitor reason=panic code=31", false);
     assert!(elapsed >= Duration::from_millis(400));
     assert!(elapsed < Duration::from_secs(4));
 }
@@ -225,6 +243,71 @@ fn a_delayed_matching_event_is_processed_before_the_feed_is_finished() {
     let elapsed = forced(
         "log-delayed-fault",
         "stage=event reason=storage code=51",
+        true,
+    );
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn preflight_rejects_untrusted_bindings_and_bad_sources_before_worker_launch() {
+    for (name, reason) in [
+        ("guard-denied", "stage=access reason=denied code=5"),
+        ("guard-unbound", "stage=access reason=identity code=1167"),
+        ("guard-mismatch", "stage=access reason=identity code=1167"),
+        ("guard-initial-fault", "stage=event reason=storage code=51"),
+        (
+            "guard-initial-loss",
+            "stage=event reason=source-lost code=995",
+        ),
+    ] {
+        assert_eq!(failed(name), format!("STOP offline {reason}"));
+    }
+}
+
+#[test]
+fn post_exit_fault_loss_and_stall_veto_a_complete_worker_report() {
+    for (name, reason) in [
+        ("guard-tail-fault", "storage code=51"),
+        ("guard-tail-loss", "source-lost code=995"),
+        ("guard-tail-stall", "source-lost code=995"),
+    ] {
+        let start = Instant::now();
+        assert_eq!(
+            failed(name),
+            format!(
+                "STOP offline stage=event reason={reason} notified=false forced=false exited=true child=0"
+            )
+        );
+        assert!(start.elapsed() < Duration::from_secs(2));
+    }
+    assert_eq!(line(spawn(&["monitor", "guard-clean"]), 0), COMPLETE);
+}
+
+#[test]
+fn a_cooperative_reader_is_cancelled_without_forcing_exit() {
+    assert_eq!(
+        failed("log-cooperative"),
+        "STOP offline stage=event reason=storage code=51 notified=true forced=false exited=true child=1"
+    );
+}
+
+#[test]
+fn a_burst_larger_than_the_queue_cannot_hide_a_fault_or_cause_a_false_stop() {
+    let elapsed = forced(
+        "log-burst-fault",
+        "stage=event reason=storage code=51",
+        true,
+    );
+    assert!(elapsed < Duration::from_secs(4));
+    assert_eq!(line(spawn(&["monitor", "log-mixed-noise"]), 0), COMPLETE);
+}
+
+#[test]
+fn corrupt_xml_stops_a_hung_reader_and_confirms_its_exit() {
+    let elapsed = forced(
+        "log-corrupt",
+        "stage=event reason=source-lost code=995",
         true,
     );
     assert!(elapsed >= Duration::from_millis(400));

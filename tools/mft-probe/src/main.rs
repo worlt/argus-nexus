@@ -6,11 +6,13 @@ use std::{
     sync::{Arc, Once},
 };
 
+use identity::{Access, Binding, Target};
 use plan::{Layout, Plan, Run};
-use probe::{Access, Reader};
+use probe::Reader;
 use watch::Monitor;
 
 mod events;
+mod identity;
 mod plan;
 mod probe;
 mod supervise;
@@ -20,7 +22,12 @@ mod worker;
 #[cfg(test)]
 mod tests;
 
-const VOLUME: u128 = 0xABCD_1234_0000_0001;
+// Shared by the guarded rehearsal and its memory worker. Neither side accepts
+// an externally supplied binding, path, device or authorization.
+const SAMPLE: Binding = Binding {
+    volume: 0xABCD_1234_0000_0001,
+    target: Target::Disk(8),
+};
 const MIB: usize = 1 << 20;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -71,11 +78,14 @@ struct MemoryReader<'a> {
 impl Reader for MemoryReader<'_> {
     fn access(&self) -> Access {
         Access {
-            volume: if self.scenario == Scenario::WrongVolume {
-                1
+            observed: Some(if self.scenario == Scenario::WrongVolume {
+                Binding {
+                    volume: 1,
+                    ..SAMPLE
+                }
             } else {
-                VOLUME
-            },
+                SAMPLE
+            }),
             granted: self.scenario != Scenario::Denied,
         }
     }
@@ -116,9 +126,7 @@ fn run() -> Result<ExitCode, Failure> {
         if args.next().is_some() {
             return Err(Failure::Arguments);
         }
-        return supervise::windows(events::Target::parse(
-            target.to_str().ok_or(Failure::Arguments)?,
-        )?);
+        return supervise::windows(Target::parse(target.to_str().ok_or(Failure::Arguments)?)?);
     }
     if args.next().is_some() {
         return Err(Failure::Arguments);
@@ -144,7 +152,7 @@ fn sample(scenario: Scenario, supervised: bool) -> Result<ExitCode, Failure> {
         (Arc::new(monitor), probe)
     };
     let layout = Layout {
-        volume: VOLUME,
+        binding: SAMPLE,
         cluster: 4096,
         record: 1024,
         valid: (8 * MIB) as u64,
@@ -226,6 +234,7 @@ enum Failure {
     Timeout,
     Incomplete,
     Protocol,
+    SupervisorPanic,
     ChildExit,
     Reap,
     StorageEvent(u32),
@@ -252,6 +261,7 @@ impl Failure {
             Self::Timeout => ("monitor", "timeout", 1460),
             Self::Incomplete => ("finish", "incomplete", 13),
             Self::Protocol => ("monitor", "protocol", 13),
+            Self::SupervisorPanic => ("monitor", "panic", 31),
             Self::ChildExit => ("monitor", "exit", 31),
             Self::Reap => ("monitor", "unconfirmed", 1460),
             Self::StorageEvent(code) => ("event", "storage", code),
