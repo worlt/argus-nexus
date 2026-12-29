@@ -1,5 +1,9 @@
 //! One-shot storage analysis. No global index, sampling hooks or path logging.
 mod layout;
+// The raw scanner must stay out of the application and privileged service
+// until the monitored disposable-volume trials have passed.
+#[cfg(test)]
+mod mft;
 mod preview;
 mod walk;
 use crate::util::{from_wide, wide};
