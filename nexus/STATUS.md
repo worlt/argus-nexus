@@ -1,3 +1,12 @@
+## 2026-12-29 MFT 合成事件模板、身份缺失与延迟投递补测
+
+- 从文档基线 `35c9e93c` 继续，源码和工具说明已提交为 `1ffddc15`。改动只在 [独立工具](../tools/mft-probe/README.md)。`events/log.rs` 现在同时检查经典 `EventData/Data` 和结构化 `UserData`，但 `UserData` 只接受明确的磁盘、设备、卷或盘符字段，消息文本、文件名和任意未知字段不会成为身份。
+- 新增 `log-template`、`log-missing-identity` 和 `log-delayed-fault` 合成场景。结构化模板中的 `DiskNumber=8` 触发事件 51 急停。只有消息文本而没有目标身份时，8,388,608 字节内存样例正常完成。延迟 120 毫秒的目标事件仍在监控中被处理并急停。
+- `Feed` 收尾测试覆盖了停止请求之后才到达的目标故障。剩余健康租约内的故障先于成功判定处理。超过 500 毫秒健康租约的故障按 `source-lost` 处理，不能重新放行任务。单一标识仍不推断磁盘、卷设备号和盘符之间的对应关系。
+- 在 `tools/mft-probe` 运行调试版和优化版 `cargo test --locked --offline`，各 59 项通过，2 项既有只读实测按设计忽略。`cargo clippy --locked --offline --all-targets -- -D warnings`、`cargo fmt --all -- --check` 和 `git diff --check` 通过。优化版合成程序的单次结果为 `log-template` 返回 1、451 毫秒，`log-missing-identity` 返回 0、2,013 毫秒，`log-delayed-fault` 返回 1、569 毫秒。输出分别保留事件 51 或完整成功统计。
+
+真实 MFT 读取继续暂停。本轮没有打开真实卷、恢复授权、启动旧助手或旧脚本，也没有改正式 F5/F6、特权服务或系统设置。没有重跑两个 `live_` 只读事件测试。真实驱动使用的事件模板、日志服务中断、事件是否丢失及真实存储故障时序仍未验证，当前结论只适用于合成 XML 和用户态内存样例。
+
 ## 2026-12-29 MFT 独立监控接入只读 Windows 系统事件
 
 - 从 `67370763` 继续，本地代码 `1cfefbea`。仅修改 [独立工具](../tools/mft-probe/README.md)，新增 `monitor windows-events <目标>`。父进程先建立 `System` 日志的严格订阅，只收新事件。目标按磁盘号、卷设备号或盘符之一精确匹配。子进程只运行 `slow` 内存样例。未打开或读取真实卷，未恢复或修改授权，未启动旧助手或旧脚本，未改 F5/F6 和特权服务。

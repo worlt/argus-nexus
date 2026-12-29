@@ -1,3 +1,12 @@
+## 2026-12-29 MFT 合成事件模板与延迟投递已补测，真实读取继续暂停
+
+- 当前文档基线为 `35c9e93c`，本轮源码和工具说明提交为 `1ffddc15`。新会话先读本节、[状态记录](STATUS.md)和[任务清单](../tasks/todo.md)，再核对 `git status -sb` 与最近提交。工作范围仍只有 [tools/mft-probe](../tools/mft-probe/README.md)。
+- `src/events/log.rs` 现在兼容经典 `EventData/Data` 和结构化 `UserData`。结构化模板只接受 `DiskNumber`、`DeviceName`、`DriveName`、`VolumeName` 与 `VolumeId` 这些显式身份字段。缺失身份或只有消息文本时返回无关事件。不要扩展为本地化消息、文件名、控制器位置或卷 GUID 推断，也不要建立磁盘、卷设备号和盘符之间的映射。
+- `src/events/fixtures.rs` 新增 `log-template`、`log-missing-identity` 和 `log-delayed-fault`。`src/events/feed.rs` 新增收尾请求后延迟故障和超过健康租约的失联回归。`tests/monitor.rs` 验证结构化模板急停、身份缺失不误停和延迟目标故障急停。
+- 已运行 `cargo test --locked --offline` 与 `cargo test --release --locked --offline`，各 59 项通过，2 项既有 `live_` 只读检查按设计忽略。已运行 `cargo clippy --locked --offline --all-targets -- -D warnings`、`cargo fmt --all -- --check`、`git diff --check`，均通过。优化版直接运行合成程序得到 `log-template` 451 ms 返回 1，`log-missing-identity` 2,013 ms 返回 0，`log-delayed-fault` 569 ms 返回 1。两个 `live_` 测试本轮没有重跑。
+- 真实 MFT 读取仍暂停。不要访问真实卷、恢复授权、启动 `probe-mft.exe` 或 `monitor-mft.ps1`，不要修改正式 F5/F6、特权服务或系统设置。未验证真实驱动模板、日志服务中断、事件丢失和内核 I/O 卡死。
+- 后续第一步是核对提交后的工作区和本节记录。若继续离线，只在合成 XML 和内存样例中补充有直接证据的模板。任何真实卷测试都要先获得明确授权并重新核对保护边界。
+
 ## 2026-12-29 MFT 独立监控已接入 Windows 事件，真实读取继续暂停
 
 - 基线 `67370763`，本地代码 `1cfefbea`。先看本节、[状态记录](STATUS.md)和[任务清单](../tasks/todo.md)，再核对 Git。仅在 [tools/mft-probe](../tools/mft-probe/README.md) 工作。禁止打开或读取真实卷、恢复授权、启动 `probe-mft.exe` 或 `monitor-mft.ps1`。不要改正式 F5/F6 和特权服务。
