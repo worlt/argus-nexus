@@ -154,6 +154,29 @@ fn silent_worker_is_reaped_even_without_a_notice() {
 }
 
 #[test]
+fn matching_synthetic_storage_failure_triggers_emergency_stop() {
+    let elapsed = forced("storage-event", "stage=event reason=storage code=23", true);
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn synthetic_event_source_loss_stops_the_worker() {
+    let elapsed = forced(
+        "event-source-lost",
+        "stage=event reason=source-lost code=995",
+        true,
+    );
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn unrelated_and_wrong_volume_event_bursts_do_not_stop_a_valid_run() {
+    assert_eq!(line(spawn(&["monitor", "event-noise"]), 0), COMPLETE);
+}
+
+#[test]
 fn worker_requires_an_initial_heartbeat() {
     let child = spawn(&["--worker", "normal"]);
     // Keep stdin open without sending a pulse.

@@ -10,6 +10,7 @@ use plan::{Layout, Plan, Run};
 use probe::{Access, Reader};
 use watch::Monitor;
 
+mod events;
 mod plan;
 mod probe;
 mod supervise;
@@ -218,6 +219,8 @@ enum Failure {
     Protocol,
     ChildExit,
     Reap,
+    StorageEvent(u32),
+    EventSourceLost,
 }
 
 impl Failure {
@@ -242,6 +245,8 @@ impl Failure {
             Self::Protocol => ("monitor", "protocol", 13),
             Self::ChildExit => ("monitor", "exit", 31),
             Self::Reap => ("monitor", "unconfirmed", 1460),
+            Self::StorageEvent(code) => ("event", "storage", code),
+            Self::EventSourceLost => ("event", "source-lost", 995),
         };
         format!("STOP offline stage={stage} reason={reason} code={code}")
     }

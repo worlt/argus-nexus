@@ -1,10 +1,11 @@
 use std::{
     process::{Child, Command, ExitCode, ExitStatus, Stdio},
-    sync::mpsc::{Receiver, RecvTimeoutError, Sender},
+    sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, sync_channel},
     thread,
     time::{Duration, Instant},
 };
 
+use crate::events::{self, SourceEvent};
 use crate::{Failure, Scenario};
 use pipe::{DONE, Event};
 
@@ -16,12 +17,15 @@ const GRACE: Duration = Duration::from_millis(400);
 const REAP: Duration = Duration::from_secs(2);
 const POLL: Duration = Duration::from_millis(10);
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Action {
     Run,
     Cancel,
     Disconnect,
     MissHeartbeat,
+    StorageEvent,
+    EventSourceLost,
+    EventNoise,
 }
 
 pub fn run(name: &str) -> Result<ExitCode, Failure> {
@@ -30,6 +34,9 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
         "cancel-hang" => ("hang", Action::Cancel),
         "disconnect" => ("slow", Action::Disconnect),
         "miss-heartbeat" => ("slow", Action::MissHeartbeat),
+        "storage-event" => ("hang", Action::StorageEvent),
+        "event-source-lost" => ("hang", Action::EventSourceLost),
+        "event-noise" => ("slow", Action::EventNoise),
         _ => (name, Action::Run),
     };
     Scenario::parse(fixture, true)?;
@@ -51,7 +58,8 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
             return Err(Failure::Spawn);
         }
     };
-    let mut session = Session::new(action, input);
+    let (source_tx, source_rx) = sync_channel(8);
+    let mut session = Session::new(action, input, source_tx, source_rx);
     let status = session.watch(&mut child, events);
     Ok(session.report(status))
 }
@@ -72,6 +80,8 @@ fn reap(child: &mut Child) -> Option<ExitStatus> {
 struct Session {
     action: Action,
     input: Option<Sender<u8>>,
+    source_tx: SyncSender<SourceEvent>,
+    source_rx: Receiver<SourceEvent>,
     pulse: Option<Instant>,
     deadline: Instant,
     ready: bool,
@@ -82,11 +92,18 @@ struct Session {
 }
 
 impl Session {
-    fn new(action: Action, input: Sender<u8>) -> Self {
+    fn new(
+        action: Action,
+        input: Sender<u8>,
+        source_tx: SyncSender<SourceEvent>,
+        source_rx: Receiver<SourceEvent>,
+    ) -> Self {
         let now = Instant::now();
         Self {
             action,
             input: Some(input),
+            source_tx,
+            source_rx,
             pulse: Some(now),
             deadline: now + TOTAL,
             ready: false,
@@ -118,6 +135,18 @@ impl Session {
                     Action::Cancel => self.handle(Event::Cancel),
                     Action::Disconnect => self.stop(false),
                     Action::MissHeartbeat => self.pulse = None,
+                    Action::StorageEvent => {
+                        let tx = self.source_tx.clone();
+                        thread::spawn(move || events::publish_fault(&tx));
+                    }
+                    Action::EventSourceLost => {
+                        let tx = self.source_tx.clone();
+                        thread::spawn(move || events::publish_loss(&tx));
+                    }
+                    Action::EventNoise => {
+                        let tx = self.source_tx.clone();
+                        thread::spawn(move || events::publish_noise(&tx));
+                    }
                 }
             }
             Event::Cancel => {
@@ -143,6 +172,19 @@ impl Session {
     }
 
     fn poll(&mut self, events: &Receiver<Event>) {
+        loop {
+            match self.source_rx.try_recv() {
+                Ok(signal) => {
+                    self.source(signal);
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    self.failure.get_or_insert(Failure::EventSourceLost);
+                    self.stop(true);
+                    break;
+                }
+            }
+        }
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         let event = events.recv_timeout(POLL.min(remaining));
         // A late DONE cannot replace the work deadline with a fresh grace period.
@@ -159,6 +201,13 @@ impl Session {
                 thread::sleep(POLL);
             }
             Err(RecvTimeoutError::Timeout) => {}
+        }
+    }
+
+    fn source(&mut self, event: SourceEvent) {
+        if let Some(failure) = events::classify(event) {
+            self.failure.get_or_insert(failure);
+            self.stop(true);
         }
     }
 
@@ -198,7 +247,7 @@ impl Session {
     }
 
     fn complete(&self, status: Option<ExitStatus>) -> bool {
-        self.action == Action::Run
+        matches!(self.action, Action::Run | Action::EventNoise)
             && self.failure.is_none()
             && self.terminal == Some(Ok(()))
             && self.closed
@@ -239,7 +288,8 @@ mod tests {
     #[test]
     fn late_success_and_further_events_cannot_reset_either_deadline() {
         let (input, commands) = mpsc::channel();
-        let mut session = Session::new(Action::Run, input);
+        let (source_tx, source_rx) = sync_channel(8);
+        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
         let (tx, events) = mpsc::channel();
         session.deadline = Instant::now();
         tx.send(Event::Terminal(Ok(()))).unwrap();
@@ -256,7 +306,8 @@ mod tests {
     #[test]
     fn requires_one_terminal_record_eof_and_confirmed_success() {
         let (input, _) = mpsc::channel();
-        let mut session = Session::new(Action::Run, input);
+        let (source_tx, source_rx) = sync_channel(8);
+        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
         let status = Some(ExitStatus::default());
         assert!(!session.complete(status));
         session.handle(Event::Terminal(Ok(())));
@@ -272,5 +323,34 @@ mod tests {
         session.handle(Event::Terminal(Ok(())));
         assert_eq!(session.failure, Some(Failure::Protocol));
         assert!(!session.complete(status));
+    }
+
+    #[test]
+    fn matching_storage_event_stops_and_keeps_the_first_cause() {
+        let (input, commands) = mpsc::channel();
+        let (source_tx, source_rx) = sync_channel(8);
+        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
+        session.source(SourceEvent::StorageIoFailure {
+            volume: events::SYNTHETIC_VOLUME,
+            code: 1117,
+        });
+        assert_eq!(commands.try_recv().unwrap(), b'C');
+        session.handle(Event::Terminal(Err(Failure::Read(23))));
+        assert_eq!(session.failure, Some(Failure::StorageEvent(1117)));
+        assert_eq!(session.terminal, Some(Err(Failure::Read(23))));
+    }
+
+    #[test]
+    fn unrelated_and_wrong_volume_events_do_not_stop_the_session() {
+        let (input, _) = mpsc::channel();
+        let (source_tx, source_rx) = sync_channel(8);
+        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
+        session.source(SourceEvent::Unrelated);
+        session.source(SourceEvent::StorageIoFailure {
+            volume: events::SYNTHETIC_VOLUME + 1,
+            code: 23,
+        });
+        assert_eq!(session.failure, None);
+        assert!(session.input.is_some());
     }
 }
