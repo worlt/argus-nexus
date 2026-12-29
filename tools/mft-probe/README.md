@@ -39,11 +39,13 @@
 | `cargo run --release --locked --offline -- monitor records-lost` | 收尾监控失联，错误 995 |
 | `cargo run --release --locked --offline -- monitor records-unbound` | 内存读取首段后绑定消失，报告 1167，协作退出 |
 | `cargo run --release --locked --offline -- monitor records-gap` | 订阅已见 42，补查只到 40。报告 15011 并协作退出 |
+| `cargo run --release --locked --offline -- monitor records-loss` | 首段后合成订阅断开，报告 995 并协作退出 |
+| `cargo run --release --locked --offline -- monitor records-loss-pending` | 仅 Windows。匿名管道挂起后合成订阅断开，报告 995 并强制回收 |
 | `cargo run --release --locked --offline -- monitor records-pending` | 仅 Windows。在匿名管道读取挂起时注入同样的缺口，报告 15011，须强制回收 |
 
 除第一项外均预期返回 1，所有场景均必须确认 `exited=true`。若退出未确认，停止试验。原有 8 MiB 签名样例仍可用，监控协议按场景分别校验结果，不接受相互替换。以下旧分块限制仅针对签名样例。两个系列都不能作为整卷性能数据。
 
-离线状态机单测另按卷身份改变、日志缺口、订阅失联的顺序注入三种故障，检查身份错误优先保留、停止只发送一次、结果被拒绝，以及未确认退出返回码 2 与已确认退出分别报告。该组合只核对父进程状态机，不代表真实系统日志服务故障与卷解绑的并发实测。
+内存单测将卷身份改变、日志缺口、订阅失联按六种顺序注入，检查四处短读后不再读取、只报告首错。父进程分别核对迟到成功、迟到失败和缺少通知，确认停止只发送一次，退出未确认返回 2。进程测试串行，未确认退出即阻止下一项启动。这些组合未制造真实系统日志服务故障或卷解绑。
 
 ## 构建和原有签名样例
 

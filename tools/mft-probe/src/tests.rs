@@ -560,3 +560,14 @@ fn external_stop_joins_all_in_flight_readers_and_discards_partial_success() {
         });
     }
 }
+
+pub(super) fn fault_orders<T: Copy>([a, b, c]: [T; 3]) -> [[T; 3]; 6] {
+    [
+        [a, b, c],
+        [a, c, b],
+        [b, a, c],
+        [b, c, a],
+        [c, a, b],
+        [c, b, a],
+    ]
+}

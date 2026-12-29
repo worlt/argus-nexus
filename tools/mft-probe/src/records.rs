@@ -107,6 +107,77 @@ pub mod engine {
             Ok(n)
         }
     }
+
+    #[test]
+    fn short_record_faults_stop_once_even_if_the_old_binding_returns() {
+        use std::sync::{Mutex, atomic::AtomicU32};
+
+        // Exercise the shared exact reader, including a fault during the last
+        // copy. Never let a complete buffer or a later good check revive it.
+        struct Interrupted<'a> {
+            inner: Memory<'a>,
+            calls: usize,
+            fail_at: usize,
+            fault: &'a AtomicU32,
+            first: u32,
+        }
+        impl device::Device for Interrupted<'_> {
+            fn geometry(&mut self) -> Result<Geometry> {
+                Ok(self.inner.geo)
+            }
+            fn read_at(&mut self, offset: u64, out: &mut [u8]) -> Result<usize> {
+                self.calls += 1;
+                let n = self.inner.read_at(offset, out)?;
+                if self.calls == self.fail_at {
+                    self.fault.store(self.first, SeqCst);
+                }
+                Ok(n)
+            }
+        }
+
+        let bytes = fixture::image();
+        for [first, next, last] in crate::tests::fault_orders([1167, 15011, 995]) {
+            for fail_at in 1..=4 {
+                let fault = AtomicU32::new(0);
+                let notices = Mutex::new(Vec::new());
+                let control = device::Control {
+                    error: 0.into(),
+                    guard: &|| match fault.load(SeqCst) {
+                        0 => Ok(()),
+                        code => Err(code),
+                    },
+                    notify: &|code| notices.lock().unwrap().push(code),
+                };
+                let mut reader = device::Reader {
+                    io: Interrupted {
+                        inner: Memory {
+                            geo: GEO,
+                            bytes: &bytes,
+                            block: None,
+                            after_short: None,
+                        },
+                        calls: 0,
+                        fail_at,
+                        fault: &fault,
+                        first,
+                    },
+                    geo: GEO,
+                    control: &control,
+                };
+                let mut record = [0; 1024];
+                let pos = at(0, 0) as u64;
+                assert_eq!(reader.exact(pos, &mut record), Err(first));
+                for code in [next, last] {
+                    assert_eq!(control.stop(code), first);
+                }
+                fault.store(0, SeqCst);
+                assert_eq!(reader.exact(pos, &mut record), Err(first));
+                assert_eq!(reader.io.calls, fail_at);
+                assert_eq!(notices.into_inner().unwrap(), [first]);
+            }
+        }
+    }
+
     pub(crate) fn run(scenario: Scenario, probe: Probe) -> std::result::Result<ExitCode, Failure> {
         let mut bytes = fixture::image();
         if scenario == Scenario::Torn {

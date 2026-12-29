@@ -40,6 +40,13 @@ pub fn windows(target: Target) -> Result<ExitCode, Failure> {
 
 pub fn run(name: &str) -> Result<ExitCode, Failure> {
     if name.starts_with("records") {
+        if name == "records-loss" {
+            return monitor("records-gap", Action::Inject(Fixture::LogLost), None);
+        }
+        #[cfg(windows)]
+        if name == "records-loss-pending" {
+            return monitor("records-pending", Action::Inject(Fixture::LogLost), None);
+        }
         if matches!(name, "records-gap" | "records-pending") {
             return monitor(name, Action::Inject(Fixture::LogGap), None);
         }
@@ -449,25 +456,36 @@ mod tests {
 
     #[test]
     fn binding_change_gap_and_subscription_loss_keep_first_error_and_one_stop_request() {
-        let (input, commands) = mpsc::channel();
-        let mut session = Session::new(Action::Run, input, None);
-        session.fail(Failure::WrongVolume);
-        let grace = session.deadline;
-        session.fail(Failure::JournalGap);
-        session.fail(Failure::EventSourceLost);
-        session.handle(Event::Terminal(Err(Failure::EventSourceLost)));
-        session.handle(Event::Closed);
-        session.forced = true;
-
-        assert_eq!(commands.try_iter().collect::<Vec<_>>(), [b'C']);
-        assert_eq!(session.failure, Some(Failure::WrongVolume));
-        assert_eq!(session.deadline, grace);
-        assert!(!session.complete(Some(ExitStatus::default())));
-        assert_eq!(session.exit_code(None), ExitCode::from(2));
-        assert_eq!(
-            session.exit_code(Some(ExitStatus::default())),
-            ExitCode::FAILURE
-        );
+        for [first, next, last] in crate::tests::fault_orders([
+            Failure::WrongVolume,
+            Failure::JournalGap,
+            Failure::EventSourceLost,
+        ]) {
+            for terminal in [None, Some(Ok(())), Some(Err(last))] {
+                let (input, commands) = mpsc::channel();
+                let mut session = Session::new(Action::Run, input, None);
+                session.fail(first);
+                let grace = session.deadline;
+                session.fail(next);
+                session.fail(last);
+                if let Some(result) = terminal {
+                    session.handle(Event::Terminal(result));
+                }
+                session.handle(Event::Closed);
+                assert_eq!(commands.try_iter().collect::<Vec<_>>(), [b'C']);
+                assert!(session.pulse.is_none());
+                assert_eq!(session.failure, Some(first));
+                assert_eq!(session.deadline, grace);
+                for forced in [false, true] {
+                    session.forced = forced;
+                    assert_eq!(session.exit_code(None), ExitCode::from(2));
+                    assert_eq!(
+                        session.exit_code(Some(ExitStatus::default())),
+                        ExitCode::FAILURE
+                    );
+                }
+            }
+        }
     }
 
     #[test]

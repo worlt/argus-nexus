@@ -1,3 +1,10 @@
+## 2026-12-29 隔离工具停读和退出顺序
+
+起点 `ec171d3f`，暂存及未暂存均干净。核对 `v0.8.0`、上游和远端 main `77da1dfe`。与 `d87652b7` 比较，`space.rs` 仅新增 `cfg(test)` 的 MFT 模块，布局、应用及服务未变。`worker.rs::execute` 仍调用 `space::fast_parallel` 或 `space::fast`。
+
+- `tools/mft-probe` 的内存读取器在四段短读的每个位置注入六种错误顺序，检查读次数、唯一通知和禁止恢复。监管器覆盖无终态、迟到成功或失败和两种强制终止状态。进程测试串行，退出不明时不再启动下一项。
+- `ARGUS_LOCALE=en-US`，工具目录 `cargo test --locked --offline` 95 通过、3 忽略。PowerShell 包装函数首次吞掉 Clippy 分隔符，改为直接执行 `cargo clippy --locked --offline --all-targets -- -D warnings` 通过。`cargo fmt --all -- --check` 通过。没有运行本机真实事件或卷试验。
+
 ## 2026-12-29 原始 MFT 监管组合断言补强
 
 在 `36a433a1` 后继续。先核对正式扫描入口，`crates/argus-core/src/space.rs` 仅在 `cfg(test)` 下引用原始 MFT 模块。`argus-service/src/space/worker.rs` 的正式快速路径仍调用 `space::fast_parallel`，串行路径仍调用 `space::fast`，实现来自 `space/layout`。没有把原始 MFT 接入产品、F5/F6 或特权服务。

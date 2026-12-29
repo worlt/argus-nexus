@@ -1,7 +1,7 @@
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Child, Command, Output, Stdio},
-    sync::mpsc,
+    sync::{Mutex, MutexGuard, mpsc},
     thread,
     time::{Duration, Instant},
 };
@@ -9,14 +9,33 @@ use std::{
 const COMPLETE: &str = "DONE offline bytes=8388608 signatures=8192 blocks=3 notified=false forced=false exited=true child=0";
 const LIMIT: Duration = Duration::from_secs(9);
 
-fn spawn(args: &[&str]) -> Child {
-    Command::new(env!("CARGO_BIN_EXE_mft-probe-offline"))
+// Keep only one process trial in flight. A timeout, failed wait or missing
+// confirmation poisons the lock before another test can launch a worker.
+static TRIAL: Mutex<()> = Mutex::new(());
+
+struct Trial {
+    child: Child,
+    started: Instant,
+    _guard: MutexGuard<'static, ()>,
+}
+
+fn spawn(args: &[&str]) -> Trial {
+    let guard = TRIAL
+        .lock()
+        .expect("previous trial failed before confirmation");
+    let started = Instant::now();
+    let child = Command::new(env!("CARGO_BIN_EXE_mft-probe-offline"))
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .unwrap()
+        .unwrap();
+    Trial {
+        child,
+        started,
+        _guard: guard,
+    }
 }
 
 fn finish(mut child: Child) -> Output {
@@ -24,7 +43,11 @@ fn finish(mut child: Child) -> Output {
     while child.try_wait().unwrap().is_none() {
         if start.elapsed() >= LIMIT {
             child.kill().unwrap();
-            let _ = child.try_wait();
+            let until = Instant::now() + Duration::from_secs(2);
+            while child.try_wait().unwrap().is_none() {
+                assert!(Instant::now() < until, "test process exit unconfirmed");
+                thread::sleep(Duration::from_millis(10));
+            }
             panic!("offline process exceeded test deadline");
         }
         thread::sleep(Duration::from_millis(10));
@@ -32,12 +55,15 @@ fn finish(mut child: Child) -> Output {
     child.wait_with_output().unwrap()
 }
 
-fn line(child: Child, code: i32) -> String {
-    let out = finish(child);
+fn line(trial: Trial, code: i32) -> String {
+    let out = finish(trial.child);
     assert!(out.stderr.is_empty());
     let text = String::from_utf8(out.stdout).unwrap();
     assert_eq!(out.status.code(), Some(code), "{text}");
     assert_eq!(text.lines().count(), 1);
+    if text.contains(" notified=") {
+        assert!(text.contains(" exited=true child="), "{text}");
+    }
     text.trim().to_owned()
 }
 
@@ -77,6 +103,7 @@ fn binding_or_journal_loss_during_a_short_mft_read_stops_the_worker() {
     for (case, reason) in [
         ("records-unbound", "stage=access reason=identity code=1167"),
         ("records-gap", "stage=event reason=gap code=15011"),
+        ("records-loss", "stage=event reason=source-lost code=995"),
     ] {
         assert_eq!(
             failed(case),
@@ -87,14 +114,18 @@ fn binding_or_journal_loss_during_a_short_mft_read_stops_the_worker() {
 
 #[cfg(windows)]
 #[test]
-fn gap_during_pending_pipe_io_forces_a_confirmed_exit() {
-    let elapsed = forced(
-        "records-pending",
-        "stage=event reason=gap code=15011",
-        false,
-    );
-    assert!(elapsed >= Duration::from_millis(400));
-    assert!(elapsed < Duration::from_secs(4));
+fn gap_or_subscription_loss_during_pending_pipe_io_forces_a_confirmed_exit() {
+    for (name, reason) in [
+        ("records-pending", "stage=event reason=gap code=15011"),
+        (
+            "records-loss-pending",
+            "stage=event reason=source-lost code=995",
+        ),
+    ] {
+        let elapsed = forced(name, reason, false);
+        assert!(elapsed >= Duration::from_millis(400));
+        assert!(elapsed < Duration::from_secs(4));
+    }
 }
 
 #[test]
@@ -136,7 +167,7 @@ fn stop_reasons_survive_the_process_boundary() {
 #[test]
 fn caller_can_cancel_the_monitor_through_stdin() {
     let mut child = spawn(&["monitor", "slow"]);
-    child.stdin.take().unwrap().write_all(b"C").unwrap();
+    child.child.stdin.take().unwrap().write_all(b"C").unwrap();
     assert_eq!(
         line(child, 1),
         "STOP offline stage=monitor reason=requested code=995 notified=true forced=false exited=true child=1"
@@ -174,8 +205,9 @@ fn rejects_unrecognized_inputs_before_spawning_a_worker() {
 }
 
 fn forced(name: &str, reason: &str, notified: bool) -> Duration {
-    let start = Instant::now();
-    let result = failed(name);
+    let trial = spawn(&["monitor", name]);
+    let start = trial.started;
+    let result = line(trial, 1);
     let elapsed = start.elapsed();
     let prefix =
         format!("STOP offline {reason} notified={notified} forced=true exited=true child=");
@@ -324,9 +356,10 @@ fn post_exit_fault_loss_and_stall_veto_a_complete_worker_report() {
         ("guard-tail-loss", "source-lost code=995"),
         ("guard-tail-stall", "source-lost code=995"),
     ] {
-        let start = Instant::now();
+        let trial = spawn(&["monitor", name]);
+        let start = trial.started;
         assert_eq!(
-            failed(name),
+            line(trial, 1),
             format!(
                 "STOP offline stage=event reason={reason} notified=false forced=false exited=true child=0"
             )
@@ -378,7 +411,8 @@ fn worker_requires_an_initial_heartbeat() {
 
 #[test]
 fn lost_parent_during_a_hung_read_notifies_then_exits_on_its_own() {
-    let mut child = spawn(&["--worker", "hang"]);
+    let mut trial = spawn(&["--worker", "hang"]);
+    let child = &mut trial.child;
     let output = child.stdout.take().unwrap();
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
@@ -395,7 +429,7 @@ fn lost_parent_during_a_hung_read_notifies_then_exits_on_its_own() {
         "STOP offline stage=monitor reason=disconnected code=995"
     );
     assert!(child.try_wait().unwrap().is_none());
-    let out = finish(child);
+    let out = finish(trial.child);
     assert_eq!(out.status.code(), Some(2));
     assert!(out.stderr.is_empty());
     assert_eq!(
