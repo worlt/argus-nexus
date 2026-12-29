@@ -1,8 +1,17 @@
-## 2026-12-29 首记录已在隔离 Windows VM 验证，正式 F6 继续使用布局扫描
+## 2026-12-29 原始 MFT 读中解绑、日志缺口与回收已在隔离 VM 验证
 
-本节优先。起点 `00c98a1d`，本地实现 `826c5f42`，保留 `d87652b7`。先读[状态记录](STATUS.md)、[当前任务](../tasks/todo.md)和[验收条件](NTFS-MFT.md)，再检查实际 Git 状态。严禁扫描开发机个人卷、操作真实授权、复用旧助手或旧监控脚本。未启用产品原始 MFT 路径。
+以本节为准。先读[状态记录](STATUS.md)、[当前任务](../tasks/todo.md)、[验收条件](NTFS-MFT.md)和[试验说明](../tools/mft-probe/README.md)，再核对 Git 状态。保留 `d87652b7`，正式 F6 无改动。不扫描个人卷，不操作真实授权或本机服务，不运行旧助手和旧脚本。
 
-- 仅为本次测试授权的临时分支已删除，远端 main 保持 `77da1dfe`。成功运行 [52484656624](https://github.com/worlt/argus-nexus/actions/runs/52484656624)，已确认 7/7 退出和 VHDX 清理。相同提交先前的 [52483697995](https://github.com/worlt/argus-nexus/actions/runs/52483697995) 仍需核对 GitHub 状态，服务端未接受取消。不要把重复请求当作另一轮通过，不要删除运行记录。
+- 从 `410487f4` 继续。核心 `ee1d3f1f`、工具 `0a0164ef`、工作流 `cb367cb2`。核心 MFT 测试 14 项，工具默认和隔离配置分别 92、97 项通过。工作区开发重建暂停已解除。
+- [一次性 VM 运行 52487221539](https://github.com/worlt/argus-nexus/actions/runs/52487221539) 临时提交 `62893d59`，11/11 确认退出。第二份句柄读取第 0 条记录、首段 333 字节返回后，实际移除专用盘符触发 1167。通过省略本次 775 标记验证日志缺口 15011，收尾时也能否决成功。匿名管道请求挂起时强制终止并确认退出。专用镜像、临时来源和分支已清理，远端 main 仍为 `77da1dfe`。旧请求 `52483697995` 也已成功结束，无需再取消。
+- 关键代码为核心 `space/mft/volume.rs::guarded`，独立工具 `src/system_events/lab.rs` 的 `Binding`、`SystemLog`，`events/journal.rs::Journal::next_xml`、`events/lab.rs::Delivery` 与 `Feed::bound`、`sample.rs::Short`、`lab.rs::Lease::after_short`、`system_events.rs::pending_read`、`supervise.rs::Session`。必须保留严格订阅、补查至已知编号、终态、管道关闭、退出确认与最后排空。
+- 下一步先在隔离条件下区分盘符移除、卸载重挂和同盘符换卷。后两项未经实测。系统日志实际丢失、服务中断、真实驱动故障和挂起的存储请求也未测。禁止在开发机制造故障。本轮临时推送授权已履行，未获新授权不再推送。退出未确认就停止。整表、完整 F6 对账与 10 秒目标未验证。
+
+## 2026-12-29 首记录已在隔离 Windows VM 验证，正式 F6 继续使用布局扫描（历史）
+
+起点 `00c98a1d`，本地实现 `826c5f42`，保留 `d87652b7`。先读[状态记录](STATUS.md)、[当前任务](../tasks/todo.md)和[验收条件](NTFS-MFT.md)，再检查实际 Git 状态。严禁扫描开发机个人卷、操作真实授权、复用旧助手或旧监控脚本。未启用产品原始 MFT 路径。
+
+- 仅为本次测试授权的临时分支已删除，远端 main 保持 `77da1dfe`。成功运行 [52484656624](https://github.com/worlt/argus-nexus/actions/runs/52484656624)，已确认 7/7 退出和 VHDX 清理。相同提交先前的 [52483697995](https://github.com/worlt/argus-nexus/actions/runs/52483697995) 当时未接受取消，后续已确认完成。不要把重复请求当作另一轮通过，不要删除运行记录。
 - [工具说明](../tools/mft-probe/README.md)和 `.github/workflows/space-fast-volume.yml` 的 `mft_lab` 作业说明环境与试验入口。重点是 `tools/mft-probe/src/system_events/lab.rs` 的 `Binding`、`Journal`，`events/lab.rs::Feed::bound`，`lab.rs::Lease`，`sample.rs::sample`，`supervise.rs::Session` 和核心 `space/mft/volume.rs::guarded`。仅等待订阅通知未能在 2 秒内证明就绪，保留按记录号补查及收尾标记。
 - 下一步先补读中解绑与日志缺口的受控试验，再验证真实驱动故障和内核阻塞。当前只读了首记录，试验许可取消与用户态卡住不能代表真实授权撤销或挂起的内核请求。未确认退出立即停止。整表与完整 F6 对账、10 秒目标均未验证。
 
