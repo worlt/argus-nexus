@@ -2,6 +2,12 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/assert-trial.ps1"
 
+if ((Get-LabRemountDecision $true $true) -cne 'read' -or
+    (Get-LabRemountDecision $false $true) -cne 'diagnostic' -or
+    (Get-LabRemountDecision $false $false) -cne 'fail') {
+    throw 'Remount decision did not preserve the diagnostic and strict failure modes'
+}
+
 $bound = 'BOUND vhdx image disk partition guid serial device drive ntfs=98 marker=771'
 $short = 'SHORT vhdx record=0 bytes=333 pending=false'
 $pending = $short.Replace('false','true')

@@ -175,6 +175,7 @@ function Wait-LabMountNotice([long]$Anchor) {
         Start-Sleep -Milliseconds 250
     } while ($true)
     Write-LabEvidence "Independent mount query elapsed-ms=$($timer.ElapsedMilliseconds) following=$($rows.Count-1) ntfs98-candidates=$count"
+    return ($count -gt 0)
 }
 
 function Invoke-LabRemount {
@@ -191,7 +192,13 @@ function Invoke-LabRemount {
     Restore-LabLetter 0
     Assert-LabRefusal
     Write-LabEvidence 'Read-only mount checked. Original pin refused before worker launch.'
-    Wait-LabMountNotice $afterMount
+    $hasNotice = Wait-LabMountNotice $afterMount
+    $decision = Get-LabRemountDecision $hasNotice ($env:ARGUS_DIRTY_REMOUNT_ONLY -eq 'true')
+    if ($decision -eq 'diagnostic') {
+        Write-LabEvidence 'Dirty remount diagnostic complete: no new NTFS 98 was observed. Binding stayed rejected and no remount read was started.'
+        return
+    }
+    if ($decision -eq 'fail') { throw 'No new NTFS 98 observed after read-only remount' }
     Set-LabPin remounted $primary R $originalVolume 0 $afterMount
     Invoke-LabTrial sample
 }

@@ -12,6 +12,12 @@ function Measure-LabNotices([long]$Anchor, [object[]]$Records) {
     return $count
 }
 
+function Get-LabRemountDecision([bool]$HasNotice, [bool]$DiagnosticOnly) {
+    if ($HasNotice) { return 'read' }
+    if ($DiagnosticOnly) { return 'diagnostic' }
+    return 'fail'
+}
+
 function Test-LabExit([string[]]$Lines, [int]$ExitCode) {
     return ($ExitCode -in 0,1 -and $Lines.Count -ge 3 -and
         $Lines[-1] -cmatch '^(DONE|STOP) vhdx .* exited=true child=[0-9]+$' -and

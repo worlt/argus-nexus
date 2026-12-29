@@ -1,3 +1,11 @@
+## 2026-12-29 修复 dirty 重挂诊断的结果分类
+
+复核 `tools/mft-probe/lab/run.ps1` 后发现一个本地逻辑错误。`dirty_remount_only` 已经完成“没有新 NTFS 98、保持绑定拒绝、没有启动新读取”的安全动作，但随后仍无条件调用 `Set-LabPin`，把诊断结论再次判成作业失败。这不是事件检查失败，也不是托管 VM 证据变化。
+
+本地修复让 `Wait-LabMountNotice` 返回是否发现新候选，并明确区分三种结果。只有发现候选时才继续现有精确 `DeviceName` 身份核对和新读取。`dirty_remount_only` 在没有候选时记录诊断完成并退出，仍不签发绑定、不读取新卷。普通 `remount_only` 在没有候选时继续失败。新增的纯本地报告断言覆盖这三种分支，未放宽任何身份或事件目标检查。
+
+修复仅限 `tools/mft-probe/lab/run.ps1`、`tools/mft-probe/lab/assert-trial.ps1` 和 `tools/mft-probe/lab/test-trial.ps1`。未推送 `main`，未重复运行已完成的 `52502129062`，也未开始三方整卷对账。
+
 ## 2026-12-29 只读重挂后两种查询均未找到新的 NTFS 98
 
 本地 `1591a871` 的对应隔离提交为 `ebbbfc82e94d03b129dd7b2520ea01ff02beb7b1`，父提交 `77da1dfe`。经用户明确授权，临时分支 `lab/mft-notice-ebbbfc82` 仅手动触发一次[运行 52498909681](https://github.com/worlt/argus-nexus/actions/runs/52498909681)。仍为同一 41 文件范围，相比第四次只变动工具的三个 lab 脚本、`src/system_events/lab.rs`、`tests/cli.rs` 和 `tests/monitor.rs`。
