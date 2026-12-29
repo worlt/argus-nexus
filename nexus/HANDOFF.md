@@ -1,3 +1,11 @@
+## 2026-12-29 原始 MFT 的离线验证与真实接入阻塞
+
+本节优先于下面的历史安排。用户明确授权一次性 Windows VM 和专用 NTFS VHDX，禁止开发机个人卷与真实授权操作。真实监控和可确认退出是开始试验的前提。不得复用旧助手或旧脚本。
+
+- 从内层仓库核对 Git。保留 `d87652b7`，初始 HEAD 为 `1412b19a`。原始记录扫描 `032ac34e`，独立监督和工作流 `6f89288a`。正式 F6 仍走布局查询。测试包和验证命令见[状态记录](STATUS.md)。
+- 先读[实现对照及验收表](NTFS-MFT.md)和[监控约束](../tools/mft-probe/README.md)。重点为 `space/mft/volume.rs::supervised`、`device.rs::Reader`、`table.rs::resolve`、`scan.rs::Plan`、`index.rs::Audit`、`tools/mft-probe/src/records.rs` 及 `supervise.rs`。只有合成数据使用了新读取流程。真实监督会话没有签发实现，生产程序不编译此路径。
+- 接续先核实一次性机器及 VHDX 来源并实现外部监管、安全绑定和最后排空判定。通过有限样本、故障与退出确认后才接入 F6 的授权、暂停、管道和预览，最后与基线及 SpaceKnife 同卷对账。缺环境期间不操作远端或个人盘。10 秒目标尚未达成，不能以演练时长推算。
+
 ## 2026-12-29 完整快速扫描改用并行文件布局查询，待隔离整卷验收
 
 - 本地 x64 测试安装包为 `archives.local/2026-12-29/Argus Nexus_0.8.7+1996.gd87652b_x64-setup.exe`。打包完成，未安装、签名或推送。开发脚本暂停已解除。

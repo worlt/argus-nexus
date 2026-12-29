@@ -1,3 +1,39 @@
+## 2026-12-29 原始 MFT 扫描已完成离线验证，正式 F6 保持关闭原始读取
+
+起点 `1412b19a`，保留并行布局基线 `d87652b7`。已核实 `v0.8.0` 指向 `ce337336`、上游地址及 `UPSTREAM.json`。本地 SpaceKnife 0.3.7 干净副本与远端 HEAD 同为 `50e43a032b1a0f7638fe2f874fd555d049b5c906`。旧探测、快速终止调查、调用链和逐项验收口径见[原始扫描记录](NTFS-MFT.md)。
+
+- `032ac34e` 在 `argus-core` 新增独立同步句柄的卷适配器及有界、按序交付的原始记录解析器。仅测试构建编译卷入口，未签发任何真实监管会话。未改服务授权、旧版兼容、布局扫描或 UI。核心内存测试使用已有 Item、Builder 及预览。
+- `6f89288a` 在独立监控进程下验证同一套解析器及读取线程。一次性工作流增加离线前置检查、VHDX 所有权复核及现有布局扫描的统计输出。工作流没有推送或触发。
+- 本机没有发现项目实验机配置，也未找到可用的 Hyper-V、VirtualBox、VMware 或 QEMU 测试环境。没有运行任何原始卷读取、操作个人盘或真实授权、提权、安装、签名、推送或发版。下述结果均无法证明真实控制器、事件投递、撤销或内核阻塞回收行为。真实监管端和受保护的 F6 子进程仍待接通。三方同卷数据为空，**10 秒目标未达成**。
+
+### 本次验证
+
+使用 Rust 1.100.1 MSVC、`ARGUS_LOCALE=en-US`，相关 Rust 命令均为锁定依赖、离线模式。
+
+- 第一次最小运行表测试通过。随后首次 7 项合成测试有 1 项失败，样本将相对偏移从 -2 改成 -4，仍是有效映射。改为零增量制造实际物理重叠后通过。另一个中间检查将编译输出提前截断，未取得有效退出码，后续完整编译、测试和严格检查已通过。
+- `cargo test --locked --offline -p argus-core --lib space:: -- --skip temporary_tree --skip generated_tree --skip sibling_scans` 最终 30 通过、3 忽略，含 13 项新 MFT 测试。真实卷测试未执行。对 21 条记录的跨段样本用 5 种并发上限和 5 组窗口及短读参数验证同序输出，42 处损坏注入均被拒绝。另用 8,193 条记录、4 KiB 簇测试 4 个完整窗口和 1 条记录尾窗，收到 17 个不超过 512 项的批次，验证消费阻塞、取消、引用环、授权变化、交付后复核和线程回收。
+- `cargo test --locked --offline -p argus-service --lib space::` 9/9，覆盖现有管道帧、暂停确认、预算、取消、授权及兼容。核心 `cargo clippy --locked --offline -p argus-core --tests -- -D warnings` 及目标 rustfmt 通过。
+- `tools/mft-probe` 中 `cargo test --locked --offline` 和 `cargo test --release --locked --offline` 各 84 通过、3 忽略。未运行 `live_`。严格 Clippy、格式和 Release 构建通过。工作流 YAML 和 5 段 PowerShell 仅做语法解析，`node --test scripts/tests/live-tests.test.mjs` 7/7。提交格式及差异空白检查通过。
+
+下表为优化版独立程序 `monitor` 命令从启动到退出的单次墙钟。**固定内存数据和合成事件，包含启动、监督和收尾时间。**
+
+| 场景 | 毫秒 | 父进程返回 | 实际结果 |
+| --- | ---: | ---: | --- |
+| records | 454 | 0 | 文件 5、非根目录 1、逻辑 25,978 B、分配 22,568 B、跳过 1、额外硬链接 1 |
+| records-torn | 189 | 1 | 尾部 USA 损坏，13，确认退出 |
+| records-blocked | 548 | 1 | 前一读线程卡住，另一线程报告 23，强制回收并确认退出 |
+| records-tail | 192 | 1 | 子进程返回 0，收尾故障 51 否决成功 |
+| records-lost | 266 | 1 | 子进程返回 0，收尾失联 995 否决成功 |
+
+### 本地生成物
+
+归档目录为 `archives.local/2026-12-29/MFT-6f89288a/`，均未纳入 Git。
+
+- `mft-records-offline-6f89288a.zip`，329,802 字节，SHA-256 `DCAD0C6C99D391667EBD01F5AC88876F582D98ECF552F6A7EDCF958584CA1CA1`。从 ZIP 内回读程序，和构建原件相同。
+- `mft-probe-offline.exe`，775,680 字节，SHA-256 `5832E63A9BF91732D2DADCC49DE06EDA76EAC192026AAC9B1508C4514A1E5791`。独立工作区 Cargo 版本仍为 `0.0.0`，按提交 `6f89288a` 标识。仅内存演练，不含卷读取适配器。
+- `corepack pnpm bundle` 完成，x64 安装包 `Argus Nexus_0.8.7+1999.g6f89288_x64-setup.exe`，11,627,394 字节，SHA-256 `5FB4B4B42E9A937DEE8FB442AEF4CA6BB318AA48C905F2E4CF3CF0968F1B2F5E`，与构建原件相同。签名状态 `NotSigned`，保留 NSIS 6010 未引用函数警告。未安装。该包仅供一次性 VM 复核原布局路径。
+- `target/release/ArgusNexus.exe` 版本 `0.8.7+1999.g6f89288`，40,782,848 字节，和 `target/release/argus.exe` 的 SHA-256 均为 `B8F652B63253753C151DC2804E9C00D5901043B5B6AF444AAAC740C1286BA8D4`。开发脚本暂停已解除。
+
 ## 2026-12-29 完整快速扫描的 NTFS 分段查询
 
 代码提交 `d87652b7`。用户报告 F6 约 44 秒，SpaceKnife 低于 10 秒。旧版另一次热缓存测试中，直接扫描 16.18 秒，Windows 文件布局查询占 12.92 秒。两次测量的路径和缓存条件不同，不能将差值直接归因于管道。
