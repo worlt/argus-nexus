@@ -66,7 +66,9 @@ fn guarded<T>(
     session: &impl Session,
     run: impl FnOnce(&Target, &Control) -> Result<T>,
 ) -> Result<T> {
-    let target = session.attest()?;
+    // The binding may already have disappeared between the worker's
+    // startup handshake and this first check, before Control exists.
+    let target = session.attest().inspect_err(|&code| session.stop(code))?;
     if !('R'..='Z').contains(&target.letter)
         || target.disk == 0
         || target.partition == 0
@@ -74,6 +76,7 @@ fn guarded<T>(
             drive.eq_ignore_ascii_case(&format!("{}:", target.letter))
         })
     {
+        session.stop(5);
         return Err(5);
     }
     let guard = || {
@@ -240,16 +243,80 @@ fn aligned(
 
 #[test]
 fn no_monitor_means_no_open_or_scan() {
-    struct Unavailable;
+    struct Unavailable(std::sync::atomic::AtomicU32);
     impl Session for Unavailable {
         fn attest(&self) -> Result<Target> {
             Err(5)
         }
-        fn stop(&self, _: u32) {
-            panic!()
+        fn stop(&self, code: u32) {
+            assert_eq!(self.0.swap(code, std::sync::atomic::Ordering::Relaxed), 0);
         }
     }
-    assert_eq!(supervised(&Unavailable, |_| panic!()).unwrap_err(), 5);
+    let session = Unavailable(0.into());
+    assert_eq!(supervised(&session, |_| panic!()).unwrap_err(), 5);
+    assert_eq!(session.0.into_inner(), 5);
+}
+
+#[test]
+fn rebind_during_first_or_final_short_copy_invalidates_the_entire_record() {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+
+    // Pure memory. The same letter now resolves to another volume even
+    // though the opened device still reports its original geometry.
+    struct Trial {
+        change_at: u32,
+        copies: AtomicU32,
+        stopped: AtomicU32,
+    }
+    impl Session for Trial {
+        fn attest(&self) -> Result<Target> {
+            let changed = self.copies.load(SeqCst) >= self.change_at;
+            Ok(Target {
+                volume: Volume {
+                    guid: if changed { "other" } else { "fixture" }.into(),
+                    serial: 912,
+                },
+                letter: match std::env::var("SystemDrive") {
+                    Ok(drive) if drive.eq_ignore_ascii_case("R:") => 'S',
+                    _ => 'R',
+                },
+                disk: 3,
+                partition: 1,
+            })
+        }
+        fn stop(&self, code: u32) {
+            assert_eq!(self.stopped.swap(code, SeqCst), 0);
+        }
+    }
+    impl Device for &Trial {
+        fn geometry(&mut self) -> Result<Geometry> {
+            Ok(super::fixture::GEO)
+        }
+        fn read_at(&mut self, _: u64, dst: &mut [u8]) -> Result<usize> {
+            let n = dst.len().min(333);
+            dst[..n].fill(1);
+            self.copies.fetch_add(1, SeqCst);
+            Ok(n)
+        }
+    }
+    for change_at in [1, 4] {
+        let trial = Trial {
+            change_at,
+            copies: 0.into(),
+            stopped: 0.into(),
+        };
+        let result = guarded(&trial, |_, control| {
+            let mut reader = super::device::Reader {
+                io: &trial,
+                geo: super::fixture::GEO,
+                control,
+            };
+            reader.exact(0, &mut [0; 1024])
+        });
+        assert_eq!(result, Err(1167));
+        assert_eq!(trial.copies.into_inner(), change_at);
+        assert_eq!(trial.stopped.into_inner(), 1167);
+    }
 }
 
 #[test]
