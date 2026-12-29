@@ -66,6 +66,8 @@ Windows [虚拟磁盘信息](https://learn.microsoft.com/en-us/windows/win32/api
 
 本机 Windows 11 25H2（build 26200）的 NTFS 提供程序清单显示 98 为信息级事件，关键字为 `VolumeCorruptionActionStateChange`，模板包含 `DriveName`、`DeviceName` 和 `CorruptionActionState`。本机历史 98 的 `CorruptionActionState` 均为 0，来源包括系统卷、数据卷和卷影复制。它属于卷健康状态变化记录，不是只读重挂的必然确认。为区分“干净重挂不产生 98”和“NTFS dirty 状态触发健康状态事件”，新增 `dirty_remount_only` 诊断模式。该模式仍要求新挂载后的唯一、精确 `DeviceName` 匹配，失败时不启动读取。它不能证明真实存储驱动故障。
 
+[运行 52502129062](https://github.com/worlt/argus-nexus/actions/runs/52502129062) 在 Windows Server 2025 `10.0.26100` 的专用 256 MiB NTFS VHDX 上验证了该诊断路径。`fsutil dirty set R:` 明确返回卷已标记 dirty。读中卸载后的子进程报告 `1167`，父子进程均确认退出，未请求强制终止。只读重挂后独立查询 `8137 ms`，起点后 1 条 System 记录，NTFS 98 候选为 0。原生绑定按 `1167` 拒绝，未启动重挂后的读取，临时来源和 VHDX 清理成功。该结果说明 dirty 标志本身也不足以让这类只读重挂产生新的 NTFS 98，不能继续靠等待时间或复用旧事件推进。
+
 ## 订阅关闭和受控观察空窗
 
 [运行 52495776054](https://github.com/worlt/argus-nexus/actions/runs/52495776054) 仅复核投递。真实订阅在第一段返回后关闭，父进程按 995 请求停止，收到通知并确认退出，没有强制终止。随后在无订阅期间写入的 775 由查询补回，另一个 776 经未来事件订阅实时送达，独立检查确认两者均保留在 System。第二次 VM 的 776 超时没有复现。此结果覆盖受控观察空窗，未制造或证明持续订阅期间的系统丢失。

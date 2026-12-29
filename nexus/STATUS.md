@@ -16,6 +16,17 @@
 - 已在本地工作树准备 `dirty_remount_only`。它只在托管 VM 的专用 VHDX 上调用 `fsutil dirty set`，再执行原有卸载、只读重挂、旧绑定拒绝、身份比较和唯一 `DeviceName` 检查。仍无新挂载后的精确 NTFS 98 时，试验失败且不读新卷。
 - 该改动只完成诊断路径和静态验证准备，尚未推送、尚未触发新的托管 VM。真实驱动故障、持续订阅漏投和存储 I/O 挂起仍没有可用的带外环境。
 
+## 2026-12-29 dirty 重挂试验仍未产生新 NTFS 98
+
+经授权将 `49d073ef` 推送到一次性分支 `lab/mft-dirty-remount-49d073ef`，只运行一次 `mft_lab=true`、`dirty_remount_only=true` 的[运行 52502129062](https://github.com/worlt/argus-nexus/actions/runs/52502129062)。运行器为 Windows Server 2025 `10.0.26100`，新建并独占一块 256 MiB NTFS VHDX。
+
+- `fsutil dirty set R:` 返回 `Volume - R: is now marked dirty`，说明诊断前提真实成立。
+- 读中卸载阶段仍以 `1167` 停读。日志为 `STOP vhdx stage=access reason=identity code=1167 notified=true forced=false exited=true child=1`，父子退出均确认，未进入后续场景前的未确认状态。
+- 只读重挂后，镜像双标识保持一致，磁盘实例和卷设备变化。独立查询耗时 `8137 ms`，起点后 1 条 System 记录，NTFS 98 候选为 `0`。精确新设备目标未出现，绑定按原规则拒绝，未启动重挂后的读取。
+- 清理阶段成功删除临时事件源和专用 VHDX。该试验没有证明真实驱动故障、持续订阅漏投或存储 I/O 挂起。
+
+结论是 `fsutil dirty set` 也不是只读重挂产生 NTFS 98 的充分条件。继续延长等待或重复同一模式没有依据。后续需要能从虚拟机外制造并记录实际存储设备故障、暂停指定盘请求并独立恢复的环境。
+
 ## 2026-12-29 重挂事件诊断
 
 只读重挂后，独立查询从重挂前的 System 记录开始，核对通道、首条、连续性和长度上限。原生订阅分别记录查询或解析异常、无候选、存在候选但设备不符。新设备需精确匹配唯一的结构化 DeviceName 字段，早先的 98 不计入当前挂载。没有开启新读取入口。
