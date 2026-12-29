@@ -17,7 +17,11 @@ $peer = "$stem-peer.vhdx"
 $originalVolume = $env:EXPECTED_VOLUME
 if ($env:ARGUS_MFT_IMAGE -ne $primary -or $env:TEST_DRIVE -ne 'R' -or !$originalVolume -or
     [int]$env:EXPECTED_DISK -le 0 -or $env:EXPECTED_PARTITION -ne '1') { throw 'Missing initial identity' }
-if ($env:ARGUS_REMOUNT_ONLY -eq 'true' -and $env:ARGUS_DELIVERY_ONLY -eq 'true') { throw 'Conflicting trials' }
+if (($env:ARGUS_REMOUNT_ONLY -eq 'true' -and $env:ARGUS_DELIVERY_ONLY -eq 'true') -or
+    ($env:ARGUS_DIRTY_REMOUNT_ONLY -eq 'true' -and
+        ($env:ARGUS_REMOUNT_ONLY -eq 'true' -or $env:ARGUS_DELIVERY_ONLY -eq 'true'))) {
+    throw 'Conflicting trials'
+}
 
 function Write-LabEvidence([string]$Message) {
     Write-Host $Message
@@ -142,6 +146,19 @@ function Restore-LabLetter([int]$Number) {
     $null = Get-LabPartition $primary 'R' $originalVolume $part.DiskNumber
 }
 
+function Set-LabDirty {
+    if ($env:ARGUS_DIRTY_REMOUNT_ONLY -ne 'true') { return }
+    $before = @(& fsutil.exe dirty query 'R:')
+    if ($LASTEXITCODE -ne 0 -or $before.Count -eq 0) { throw 'Could not query NTFS dirty state' }
+    & fsutil.exe dirty set 'R:' | Write-Host
+    if ($LASTEXITCODE -ne 0) { throw 'Could not mark the dedicated NTFS volume dirty' }
+    $after = @(& fsutil.exe dirty query 'R:')
+    if ($LASTEXITCODE -ne 0 -or $after.Count -eq 0 -or ($after -notmatch 'is dirty')) {
+        throw 'NTFS dirty state was not confirmed'
+    }
+    Write-LabEvidence 'Dedicated NTFS volume was marked dirty for the remount-condition trial.'
+}
+
 function Wait-LabMountNotice([long]$Anchor) {
     # No worker is alive. This independent count never authorizes the disk.
     # The native pin still requires the exact new device in event 98.
@@ -161,6 +178,7 @@ function Wait-LabMountNotice([long]$Anchor) {
 }
 
 function Invoke-LabRemount {
+    Set-LabDirty
     Invoke-LabTrial remount
     # The supervisor confirmed exit and the disk image is detached. Check
     # both VHDX IDs before a new attachment can change any metadata.
@@ -210,6 +228,10 @@ if ($env:ARGUS_DELIVERY_ONLY -eq 'true') {
     exit 0
 }
 if ($env:ARGUS_REMOUNT_ONLY -eq 'true') {
+    Invoke-LabRemount
+    exit 0
+}
+if ($env:ARGUS_DIRTY_REMOUNT_ONLY -eq 'true') {
     Invoke-LabRemount
     exit 0
 }

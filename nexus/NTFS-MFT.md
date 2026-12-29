@@ -64,6 +64,8 @@ Windows [虚拟磁盘信息](https://learn.microsoft.com/en-us/windows/win32/api
 
 本次核对的 Mount-DiskImage 和虚拟磁盘信息接口说明给出了访问模式与标识字段。Microsoft Learn 检索未找到只读挂载必定产生 NTFS 98 的承诺。未能据此判断其他 Windows 版本或更长观察期的行为。
 
+本机 Windows 11 25H2（build 26200）的 NTFS 提供程序清单显示 98 为信息级事件，关键字为 `VolumeCorruptionActionStateChange`，模板包含 `DriveName`、`DeviceName` 和 `CorruptionActionState`。本机历史 98 的 `CorruptionActionState` 均为 0，来源包括系统卷、数据卷和卷影复制。它属于卷健康状态变化记录，不是只读重挂的必然确认。为区分“干净重挂不产生 98”和“NTFS dirty 状态触发健康状态事件”，新增 `dirty_remount_only` 诊断模式。该模式仍要求新挂载后的唯一、精确 `DeviceName` 匹配，失败时不启动读取。它不能证明真实存储驱动故障。
+
 ## 订阅关闭和受控观察空窗
 
 [运行 52495776054](https://github.com/worlt/argus-nexus/actions/runs/52495776054) 仅复核投递。真实订阅在第一段返回后关闭，父进程按 995 请求停止，收到通知并确认退出，没有强制终止。随后在无订阅期间写入的 775 由查询补回，另一个 776 经未来事件订阅实时送达，独立检查确认两者均保留在 System。第二次 VM 的 776 超时没有复现。此结果覆盖受控观察空窗，未制造或证明持续订阅期间的系统丢失。
