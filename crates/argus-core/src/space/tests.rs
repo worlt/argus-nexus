@@ -321,26 +321,34 @@ fn lab_fast_volume() {
         fast(letter, &changed, || true, |_| panic!()),
         Err(1167)
     ));
-    let read = |quick| {
+    let read = |quick, parallel| {
+        use std::hash::{DefaultHasher, Hash, Hasher};
         let start = std::time::Instant::now();
         let idx = if quick {
             let mut b = Builder::new(root.clone(), memory_budget());
-            let counts = fast(
-                letter,
-                &volume,
-                || true,
-                |rows| {
-                    assert!(rows.into_iter().all(|r| b.add(r)));
-                    Ok(())
-                },
-            )
+            let add = |rows: Vec<Item>| {
+                assert!(rows.into_iter().all(|r| b.add(r)));
+                Ok(())
+            };
+            let counts = if parallel {
+                let (counts, readers) = fast_parallel(letter, &volume, || true, add).unwrap();
+                if PathBuf::from(&root).join("layout-window-test").is_dir() {
+                    assert!(
+                        readers > 1,
+                        "dedicated layout test fell back to a single reader"
+                    );
+                }
+                Ok(counts)
+            } else {
+                fast(letter, &volume, || true, add)
+            }
             .unwrap();
             b.finish(counts, || Ok(())).unwrap()
         } else {
             ordinary(root.clone(), memory_budget(), |_| Ok(())).unwrap()
         };
         eprintln!(
-            "quick={quick} wall={:?} files={} skipped={} allocated={}",
+            "quick={quick} parallel={parallel} wall={:?} files={} skipped={} allocated={}",
             start.elapsed(),
             idx.file_count,
             idx.counts.skipped,
@@ -353,7 +361,30 @@ fn lab_fast_volume() {
             .unwrap();
         let item = &idx.nodes[*id as usize];
         assert_eq!(item.logical, expected);
-        item.allocated
+        assert!(!idx.counts.limited);
+        let mut digest = DefaultHasher::new();
+        for (i, node) in idx.nodes.iter().enumerate() {
+            (
+                idx.name(i as u32),
+                node.parent,
+                node.dir,
+                node.allocated,
+                node.logical,
+            )
+                .hash(&mut digest);
+        }
+        (
+            item.allocated,
+            idx.file_count,
+            idx.nodes.len(),
+            idx.nodes[0].allocated,
+            idx.nodes[0].logical,
+            idx.counts.skipped,
+            idx.counts.aliases,
+            digest.finish(),
+        )
     };
-    assert_eq!(read(true), read(false));
+    let serial = read(true, false);
+    assert_eq!(serial, read(true, true));
+    assert_eq!(serial.0, read(false, false).0);
 }

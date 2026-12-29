@@ -1,16 +1,9 @@
 //! Parse only name and size fields. No raw device data leaves this module.
+mod pipeline;
+mod reader;
 use super::*;
-use std::{
-    fs::OpenOptions,
-    os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
-};
-use windows::Win32::{
-    Foundation::{ERROR_IO_PENDING, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT},
-    System::{
-        IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED},
-        Ioctl::*,
-    },
-};
+pub use reader::{fast, fast_parallel};
+use windows::Win32::System::Ioctl::*;
 fn invalid_data(line: u32) -> u32 {
     #[cfg(test)]
     eprintln!("NTFS layout rejected at layout.rs:{line}");
@@ -46,6 +39,13 @@ fn root(id: u64) -> bool {
     id & 0x0000_ffff_ffff_ffff == 5
 }
 fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
+    parse_checked(b, stats, |_| Ok(()))
+}
+fn parse_checked(
+    b: &[u8],
+    stats: &mut Counts,
+    mut visit: impl FnMut(u64) -> Result<()>,
+) -> Result<Vec<Item>> {
     let count = word(b, 0)?;
     if count > b.len() / 40 || (count != 0 && word(b, 4)? < 16) {
         return Err(invalid_data(line!()));
@@ -69,6 +69,7 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
             return Err(invalid_data(line!()));
         }
         let id = long(f, 16)?;
+        visit(id)?;
         let attr = word(f, 12)? as u32;
         if root(id) {
             continue;
@@ -177,143 +178,6 @@ fn parse(b: &[u8], stats: &mut Counts) -> Result<Vec<Item>> {
         });
     }
     Ok(out)
-}
-/// Resolve the drive locally, then open only the OS-returned volume GUID. Check
-/// the mounted volume again on the actual handle before querying any names.
-pub fn fast(
-    letter: char,
-    expected: &Volume,
-    mut connected: impl FnMut() -> bool,
-    mut batch: impl FnMut(Vec<Item>) -> Result<()>,
-) -> Result<Counts> {
-    let volume = Drive::read(letter)
-        .map_err(|error| traced_error("Drive::read", error))?
-        .ntfs
-        .ok_or(50u32)?;
-    if &volume != expected {
-        return Err(1167);
-    }
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(FILE_FLAG_OVERLAPPED.0)
-        .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
-        .open(volume.guid.trim_end_matches('\\'))
-        .map_err(|e| traced_error("open volume GUID", e.raw_os_error().unwrap_or(31) as u32))?;
-    let handle = HANDLE(file.as_raw_handle());
-    let mut serial = 0;
-    unsafe { GetVolumeInformationByHandleW(handle, None, Some(&mut serial), None, None, None) }
-        .map_err(|error| traced_error("GetVolumeInformationByHandleW", code(error)))?;
-    if serial != volume.serial {
-        return Err(1167);
-    }
-    let mut input = QUERY_FILE_LAYOUT_INPUT {
-        Flags: QUERY_FILE_LAYOUT_RESTART
-            | QUERY_FILE_LAYOUT_INCLUDE_NAMES
-            | QUERY_FILE_LAYOUT_INCLUDE_STREAMS
-            | QUERY_FILE_LAYOUT_INCLUDE_STREAMS_WITH_NO_CLUSTERS_ALLOCATED,
-        ..Default::default()
-    };
-    let mut buf = vec![0u8; 512 * 1024];
-    let mut stats = Counts::default();
-    let mut previous = None;
-    #[cfg(test)]
-    let (mut queries, mut parsing, mut delivery) = (
-        std::time::Duration::ZERO,
-        std::time::Duration::ZERO,
-        std::time::Duration::ZERO,
-    );
-    let event = crate::util::OwnedHandle(
-        unsafe { CreateEventW(None, false, false, None) }
-            .map_err(|error| traced_error("CreateEventW", code(error)))?,
-    );
-    loop {
-        if !connected() {
-            return Err(995);
-        }
-        let mut ov = OVERLAPPED {
-            hEvent: event.0,
-            ..Default::default()
-        };
-        let mut used = 0;
-        #[cfg(test)]
-        let query_start = std::time::Instant::now();
-        let mut r = unsafe {
-            DeviceIoControl(
-                handle,
-                FSCTL_QUERY_FILE_LAYOUT,
-                Some((&raw const input).cast()),
-                size_of_val(&input) as u32,
-                Some(buf.as_mut_ptr().cast()),
-                buf.len() as u32,
-                Some(&mut used),
-                Some(&mut ov),
-            )
-        }
-        .map_err(|error| traced_error("FSCTL_QUERY_FILE_LAYOUT", code(error)));
-        if r == Err(ERROR_IO_PENDING.0) {
-            let started = std::time::Instant::now();
-            loop {
-                let wait = unsafe { WaitForSingleObject(event.0, 250) };
-                if wait == WAIT_OBJECT_0 {
-                    r = unsafe { GetOverlappedResult(handle, &ov, &mut used, false) }
-                        .map_err(|error| traced_error("GetOverlappedResult", code(error)));
-                    break;
-                }
-                let timeout = started.elapsed().as_secs() >= 25;
-                if wait != WAIT_TIMEOUT || timeout || !connected() {
-                    // Drain before releasing the borrowed buffers and OVERLAPPED.
-                    unsafe {
-                        let _ = CancelIoEx(handle, Some(&ov));
-                        let _ = GetOverlappedResult(handle, &ov, &mut used, true);
-                    }
-                    return Err(if timeout { 1460 } else { 995 });
-                }
-            }
-        }
-        #[cfg(test)]
-        {
-            queries += query_start.elapsed();
-        }
-        match r {
-            Err(18 | 38) => break,
-            Err(234) if used >= 16 => (),
-            other => other?,
-        }
-        if used == 0 {
-            break;
-        }
-        let data = buf
-            .get(..used as usize)
-            .ok_or_else(|| invalid_data(line!()))?;
-        if word(data, 0)? == 0 {
-            break;
-        }
-        let first = long(tail(data, word(data, 4)?)?, 16)?;
-        if previous == Some(first) {
-            return Err(invalid_data(line!()));
-        }
-        previous = Some(first);
-        #[cfg(test)]
-        let parse_start = std::time::Instant::now();
-        let items = parse(data, &mut stats)?;
-        #[cfg(test)]
-        let batch_start = {
-            parsing += parse_start.elapsed();
-            std::time::Instant::now()
-        };
-        batch(items)?;
-        #[cfg(test)]
-        {
-            delivery += batch_start.elapsed();
-        }
-        input.Flags &= !QUERY_FILE_LAYOUT_RESTART;
-    }
-    if previous.is_none() {
-        return Err(50);
-    }
-    #[cfg(test)]
-    eprintln!("NTFS query={queries:?} parse={parsing:?} batch_callback={delivery:?}");
-    Ok(stats)
 }
 #[cfg(test)]
 mod tests {

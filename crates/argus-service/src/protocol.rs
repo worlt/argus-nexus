@@ -111,6 +111,8 @@ pub enum Reply {
         sensor_driver_version: Option<u32>,
         #[serde(default)]
         space_scan: bool,
+        #[serde(default)]
+        space_parallel: bool,
     },
     Done,
     Network(Option<crate::NetworkFrame>),

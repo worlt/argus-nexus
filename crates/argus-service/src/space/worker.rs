@@ -180,43 +180,90 @@ fn execute(job: Job, sid: &str, service: bool, channel: HANDLE, process: HANDLE)
         }
     }
     let mut checked = Instant::now();
-    space::fast(
-        g.letter,
-        &g.volume,
-        || connected(channel, process),
-        |items| {
-            // A file name can be as long as 255 UTF-16 units, including escapes.
-            let mut it = items.into_iter();
-            loop {
-                let chunk: Vec<_> = it.by_ref().take(512).collect();
-                if chunk.is_empty() {
-                    break;
-                }
-                if job.mode != Mode::Once && checked.elapsed() >= Duration::from_secs(1) {
-                    authorized()?;
-                    checked = Instant::now()
-                }
-                pipe::send(channel, &Message::Batch(chunk), Some(process), deadline())?;
-                let mut ack = [0u8];
-                pipe::transfer(
-                    channel,
-                    &mut ack,
-                    false,
-                    Some(process),
-                    // An outstanding read sleeps until resume, pipe close or process exit.
-                    Instant::now() + Duration::from_secs(86400),
-                )?;
-                if ack != [1] {
-                    return Err(995);
-                }
+    let alive = || connected(channel, process);
+    let deliver = |items| {
+        send_batches(items, channel, process, || {
+            if job.mode != Mode::Once && checked.elapsed() >= Duration::from_secs(1) {
+                authorized()?;
+                checked = Instant::now()
             }
             Ok(())
-        },
-    )
+        })
+    };
+    if job.parallel {
+        space::fast_parallel(g.letter, &g.volume, alive, deliver).map(|(counts, _)| counts)
+    } else {
+        space::fast(g.letter, &g.volume, alive, deliver)
+    }
 }
+
+fn send_batches(
+    items: Vec<Item>,
+    channel: HANDLE,
+    process: HANDLE,
+    mut check: impl FnMut() -> Result<()>,
+) -> Result<()> {
+    let mut it = items.into_iter();
+    while !it.as_slice().is_empty() {
+        // Even with 255 escaped UTF-16 units per name this fits one frame.
+        let chunk = it.by_ref().take(512).collect();
+        check()?;
+        pipe::send(channel, &Message::Batch(chunk), Some(process), deadline())?;
+        let mut ack = [0u8];
+        pipe::transfer(
+            channel,
+            &mut ack,
+            false,
+            Some(process),
+            // An outstanding read sleeps until resume, pipe close or process exit.
+            Instant::now() + Duration::from_secs(86400),
+        )?;
+        if ack != [1] {
+            return Err(995);
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unacknowledged_batch_stops_the_sender_even_with_a_full_window() {
+        let address = name(&nonce().unwrap());
+        let server = listen(&address).unwrap();
+        let client = pipe::connect(&address).unwrap();
+        let process =
+            Handle(unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, std::process::id()) }.unwrap());
+        let rows: Vec<_> = (1..=8192)
+            .map(|id| Item {
+                id,
+                parent: 0,
+                name: format!("entry-{id}"),
+                dir: false,
+                allocated: 4096,
+                logical: 42,
+            })
+            .collect();
+        let sender = std::thread::spawn(move || {
+            let (client, process) = (client, process);
+            let mut checked = 0;
+            let result = send_batches(rows, client.0, process.0, || {
+                checked += 1;
+                Ok(())
+            });
+            (result, checked)
+        });
+        for (base, ack) in [(1, 1), (513, 0)] {
+            let Message::Batch(batch) = pipe::receive(server.0, None, deadline()).unwrap() else {
+                panic!()
+            };
+            assert_eq!((batch.len(), batch[0].id), (512, base));
+            pipe::transfer(server.0, &mut [ack], true, None, deadline()).unwrap();
+        }
+        assert_eq!(sender.join().unwrap(), (Err(995), 2));
+    }
+
     #[test]
     fn capability_does_not_enable_mutation() {
         for mode in [Mode::Once, Mode::Remember, Mode::Revoke] {
@@ -241,6 +288,7 @@ mod tests {
             r,
             Reply::Pong {
                 space_scan: false,
+                space_parallel: false,
                 ..
             }
         ))

@@ -59,6 +59,9 @@ struct Job {
     target: Grant,
     mode: Mode,
     locale: argus_core::i18n::Locale,
+    // Old workers reject unknown fields. Opt in only after a pinned Ping.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    parallel: bool,
 }
 #[derive(Serialize, Deserialize)]
 enum Message {
@@ -188,8 +191,26 @@ pub fn run_observed(
     check(0)?;
     let ticket = nonce()?;
     let channel = listen(&name(&ticket))?;
+    let mut parallel = budget == usize::MAX && mode != Mode::Revoke;
     if mode == Mode::Granted {
         let (pid, process) = crate::service().pinned()?.ok_or(1062u32)?;
+        if parallel {
+            parallel = matches!(
+                pipe::request_with_timeout_pinned(
+                    crate::pipe_name(),
+                    &process,
+                    pid,
+                    Operation::Ping,
+                    Duration::from_secs(2),
+                )?,
+                Reply::Pong {
+                    space_scan: true,
+                    space_parallel: true,
+                    ..
+                }
+            );
+            check(0)?;
+        }
         let reply = pipe::request_with_timeout_pinned(
             crate::pipe_name(),
             &process,
@@ -222,6 +243,7 @@ pub fn run_observed(
             target,
             mode,
             locale: argus_core::i18n::locale(),
+            parallel,
         },
         Some(cancel),
         deadline(),
@@ -287,6 +309,32 @@ fn receive_batches(
 mod tests {
     use super::*;
     use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+
+    #[test]
+    fn old_jobs_omit_the_parallel_flag_and_default_to_serial() {
+        let mut job = Job {
+            target: Grant {
+                letter: 'X',
+                volume: Volume {
+                    guid: "test".into(),
+                    serial: 17,
+                },
+            },
+            mode: Mode::Granted,
+            locale: argus_core::i18n::locale(),
+            parallel: false,
+        };
+        let old = serde_json::to_value(&job).unwrap();
+        assert_eq!(old.as_object().unwrap().len(), 3);
+        assert!(old.get("parallel").is_none());
+        assert!(!serde_json::from_value::<Job>(old).unwrap().parallel);
+        job.parallel = true;
+        assert!(
+            serde_json::from_value::<Job>(serde_json::to_value(&job).unwrap())
+                .unwrap()
+                .parallel
+        );
+    }
 
     #[test]
     fn compact_batches_preserve_the_existing_item_decoder_and_frame_limit() {

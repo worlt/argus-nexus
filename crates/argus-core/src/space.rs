@@ -3,7 +3,7 @@ mod layout;
 mod preview;
 mod walk;
 use crate::util::{from_wide, wide};
-pub use layout::fast;
+pub use layout::{fast, fast_parallel};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, path::PathBuf};
 pub use walk::{ordinary, ordinary_observed};

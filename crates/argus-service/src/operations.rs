@@ -113,6 +113,7 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
                 diagnostics: crate::diagnostics::snapshot(),
                 sensor_driver_version: crate::driver::running_device_version(),
                 space_scan: true,
+                space_parallel: true,
             };
         }
         // A client cannot ask the broker to bypass the host's self-protection.

@@ -338,6 +338,7 @@ mod tests {
             crate::Reply::Pong {
                 diagnostics: None,
                 sensor_driver_version: None,
+                space_parallel: false,
                 ..
             }
         ));
@@ -345,6 +346,7 @@ mod tests {
             version: "0.2.0".into(),
             protocol: 9,
             space_scan: false,
+            space_parallel: true,
             sensor_driver_version: Some(0x0002_0200),
             diagnostics: Some(ServiceDiagnostics {
                 pid: 42,
@@ -359,6 +361,7 @@ mod tests {
             serde_json::from_slice::<crate::Reply>(&serde_json::to_vec(&new).unwrap()).unwrap(),
             crate::Reply::Pong {
                 sensor_driver_version: Some(0x0002_0200),
+                space_parallel: true,
                 ..
             }
         ));

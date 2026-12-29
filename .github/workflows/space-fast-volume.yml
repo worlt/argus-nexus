@@ -62,6 +62,12 @@ jobs:
           if ($volume.FileSystem -ne 'NTFS') { throw "Test volume is $($volume.FileSystem), expected NTFS" }
           $sentinel = "${letter}:\agn-space-fixture.bin"
           [IO.File]::WriteAllBytes($sentinel, [byte[]](1..64))
+          # Exercise multiple 8,192-record windows and a partial final window.
+          $fixture = [IO.Directory]::CreateDirectory("${letter}:\layout-window-test")
+          $bytes = [byte[]](1..32)
+          for ($i = 0; $i -lt 32769; $i++) {
+            [IO.File]::WriteAllBytes([IO.Path]::Combine($fixture.FullName, "$i.dat"), $bytes)
+          }
           "letter=$letter" | Add-Content -Encoding utf8 $env:GITHUB_OUTPUT
           "### Isolated NTFS volume`n`nCreated and formatted a 256 MiB expandable VHDX as ${letter}: for the single registered fast-volume test." | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
 

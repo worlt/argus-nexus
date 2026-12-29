@@ -603,6 +603,7 @@ pub(crate) mod tests {
                         diagnostics: None,
                         sensor_driver_version: None,
                         space_scan: false,
+                        space_parallel: false,
                     };
                     send(client.0, &pong, None, Instant::now() + READ_TIMEOUT).unwrap();
                 }

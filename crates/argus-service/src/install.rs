@@ -138,6 +138,7 @@ mod tests {
             diagnostics: None,
             sensor_driver_version: None,
             space_scan: false,
+            space_parallel: false,
         }));
         assert_eq!(connected.version.as_deref(), Some("0.2.0"));
         assert!(connected.error.is_none() && !connected.incompatible);
@@ -532,6 +533,7 @@ mod tests {
                     diagnostics: None,
                     sensor_driver_version: None,
                     space_scan: false,
+                    space_parallel: false,
                 })
             },
         );
