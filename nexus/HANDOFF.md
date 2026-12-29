@@ -1,3 +1,12 @@
+## 2026-12-29 MFT 存储监控本机验收完成，真实卷继续暂停
+
+- 从 `46610fd6` 的干净工作区继续，代码、测试与[工具说明](../tools/mft-probe/README.md)已提交为 `ab2a2057`。当前范围仅为独立工具。先读本节、[状态记录](STATUS.md)和[待办](../tasks/todo.md)，再核对 `git status -sb` 和 `git log -3 --oneline`。以下旧条目为历史记录。
+- `tools/mft-probe/src/identity.rs` 的 `Access::verify` 检查模拟授权、卷和目标类型与值。`events/rehearsal.rs` 的 `Rehearsal::prepare` 在启动子进程前核对内置绑定。`probe.rs` 的 `read_blocks` 还会在每次读取前后复查。`windows-events` 的命令行参数仅作事件过滤，不能证明授权或真实对应关系。
+- `events/log.rs` 的 `query` 和 `decode` 统一提供程序和 ID，拒绝冲突身份和截断的字段。`system_events.rs` 的 `Subscription` 在忙闲两种状态下检查订阅。`events/feed.rs` 的 `Feed::ready` 先读空，`finish` 持续观察至少 200 毫秒后再做最终空检查，收尾限 500 毫秒，失联不能续期。`supervise.rs` 的 `monitor`、`Session::watch`、`force` 和 `reap_until` 区分首错、取消、终止请求和退出确认。不得把 `child=0` 单独当成任务成功。
+- 在 `tools/mft-probe` 运行 `cargo test --locked --offline` 和 `cargo test --release --locked --offline`，各 80 项默认测试通过。两种配置再各加 `live_ -- --ignored`，只读检查各 3/3 通过。严格 Clippy、格式、差异和提交格式检查通过。16 个 Release 场景及限制见[状态记录](STATUS.md)。开发脚本暂停已解除。
+- **没有恢复真实卷读取。** 不启动旧 `probe-mft.exe`、`monitor-mft.ps1`，不恢复或变更授权，不改 F5/F6、特权服务和系统设置。不在开发机制造存储故障、停用日志服务或提权。未经明确授权，不继续真实卷试验。
+- 下一步仅在明确获准且备有一次性专用 NTFS 环境后进行。先核实授权、卷与事件目标的可信对应关系，再验证每线程独立同步句柄和受限小样本的外部急停，最后按[真实接入前验收条件](../tools/mft-probe/README.md#真实接入前仍须验收)记录真实投递、丢失、服务中断与内核阻塞结果。遇到无法确认退出时停止后续试验。未获授权时保持现状。
+
 ## 2026-12-29 MFT 合成事件模板与延迟投递已补测，真实读取继续暂停
 
 - 当前文档基线为 `35c9e93c`，本轮源码和工具说明提交为 `1ffddc15`。新会话先读本节、[状态记录](STATUS.md)和[任务清单](../tasks/todo.md)，再核对 `git status -sb` 与最近提交。工作范围仍只有 [tools/mft-probe](../tools/mft-probe/README.md)。
