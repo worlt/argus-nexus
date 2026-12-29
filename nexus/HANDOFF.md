@@ -1,4 +1,12 @@
-## 2026-12-29 原始 MFT 的离线验证与真实接入阻塞
+## 2026-12-29 首记录已在隔离 Windows VM 验证，正式 F6 继续使用布局扫描
+
+本节优先。起点 `00c98a1d`，本地实现 `826c5f42`，保留 `d87652b7`。先读[状态记录](STATUS.md)、[当前任务](../tasks/todo.md)和[验收条件](NTFS-MFT.md)，再检查实际 Git 状态。严禁扫描开发机个人卷、操作真实授权、复用旧助手或旧监控脚本。未启用产品原始 MFT 路径。
+
+- 仅为本次测试授权的临时分支已删除，远端 main 保持 `77da1dfe`。成功运行 [52484656624](https://github.com/worlt/argus-nexus/actions/runs/52484656624)，已确认 7/7 退出和 VHDX 清理。相同提交先前的 [52483697995](https://github.com/worlt/argus-nexus/actions/runs/52483697995) 仍需核对 GitHub 状态，服务端未接受取消。不要把重复请求当作另一轮通过，不要删除运行记录。
+- [工具说明](../tools/mft-probe/README.md)和 `.github/workflows/space-fast-volume.yml` 的 `mft_lab` 作业说明环境与试验入口。重点是 `tools/mft-probe/src/system_events/lab.rs` 的 `Binding`、`Journal`，`events/lab.rs::Feed::bound`，`lab.rs::Lease`，`sample.rs::sample`，`supervise.rs::Session` 和核心 `space/mft/volume.rs::guarded`。仅等待订阅通知未能在 2 秒内证明就绪，保留按记录号补查及收尾标记。
+- 下一步先补读中解绑与日志缺口的受控试验，再验证真实驱动故障和内核阻塞。当前只读了首记录，试验许可取消与用户态卡住不能代表真实授权撤销或挂起的内核请求。未确认退出立即停止。整表与完整 F6 对账、10 秒目标均未验证。
+
+## 2026-12-29 原始 MFT 的离线验证与真实接入阻塞（历史）
 
 本节优先于下面的历史安排。用户明确授权一次性 Windows VM 和专用 NTFS VHDX，禁止开发机个人卷与真实授权操作。真实监控和可确认退出是开始试验的前提。不得复用旧助手或旧脚本。
 
