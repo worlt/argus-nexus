@@ -114,11 +114,10 @@ function Invoke-LabTrial([string]$Case) {
     $code = $LASTEXITCODE
     $timer.Stop()
     $lines | Write-Host
-    if (Test-LabExit $lines $code) {
-        Remove-Item -LiteralPath "$stem.active" -Force
-    }
-    Write-LabEvidence "$Case ($($timer.ElapsedMilliseconds) ms) exit=$code $($lines[-1])"
     Assert-LabTrial $Case $lines $code $timer.ElapsedMilliseconds
+    # A plausible final line is insufficient to allow any device operation.
+    Remove-Item -LiteralPath "$stem.active" -Force
+    Write-LabEvidence "$Case ($($timer.ElapsedMilliseconds) ms) exit=$code $($lines[-1])"
     Write-LabEvidence "$Case $($lines[-2])"
     if ($inject) {
         if (!$changed) { throw 'Missing controlled change' }

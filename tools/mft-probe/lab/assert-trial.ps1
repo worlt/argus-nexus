@@ -5,6 +5,14 @@ function Test-LabExit([string[]]$Lines, [int]$ExitCode) {
         $Lines[-2] -cmatch '^TRACE us .* exit-confirmed=[0-9]+( |$)')
 }
 
+function Assert-LabOrder([hashtable]$Seen, [string[]]$Steps) {
+    $last = 0
+    foreach ($step in $Steps) {
+        if (!$Seen.ContainsKey($step) -or $Seen[$step] -le $last) { throw "Missing or misordered $step" }
+        $last = $Seen[$step]
+    }
+}
+
 function Assert-LabTrial {
     param([string]$Case, [string[]]$Lines, [int]$ExitCode, [long]$Elapsed)
     if (!(Test-LabExit $Lines $ExitCode)) {
@@ -59,9 +67,39 @@ function Assert-LabTrial {
         $seen['stop-request'] -ge $seen['kill-request'] -or $seen['kill-request'] -ge $seen['kill-accepted'] -or
         $seen['kill-accepted'] -ge $seen['exit-confirmed'] -or
         $times['kill-request'] - $times['stop-request'] -lt 400000)) { throw 'Unproven termination sequence' }
-    if ($Case -like 'gap*' -and !$seen['gap']) { throw 'Missing gap observation' }
-    if ($Case -eq 'loss-read' -and (!$seen['marker-777'] -or !$seen['subscription-closed'] -or
-        !$seen['stop-request'] -or $seen['marker-777'] -ge $seen['subscription-closed'] -or
-        $seen['subscription-closed'] -ge $seen['stop-request'] -or
-        $seen['stop-request'] -ge $seen['exit-confirmed'])) { throw 'Unproven subscription loss' }
+    $allowed = @('start','bound','exit-confirmed','done','notified')
+    if ($during) { $allowed += 'short' }
+    if ($forced) { $allowed += 'kill-request','kill-accepted' }
+    if ($ExitCode -eq 1) {
+        $allowed += 'fault-observed'
+        $tail = $Case -in 'gap-tail','tail','loss'
+        $identityFault = $Case -in 'remount','reuse','unbind'
+        if ($identityFault) { $allowed += 'binding-lost' }
+        if ($tail) {
+            Assert-LabOrder $seen 'exit-confirmed','fault-observed'
+        } elseif ($identityFault -and !$seen['stop-request']) {
+            # A worker may detect the lost binding before the event thread.
+            Assert-LabOrder $seen 'short','notified','fault-observed'
+        } else {
+            $allowed += 'stop-request'
+            Assert-LabOrder $seen 'fault-observed','stop-request','exit-confirmed'
+            if ($seen['notified']) { Assert-LabOrder $seen 'stop-request','notified' }
+            if ($identityFault) { Assert-LabOrder $seen 'short','binding-lost','fault-observed' }
+        }
+        if ($Case -like 'gap*') {
+            $allowed += 'gap'
+            $before = if ($tail) { 'exit-confirmed' } else { 'short' }
+            Assert-LabOrder $seen $before,'gap','fault-observed'
+        } elseif ($Case -eq 'loss-read') {
+            $allowed += 'marker-777','subscription-closed'
+            Assert-LabOrder $seen 'short','marker-777','subscription-closed','fault-observed'
+        } elseif ($Case -in 'event','stuck','tail') {
+            $allowed += 'marker-fault'
+            Assert-LabOrder $seen 'marker-fault','fault-observed'
+            if ($tail) { Assert-LabOrder $seen 'exit-confirmed','marker-fault' }
+        }
+    }
+    foreach ($key in $seen.Keys) {
+        if ($key -cnotin $allowed) { throw "Unexpected $Case trace entry" }
+    }
 }
