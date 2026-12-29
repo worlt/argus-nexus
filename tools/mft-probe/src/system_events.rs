@@ -14,7 +14,7 @@ use std::{
 
 use windows_sys::{
     Win32::{
-        Foundation::{ERROR_NO_MORE_ITEMS, ERROR_TIMEOUT, WAIT_OBJECT_0, WAIT_TIMEOUT},
+        Foundation::{ERROR_NO_MORE_ITEMS, WAIT_OBJECT_0, WAIT_TIMEOUT},
         System::{
             EventLog::{
                 EVT_HANDLE, EVT_VARIANT, EVT_VARIANT_TYPE_ARRAY, EvtClose, EvtGetLogInfo,
@@ -22,7 +22,7 @@ use windows_sys::{
                 EvtQueryStatuses, EvtRender, EvtRenderEventXml, EvtSubscribe, EvtSubscribeStrict,
                 EvtSubscribeToFutureEvents, EvtVarTypeUInt32,
             },
-            Threading::{CreateEventW, WaitForSingleObject},
+            Threading::{CreateEventW, ResetEvent, WaitForSingleObject},
         },
     },
     w,
@@ -102,8 +102,9 @@ impl Subscription {
 
     fn subscribe(query: &str, origin: u32) -> io::Result<Self> {
         let query: Vec<_> = query.encode_utf16().chain([0]).collect();
-        // SAFETY: Unnamed, auto-reset event with default security and no inheritance.
-        let signal = unsafe { CreateEventW(null(), 0, 0, null()) };
+        // Start with a real enumeration, including future-only subscriptions.
+        // SAFETY: Unnamed, initially signalled manual-reset event, no inheritance.
+        let signal = unsafe { CreateEventW(null(), 1, 1, null()) };
         if signal.is_null() {
             return Err(io::Error::last_os_error());
         }
@@ -136,9 +137,7 @@ impl Subscription {
             subscription: EventHandle(subscription),
             channel,
             signal,
-            // Future-only subscriptions have no backlog. Consume the signal
-            // before the first EvtNext, just as after every other empty batch.
-            drained: origin == EvtSubscribeToFutureEvents,
+            drained: false,
             checked: Instant::now(),
             buffer: vec![0; 128 * 1024],
         };
@@ -225,24 +224,28 @@ impl Subscription {
                 _ => return Err(io::Error::last_os_error()),
             }
         }
-        let result = self.read_event(self.subscription.0, 0)?;
+        let result = self.read_event(self.subscription.0)?;
+        if result.is_none() {
+            // Follow the Windows pull model. Only ERROR_NO_MORE_ITEMS
+            // completes a batch. A timeout must never reset the signal.
+            // SAFETY: This thread owns the manual-reset notification handle.
+            if unsafe { ResetEvent(self.signal.as_raw_handle()) } == 0 {
+                return Err(io::Error::last_os_error());
+            }
+        }
         self.drained = result.is_none();
         Ok(result)
     }
 
-    fn read_event(&mut self, input: EVT_HANDLE, timeout: u32) -> io::Result<Option<String>> {
+    fn read_event(&mut self, input: EVT_HANDLE) -> io::Result<Option<String>> {
         let mut record = 0;
         let mut count = 0;
         // SAFETY: Space for exactly one event and the returned count.
-        if unsafe { EvtNext(input, 1, &mut record, timeout, 0, &mut count) } == 0 {
-            let err = io::Error::last_os_error();
-            let code = err.raw_os_error().map(|n| n as u32);
-            if code == Some(ERROR_NO_MORE_ITEMS) || (timeout == 0 && code == Some(ERROR_TIMEOUT)) {
-                self.check_status()?;
-                self.checked = Instant::now();
-                return Ok(None);
-            }
-            return Err(err);
+        if unsafe { EvtNext(input, 1, &mut record, POLL_MS, 0, &mut count) } == 0 {
+            require_end_of_batch(io::Error::last_os_error())?;
+            self.check_status()?;
+            self.checked = Instant::now();
+            return Ok(None);
         }
         if record == 0 {
             return Err(io::ErrorKind::InvalidData.into());
@@ -281,6 +284,24 @@ fn rendered_xml(buffer: &[u16], bytes: u32) -> io::Result<String> {
         .filter(|s| !s.is_empty() && !s.contains(&0))
         .ok_or(io::ErrorKind::InvalidData)?;
     String::from_utf16(xml).map_err(|_| io::ErrorKind::InvalidData.into())
+}
+
+fn require_end_of_batch(error: io::Error) -> io::Result<()> {
+    if error.raw_os_error() == Some(ERROR_NO_MORE_ITEMS as i32) {
+        Ok(())
+    } else {
+        Err(error)
+    }
+}
+
+#[test]
+fn enumeration_timeout_cannot_confirm_an_empty_batch() {
+    use windows_sys::Win32::Foundation::{ERROR_INVALID_HANDLE, ERROR_TIMEOUT};
+    assert!(require_end_of_batch(io::Error::from_raw_os_error(ERROR_NO_MORE_ITEMS as i32)).is_ok());
+    for code in [ERROR_TIMEOUT, ERROR_INVALID_HANDLE] {
+        let error = require_end_of_batch(io::Error::from_raw_os_error(code as i32)).unwrap_err();
+        assert_eq!(error.raw_os_error(), Some(code as i32));
+    }
 }
 
 #[test]

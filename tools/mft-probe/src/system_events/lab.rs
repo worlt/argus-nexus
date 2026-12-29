@@ -533,7 +533,7 @@ impl SystemLog {
             .as_ref()
             .ok_or(std::io::ErrorKind::InvalidData)?
             .0;
-        let result = self.live.read_event(handle, super::POLL_MS)?;
+        let result = self.live.read_event(handle)?;
         if result.is_none() {
             self.query = None;
         }

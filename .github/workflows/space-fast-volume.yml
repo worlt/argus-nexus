@@ -7,6 +7,10 @@ on:
         description: Run only the supervised record-zero trial on a new hosted VHDX
         type: boolean
         default: false
+      delivery_only:
+        description: With mft_lab, isolate subscription loss and live delivery on the primary image
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -97,6 +101,7 @@ jobs:
         timeout-minutes: 4
         env:
           ARGUS_LAB: vhdx-sample
+          ARGUS_DELIVERY_ONLY: ${{ inputs.delivery_only }}
         run: |
           $ErrorActionPreference = 'Stop'
           & ./tools/mft-probe/lab/run.ps1
@@ -141,7 +146,7 @@ jobs:
           }
 
   scan:
-    if: ${{ !inputs.mft_lab }}
+    if: ${{ !inputs.mft_lab && !inputs.delivery_only }}
     name: Scan a disposable NTFS virtual disk
     runs-on: windows-latest
     timeout-minutes: 30

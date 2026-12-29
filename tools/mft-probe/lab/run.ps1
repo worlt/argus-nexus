@@ -147,6 +147,30 @@ $env:EXPECTED_DISK = [string]($originalNumber + 1000)
 Assert-LabRefusal
 $env:EXPECTED_DISK = [string]$originalNumber
 Write-LabEvidence 'Rejected wrong disk before worker launch.'
+
+function Test-LabDelivery {
+    Invoke-LabTrial loss-read
+    $null = Get-LabPartition $primary R $originalVolume $originalNumber
+    $env:LAB_CURSOR = Get-LabCursor
+    $window = @(& $exe vhdx-window)
+    $code = $LASTEXITCODE
+    $window | Write-Host
+    Assert-LabMarkers '775,776'
+    if ($code -eq 0 -and $window.Count -eq 1 -and $window[0] -ceq 'WINDOW vhdx replay=775 live=776') {
+        Write-LabEvidence 'Observer gap after confirmed exit. Replayed 775 and received 776 live. No driver loss inferred.'
+        return $true
+    }
+    if ($code -eq 1 -and $window.Count -eq 1 -and $window[0] -ceq 'STOP offline stage=event reason=source-lost code=995') {
+        Write-LabEvidence 'Observer did not prove live delivery. This job will fail.'
+        return $false
+    }
+    throw 'Unexpected observer result'
+}
+
+if ($env:ARGUS_DELIVERY_ONLY -eq 'true') {
+    if (!(Test-LabDelivery)) { throw 'Live event delivery not proven' }
+    exit 0
+}
 Invoke-LabTrial sample
 
 # This second new VHDX is never used for raw reading. Its only purpose is
@@ -196,23 +220,9 @@ Set-Partition -InputObject $other -NewDriveLetter S -Confirm:$false
 $null = Get-LabPartition $peer S $peerVolume $peerNumber
 Restore-LabLetter $originalNumber
 
-Invoke-LabTrial loss-read
-$null = Get-LabPartition $primary R $originalVolume $originalNumber
-$env:LAB_CURSOR = Get-LabCursor
-$window = @(& $exe vhdx-window)
-$code = $LASTEXITCODE
-$window | Write-Host
-Assert-LabMarkers '775,776'
-$delivered = $code -eq 0 -and $window.Count -eq 1 -and $window[0] -ceq 'WINDOW vhdx replay=775 live=776'
-if ($delivered) {
-    Write-LabEvidence 'Observer gap after confirmed exit. Replayed 775 and received 776 live. No driver loss inferred.'
-} elseif ($code -eq 1 -and $window.Count -eq 1 -and $window[0] -ceq 'STOP offline stage=event reason=source-lost code=995') {
-    # No worker exists in this independent observer check. Record the failure
-    # and require a fresh subscription with its own marker before another read.
-    Write-LabEvidence 'Observer did not prove live delivery. This job will fail.'
-} else {
-    throw 'Unexpected observer result'
-}
+# The independent window has no reader. Even when live delivery times out,
+# the remount trial must establish a fresh subscription and its own marker.
+$delivered = Test-LabDelivery
 
 # Detach last. A rejected new mount never permits any further device trial.
 Invoke-LabTrial remount
