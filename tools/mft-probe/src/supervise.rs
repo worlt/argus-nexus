@@ -45,6 +45,9 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
         "log-lost" => ("hang", Action::Inject(Fixture::LogLost)),
         "log-stall" => ("hang", Action::Inject(Fixture::LogStall)),
         "log-noise" => ("slow", Action::Inject(Fixture::LogNoise)),
+        "log-template" => ("hang", Action::Inject(Fixture::LogTemplate)),
+        "log-missing-identity" => ("slow", Action::Inject(Fixture::LogMissingIdentity)),
+        "log-delayed-fault" => ("hang", Action::Inject(Fixture::LogDelayedFault)),
         _ => (name, Action::Run),
     };
     monitor(fixture, action, None)
@@ -234,7 +237,9 @@ impl Session {
             || (self.ready
                 && matches!(
                     self.action,
-                    Action::Inject(Fixture::EventNoise | Fixture::LogNoise)
+                    Action::Inject(
+                        Fixture::EventNoise | Fixture::LogNoise | Fixture::LogMissingIdentity,
+                    )
                 )))
             && self.failure.is_none()
             && self.terminal == Some(Ok(()))

@@ -13,6 +13,9 @@ pub enum Fixture {
     LogLost,
     LogStall,
     LogNoise,
+    LogTemplate,
+    LogMissingIdentity,
+    LogDelayedFault,
 }
 
 fn record(device: &str) -> Result<SourceEvent, ()> {
@@ -23,6 +26,28 @@ fn record(device: &str) -> Result<SourceEvent, ()> {
         <EventData><Data>{device}</Data></EventData></Event>"#
     );
     log::decode(&xml, Target::Disk(8))
+}
+
+fn structured_record() -> Result<SourceEvent, ()> {
+    log::decode(
+        r#"<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+            <System><Provider Name="disk"/><EventID Qualifiers="32772">51</EventID>
+            <Level>3</Level><Channel>System</Channel></System>
+            <UserData><DiskError><DiskNumber>8</DiskNumber>
+                <Status>0xc0000185</Status></DiskError></UserData></Event>"#,
+        Target::Disk(8),
+    )
+}
+
+fn missing_identity_record() -> Result<SourceEvent, ()> {
+    log::decode(
+        r#"<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+            <System><Provider Name="disk"/><EventID>51</EventID>
+            <Level>3</Level><Channel>System</Channel></System>
+            <UserData><DiskError><Message>I/O error on \Device\Harddisk8\DR42</Message>
+                <Status>0xc0000185</Status></DiskError></UserData></Event>"#,
+        Target::Disk(8),
+    )
 }
 
 impl Fixture {
@@ -53,6 +78,13 @@ impl Fixture {
                         record(r"\Device\Harddisk80\DR8")?
                     }
                     (Self::LogFault, 2) => record(r"\Device\Harddisk8\DR42")?,
+                    (Self::LogTemplate, 1) => structured_record()?,
+                    (Self::LogMissingIdentity, 1..=32) => missing_identity_record()?,
+                    (Self::LogDelayedFault, 1) => Unrelated,
+                    (Self::LogDelayedFault, 2) => {
+                        thread::sleep(Duration::from_millis(120));
+                        record(r"\Device\Harddisk8\DR42")?
+                    }
                     (Self::LogVolume, 1) => log::decode(
                         r#"<Event><System><Provider Name="Microsoft-Windows-Ntfs"/>
                             <EventID>140</EventID><Level>3</Level><Channel>System</Channel></System>

@@ -196,6 +196,42 @@ mod tests {
     }
 
     #[test]
+    fn final_check_processes_a_fault_delayed_after_shutdown_was_requested() {
+        let (started, wait) = mpsc::channel();
+        let (release, resume) = mpsc::channel();
+        let feed = Feed::spawn(move || {
+            let mut step = 0;
+            Ok(move || {
+                step += 1;
+                match step {
+                    1 => Ok(None),
+                    2 => {
+                        started.send(()).unwrap();
+                        resume.recv().unwrap();
+                        Ok(Some(SourceEvent::WindowsFault(51)))
+                    }
+                    _ => Ok(None),
+                }
+            })
+        })
+        .unwrap()
+        .ready()
+        .unwrap();
+        wait.recv_timeout(Duration::from_secs(1)).unwrap();
+        let result = thread::spawn(move || feed.finish());
+        thread::sleep(Duration::from_millis(20));
+        release.send(()).unwrap();
+        assert_eq!(result.join().unwrap(), Err(Failure::StorageEvent(51)));
+    }
+
+    #[test]
+    fn a_fault_arriving_after_the_health_lease_is_still_fail_safe() {
+        let mut feed = Feed::spawn(|| Ok(|| Ok(None))).unwrap();
+        let late = Message::Poll(feed.due, Some(SourceEvent::WindowsFault(51)));
+        assert_eq!(feed.accept(late), Err(Failure::EventSourceLost));
+    }
+
+    #[test]
     fn idle_polls_renew_health_and_shutdown_closes_the_source() {
         let (tx, closed) = mpsc::channel::<()>();
         let feed = Feed::spawn(move || {

@@ -76,6 +76,57 @@ fn ntfs_matches_only_explicit_identity_fields() {
 }
 
 #[test]
+fn accepts_structured_userdata_templates_when_identity_is_explicit() {
+    let disk = event(
+        "disk",
+        51,
+        r#"<Data Name="Ignored">warning</Data>"#,
+    )
+    .replace(
+        "<EventData><Data Name=\"Ignored\">warning</Data></EventData>",
+        r#"<UserData><DiskError><DiskNumber>8</DiskNumber><Status>0xc0000185</Status></DiskError></UserData>"#,
+    );
+    assert_eq!(
+        decode(&disk, Target::Disk(8)),
+        Ok(SourceEvent::WindowsFault(51))
+    );
+
+    let volume = event(
+        "Microsoft-Windows-Ntfs",
+        140,
+        r#"<Data Name="Ignored">warning</Data>"#,
+    )
+    .replace(
+        "<EventData><Data Name=\"Ignored\">warning</Data></EventData>",
+        r#"<UserData><NtfsError><VolumeName>Q:\</VolumeName><Error>0xc0000185</Error></NtfsError></UserData>"#,
+    );
+    assert_eq!(
+        decode(&volume, Target::Drive(b'Q')),
+        Ok(SourceEvent::WindowsFault(140))
+    );
+}
+
+#[test]
+fn missing_target_identity_remains_unrelated_even_when_message_text_mentions_it() {
+    let xml = event(
+        "disk",
+        51,
+        r#"<Data Name="Message">I/O error on \\Device\\Harddisk8\\DR42</Data>"#,
+    );
+    assert_eq!(decode(&xml, Target::Disk(8)), Ok(SourceEvent::Unrelated));
+
+    let xml = event(
+        "Microsoft-Windows-Ntfs",
+        140,
+        r#"<Data Name="Error">0xc0000185</Data><Data Name="Message">Q:</Data>"#,
+    );
+    assert_eq!(
+        decode(&xml, Target::Drive(b'Q')),
+        Ok(SourceEvent::Unrelated)
+    );
+}
+
+#[test]
 fn ignore_other_providers_channels_levels_ids_and_embedded_paths() {
     let data = r"<Data>\Device\Harddisk8\DR9</Data>";
     let xml = event("disk", 51, data);

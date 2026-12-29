@@ -210,6 +210,28 @@ fn similar_disk_numbers_in_windows_xml_do_not_stop_the_reader() {
 }
 
 #[test]
+fn structured_event_templates_still_require_an_explicit_matching_identity() {
+    let elapsed = forced("log-template", "stage=event reason=storage code=51", true);
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+    assert_eq!(
+        line(spawn(&["monitor", "log-missing-identity"]), 0),
+        COMPLETE
+    );
+}
+
+#[test]
+fn a_delayed_matching_event_is_processed_before_the_feed_is_finished() {
+    let elapsed = forced(
+        "log-delayed-fault",
+        "stage=event reason=storage code=51",
+        true,
+    );
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
 fn worker_requires_an_initial_heartbeat() {
     let child = spawn(&["--worker", "normal"]);
     // Keep stdin open without sending a pulse.

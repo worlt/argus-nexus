@@ -9,6 +9,15 @@ const PROVIDERS: &[(&str, &[u16])] = &[
     ("Microsoft-Windows-Ntfs", NTFS),
     ("Ntfs", CLASSIC_NTFS),
 ];
+const USERDATA_FIELDS: &[&str] = &[
+    "DiskNumber",
+    "DeviceName",
+    "DriveName",
+    "VolumeName",
+    "VolumeId",
+    "Error",
+    "FailureStatus",
+];
 
 #[cfg(windows)]
 pub(super) fn query() -> String {
@@ -116,26 +125,42 @@ pub(super) fn decode(xml: &str, target: Target) -> Result<SourceEvent, ()> {
     // Classic disk and Ntfs records can have unnamed insertion strings.
     // Do not search the localized message, binary payload, or arbitrary paths.
     let mut matched = false;
-    for data in root
+    for section in root
         .children()
-        .filter(|n| n.has_tag_name("EventData"))
-        .flat_map(|node| node.children().filter(|n| n.has_tag_name("Data")))
+        .filter(|n| n.has_tag_name("EventData") || n.has_tag_name("UserData"))
     {
-        let name = data.attribute("Name");
-        let value = data.text().unwrap_or_default();
-        if matches!(
-            (id, name),
-            (140, Some("Error")) | (150, Some("FailureStatus"))
-        ) && number(
-            value
-                .strip_prefix("0x")
-                .or_else(|| value.strip_prefix("0X"))
-                .unwrap_or(value),
-        ) == Some(0)
-        {
-            return Ok(SourceEvent::Unrelated);
+        for data in section.descendants().filter(|n| n.is_element()) {
+            let name = if data.has_tag_name("Data") {
+                // Unnamed insertion strings are a classic EventData shape.
+                // UserData must identify the value through an explicit field.
+                if section.has_tag_name("EventData") || data.attribute("Name").is_some() {
+                    Some(data.attribute("Name"))
+                } else {
+                    None
+                }
+            } else if section.has_tag_name("UserData")
+                && USERDATA_FIELDS.contains(&data.tag_name().name())
+            {
+                Some(Some(data.tag_name().name()))
+            } else {
+                None
+            };
+            let Some(name) = name else { continue };
+            let value = data.text().unwrap_or_default();
+            if matches!(
+                (id, name),
+                (140, Some("Error")) | (150, Some("FailureStatus"))
+            ) && number(
+                value
+                    .strip_prefix("0x")
+                    .or_else(|| value.strip_prefix("0X"))
+                    .unwrap_or(value),
+            ) == Some(0)
+            {
+                return Ok(SourceEvent::Unrelated);
+            }
+            matched |= target.matches(name, value);
         }
-        matched |= target.matches(name, value);
     }
     Ok(if matched {
         SourceEvent::WindowsFault(id)

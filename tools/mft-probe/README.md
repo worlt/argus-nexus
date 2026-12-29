@@ -40,6 +40,9 @@ cargo run --locked --offline -- monitor silent
 | `log-volume` | 合成 NTFS 事件 140，卷设备号匹配，急停 |
 | `log-lost`、`log-stall` | 分别模拟事件线程退出和停止响应，按 `source-lost` 急停 |
 | `log-noise` | 32 条合成事件都属于磁盘 80，目标磁盘 8 的任务正常完成 |
+| `log-template` | 用结构化 `UserData` 模板提供明确的磁盘身份，仍按事件 51 急停 |
+| `log-missing-identity` | 结构化模板只含消息文本而没有目标身份，任务正常完成，不误停 |
+| `log-delayed-fault` | 目标事件延迟投递，仍在健康检查窗口内被处理并急停 |
 
 可从监控进程的标准输入发送首字节 `C` 主动取消。子进程等候首次心跳最多 2 秒。父进程每 100 毫秒发送一次心跳，有效期为 800 毫秒。监控循环的总时限为 4 秒，续期不能延长总时限。收到停止通知、主动取消或超时后，只给一次 400 毫秒退出时间。仍未退出时，父进程仅对所启动的子进程调用 `Child::kill`，再用 `try_wait` 最多确认 2 秒。管道读写放在独立线程，计时线程无需等待管道返回。
 
@@ -55,7 +58,7 @@ cargo run --locked --offline -- monitor silent
 cargo run --release --locked --offline -- monitor windows-events disk:4294967294
 ```
 
-每次只接受一个目标。磁盘号和卷设备号为十进制无符号 32 位数，盘符为单个英文字母。只匹配 `EventData/Data` 中的完整标识，不查本地化消息、文件名或二进制内容。
+每次只接受一个目标。磁盘号和卷设备号为十进制无符号 32 位数，盘符为单个英文字母。只匹配 `EventData/Data` 或结构化 `UserData` 中的显式身份字段，不查本地化消息、文件名或二进制内容。
 
 | 示例 | 匹配的事件字段 |
 | --- | --- |
@@ -64,6 +67,8 @@ cargo run --release --locked --offline -- monitor windows-events disk:4294967294
 | `drive:Q` | `DriveName`、`VolumeName` 或 `VolumeId` 为 `Q:` 或 `Q:\` |
 
 经典事件的未命名字段也可按完整路径或盘符匹配。忽略大小写。不同标识之间不推算映射。没有明确目标、设备号不同、仅含控制器位置或仅含卷 GUID 的事件会忽略。
+
+`UserData` 模板只接受 `DiskNumber`、`DeviceName`、`DriveName`、`VolumeName` 和 `VolumeId` 这些身份字段。没有目标身份的事件即使消息文本包含设备路径或盘符也会忽略。事件在收尾请求之后、剩余健康租约内到达时仍会先于成功判定处理。超过健康租约才到达的记录按事件源失联处理，不能重新放行任务。
 
 `src/system_events.rs` 使用 `EvtSubscribeToFutureEvents | EvtSubscribeStrict` 持续订阅本机 `System` 的新记录，直到合成任务结束。`src/events/log.rs` 仅接受级别 1 至 3 的以下事件。NTFS 140 的 `Error` 或 150 的 `FailureStatus` 明确为零时忽略。
 
