@@ -1,11 +1,11 @@
 use std::{
     process::{Child, Command, ExitCode, ExitStatus, Stdio},
-    sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, sync_channel},
+    sync::mpsc::{Receiver, RecvTimeoutError, Sender},
     thread,
     time::{Duration, Instant},
 };
 
-use crate::events::{self, SourceEvent};
+use crate::events::{Feed, Fixture, Target};
 use crate::{Failure, Scenario};
 use pipe::{DONE, Event};
 
@@ -23,9 +23,12 @@ enum Action {
     Cancel,
     Disconnect,
     MissHeartbeat,
-    StorageEvent,
-    EventSourceLost,
-    EventNoise,
+    Inject(Fixture),
+}
+
+pub fn windows(target: Target) -> Result<ExitCode, Failure> {
+    // The target never reaches the worker. Its only input is the slow memory sample.
+    monitor("slow", Action::Run, Some(Feed::subscribe(target)?))
 }
 
 pub fn run(name: &str) -> Result<ExitCode, Failure> {
@@ -34,11 +37,20 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
         "cancel-hang" => ("hang", Action::Cancel),
         "disconnect" => ("slow", Action::Disconnect),
         "miss-heartbeat" => ("slow", Action::MissHeartbeat),
-        "storage-event" => ("hang", Action::StorageEvent),
-        "event-source-lost" => ("hang", Action::EventSourceLost),
-        "event-noise" => ("slow", Action::EventNoise),
+        "storage-event" => ("hang", Action::Inject(Fixture::StorageEvent)),
+        "event-source-lost" => ("hang", Action::Inject(Fixture::EventSourceLost)),
+        "event-noise" => ("slow", Action::Inject(Fixture::EventNoise)),
+        "log-fault" => ("hang", Action::Inject(Fixture::LogFault)),
+        "log-volume" => ("hang", Action::Inject(Fixture::LogVolume)),
+        "log-lost" => ("hang", Action::Inject(Fixture::LogLost)),
+        "log-stall" => ("hang", Action::Inject(Fixture::LogStall)),
+        "log-noise" => ("slow", Action::Inject(Fixture::LogNoise)),
         _ => (name, Action::Run),
     };
+    monitor(fixture, action, None)
+}
+
+fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode, Failure> {
     Scenario::parse(fixture, true)?;
     let mut child = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?)
         .args(["--worker", fixture])
@@ -58,9 +70,14 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
             return Err(Failure::Spawn);
         }
     };
-    let (source_tx, source_rx) = sync_channel(8);
-    let mut session = Session::new(action, input, source_tx, source_rx);
+    let mut session = Session::new(action, input, feed);
     let status = session.watch(&mut child, events);
+    if session.complete(status)
+        && let Some(feed) = session.feed.take()
+        && let Err(reason) = feed.finish()
+    {
+        session.fail(reason);
+    }
     Ok(session.report(status))
 }
 
@@ -80,8 +97,7 @@ fn reap(child: &mut Child) -> Option<ExitStatus> {
 struct Session {
     action: Action,
     input: Option<Sender<u8>>,
-    source_tx: SyncSender<SourceEvent>,
-    source_rx: Receiver<SourceEvent>,
+    feed: Option<Feed>,
     pulse: Option<Instant>,
     deadline: Instant,
     ready: bool,
@@ -92,18 +108,12 @@ struct Session {
 }
 
 impl Session {
-    fn new(
-        action: Action,
-        input: Sender<u8>,
-        source_tx: SyncSender<SourceEvent>,
-        source_rx: Receiver<SourceEvent>,
-    ) -> Self {
+    fn new(action: Action, input: Sender<u8>, feed: Option<Feed>) -> Self {
         let now = Instant::now();
         Self {
             action,
             input: Some(input),
-            source_tx,
-            source_rx,
+            feed,
             pulse: Some(now),
             deadline: now + TOTAL,
             ready: false,
@@ -135,24 +145,13 @@ impl Session {
                     Action::Cancel => self.handle(Event::Cancel),
                     Action::Disconnect => self.stop(false),
                     Action::MissHeartbeat => self.pulse = None,
-                    Action::StorageEvent => {
-                        let tx = self.source_tx.clone();
-                        thread::spawn(move || events::publish_fault(&tx));
-                    }
-                    Action::EventSourceLost => {
-                        let tx = self.source_tx.clone();
-                        thread::spawn(move || events::publish_loss(&tx));
-                    }
-                    Action::EventNoise => {
-                        let tx = self.source_tx.clone();
-                        thread::spawn(move || events::publish_noise(&tx));
-                    }
+                    Action::Inject(script) => match script.start() {
+                        Ok(feed) => self.feed = Some(feed),
+                        Err(reason) => self.fail(reason),
+                    },
                 }
             }
-            Event::Cancel => {
-                self.failure.get_or_insert(Failure::Cancelled);
-                self.stop(true);
-            }
+            Event::Cancel => self.fail(Failure::Cancelled),
             Event::Terminal(result) if self.terminal.is_none() => {
                 self.terminal = Some(result);
                 if let Err(reason) = result {
@@ -164,33 +163,21 @@ impl Session {
                 self.closed = true;
                 self.stop(false);
             }
-            _ => {
-                self.failure.get_or_insert(Failure::Protocol);
-                self.stop(true);
-            }
+            _ => self.fail(Failure::Protocol),
         }
     }
 
+    fn fail(&mut self, reason: Failure) {
+        self.failure.get_or_insert(reason);
+        self.stop(true);
+    }
+
     fn poll(&mut self, events: &Receiver<Event>) {
-        loop {
-            match self.source_rx.try_recv() {
-                Ok(signal) => {
-                    self.source(signal);
-                }
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => {
-                    self.failure.get_or_insert(Failure::EventSourceLost);
-                    self.stop(true);
-                    break;
-                }
-            }
-        }
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         let event = events.recv_timeout(POLL.min(remaining));
         // A late DONE cannot replace the work deadline with a fresh grace period.
         if self.input.is_some() && Instant::now() >= self.deadline {
-            self.failure.get_or_insert(Failure::Timeout);
-            self.stop(true);
+            self.fail(Failure::Timeout);
         }
         match event {
             Ok(event) => self.handle(event),
@@ -204,23 +191,19 @@ impl Session {
         }
     }
 
-    fn source(&mut self, event: SourceEvent) {
-        if let Some(failure) = events::classify(event) {
-            self.failure.get_or_insert(failure);
-            self.stop(true);
-        }
-    }
-
     fn watch(&mut self, child: &mut Child, events: Receiver<Event>) -> Option<ExitStatus> {
         let mut exited = None;
         loop {
+            if let Some(feed) = &mut self.feed
+                && let Err(reason) = feed.poll()
+            {
+                self.fail(reason);
+                self.feed = None;
+            }
             if exited.is_none() {
                 match child.try_wait() {
                     Ok(status) => exited = status,
-                    Err(_) => {
-                        self.failure.get_or_insert(Failure::ChildExit);
-                        self.stop(true);
-                    }
+                    Err(_) => self.fail(Failure::ChildExit),
                 }
             }
             if exited.is_some() && self.closed {
@@ -247,7 +230,12 @@ impl Session {
     }
 
     fn complete(&self, status: Option<ExitStatus>) -> bool {
-        matches!(self.action, Action::Run | Action::EventNoise)
+        (self.action == Action::Run
+            || (self.ready
+                && matches!(
+                    self.action,
+                    Action::Inject(Fixture::EventNoise | Fixture::LogNoise)
+                )))
             && self.failure.is_none()
             && self.terminal == Some(Ok(()))
             && self.closed
@@ -288,8 +276,7 @@ mod tests {
     #[test]
     fn late_success_and_further_events_cannot_reset_either_deadline() {
         let (input, commands) = mpsc::channel();
-        let (source_tx, source_rx) = sync_channel(8);
-        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
+        let mut session = Session::new(Action::Run, input, None);
         let (tx, events) = mpsc::channel();
         session.deadline = Instant::now();
         tx.send(Event::Terminal(Ok(()))).unwrap();
@@ -306,8 +293,7 @@ mod tests {
     #[test]
     fn requires_one_terminal_record_eof_and_confirmed_success() {
         let (input, _) = mpsc::channel();
-        let (source_tx, source_rx) = sync_channel(8);
-        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
+        let mut session = Session::new(Action::Run, input, None);
         let status = Some(ExitStatus::default());
         assert!(!session.complete(status));
         session.handle(Event::Terminal(Ok(())));
@@ -328,29 +314,27 @@ mod tests {
     #[test]
     fn matching_storage_event_stops_and_keeps_the_first_cause() {
         let (input, commands) = mpsc::channel();
-        let (source_tx, source_rx) = sync_channel(8);
-        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
-        session.source(SourceEvent::StorageIoFailure {
-            volume: events::SYNTHETIC_VOLUME,
-            code: 1117,
-        });
+        let mut session = Session::new(Action::Run, input, None);
+        session.fail(Failure::StorageEvent(1117));
+        let grace = session.deadline;
+        session.fail(Failure::EventSourceLost);
         assert_eq!(commands.try_recv().unwrap(), b'C');
         session.handle(Event::Terminal(Err(Failure::Read(23))));
         assert_eq!(session.failure, Some(Failure::StorageEvent(1117)));
         assert_eq!(session.terminal, Some(Err(Failure::Read(23))));
+        assert_eq!(session.deadline, grace);
+        assert!(commands.try_recv().is_err());
     }
 
     #[test]
-    fn unrelated_and_wrong_volume_events_do_not_stop_the_session() {
+    fn a_read_error_precedes_later_source_faults_and_loss() {
         let (input, _) = mpsc::channel();
-        let (source_tx, source_rx) = sync_channel(8);
-        let mut session = Session::new(Action::Run, input, source_tx, source_rx);
-        session.source(SourceEvent::Unrelated);
-        session.source(SourceEvent::StorageIoFailure {
-            volume: events::SYNTHETIC_VOLUME + 1,
-            code: 23,
-        });
-        assert_eq!(session.failure, None);
-        assert!(session.input.is_some());
+        let mut session = Session::new(Action::Run, input, None);
+        session.handle(Event::Terminal(Err(Failure::Read(23))));
+        let grace = session.deadline;
+        session.fail(Failure::StorageEvent(51));
+        session.fail(Failure::EventSourceLost);
+        assert_eq!(session.failure, Some(Failure::Read(23)));
+        assert_eq!(session.deadline, grace);
     }
 }

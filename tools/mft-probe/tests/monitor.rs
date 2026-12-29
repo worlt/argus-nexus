@@ -95,6 +95,10 @@ fn early_exit_without_a_terminal_record_fails_closed() {
 fn rejects_unrecognized_inputs_before_spawning_a_worker() {
     for args in [
         &["monitor", "untrusted-input"][..],
+        &["monitor", "windows-events"],
+        &["monitor", "windows-events", "disk:8 or *"],
+        &["monitor", "windows-events", "drive:Q", "extra"],
+        &["--worker", "windows-events"],
         &["monitor", "hang", "extra"],
         &["hang"],
         &["--worker"],
@@ -174,6 +178,35 @@ fn synthetic_event_source_loss_stops_the_worker() {
 #[test]
 fn unrelated_and_wrong_volume_event_bursts_do_not_stop_a_valid_run() {
     assert_eq!(line(spawn(&["monitor", "event-noise"]), 0), COMPLETE);
+}
+
+#[test]
+fn matching_windows_xml_wins_over_immediate_source_loss_and_cancellation() {
+    let elapsed = forced("log-fault", "stage=event reason=storage code=51", true);
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn matching_ntfs_volume_in_windows_xml_also_stops_a_stuck_reader() {
+    let elapsed = forced("log-volume", "stage=event reason=storage code=140", true);
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn dropped_or_unresponsive_event_producer_forces_a_stop() {
+    for name in ["log-lost", "log-stall"] {
+        let elapsed = forced(name, "stage=event reason=source-lost code=995", true);
+        let minimum = if name == "log-stall" { 900 } else { 400 };
+        assert!(elapsed >= Duration::from_millis(minimum));
+        assert!(elapsed < Duration::from_secs(4));
+    }
+}
+
+#[test]
+fn similar_disk_numbers_in_windows_xml_do_not_stop_the_reader() {
+    assert_eq!(line(spawn(&["monitor", "log-noise"]), 0), COMPLETE);
 }
 
 #[test]

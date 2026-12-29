@@ -111,6 +111,15 @@ fn run() -> Result<ExitCode, Failure> {
     let first = args.next().unwrap_or_else(|| "normal".into());
     let first = first.to_str().ok_or(Failure::Arguments)?;
     let second = args.next();
+    if first == "monitor" && second.as_deref() == Some("windows-events".as_ref()) {
+        let target = args.next().ok_or(Failure::Arguments)?;
+        if args.next().is_some() {
+            return Err(Failure::Arguments);
+        }
+        return supervise::windows(events::Target::parse(
+            target.to_str().ok_or(Failure::Arguments)?,
+        )?);
+    }
     if args.next().is_some() {
         return Err(Failure::Arguments);
     }

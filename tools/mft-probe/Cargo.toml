@@ -4,5 +4,21 @@ edition = "2024"
 license = "AGPL-3.0-or-later"
 publish = false
 
+# Keep the small, Windows-only FFI boundary out of the safe monitor binary.
+[lib]
+name = "system_events"
+path = "src/system_events.rs"
+
+[dependencies]
+roxmltree = "0.21"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_EventLog",
+    "Win32_System_Threading",
+] }
+
 # The offline experiment must stay out of application builds and panic=abort profiles.
 [workspace]

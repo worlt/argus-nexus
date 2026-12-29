@@ -1,13 +1,20 @@
-use std::sync::mpsc::SyncSender;
-
 use crate::Failure;
 
-pub const SYNTHETIC_VOLUME: u128 = 0xABCD_1234_0000_0001;
+mod feed;
+mod fixtures;
+mod log;
+
+pub use feed::Feed;
+pub use fixtures::Fixture;
+pub use log::Target;
+
+const SYNTHETIC_VOLUME: u128 = crate::VOLUME;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceEvent {
     Unrelated,
     StorageIoFailure { volume: u128, code: u32 },
+    WindowsFault(u16),
     Lost,
 }
 
@@ -18,48 +25,9 @@ pub fn classify(event: SourceEvent) -> Option<Failure> {
         {
             Some(Failure::StorageEvent(code))
         }
+        SourceEvent::WindowsFault(id) => Some(Failure::StorageEvent(id.into())),
         SourceEvent::Lost => Some(Failure::EventSourceLost),
         SourceEvent::Unrelated | SourceEvent::StorageIoFailure { .. } => None,
-    }
-}
-
-pub fn publish_fault(tx: &SyncSender<SourceEvent>) {
-    for event in [
-        SourceEvent::Unrelated,
-        SourceEvent::StorageIoFailure {
-            volume: SYNTHETIC_VOLUME + 1,
-            code: 1117,
-        },
-        SourceEvent::StorageIoFailure {
-            volume: SYNTHETIC_VOLUME,
-            code: 23,
-        },
-    ] {
-        if tx.send(event).is_err() {
-            return;
-        }
-    }
-}
-
-pub fn publish_loss(tx: &SyncSender<SourceEvent>) {
-    if tx.send(SourceEvent::Unrelated).is_ok() {
-        let _ = tx.send(SourceEvent::Lost);
-    }
-}
-
-pub fn publish_noise(tx: &SyncSender<SourceEvent>) {
-    for i in 0..32 {
-        let event = if i % 2 == 0 {
-            SourceEvent::Unrelated
-        } else {
-            SourceEvent::StorageIoFailure {
-                volume: SYNTHETIC_VOLUME + 1,
-                code: 23,
-            }
-        };
-        if tx.send(event).is_err() {
-            return;
-        }
     }
 }
 
