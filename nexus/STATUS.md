@@ -1,3 +1,9 @@
+## 2026-12-29 本地收尾验证
+
+本轮没有运行新的托管 VM、设备操作或远端作业。PowerShell 解析、两个工作流 YAML 解析和 `git diff --check` 通过。加载项目已有 Rust 1.100.1 环境后，`cargo test --locked -p argus-core --lib space::mft::` 的 14 项全部通过。`cargo test --locked --release --manifest-path tools/mft-probe/Cargo.toml` 通过 97 项，按设计忽略 4 项，没有失败。`argus-core` 和 `mft-probe` 范围内的 `cargo fmt --check` 通过。
+
+全仓 `cargo fmt --check` 只发现既有 `crates/argus-app/src/config.rs` 的单行格式差异。本轮没有修改正式应用代码。正式入口扫描确认原始 MFT 仍只存在于测试和独立探针路径，服务继续调用 `space::fast` 或 `space::fast_parallel`。
+
 ## 2026-12-29 修复 dirty 重挂诊断的结果分类
 
 复核 `tools/mft-probe/lab/run.ps1` 后发现一个本地逻辑错误。`dirty_remount_only` 已经完成“没有新 NTFS 98、保持绑定拒绝、没有启动新读取”的安全动作，但随后仍无条件调用 `Set-LabPin`，把诊断结论再次判成作业失败。这不是事件检查失败，也不是托管 VM 证据变化。
