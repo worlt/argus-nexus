@@ -2,6 +2,7 @@ use crate::Failure;
 
 mod feed;
 mod fixtures;
+mod journal;
 #[cfg(all(windows, feature = "vhdx-lab"))]
 mod lab;
 mod log;
@@ -17,8 +18,14 @@ const SYNTHETIC_VOLUME: u128 = crate::SAMPLE.volume;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SourceEvent {
     Unrelated,
-    StorageIoFailure { volume: u128, code: u32 },
+    StorageIoFailure {
+        volume: u128,
+        code: u32,
+    },
     WindowsFault(u16),
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    BindingLost,
+    JournalGap,
     Lost,
 }
 
@@ -30,6 +37,9 @@ pub fn classify(event: SourceEvent) -> Option<Failure> {
             Some(Failure::StorageEvent(code))
         }
         SourceEvent::WindowsFault(id) => Some(Failure::StorageEvent(id.into())),
+        #[cfg(all(windows, feature = "vhdx-lab"))]
+        SourceEvent::BindingLost => Some(Failure::WrongVolume),
+        SourceEvent::JournalGap => Some(Failure::JournalGap),
         SourceEvent::Lost => Some(Failure::EventSourceLost),
         SourceEvent::Unrelated | SourceEvent::StorageIoFailure { .. } => None,
     }

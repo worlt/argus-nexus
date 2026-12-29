@@ -29,7 +29,9 @@ fn no_standalone_volume_or_worker_entrypoint() {
         } else {
             "STOP offline stage=access reason=denied code=5"
         };
-        assert_eq!(run(&[name, "sample"], false), expected);
+        for case in ["sample", "gap", "gap-pending", "gap-tail", "unbind"] {
+            assert_eq!(run(&[name, case], false), expected);
+        }
     }
 }
 

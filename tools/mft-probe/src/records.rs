@@ -35,6 +35,7 @@ pub mod engine {
         let source = Memory {
             bytes: &bytes,
             block: None,
+            after_short: None,
             geo,
         };
         let control = device::Control {
@@ -74,6 +75,7 @@ pub mod engine {
         geo: Geometry,
         bytes: &'a [u8],
         block: Option<&'a AtomicBool>,
+        after_short: Option<&'a (dyn Fn() -> Result<()> + Sync)>,
     }
 
     impl device::Device for Memory<'_> {
@@ -98,6 +100,10 @@ pub mod engine {
             let src = self.bytes.get(offset as usize..).ok_or(BAD)?;
             let n = src.len().min(out.len()).min(333);
             out[..n].copy_from_slice(&src[..n]);
+            if let Some(hook) = self.after_short.take() {
+                require(offset == at(0, 0) as u64 && n == 333)?;
+                hook()?;
+            }
             Ok(n)
         }
     }
@@ -106,18 +112,20 @@ pub mod engine {
         if scenario == Scenario::Torn {
             bytes[at(20, 510)] ^= 1;
         }
+        let bound = AtomicBool::new(true);
         let guard = || {
             probe.0.check().map_err(|_| 995u32)?;
             Access {
                 granted: true,
-                observed: Some(SAMPLE),
+                observed: bound.load(SeqCst).then_some(SAMPLE),
             }
             .verify(SAMPLE)
-            .map_err(|_| 5u32)
+            .map_err(|_| 1167u32)
         };
         let notify = |e| {
             match e {
                 23 => Failure::Read(23),
+                1167 => Failure::WrongVolume,
                 995 => probe.0.check().err().unwrap_or(Failure::Cancelled),
                 31 => Failure::Panic,
                 _ => Failure::Incomplete,
@@ -131,12 +139,33 @@ pub mod engine {
         };
         let first = AtomicBool::new(true);
         let blocked = AtomicBool::new(false);
+        let after_short = || {
+            use std::io::{self, Write};
+            let ready = || {
+                writeln!(io::stdout().lock(), "{}", crate::worker::READY)
+                    .and_then(|_| io::stdout().flush())
+            };
+            match scenario {
+                Scenario::Unbound => bound.store(false, SeqCst),
+                Scenario::Gap => {
+                    ready().map_err(|_| 31u32)?;
+                    while probe.0.check().is_ok() {
+                        thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                }
+                #[cfg(windows)]
+                Scenario::Pending => system_events::pending_read(ready).map_err(|_| 31u32)?,
+                _ => {}
+            }
+            Ok(())
+        };
         let open = || {
             let worker = !first.swap(false, SeqCst);
             Ok(Memory {
                 geo: GEO,
                 bytes: &bytes,
                 block: (worker && scenario == Scenario::Blocked).then_some(&blocked),
+                after_short: (!worker).then_some(&after_short),
             })
         };
         let mut rows = Vec::new();

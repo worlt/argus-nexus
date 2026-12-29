@@ -19,6 +19,7 @@ pub enum Fixture {
     LogBurstFault,
     LogCorrupt,
     LogMixedNoise,
+    LogGap,
 }
 
 fn disk_data(data: &str) -> Result<SourceEvent, ()> {
@@ -76,6 +77,11 @@ impl Fixture {
             Ok(move |_| {
                 step += 1;
                 let event = match (self, step) {
+                    (Self::LogGap, 1) => match super::journal::missing_record() {
+                        Err(super::journal::Fault::Gap) => SourceEvent::JournalGap,
+                        _ => return Err(()),
+                    },
+                    (Self::LogGap, 2) => return Err(()),
                     (Self::StorageEvent | Self::EventSourceLost, 1) => Unrelated,
                     (Self::StorageEvent, 2) => StorageIoFailure {
                         volume: SYNTHETIC_VOLUME + 1,

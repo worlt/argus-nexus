@@ -1,7 +1,17 @@
-use super::{Feed, SourceEvent, Target, log};
-use crate::{Failure, lab::Case};
-use std::time::{Duration, Instant};
-use system_events::lab::{Binding, Journal, signal};
+use super::{
+    Feed, SourceEvent, Target,
+    journal::{Fault, Journal, Source},
+    log,
+};
+use crate::{
+    Failure,
+    lab::{Case, signal_gap},
+};
+use std::{
+    io,
+    time::{Duration, Instant},
+};
+use system_events::lab::{Binding, SystemLog, signal};
 
 // A marker is proof of end-to-end System delivery, not a driver fault.
 // Storage records still go through the normal provider and level filters.
@@ -29,8 +39,42 @@ fn marker_id(xml: &str, marker: &str) -> Result<Option<u16>, ()> {
         return Err(());
     }
     match field("EventID")?.text().ok_or(())?.parse() {
-        Ok(id @ 771..=774) => Ok(Some(id)),
+        Ok(id @ 771..=776) => Ok(Some(id)),
         _ => Err(()),
+    }
+}
+
+// Only omit our own informational marker, from both delivery paths. Neither
+// System nor the subscription is modified. Never suppress a storage event.
+struct Delivery {
+    log: SystemLog,
+    omit: Option<String>,
+}
+
+impl Delivery {
+    fn read(
+        &mut self,
+        next: fn(&mut SystemLog) -> io::Result<Option<String>>,
+    ) -> io::Result<Option<String>> {
+        let record = next(&mut self.log)?;
+        if let (Some(marker), Some(xml)) = (&self.omit, &record)
+            && marker_id(xml, marker) == Ok(Some(775))
+        {
+            return next(&mut self.log);
+        }
+        Ok(record)
+    }
+}
+
+impl Source for Delivery {
+    fn live(&mut self) -> io::Result<Option<String>> {
+        self.read(SystemLog::live)
+    }
+    fn seek(&mut self, from: u64) -> io::Result<()> {
+        self.log.seek(from)
+    }
+    fn replay(&mut self) -> io::Result<Option<String>> {
+        self.read(SystemLog::replay)
     }
 }
 
@@ -52,9 +96,16 @@ impl Feed {
         ];
         let marker = binding.marker(std::process::id());
         Self::spawn(move || {
-            let mut sub = Journal::open().map_err(|e| {
+            let (log, cursor) = SystemLog::open().map_err(|e| {
                 eprintln!("lab stage=subscription code={:?}", e.raw_os_error());
             })?;
+            let mut sub = Journal::new(
+                Delivery {
+                    log,
+                    omit: case.omit_marker().then(|| marker.clone()),
+                },
+                cursor,
+            );
             binding.verify().map_err(|_| ())?;
             signal(771, &marker).map_err(|_| ())?;
             let start = Instant::now();
@@ -62,14 +113,21 @@ impl Feed {
             let mut tail = None;
             let mut sealed = false;
             Ok(move |finishing: bool| {
-                binding.verify().map_err(|_| ())?;
+                if binding.verify().is_err() {
+                    return Ok(Some(SourceEvent::BindingLost));
+                }
                 if finishing && case == Case::Loss {
                     // Drop the actual subscription. Do not stop the log service.
                     return Err(());
                 }
                 if finishing && tail.is_none() {
                     tail = Some(Instant::now());
-                    signal(if case == Case::Tail { 773 } else { 774 }, &marker).map_err(|_| ())?;
+                    match case {
+                        Case::GapTail => signal_gap(&marker),
+                        Case::Tail => signal(773, &marker),
+                        _ => signal(774, &marker),
+                    }
+                    .map_err(|_| ())?;
                 }
                 loop {
                     if !ready && start.elapsed() >= Duration::from_secs(2) {
@@ -78,15 +136,19 @@ impl Feed {
                     if !sealed && tail.is_some_and(|t| t.elapsed() >= Duration::from_millis(500)) {
                         return Err(());
                     }
-                    let Some(xml) = sub.next_xml().map_err(|e| {
-                        eprintln!("lab stage=delivery code={:?}", e.raw_os_error());
-                    })?
-                    else {
-                        if ready && (!finishing || sealed) {
-                            binding.verify().map_err(|_| ())?;
-                            return Ok(None);
+                    let xml = match sub.next_xml() {
+                        Err(Fault::Gap) => return Ok(Some(SourceEvent::JournalGap)),
+                        Err(Fault::Lost) => return Err(()),
+                        Ok(Some(xml)) => xml,
+                        Ok(None) => {
+                            if ready && (!finishing || sealed) {
+                                return Ok(binding
+                                    .verify()
+                                    .err()
+                                    .map(|_| SourceEvent::BindingLost));
+                            }
+                            continue;
                         }
-                        continue;
                     };
                     match marker_id(&xml, &marker)
                         .inspect_err(|_| eprintln!("lab stage=marker-mismatch"))?

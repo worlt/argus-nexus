@@ -24,14 +24,16 @@ impl Session for Lease<'_> {
 
 // Force short logical completions on a second independent file object.
 // Both readers are restricted to record zero, including the sector padding.
-struct Short<'a>(VolumeReader<'a>);
+struct Short<'a>(VolumeReader<'a>, &'a Lease<'a>);
 impl Device for Short<'_> {
     fn geometry(&mut self) -> Result<Geometry> {
         self.0.geometry()
     }
     fn read_at(&mut self, pos: u64, out: &mut [u8]) -> Result<usize> {
         let len = out.len().min(333);
-        self.0.read_at(pos, &mut out[..len])
+        let n = self.0.read_at(pos, &mut out[..len])?;
+        self.1.after_short(n)?;
+        Ok(n)
     }
 }
 
@@ -61,7 +63,7 @@ pub(crate) fn sample(lease: &Lease) -> Result<()> {
         lease.checkpoint()?;
         control.check()?;
         let mut second = Reader {
-            io: Short(VolumeReader::open(target)?),
+            io: Short(VolumeReader::open(target)?, lease),
             geo,
             control,
         };

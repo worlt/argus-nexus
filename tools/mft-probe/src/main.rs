@@ -52,9 +52,22 @@ enum Scenario {
     Records,
     Torn,
     Blocked,
+    Unbound,
+    Gap,
+    #[cfg(windows)]
+    Pending,
 }
 
 impl Scenario {
+    fn is_record_scan(self) -> bool {
+        match self {
+            Self::Records | Self::Torn | Self::Blocked | Self::Unbound | Self::Gap => true,
+            #[cfg(windows)]
+            Self::Pending => true,
+            _ => false,
+        }
+    }
+
     fn parse(arg: &str, supervised: bool) -> Result<Self, Failure> {
         match arg {
             "normal" => Ok(Self::Normal),
@@ -73,6 +86,10 @@ impl Scenario {
             "records" if supervised => Ok(Self::Records),
             "records-torn" if supervised => Ok(Self::Torn),
             "records-blocked" if supervised => Ok(Self::Blocked),
+            "records-unbound" if supervised => Ok(Self::Unbound),
+            "records-gap" if supervised => Ok(Self::Gap),
+            #[cfg(windows)]
+            "records-pending" if supervised => Ok(Self::Pending),
             _ => Err(Failure::Arguments),
         }
     }
@@ -173,10 +190,7 @@ fn sample(scenario: Scenario, supervised: bool) -> Result<ExitCode, Failure> {
         monitor.heartbeat();
         (Arc::new(monitor), probe)
     };
-    if matches!(
-        scenario,
-        Scenario::Records | Scenario::Torn | Scenario::Blocked
-    ) {
+    if scenario.is_record_scan() {
         return records::engine::run(scenario, probe);
     }
     let layout = Layout {
@@ -267,6 +281,7 @@ enum Failure {
     Reap,
     StorageEvent(u32),
     EventSourceLost,
+    JournalGap,
 }
 
 impl Failure {
@@ -294,6 +309,7 @@ impl Failure {
             Self::Reap => ("monitor", "unconfirmed", 1460),
             Self::StorageEvent(code) => ("event", "storage", code),
             Self::EventSourceLost => ("event", "source-lost", 995),
+            Self::JournalGap => ("event", "gap", 15011),
         };
         format!("STOP offline stage={stage} reason={reason} code={code}")
     }

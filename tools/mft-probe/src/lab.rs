@@ -28,9 +28,13 @@ pub enum Case {
     Stuck,
     Tail,
     Loss,
+    Gap,
+    GapPending,
+    GapTail,
+    Unbind,
 }
 impl Case {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 11] = [
         Self::Sample,
         Self::Pause,
         Self::Revoke,
@@ -38,6 +42,10 @@ impl Case {
         Self::Stuck,
         Self::Tail,
         Self::Loss,
+        Self::Gap,
+        Self::GapPending,
+        Self::GapTail,
+        Self::Unbind,
     ];
     pub fn parse(arg: Option<&str>) -> Result<Self, Failure> {
         Self::ALL
@@ -54,8 +62,25 @@ impl Case {
             Self::Stuck => "stuck",
             Self::Tail => "tail",
             Self::Loss => "loss",
+            Self::Gap => "gap",
+            Self::GapPending => "gap-pending",
+            Self::GapTail => "gap-tail",
+            Self::Unbind => "unbind",
         }
     }
+
+    pub fn during_short(self) -> bool {
+        matches!(self, Self::Gap | Self::GapPending | Self::Unbind)
+    }
+
+    pub fn omit_marker(self) -> bool {
+        matches!(self, Self::Gap | Self::GapPending | Self::GapTail)
+    }
+}
+
+pub fn signal_gap(marker: &str) -> Result<(), u32> {
+    signal(775, marker)?;
+    signal(776, marker)
 }
 
 pub struct Lease<'a> {
@@ -82,6 +107,9 @@ impl Lease<'_> {
     }
     pub fn checkpoint(&self) -> Result<(), u32> {
         self.check()?;
+        if self.case.during_short() {
+            return Ok(());
+        }
         println!("{READY}");
         io::stdout().flush().map_err(|_| 31u32)?;
         match self.case {
@@ -104,6 +132,33 @@ impl Lease<'_> {
                 return Ok(());
             }
             thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    // Called inside read_at, after the first short copy on the second handle.
+    // No further disk read is allowed while waiting for the fault.
+    pub fn after_short(&self, bytes: usize) -> Result<(), u32> {
+        if !self.case.during_short() {
+            return Ok(());
+        }
+        if bytes != 333 {
+            return Err(13);
+        }
+        let ready = || {
+            println!("{READY}");
+            io::stdout().flush()?;
+            if self.case.omit_marker() {
+                signal_gap(&self.binding.marker(self.parent)).map_err(|_| io::ErrorKind::Other)?;
+            }
+            Ok(())
+        };
+        if self.case == Case::GapPending {
+            return system_events::pending_read(ready).map_err(|_| 31);
+        }
+        ready().map_err(|_| 31u32)?;
+        loop {
+            self.check()?;
+            thread::sleep(Duration::from_millis(10));
         }
     }
 }

@@ -228,7 +228,8 @@ impl Binding {
     }
 
     pub fn verify(&self) -> Result<()> {
-        if *self != Self::capture()? {
+        // Once pinned, any unavailable mapping also invalidates the binding.
+        if *self != Self::capture().map_err(|_| CHANGED)? {
             return Err(CHANGED);
         }
         Ok(())
@@ -284,53 +285,33 @@ impl Binding {
     }
 }
 
-// A quiet subscription alone does not prove the System journal is empty.
-// Accept a contiguous prefix from either source. Every quiet poll must also
-// find the last acknowledged record in a fresh forward query.
-pub struct Journal {
+// Own both native handles on the subscription thread. The caller verifies
+// continuity before classifying records from either path.
+pub struct SystemLog {
     live: super::Subscription,
     query: Option<super::EventHandle>,
-    cursor: u64,
 }
 
-fn record_id(xml: &str) -> std::io::Result<u64> {
-    roxmltree::Document::parse(xml)
-        .ok()
-        .and_then(|doc| {
-            let system = doc
-                .root_element()
-                .children()
-                .find(|n| n.has_tag_name("System"))?;
-            system
-                .children()
-                .find(|n| n.has_tag_name("EventRecordID"))?
-                .text()?
-                .parse()
-                .ok()
-        })
-        .ok_or_else(|| std::io::ErrorKind::InvalidData.into())
-}
-
-impl Journal {
-    pub fn open() -> std::io::Result<Self> {
+impl SystemLog {
+    pub fn open() -> std::io::Result<(Self, u64)> {
         let cursor = env::var("LAB_CURSOR")
             .ok()
             .and_then(|s| s.parse::<u64>().ok())
             .filter(|&id| id > 0)
             .ok_or(std::io::ErrorKind::InvalidInput)?;
         let live = super::Subscription::open("*")?;
-        Ok(Self {
-            live,
-            query: None,
-            cursor,
-        })
+        Ok((Self { live, query: None }, cursor))
     }
 
-    fn catch_up(&mut self) -> std::io::Result<()> {
+    pub fn live(&mut self) -> std::io::Result<Option<String>> {
+        self.live.next_xml()
+    }
+
+    pub fn seek(&mut self, cursor: u64) -> std::io::Result<()> {
         use windows_sys::Win32::System::EventLog::{
             EvtQuery, EvtQueryChannelPath, EvtQueryForwardDirection,
         };
-        let xpath: Vec<u16> = format!("*[System[EventRecordID >= {}]]", self.cursor)
+        let xpath: Vec<u16> = format!("*[System[EventRecordID >= {cursor}]]")
             .encode_utf16()
             .chain([0])
             .collect();
@@ -347,51 +328,27 @@ impl Journal {
         if handle == 0 {
             return Err(std::io::Error::last_os_error());
         }
-        let query = super::EventHandle(handle);
-        let anchor = self
-            .live
-            .read_event(handle, super::POLL_MS)?
-            .ok_or(std::io::ErrorKind::InvalidData)?;
-        if record_id(&anchor)? != self.cursor {
-            return Err(std::io::ErrorKind::InvalidData.into());
-        }
-        self.query = Some(query);
+        self.query = Some(super::EventHandle(handle));
         Ok(())
     }
 
-    pub fn next_xml(&mut self) -> std::io::Result<Option<String>> {
-        if self.query.is_none() {
-            if let Some(xml) = self.live.next_xml()? {
-                let id = record_id(&xml)?;
-                if self.cursor.checked_add(1) == Some(id) {
-                    self.cursor = id;
-                    return Ok(Some(xml));
-                }
-                // A delayed duplicate or a gap requires a fresh query.
-            }
-            self.catch_up()?;
-        }
+    pub fn replay(&mut self) -> std::io::Result<Option<String>> {
         let handle = self
             .query
             .as_ref()
             .ok_or(std::io::ErrorKind::InvalidData)?
             .0;
-        let Some(xml) = self.live.read_event(handle, super::POLL_MS)? else {
+        let result = self.live.read_event(handle, super::POLL_MS)?;
+        if result.is_none() {
             self.query = None;
-            return Ok(None);
-        };
-        let id = record_id(&xml)?;
-        if self.cursor.checked_add(1) != Some(id) {
-            return Err(std::io::ErrorKind::InvalidData.into());
         }
-        self.cursor = id;
-        Ok(Some(xml))
+        Ok(result)
     }
 }
 
 // Informational test records only. Never impersonate a storage provider.
 pub fn signal(id: u32, message: &str) -> Result<()> {
-    if !(771..=774).contains(&id) {
+    if !(771..=776).contains(&id) {
         return Err(5);
     }
     let value: Vec<u16> = message.encode_utf16().chain([0]).collect();

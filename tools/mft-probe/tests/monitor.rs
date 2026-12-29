@@ -73,6 +73,31 @@ fn record_scan_is_supervised_until_exit_and_the_final_event_drain() {
 }
 
 #[test]
+fn binding_or_journal_loss_during_a_short_mft_read_stops_the_worker() {
+    for (case, reason) in [
+        ("records-unbound", "stage=access reason=identity code=1167"),
+        ("records-gap", "stage=event reason=gap code=15011"),
+    ] {
+        assert_eq!(
+            failed(case),
+            format!("STOP offline {reason} notified=true forced=false exited=true child=1")
+        );
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn gap_during_pending_pipe_io_forces_a_confirmed_exit() {
+    let elapsed = forced(
+        "records-pending",
+        "stage=event reason=gap code=15011",
+        false,
+    );
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
 fn pulses_keep_a_long_running_read_alive_and_results_match() {
     for name in ["normal", "short", "slow"] {
         assert_eq!(line(spawn(&["monitor", name]), 0), COMPLETE);

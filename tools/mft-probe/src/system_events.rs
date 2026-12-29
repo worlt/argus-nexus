@@ -49,6 +49,52 @@ pub struct Subscription {
 
 const POLL_MS: u32 = 40;
 
+// The fault fixture owns both ends of an anonymous pipe. Keep the writer
+// open and idle until the supervisor terminates this worker. Never point
+// the pending request at a disk, volume, service or external pipe.
+pub fn pending_read(ready: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+    use std::{io::Read, thread};
+    use windows_sys::Win32::System::Threading::GetThreadIOPendingFlag;
+
+    let (mut reader, writer) = io::pipe()?;
+    let (started, wait) = std::sync::mpsc::channel();
+    let blocked = thread::Builder::new().spawn(move || {
+        let _ = started.send(());
+        reader.read_exact(&mut [0])
+    })?;
+    wait.recv_timeout(Duration::from_millis(500))
+        .map_err(|_| io::ErrorKind::TimedOut)?;
+    let start = Instant::now();
+    loop {
+        let mut pending = 0;
+        // SAFETY: This is our own live JoinHandle and a writable BOOL.
+        if unsafe { GetThreadIOPendingFlag(blocked.as_raw_handle(), &mut pending) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        if pending != 0 {
+            break;
+        }
+        if blocked.is_finished() || start.elapsed() >= Duration::from_millis(500) {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
+    if let Err(error) = ready() {
+        drop(writer);
+        let _ = blocked.join();
+        return Err(error);
+    }
+    let _ = blocked.join();
+    drop(writer);
+    Err(io::ErrorKind::UnexpectedEof.into())
+}
+
+#[test]
+fn anonymous_pipe_read_reaches_pending_io() {
+    let err = pending_read(|| Err(io::ErrorKind::Interrupted.into())).unwrap_err();
+    assert_eq!(err.kind(), io::ErrorKind::Interrupted);
+}
+
 impl Subscription {
     pub fn open(query: &str) -> io::Result<Self> {
         Self::subscribe(query, EvtSubscribeToFutureEvents)

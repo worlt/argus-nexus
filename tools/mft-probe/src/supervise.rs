@@ -40,8 +40,13 @@ pub fn windows(target: Target) -> Result<ExitCode, Failure> {
 
 pub fn run(name: &str) -> Result<ExitCode, Failure> {
     if name.starts_with("records") {
+        if matches!(name, "records-gap" | "records-pending") {
+            return monitor(name, Action::Inject(Fixture::LogGap), None);
+        }
         let (fixture, guard) = match name {
-            "records" | "records-torn" | "records-blocked" => (name, Rehearsal::Clean),
+            "records" | "records-torn" | "records-blocked" | "records-unbound" => {
+                (name, Rehearsal::Clean)
+            }
             "records-tail" => ("records", Rehearsal::TailFault),
             "records-lost" => ("records", Rehearsal::TailLoss),
             _ => return Err(Failure::Arguments),
@@ -90,9 +95,10 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
 }
 
 fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode, Failure> {
-    let done = match Scenario::parse(fixture, true)? {
-        Scenario::Records | Scenario::Torn | Scenario::Blocked => crate::records::DONE,
-        _ => DONE,
+    let done = if Scenario::parse(fixture, true)?.is_record_scan() {
+        crate::records::DONE
+    } else {
+        DONE
     };
     let mut command = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?);
     command.args(["--worker", fixture]);
@@ -223,6 +229,16 @@ impl Session {
                     Action::Lab(case) => match case {
                         Case::Revoke => self.fail(Failure::Cancelled),
                         Case::Pause => self.resume = Some(Instant::now() + Duration::from_secs(1)),
+                        case if case.during_short() => {
+                            use std::io::{self, Write};
+                            println!(
+                                "SHORT vhdx record=0 bytes=333 pending={}",
+                                case == Case::GapPending
+                            );
+                            if io::stdout().flush().is_err() {
+                                self.fail(Failure::Disconnected);
+                            }
+                        }
                         _ => {}
                     },
                     Action::Cancel => self.handle(Event::Cancel),
@@ -349,7 +365,7 @@ impl Session {
     fn complete(&self, status: Option<ExitStatus>) -> bool {
         let allowed = match self.action {
             #[cfg(all(windows, feature = "vhdx-lab"))]
-            Action::Lab(Case::Sample | Case::Pause | Case::Tail | Case::Loss) => {
+            Action::Lab(Case::Sample | Case::Pause | Case::Tail | Case::Loss | Case::GapTail) => {
                 self.ready && self.resume.is_none()
             }
             _ => self.action == Action::Run,
