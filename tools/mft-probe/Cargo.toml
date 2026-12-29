@@ -1,0 +1,8 @@
+[package]
+name = "mft-probe-offline"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+# The offline experiment must stay out of application builds and panic=abort profiles.
+[workspace]
