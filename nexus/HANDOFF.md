@@ -1,3 +1,10 @@
+## 2026-12-29 MFT 独立监控已接入 Windows 事件，真实读取继续暂停
+
+- 基线 `67370763`，本地代码 `1cfefbea`。先看本节、[状态记录](STATUS.md)和[任务清单](../tasks/todo.md)，再核对 Git。仅在 [tools/mft-probe](../tools/mft-probe/README.md) 工作。禁止打开或读取真实卷、恢复授权、启动 `probe-mft.exe` 或 `monitor-mft.ps1`。不要改正式 F5/F6 和特权服务。
+- `src/system_events.rs` 的 `Subscription` 封装 Windows 严格拉取订阅。`src/events/log.rs` 的 `query`、`Target::parse` 和 `decode` 负责固定查询与目标过滤。`src/events/feed.rs` 的 `Feed::subscribe/poll/finish` 检查就绪、断开、超时和收尾。`src/supervise.rs` 的 `windows` 只启动内存样例，`Session::watch` 与 `fail` 复用一次取消、400 毫秒宽限和限时回收。不要让监控器保留事件发送端，也不要在读空后未收到通知时重复调用 `EvtNext`，已实测会报 4317。
+- 在工具目录运行 `cargo test --locked --offline` 及 `--release` 版，各 53 项通过。默认跳过的两项 `live_` 只读检查也已分别显式运行并通过。真实订阅配合虚构目标完成内存任务。合成磁盘故障、卷故障、断开和无响应均触发急停并确认退出，噪声未误停，首错保留。未验证真实故障、日志服务中断或内核阻塞。
+- 建议下一步继续用合成 XML 补充不同事件模板、缺失身份和迟到事件的回归测试，逐项记录无法识别的情形。现有选择器只比较一种标识，不推断磁盘、卷设备和盘符的对应关系。不可据此恢复真实读取。
+
 ## 2026-12-29 MFT 合成存储事件监控已验证，真实事件源仍未接入
 
 - 本地代码提交 `27104b48`，基于独立监控 `cdf4a80c`。先看本节、[状态记录](STATUS.md)、[任务清单](../tasks/todo.md)，然后核对 Git。所有新增事件均在新版离线工具内合成。旧助手、旧监控脚本及真实卷读取仍禁止。
