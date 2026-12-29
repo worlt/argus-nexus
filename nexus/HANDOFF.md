@@ -1,3 +1,10 @@
+## 2026-12-29 MFT 合成存储事件监控已验证，真实事件源仍未接入
+
+- 本地代码提交 `27104b48`，基于独立监控 `cdf4a80c`。先看本节、[状态记录](STATUS.md)、[任务清单](../tasks/todo.md)，然后核对 Git。所有新增事件均在新版离线工具内合成。旧助手、旧监控脚本及真实卷读取仍禁止。
+- `tools/mft-probe/src/events.rs` 只分类固定目标合成卷上的非零存储 I/O 故障、事件源失联和应忽略的噪声。`supervise.rs` 以容量 8 的有界队列消费信号，触发后保留首个原因并进入已验证的卡死急停。32 条无关或其他卷事件不触发停止。
+- 在 `tools/mft-probe` 运行 `cargo test --locked --offline` 和 `cargo test --release --locked --offline`，最终各通过 40 项，无忽略。严格 Clippy、Rust 格式和差异空白检查通过。详见[状态记录](STATUS.md)顶部和[工具说明](../tools/mft-probe/README.md)。
+- 这一步只完成合成事件源和过滤模型。没有订阅 Windows 事件日志、ETW 或存储通知，也没有测试真实磁盘事件。后续若继续，只能依当前任务约束做离线完善。任何真实卷测试须遵循用户的暂停要求和明确后续授权。
+
 ## 2026-12-28 MFT 独立监控与卡死急停已离线验证，真实读取继续暂停
 
 - 本地代码 `cdf4a80c`，基于新版离线助手 `e4c84c34`。先读[状态记录](STATUS.md)和[任务清单](../tasks/todo.md)，再核对 Git。继续只用 [tools/mft-probe](../tools/mft-probe/README.md) 的内存合成数据。禁止运行或重新编译旧助手，禁止调用旧监控脚本，禁止恢复真实卷读取。
