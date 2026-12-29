@@ -1,3 +1,15 @@
+## 2026-12-29 原始 MFT 监管组合断言补强
+
+在 `36a433a1` 后继续。先核对正式扫描入口，`crates/argus-core/src/space.rs` 仅在 `cfg(test)` 下引用原始 MFT 模块。`argus-service/src/space/worker.rs` 的正式快速路径仍调用 `space::fast_parallel`，串行路径仍调用 `space::fast`，实现来自 `space/layout`。没有把原始 MFT 接入产品、F5/F6 或特权服务。
+
+- 在独立监控器中新增纯状态机组合测试。依次注入卷身份改变、日志缺口和订阅失联，确认首错仍是身份改变、只发一次停止指令、终态不可能通过，并区分未确认退出的返回码 2 与已确认失败退出。
+- 将报告状态字段提取为纯格式函数并分别断言强制终止请求与退出确认。`forced=true exited=false` 与 `forced=true exited=true` 不再共用一个含糊断言。
+- Debug 离线工具测试 94 项通过、3 项只读实测忽略；Release `vhdx-lab` 配置 99 项通过、3 项忽略。两种配置严格 Clippy 通过。核心 MFT 单测 14 项通过。目标文件 rustfmt、工具格式检查和差异空白检查通过。
+- 实际命令为工具目录中的 `cargo test --locked --offline`、`cargo test --release --locked --offline --features vhdx-lab`、两种配置各自的 `cargo clippy --locked --offline --all-targets -- -D warnings`（Release 命令附 `--release --features vhdx-lab`）、`cargo fmt --all -- --check`。仓库根目录另运行 `cargo test --locked --offline -p argus-core --lib space::mft::` 与 `git diff --check`。首次格式检查提示新增断言需换行，已仅格式化 `tools/mft-probe/src/supervise.rs` 后复查通过。
+- 本轮没有订阅真实系统日志、打开卷、创建 VHDX 或执行 VM 工作流。组合断言覆盖监控状态机顺序，未模拟真实 Windows 服务中断，也未增加身份改变与订阅失联同时发生时的真实卷读取证据。
+
+仍未验证卸载重挂、同盘符换卷、真实驱动故障、日志服务中断、事件真实丢失和存储驱动 I/O 挂起。下一阶段如需托管 VM，必须先取得本轮新的临时分支/推送授权，并继续使用专用新建 NTFS VHDX。无法确认子进程退出时停止后续场景。
+
 ## 2026-12-29 原始 MFT 读中解绑、日志缺口与子进程回收
 
 从 `410487f4` 继续。正式 F6 保持 `d87652b7` 的布局扫描。未扫描开发机个人卷，未操作真实授权、服务、旧助手或旧监控脚本。未安装或发布。仅在一次性 GitHub 托管 Windows VM 里对新建的 256 MiB 专用 NTFS VHDX 重读第 0 条记录。

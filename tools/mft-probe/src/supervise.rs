@@ -400,14 +400,10 @@ impl Session {
         } else {
             line
         };
-        let exit = status
-            .and_then(|s| s.code())
-            .map_or_else(|| "unknown".to_owned(), |code| code.to_string());
         println!(
-            "{line} notified={} forced={} exited={} child={exit}",
+            "{line} notified={} {}",
             matches!(self.terminal, Some(Err(_))),
-            self.forced,
-            status.is_some(),
+            exit_fields(self.forced, status),
         );
         self.exit_code(status)
     }
@@ -421,6 +417,13 @@ impl Session {
             ExitCode::FAILURE
         }
     }
+}
+
+fn exit_fields(forced: bool, status: Option<ExitStatus>) -> String {
+    let exit = status
+        .and_then(|s| s.code())
+        .map_or_else(|| "unknown".to_owned(), |code| code.to_string());
+    format!("forced={forced} exited={} child={exit}", status.is_some())
 }
 
 #[cfg(test)]
@@ -442,6 +445,45 @@ mod tests {
             );
             assert_eq!(session.failure, Some(Failure::StorageEvent(51)));
         }
+    }
+
+    #[test]
+    fn binding_change_gap_and_subscription_loss_keep_first_error_and_one_stop_request() {
+        let (input, commands) = mpsc::channel();
+        let mut session = Session::new(Action::Run, input, None);
+        session.fail(Failure::WrongVolume);
+        let grace = session.deadline;
+        session.fail(Failure::JournalGap);
+        session.fail(Failure::EventSourceLost);
+        session.handle(Event::Terminal(Err(Failure::EventSourceLost)));
+        session.handle(Event::Closed);
+        session.forced = true;
+
+        assert_eq!(commands.try_iter().collect::<Vec<_>>(), [b'C']);
+        assert_eq!(session.failure, Some(Failure::WrongVolume));
+        assert_eq!(session.deadline, grace);
+        assert!(!session.complete(Some(ExitStatus::default())));
+        assert_eq!(session.exit_code(None), ExitCode::from(2));
+        assert_eq!(
+            session.exit_code(Some(ExitStatus::default())),
+            ExitCode::FAILURE
+        );
+    }
+
+    #[test]
+    fn report_separates_termination_request_from_confirmed_exit() {
+        assert_eq!(
+            exit_fields(true, None),
+            "forced=true exited=false child=unknown"
+        );
+        assert_eq!(
+            exit_fields(true, Some(ExitStatus::default())),
+            "forced=true exited=true child=0"
+        );
+        assert_eq!(
+            exit_fields(false, Some(ExitStatus::default())),
+            "forced=false exited=true child=0"
+        );
     }
 
     #[test]
