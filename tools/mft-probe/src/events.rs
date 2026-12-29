@@ -4,7 +4,7 @@ mod feed;
 mod fixtures;
 mod journal;
 #[cfg(all(windows, feature = "vhdx-lab"))]
-mod lab;
+pub(crate) mod lab;
 mod log;
 mod rehearsal;
 

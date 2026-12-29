@@ -10,7 +10,7 @@ use std::{
         mpsc::{self, Receiver},
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use system_events::lab::{Binding, signal};
 
@@ -18,6 +18,25 @@ pub const READY: &str = "READY vhdx record=0";
 pub const DONE: &str = "DONE vhdx record=0 bytes=1024 opens=2 short=333";
 pub const STAMP: &str = "ARGUS_LAB_BINDING";
 pub const PARENT: &str = "ARGUS_LAB_PARENT";
+
+// Parent observations only. No paths, identifiers or raw event payloads.
+static TRACE: Mutex<Vec<(Instant, &'static str)>> = Mutex::new(Vec::new());
+
+pub fn mark(step: &'static str) {
+    let mut trace = TRACE.lock().unwrap();
+    if trace.len() < 32 && !trace.iter().any(|(_, name)| *name == step) {
+        trace.push((Instant::now(), step));
+    }
+}
+
+pub fn timeline() -> String {
+    let trace = TRACE.lock().unwrap();
+    trace
+        .iter()
+        .map(|(at, name)| format!("{name}={}", at.duration_since(trace[0].0).as_micros()))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Case {
@@ -32,9 +51,12 @@ pub enum Case {
     GapPending,
     GapTail,
     Unbind,
+    Remount,
+    Reuse,
+    LossRead,
 }
 impl Case {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 14] = [
         Self::Sample,
         Self::Pause,
         Self::Revoke,
@@ -46,6 +68,9 @@ impl Case {
         Self::GapPending,
         Self::GapTail,
         Self::Unbind,
+        Self::Remount,
+        Self::Reuse,
+        Self::LossRead,
     ];
     pub fn parse(arg: Option<&str>) -> Result<Self, Failure> {
         Self::ALL
@@ -66,11 +91,22 @@ impl Case {
             Self::GapPending => "gap-pending",
             Self::GapTail => "gap-tail",
             Self::Unbind => "unbind",
+            Self::Remount => "remount",
+            Self::Reuse => "reuse",
+            Self::LossRead => "loss-read",
         }
     }
 
     pub fn during_short(self) -> bool {
-        matches!(self, Self::Gap | Self::GapPending | Self::Unbind)
+        matches!(
+            self,
+            Self::Gap
+                | Self::GapPending
+                | Self::Unbind
+                | Self::Remount
+                | Self::Reuse
+                | Self::LossRead
+        )
     }
 
     pub fn omit_marker(self) -> bool {
@@ -81,6 +117,19 @@ impl Case {
 pub fn signal_gap(marker: &str) -> Result<(), u32> {
     signal(775, marker)?;
     signal(776, marker)
+}
+
+#[test]
+fn trial_names_have_distinct_short_read_and_marker_policies() {
+    for case in Case::ALL {
+        assert_eq!(Case::parse(Some(case.name())), Ok(case));
+    }
+    for case in [Case::Remount, Case::Reuse, Case::LossRead] {
+        assert!(case.during_short());
+        assert!(!case.omit_marker());
+    }
+    assert_eq!(Case::parse(Some("reused")), Err(Failure::Arguments));
+    assert_eq!(Case::parse(None), Err(Failure::Arguments));
 }
 
 pub struct Lease<'a> {
@@ -149,6 +198,8 @@ impl Lease<'_> {
             io::stdout().flush()?;
             if self.case.omit_marker() {
                 signal_gap(&self.binding.marker(self.parent)).map_err(|_| io::ErrorKind::Other)?;
+            } else if self.case == Case::LossRead {
+                signal(777, &self.binding.marker(self.parent)).map_err(|_| io::ErrorKind::Other)?;
             }
             Ok(())
         };
@@ -173,7 +224,7 @@ pub fn worker(case: Case) -> Result<ExitCode, Failure> {
     let (tx, rx) = mpsc::channel();
     let (_monitor, probe) =
         worker::connection(Scenario::Normal, (case == Case::Pause).then_some(tx))?;
-    let binding = Binding::capture().map_err(Failure::Open)?;
+    let binding = Binding::for_read().map_err(Failure::Open)?;
     if binding.stamp() != stamp {
         return Err(Failure::WrongVolume);
     }

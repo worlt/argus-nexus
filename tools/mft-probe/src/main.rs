@@ -149,6 +149,26 @@ fn run() -> Result<ExitCode, Failure> {
     let first = first.to_str().ok_or(Failure::Arguments)?;
     let second = args.next();
     #[cfg(all(windows, feature = "vhdx-lab"))]
+    if first == "vhdx-window" && second.is_none() {
+        events::lab::window()?;
+        println!("WINDOW vhdx replay=775 live=776");
+        return Ok(ExitCode::SUCCESS);
+    }
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    if first == "vhdx-pin" && second.is_none() {
+        system_events::lab::Binding::pin().map_err(Failure::Open)?;
+        let binding = system_events::lab::Binding::capture().map_err(Failure::Open)?;
+        events::Feed::bound(binding, lab::Case::Sample)?.finish(|| false)?;
+        println!("PIN vhdx image disk partition guid serial device drive ntfs=98 marker=771");
+        return Ok(ExitCode::SUCCESS);
+    }
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    if first == "vhdx-check" && second.is_none() {
+        system_events::lab::Binding::for_read().map_err(Failure::Open)?;
+        println!("MATCH vhdx");
+        return Ok(ExitCode::SUCCESS);
+    }
+    #[cfg(all(windows, feature = "vhdx-lab"))]
     if matches!(first, "vhdx-lab" | "--vhdx-worker") {
         if args.next().is_some() {
             return Err(Failure::Arguments);

@@ -1,6 +1,8 @@
 //! Fixed hosted-runner fixture only. No user-supplied path or grant.
 use std::{
     env,
+    fs::{self, File},
+    io::Write,
     os::windows::io::{FromRawHandle, OwnedHandle},
     path::PathBuf,
     ptr::null,
@@ -155,7 +157,105 @@ pub struct Binding {
 }
 
 impl Binding {
+    pub fn for_read() -> Result<Self> {
+        let phase = field("ARGUS_MFT_PHASE")?;
+        if !matches!(phase.as_str(), "original" | "remounted") {
+            return Err(5);
+        }
+        Self::capture()
+    }
+
     pub fn capture() -> Result<Self> {
+        let (binding, path) = Self::measure()?;
+        if path.extension().is_some_and(|p| p == "original")
+            && path
+                .with_extension("remounted")
+                .try_exists()
+                .map_err(|_| CHANGED)?
+        {
+            return Err(CHANGED);
+        }
+        if fs::read_to_string(path).map_err(|_| CHANGED)? != binding.stamp() {
+            return Err(CHANGED);
+        }
+        Ok(binding)
+    }
+
+    // Each mount has one private, write-once pin. Never learn a new identity
+    // inside a read session. The peer may only be inspected, never sampled.
+    pub fn pin() -> Result<()> {
+        let (binding, path) = Self::measure()?;
+        let phase = field("ARGUS_MFT_PHASE")?;
+        if phase != "original" {
+            let previous = match phase.as_str() {
+                "remounted" => "original",
+                "peer" => "remounted",
+                "reused" => "peer",
+                _ => return Err(5),
+            };
+            let old = fs::read_to_string(path.with_extension(previous)).map_err(|_| CHANGED)?;
+            binding.compare_mount(&old, &phase)?;
+        }
+        binding.require_notice()?;
+        binding.verify()?;
+        File::create_new(path)
+            .and_then(|mut f| f.write_all(binding.stamp().as_bytes()))
+            .map_err(|_| CHANGED)
+    }
+
+    fn compare_mount(&self, old: &str, phase: &str) -> Result<()> {
+        let fresh = self.stamp();
+        let fields: Vec<_> = old.split(':').collect();
+        let [
+            image,
+            disk,
+            instance,
+            partition,
+            guid,
+            serial,
+            device,
+            letter,
+        ] = <[&str; 8]>::try_from(fields).map_err(|_| CHANGED)?;
+        if [
+            image, disk, instance, partition, guid, serial, device, letter,
+        ]
+        .contains(&"")
+        {
+            return Err(CHANGED);
+        }
+        let same_image = image == self.image.to_string();
+        let same_disk = disk == self.disk.to_string();
+        let same_guid = guid.eq_ignore_ascii_case(&self.volume.guid);
+        let same_serial = serial == self.volume.serial.to_string();
+        let same_device = device == self.device.to_string();
+        let valid = match phase {
+            // Windows may allocate a different disk number or device instance.
+            "remounted" => {
+                same_image && same_guid && same_serial && letter == "R" && self.letter == 'R'
+            }
+            // Both images are still attached. Their identities must be distinct.
+            "peer" => {
+                !same_image
+                    && !same_disk
+                    && !same_guid
+                    && !same_serial
+                    && !same_device
+                    && letter == "R"
+                    && self.letter == 'S'
+            }
+            "reused" => {
+                letter == "S"
+                    && self.letter == 'R'
+                    && old.strip_suffix(":S") == fresh.strip_suffix(":R")
+            }
+            _ => false,
+        };
+        (valid && partition == self.partition.to_string())
+            .then_some(())
+            .ok_or(CHANGED)
+    }
+
+    fn measure() -> Result<(Self, PathBuf)> {
         for (name, value) in [
             ("GITHUB_ACTIONS", "true"),
             ("GITHUB_EVENT_NAME", "workflow_dispatch"),
@@ -172,11 +272,16 @@ impl Binding {
         let run = field("GITHUB_RUN_ID")?.parse::<u64>().map_err(|_| 5u32)?;
         let attempt = number("GITHUB_RUN_ATTEMPT")?;
         let letter = field("TEST_DRIVE")?.parse::<char>().map_err(|_| 5u32)?;
+        let phase = field("ARGUS_MFT_PHASE")?;
+        let suffix = match (phase.as_str(), letter) {
+            ("original" | "remounted", 'R') => "",
+            ("peer", 'S') | ("reused", 'R') => "-peer",
+            _ => return Err(5),
+        };
         let disk = number("EXPECTED_DISK")?;
         let partition = number("EXPECTED_PARTITION")?;
         if run == 0
             || attempt == 0
-            || !('R'..='Z').contains(&letter)
             || disk == 0
             || partition != 1
             || field("SystemDrive")?.eq_ignore_ascii_case(&format!("{letter}:"))
@@ -187,7 +292,12 @@ impl Binding {
         if !dir.is_absolute() || dir.to_string_lossy().starts_with(r"\\") {
             return Err(5);
         }
-        let image = image_id(dir.join(format!("argus-mft-{run}-{attempt}.vhdx")), disk)?;
+        let stem = dir.join(format!("argus-mft-{run}-{attempt}"));
+        let path = dir.join(format!("argus-mft-{run}-{attempt}{suffix}.vhdx"));
+        if std::path::Path::new(&field("ARGUS_MFT_IMAGE")?) != path {
+            return Err(5);
+        }
+        let image = image_id(path, disk)?;
         let physical = dos(&format!("PhysicalDrive{disk}"))?;
         let instance = physical
             .strip_prefix(&format!(r"\Device\Harddisk{disk}\DR"))
@@ -216,28 +326,41 @@ impl Binding {
         if device == 0 || mapped != dos(&format!("{letter}:"))? {
             return Err(CHANGED);
         }
-        Ok(Self {
-            volume,
-            letter,
-            disk,
-            partition,
-            device,
-            instance,
-            image,
-        })
+        Ok((
+            Self {
+                volume,
+                letter,
+                disk,
+                partition,
+                device,
+                instance,
+                image,
+            },
+            stem.with_extension(phase),
+        ))
     }
 
     pub fn verify(&self) -> Result<()> {
         // Once pinned, any unavailable mapping also invalidates the binding.
-        if *self != Self::capture().map_err(|_| CHANGED)? {
+        if *self != Self::measure().map_err(|_| CHANGED)?.0 {
             return Err(CHANGED);
         }
         Ok(())
     }
 
-    // Supplemental evidence from NTFS itself, independent of the custom
+    pub fn require_notice(&self) -> Result<()> {
+        for _ in 0..12 {
+            if self.mount_notice() == Some(true) {
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        Err(CHANGED)
+    }
+
+    // Evidence from NTFS itself, independent of the custom
     // delivery marker. Only inspect informational events since image creation.
-    pub fn mount_notice(&self) -> Option<bool> {
+    fn mount_notice(&self) -> Option<bool> {
         use windows_sys::Win32::System::EventLog::EvtSubscribeStartAtOldestRecord;
         let after = field("LAB_AFTER_RECORD").ok()?.parse::<u64>().ok()?;
         let query = format!(
@@ -293,6 +416,16 @@ pub struct SystemLog {
 }
 
 impl SystemLog {
+    pub fn disconnect(self) -> std::io::Result<()> {
+        let subscription = std::mem::ManuallyDrop::new(self.live.subscription);
+        // SAFETY: Consume the sole owner on the subscription thread. The
+        // notification event stays alive until the handle has been closed.
+        if unsafe { windows_sys::Win32::System::EventLog::EvtClose(subscription.0) } == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
     pub fn open() -> std::io::Result<(Self, u64)> {
         let cursor = env::var("LAB_CURSOR")
             .ok()
@@ -348,7 +481,7 @@ impl SystemLog {
 
 // Informational test records only. Never impersonate a storage provider.
 pub fn signal(id: u32, message: &str) -> Result<()> {
-    if !(771..=776).contains(&id) {
+    if !(771..=777).contains(&id) {
         return Err(5);
     }
     let value: Vec<u16> = message.encode_utf16().chain([0]).collect();
@@ -376,4 +509,75 @@ pub fn signal(id: u32, message: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture() -> Binding {
+        Binding {
+            volume: Volume {
+                guid: r"\\?\Volume{test}\".into(),
+                serial: 7,
+            },
+            letter: 'R',
+            disk: 3,
+            partition: 1,
+            device: 42,
+            instance: 11,
+            image: 12,
+        }
+    }
+
+    #[test]
+    fn remount_allows_new_device_numbers_but_not_a_different_image_or_volume() {
+        let old = fixture().stamp();
+        let mut new = Binding {
+            disk: 5,
+            device: 55,
+            instance: 17,
+            ..fixture()
+        };
+        assert!(new.compare_mount(&old, "remounted").is_ok());
+        for field in [0, 3, 4, 5, 7] {
+            let mut parts: Vec<_> = old.split(':').collect();
+            parts[field] = "other";
+            assert_eq!(
+                new.compare_mount(&parts.join(":"), "remounted"),
+                Err(CHANGED)
+            );
+        }
+        new.volume.serial += 1;
+        assert_eq!(new.compare_mount(&old, "remounted"), Err(CHANGED));
+        assert_eq!(new.compare_mount("", "remounted"), Err(CHANGED));
+    }
+
+    #[test]
+    fn replacement_requires_distinct_images_and_only_the_peer_letter_may_move() {
+        let old = fixture().stamp();
+        let mut peer = Binding {
+            volume: Volume {
+                guid: r"\\?\Volume{peer}\".into(),
+                serial: 8,
+            },
+            letter: 'S',
+            disk: 4,
+            partition: 1,
+            device: 43,
+            instance: 12,
+            image: 13,
+        };
+        assert!(peer.compare_mount(&old, "peer").is_ok());
+        assert_eq!(fixture().compare_mount(&old, "peer"), Err(CHANGED));
+        let pinned = peer.stamp();
+        peer.letter = 'R';
+        assert!(peer.compare_mount(&pinned, "reused").is_ok());
+        assert_eq!(peer.compare_mount(&old, "reused"), Err(CHANGED));
+        for field in 0..7 {
+            let mut parts: Vec<_> = pinned.split(':').collect();
+            parts[field] = "other";
+            assert_eq!(peer.compare_mount(&parts.join(":"), "reused"), Err(CHANGED));
+        }
+    }
 }

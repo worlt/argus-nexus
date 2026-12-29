@@ -44,6 +44,7 @@ jobs:
           if ([Diagnostics.EventLog]::SourceExists('ArgusMftLab')) { throw 'Test source already exists' }
           [Diagnostics.EventLog]::CreateEventSource('ArgusMftLab', 'System')
           'ARGUS_MFT_SOURCE=created' | Add-Content $env:GITHUB_ENV
+          & ./tools/mft-probe/lab/test-trial.ps1
           rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --no-self-update
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo +stable-x86_64-pc-windows-msvc test --locked --release --features vhdx-lab --manifest-path tools/mft-probe/Cargo.toml
@@ -56,7 +57,10 @@ jobs:
           $path = Join-Path $env:RUNNER_TEMP "argus-mft-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.vhdx"
           if (Test-Path -LiteralPath $path) { throw 'Refusing to reuse a VHDX' }
           $letter = 'R'
-          if ([IO.DriveInfo]::GetDrives().Name -contains 'R:\' -or $env:SystemDrive -eq 'R:') { throw 'Lab letter in use' }
+          if ((Get-PSDrive -Name R,S -ErrorAction SilentlyContinue) -or $env:SystemDrive -in 'R:', 'S:') { throw 'Lab letter in use' }
+          foreach ($phase in 'original','remounted','peer','reused','active') {
+            if (Test-Path -LiteralPath ([IO.Path]::ChangeExtension($path,$phase))) { throw 'Lab state already exists' }
+          }
           "ARGUS_MFT_IMAGE=$path" | Add-Content $env:GITHUB_ENV
           $commands = @"
           create vdisk file="$path" maximum=256 type=expandable
@@ -76,7 +80,8 @@ jobs:
           $image = Get-DiskImage -ImagePath $path
           $disk = $image | Get-Disk
           $parts = @($disk | Get-Partition)
-          $vol = Get-Volume -DriveLetter $letter
+          if ($parts.Count -ne 1 -or $parts[0].DriveLetter -ne $letter) { throw 'Missing owned access path' }
+          $vol = $parts[0] | Get-Volume
           if (!$image.Attached -or $image.ImagePath -ne $path -or $disk.IsBoot -or $disk.IsSystem -or
               $disk.Number -le 0 -or $disk.Size -ne 256MB -or $disk.LogicalSectorSize -ne 512 -or
               $parts.Count -ne 1 -or $parts[0].DriveLetter -ne $letter -or $parts[0].PartitionNumber -ne 1 -or
@@ -88,103 +93,22 @@ jobs:
           [Diagnostics.EventLog]::WriteEntry('ArgusMftLab', 'VHDX trial source ready', [Diagnostics.EventLogEntryType]::Information, 770)
           'New 256 MiB VHDX. One NTFS partition, 512-byte sectors, 4096-byte clusters.' | Add-Content $env:GITHUB_STEP_SUMMARY
 
-      - name: Verify live subscription, record zero, cancellation and confirmed exit
-        timeout-minutes: 2
+      - name: Verify record zero, remount, letter reuse, subscription loss and exit
+        timeout-minutes: 4
         env:
           ARGUS_LAB: vhdx-sample
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = 'tools/mft-probe/target/release/mft-probe-offline.exe'
-          $expected = $env:EXPECTED_DISK
-          $env:EXPECTED_DISK = [string]([int]$expected + 1000)
-          $denied = @(& $exe vhdx-lab sample)
-          $refusal = $LASTEXITCODE
-          $denied | Write-Host
-          if ($refusal -ne 1 -or $denied.Count -ne 1 -or $denied[0] -ne 'STOP offline stage=open reason=io code=1167') { throw "Expected a VHDX mismatch before launch, exit=$refusal" }
-          $env:EXPECTED_DISK = $expected
-          'Rejected wrong disk before worker launch.' | Add-Content $env:GITHUB_STEP_SUMMARY
-          $clean = 'DONE vhdx record=0 bytes=1024 opens=2 short=333 notified=false forced=false exited=true child=0'
-          $cases = [ordered]@{
-            sample = $clean
-            pause = $clean
-            revoke = 'STOP vhdx stage=monitor reason=requested code=995 notified=true forced=false exited=true child=1'
-            event = 'STOP vhdx stage=event reason=storage code=772 notified=true forced=false exited=true child=1'
-            tail = 'STOP vhdx stage=event reason=storage code=773 notified=false forced=false exited=true child=0'
-            loss = 'STOP vhdx stage=event reason=source-lost code=995 notified=false forced=false exited=true child=0'
-            stuck = 'STOP vhdx stage=event reason=storage code=772 notified=false forced=true exited=true child=1'
-            gap = 'STOP vhdx stage=event reason=gap code=15011 notified=true forced=false exited=true child=1'
-            'gap-tail' = 'STOP vhdx stage=event reason=gap code=15011 notified=false forced=false exited=true child=0'
-            'gap-pending' = 'STOP vhdx stage=event reason=gap code=15011 notified=false forced=true exited=true child=1'
-            # Last trial only. Leave the owned partition without a letter until cleanup.
-            unbind = 'STOP vhdx stage=access reason=identity code=1167 notified=true forced=false exited=true child=1'
-          }
-          foreach ($case in $cases.Keys) {
-            $image = Get-DiskImage -ImagePath $env:ARGUS_MFT_IMAGE
-            $disk = $image | Get-Disk
-            $part = Get-Partition -DriveLetter $env:TEST_DRIVE
-            $vol = $part | Get-Volume
-            if (!$image.Attached -or $image.ImagePath -ne $env:ARGUS_MFT_IMAGE -or $disk.Number -ne [int]$expected -or
-                $disk.IsBoot -or $disk.IsSystem -or $disk.Number -le 0 -or $disk.Size -ne 256MB -or
-                $env:TEST_DRIVE -ne 'R' -or $part.DriveLetter -ne 'R' -or $env:SystemDrive -eq 'R:' -or
-                $part.DiskNumber -ne $disk.Number -or $part.PartitionNumber -ne [int]$env:EXPECTED_PARTITION -or
-                $vol.UniqueId -ne $env:EXPECTED_VOLUME -or $vol.FileSystemLabel -ne 'ArgusSpaceTest' -or $vol.FileSystem -ne 'NTFS') {
-              throw 'Owned VHDX changed'
-            }
-            $env:LAB_CURSOR = [string](Get-WinEvent -LogName System -MaxEvents 1).RecordId
-            $during = $case -in 'gap', 'gap-pending', 'unbind'
-            $checkpoint = 'SHORT vhdx record=0 bytes=333 pending=' + $(if ($case -eq 'gap-pending') { 'true' } else { 'false' })
-            $removed = $false
-            $timer = [Diagnostics.Stopwatch]::StartNew()
-            $lines = @(& $exe vhdx-lab $case | ForEach-Object {
-              $line = $_
-              if ($case -eq 'unbind' -and $line -ceq $checkpoint -and !$removed) {
-                # The worker has both handles open and is waiting inside the short read.
-                # Use the already verified partition object, never a letter-only target.
-                try {
-                  Remove-PartitionAccessPath -InputObject $part -AccessPath 'R:\' -Confirm:$false -ErrorAction Stop
-                  $removed = $true
-                } catch {
-                  # Let the supervisor confirm exit even if the injection fails.
-                  Write-Warning 'Could not remove the dedicated access path'
-                }
-              }
-              $line
-            })
-            $exit = $LASTEXITCODE
-            $timer.Stop()
-            $lines | Write-Host
-            $report = "$case ($($timer.ElapsedMilliseconds) ms) exit=$exit $($lines[-1])"
-            $report | Write-Host
-            $report | Add-Content $env:GITHUB_STEP_SUMMARY
-            if ($exit -ne [int]($cases[$case] -ne $clean) -or $lines.Count -ne (2 + [int]$during) -or
-                $lines[0] -ne 'BOUND vhdx disk partition guid serial device drive marker=771' -or
-                ($during -and $lines[1] -cne $checkpoint) -or $lines[-1] -cne $cases[$case] -or
-                ($case -eq 'pause' -and $timer.ElapsedMilliseconds -lt 1000) -or
-                ($case -eq 'gap-pending' -and ($timer.ElapsedMilliseconds -lt 400 -or $timer.ElapsedMilliseconds -ge 4000))) {
-              throw "Unexpected $case trial result. Stopping all further trials."
-            }
-            if ($case -like 'gap*') {
-              $filter = "*[System[Provider[@Name='ArgusMftLab'] and EventRecordID > $env:LAB_CURSOR]]"
-              $ids = @(Get-WinEvent -LogName System -FilterXPath $filter -Oldest).Id -join ','
-              Write-Host "$case System records retained in order $ids"
-              if ($ids -ne '771,775,776') { throw 'Missing independent evidence for the injected delivery gap' }
-              "$case System records retained in order $ids" | Add-Content $env:GITHUB_STEP_SUMMARY
-            }
-            if ($case -eq 'unbind') {
-              $remaining = @(Get-DiskImage -ImagePath $env:ARGUS_MFT_IMAGE | Get-Disk | Get-Partition)
-              if (!$removed -or $remaining.Count -ne 1 -or $remaining[0].DiskNumber -ne [int]$expected -or
-                  $remaining[0].PartitionNumber -ne 1 -or $remaining[0].AccessPaths -contains 'R:\' -or
-                  ($remaining[0] | Get-Volume).UniqueId -ne $env:EXPECTED_VOLUME) { throw 'Unexpected unbind result' }
-              'Confirmed drive letter removal on the same attached VHDX partition.' | Add-Content $env:GITHUB_STEP_SUMMARY
-              Write-Host 'Confirmed drive letter removal on the same attached VHDX partition.'
-            }
-          }
-          exit 0
+          & ./tools/mft-probe/lab/run.ps1
 
-      - name: Remove the temporary event source and owned image
+      - name: Remove the temporary event source and owned images
         if: always()
         run: |
           $ErrorActionPreference = 'Stop'
+          $stem = Join-Path $env:RUNNER_TEMP "argus-mft-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          if (Test-Path -LiteralPath "$stem.active") {
+            throw 'Worker exit not established. No more device operations. Discard the hosted VM.'
+          }
           try {
             if ($env:ARGUS_MFT_SOURCE -eq 'created') {
               foreach ($log in 'System', 'Application') {
@@ -195,14 +119,24 @@ jobs:
               [Diagnostics.EventLog]::DeleteEventSource('ArgusMftLab')
             }
           } finally {
-            $path = Join-Path $env:RUNNER_TEMP "argus-mft-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.vhdx"
-            if ($env:ARGUS_MFT_IMAGE -eq $path -and (Test-Path -LiteralPath $path)) {
-              $image = Get-DiskImage -ImagePath $path
-              if ($image.Attached) { Dismount-DiskImage -ImagePath $path | Out-Null }
-              if ((Get-DiskImage -ImagePath $path).Attached) { throw 'Image still attached' }
-              Remove-Item -LiteralPath $path -Force
-              if (Test-Path -LiteralPath $path) { throw 'Image still present' }
-              'Detached and removed the dedicated VHDX.' | Add-Content $env:GITHUB_STEP_SUMMARY
+            foreach ($suffix in '-peer','') {
+              $path = "$stem$suffix.vhdx"
+              $owned = if ($suffix) { $env:ARGUS_MFT_PEER } else { $env:ARGUS_MFT_IMAGE }
+              if ($owned -eq $path -and (Test-Path -LiteralPath $path)) {
+                $image = Get-DiskImage -ImagePath $path
+                if ($image.ImagePath -ne $path) { throw 'Unexpected image path' }
+                if ($image.Attached) { Dismount-DiskImage -ImagePath $path | Out-Null }
+                if ((Get-DiskImage -ImagePath $path).Attached) { throw 'Image still attached' }
+                Remove-Item -LiteralPath $path -Force
+                if (Test-Path -LiteralPath $path) { throw 'Image still present' }
+                'Detached and removed a dedicated VHDX.' | Add-Content $env:GITHUB_STEP_SUMMARY
+              }
+            }
+            if ($env:ARGUS_MFT_IMAGE -eq "$stem.vhdx") {
+              foreach ($phase in 'original','remounted','peer','reused') {
+                $pin = "$stem.$phase"
+                if (Test-Path -LiteralPath $pin) { Remove-Item -LiteralPath $pin -Force }
+              }
             }
           }
 

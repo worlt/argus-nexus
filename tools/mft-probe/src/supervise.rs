@@ -114,14 +114,14 @@ fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode
 
 #[cfg(all(windows, feature = "vhdx-lab"))]
 pub fn lab(case: Case) -> Result<ExitCode, Failure> {
-    let binding = system_events::lab::Binding::capture().map_err(Failure::Open)?;
-    if case == Case::Sample {
-        eprintln!("NTFS event 98 bound device={:?}", binding.mount_notice());
-    }
+    lab::mark("start");
+    let binding = system_events::lab::Binding::for_read().map_err(Failure::Open)?;
+    binding.require_notice().map_err(Failure::Open)?;
     let mut feed = Feed::bound(binding.clone(), case)?;
     binding.verify().map_err(Failure::Open)?;
     feed.poll()?;
-    println!("BOUND vhdx disk partition guid serial device drive marker=771");
+    lab::mark("bound");
+    println!("BOUND vhdx image disk partition guid serial device drive ntfs=98 marker=771");
     let mut command = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?);
     command
         .args(["--vhdx-worker", case.name()])
@@ -196,6 +196,13 @@ struct Session {
 }
 
 impl Session {
+    fn mark(&self, _step: &'static str) {
+        #[cfg(all(windows, feature = "vhdx-lab"))]
+        if matches!(self.action, Action::Lab(_)) {
+            lab::mark(_step);
+        }
+    }
+
     fn new(action: Action, input: Sender<u8>, feed: Option<Feed>) -> Self {
         let now = Instant::now();
         Self {
@@ -219,6 +226,7 @@ impl Session {
     fn stop(&mut self, cancel: bool) {
         if let Some(input) = self.input.take() {
             if cancel {
+                self.mark("stop-request");
                 let _ = input.send(b'C');
             }
             self.pulse = None;
@@ -238,6 +246,7 @@ impl Session {
                         Case::Pause => self.resume = Some(Instant::now() + Duration::from_secs(1)),
                         case if case.during_short() => {
                             use std::io::{self, Write};
+                            self.mark("short");
                             println!(
                                 "SHORT vhdx record=0 bytes=333 pending={}",
                                 case == Case::GapPending
@@ -269,7 +278,11 @@ impl Session {
                 }
                 self.terminal = Some(result);
                 if let Err(reason) = result {
+                    self.mark("notified");
+                    self.mark("fault-observed");
                     self.failure.get_or_insert(reason);
+                } else {
+                    self.mark("done");
                 }
                 self.stop(false);
             }
@@ -285,13 +298,24 @@ impl Session {
     }
 
     fn fail(&mut self, reason: Failure) {
+        self.mark("fault-observed");
         self.failure.get_or_insert(reason);
         self.stop(true);
     }
 
     fn force(&mut self, child: &mut Child) -> Option<ExitStatus> {
+        self.mark("kill-request");
         self.forced = child.kill().is_ok();
-        reap_until(child, Instant::now() + REAP)
+        self.mark(if self.forced {
+            "kill-accepted"
+        } else {
+            "kill-failed"
+        });
+        let status = reap_until(child, Instant::now() + REAP);
+        if status.is_some() {
+            self.mark("exit-confirmed");
+        }
+        status
     }
 
     fn check_work_deadline(&mut self) {
@@ -328,7 +352,12 @@ impl Session {
             }
             if exited.is_none() {
                 match child.try_wait() {
-                    Ok(status) => exited = status,
+                    Ok(status) => {
+                        if status.is_some() {
+                            self.mark("exit-confirmed");
+                        }
+                        exited = status;
+                    }
                     Err(_) => self.fail(Failure::ChildExit),
                 }
             }
@@ -403,6 +432,10 @@ impl Session {
         };
         #[cfg(all(windows, feature = "vhdx-lab"))]
         let line = if matches!(self.action, Action::Lab(_)) {
+            if status.is_some() {
+                self.mark("exit-confirmed");
+            }
+            println!("TRACE us {}", lab::timeline());
             line.replace("STOP offline", "STOP vhdx")
         } else {
             line

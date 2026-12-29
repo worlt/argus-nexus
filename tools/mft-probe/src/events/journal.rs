@@ -58,6 +58,11 @@ pub(super) struct Journal<S> {
 }
 
 impl<S: Source> Journal<S> {
+    #[cfg(all(windows, feature = "vhdx-lab"))]
+    pub(super) fn into_source(self) -> S {
+        self.source
+    }
+
     pub fn new(source: S, cursor: u64) -> Self {
         Self {
             source,
