@@ -6,6 +6,16 @@
 
 修复仅限 `tools/mft-probe/lab/run.ps1`、`tools/mft-probe/lab/assert-trial.ps1` 和 `tools/mft-probe/lab/test-trial.ps1`。未推送 `main`，未重复运行已完成的 `52502129062`，也未开始三方整卷对账。
 
+## 2026-12-29 安全故障环境调查
+
+现有 GitHub 托管 Windows VM 只能在来宾内创建、卸载和清理 VHDX，不能从 VM 外暂停指定盘的请求，也不能在存储请求卡住时独立恢复。因此不再重复同样的托管试验。
+
+已新增 `tools/mft-probe/fault-lab/README.md` 和 `workflow-draft.yml`。草案要求独立宿主、独立 Windows VM、单块专用 NTFS 测试盘、宿主控制的可暂停后端、持续 `System` 订阅、外部恢复和失败时销毁 VM。草案放在项目工具目录，没有放入 `.github/workflows`，不会自动执行。
+
+首选 QEMU/KVM 加宿主控制的 NBD 后端。Hyper-V 的宿主侧热拔插可以作为备用，但没有额外可控后端时只能验证外部移除与恢复，不能单独证明存储请求挂起。真实驱动内部缺陷仍不能由该环境直接推断。
+
+本机核查结果为 `qemu-system-x86_64`、`qemu-img`、`nbdkit`、`virsh` 和 Hyper-V PowerShell 模块均不存在，WSL 也没有可用发行版。`C:\ProgramData\Microsoft\Windows\Hyper-V` 目录存在不能证明 Hyper-V 管理能力已安装。当前没有可安全运行该草案的本地宿主。
+
 ## 2026-12-29 修复后 dirty 重挂诊断成功
 
 经授权从 `27268bee` 创建临时分支 `lab/mft-dirty-remount-fix-27268bee`，只运行一次[托管作业 52506733890](https://github.com/worlt/argus-nexus/actions/runs/52506733890)。隔离 Windows VM 前置检查、Rust 测试、专用 256 MiB NTFS VHDX 创建和清理均成功。完整扫描作业按输入条件跳过。

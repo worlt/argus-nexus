@@ -1,0 +1,80 @@
+name: MFT storage fault lab draft
+
+# This file is a design draft. It is intentionally outside .github/workflows
+# and must not be moved there until the dedicated host has been reviewed.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: One controlled scenario on a disposable Windows VM
+        required: true
+        type: choice
+        options:
+          - pause-and-recover
+          - read-error
+          - disconnect-and-recover
+      approval_marker:
+        description: Exact host-side approval file path
+        required: true
+        type: string
+
+jobs:
+  draft:
+    # Keep this draft inert. A future workflow must use a dedicated self-hosted
+    # runner label and an external host controller, never a developer machine.
+    if: ${{ false }}
+    runs-on: [self-hosted, linux, mft-fault-host]
+    timeout-minutes: 20
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@v4
+
+      - name: Refuse an unapproved host
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$APPROVAL_MARKER"
+          test "${ARGUS_FAULT_HOST_ROLE:-}" = "dedicated"
+          test "${ARGUS_FAULT_HOST_STORAGE:-}" = "isolated"
+          test "${ARGUS_FAULT_HOST_RECOVERY:-}" = "external"
+        env:
+          APPROVAL_MARKER: ${{ inputs.approval_marker }}
+
+      - name: Create a disposable Windows VM
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tools/mft-probe/fault-lab/host-controller create-vm \
+            --system-disk "$ARGUS_FAULT_SYSTEM_DISK" \
+            --test-disk "$ARGUS_FAULT_TEST_DISK"
+
+      - name: Start the guest supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tools/mft-probe/fault-lab/host-controller guest-start \
+            --scenario "${{ inputs.scenario }}"
+
+      - name: Apply one host-side fault and recover it
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tools/mft-probe/fault-lab/host-controller fault \
+            --scenario "${{ inputs.scenario }}" \
+            --timeout-seconds 10
+          ./tools/mft-probe/fault-lab/host-controller recover \
+            --timeout-seconds 10
+
+      - name: Collect guest and host evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tools/mft-probe/fault-lab/host-controller collect-evidence
+
+      - name: Destroy the disposable environment
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tools/mft-probe/fault-lab/host-controller destroy-vm
