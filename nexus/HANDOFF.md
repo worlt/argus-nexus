@@ -9,7 +9,9 @@
 - `af1f0e5a` 改用首次主动枚举和手动复位，`EvtNext` 超时不能当作最后排空。第三次单独授权的 `61abd190` [投递复查](https://github.com/worlt/argus-nexus/actions/runs/52495776054)通过。关闭订阅后按 995 停读，1/1 确认退出，补查 775 和实时 776 均成功。镜像、来源和临时分支已清理。三次授权均已用完。
 - `7df6e423` 的 `lab/assert-trial.ps1` 已补足首错顺序和收尾判定，只有完整报告通过才允许清除运行标记。既有 8 份实际报告复验通过。新试验见 `Binding::detached`、`image_id` 和 `Invoke-LabRemount`，需要 `mft_lab=true`、`remount_only=true`。保留原绑定拒绝条件。托管 VM 缺少单盘故障注入及带外恢复能力。真实驱动异常、持续订阅时的实际缺失和存储 I/O 挂起仍待验证。未到三方对账阶段。
 - `ef525594` 的[第四次试验](https://github.com/worlt/argus-nexus/actions/runs/52497761826)仅使用新建专用主盘。1/1 确认退出。离线及只读重挂身份连续，旧绑定拒绝，但新挂载的 NTFS 98 未确认，作业失败且未重读。已清理，远端 main 未变。不可用原挂载事件或自定义标记代替。四次授权均已用完。
-- `5b2c3d7d` 补查离线进程与命令行拒绝路径。新诊断见 `Wait-LabMountNotice`、`Measure-LabNotices`、`Binding::require_notice` 和 `Binding::notice_matches`。不输出实际身份，独立候选计数不能代替设备匹配。
+- `5b2c3d7d` 补查离线进程与命令行拒绝路径。`1591a871` 的新诊断见 `Wait-LabMountNotice`、`Measure-LabNotices`、`Binding::require_notice` 和 `Binding::notice_matches`。不输出实际身份，独立候选计数不能代替设备匹配。
+- [第五次试验](https://github.com/worlt/argus-nexus/actions/runs/52498909681) 对应 `ebbbfc82`，旧进程按 1167 停读，1/1 确认退出。只读重挂后独立观察 8100 毫秒，起点后 1 条新记录，NTFS 98 为 0。原生订阅也没有候选，新会话拒绝，整项失败。五个临时分支、各次专用镜像和来源均已清理，远端 main 未改。后续推送仍按原任务第 6 条列出精确提交和范围再获授权。
+- 先核对目标系统对只读重挂的实际事件支持，不能以旧事件、仅创建 ID 或放宽目标匹配绕过。再确认是否具备[单盘故障控制与带外恢复能力](NTFS-MFT.md#真实故障试验所需证据)。现有托管环境不能证明真实存储驱动卡死时可回收。不要重复相同作业，不扩大样本，不开启正式入口。
 
 ## 2026-12-29 原始 MFT 读中解绑、日志缺口与回收已在隔离 VM 验证（历史）
 
