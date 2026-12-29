@@ -6,6 +6,17 @@
 
 修复仅限 `tools/mft-probe/lab/run.ps1`、`tools/mft-probe/lab/assert-trial.ps1` 和 `tools/mft-probe/lab/test-trial.ps1`。未推送 `main`，未重复运行已完成的 `52502129062`，也未开始三方整卷对账。
 
+## 2026-12-29 修复后 dirty 重挂诊断成功
+
+经授权从 `27268bee` 创建临时分支 `lab/mft-dirty-remount-fix-27268bee`，只运行一次[托管作业 52506733890](https://github.com/worlt/argus-nexus/actions/runs/52506733890)。隔离 Windows VM 前置检查、Rust 测试、专用 256 MiB NTFS VHDX 创建和清理均成功。完整扫描作业按输入条件跳过。
+
+- `fsutil dirty set R:` 返回卷已标记 dirty。读中卸载仍按 `1167` 停止，输出 `notified=true forced=false exited=true child=1`，未确认退出没有阻塞后续场景。
+- `vhdx-detached` 确认原镜像 Identifier 和 VirtualDiskId 一致。只读重挂后原绑定在启动读取前被拒绝。
+- 重挂后的独立查询耗时 `8245 ms`，起点后没有新的 System 记录，NTFS 98 候选为 `0`。脚本输出“Dirty remount diagnostic complete”，随后没有执行重挂后的首记录读取。
+- 清理步骤成功删除临时事件源和专用 VHDX，System 临时记录 4 条，Application 0 条。作业整体为成功。
+
+这次成功只证明修复正确区分了“诊断完成”和“验收失败”。它没有产生新的 NTFS 98，也没有证明真实存储驱动故障、持续订阅漏投或存储 I/O 挂起。
+
 ## 2026-12-29 只读重挂后两种查询均未找到新的 NTFS 98
 
 本地 `1591a871` 的对应隔离提交为 `ebbbfc82e94d03b129dd7b2520ea01ff02beb7b1`，父提交 `77da1dfe`。经用户明确授权，临时分支 `lab/mft-notice-ebbbfc82` 仅手动触发一次[运行 52498909681](https://github.com/worlt/argus-nexus/actions/runs/52498909681)。仍为同一 41 文件范围，相比第四次只变动工具的三个 lab 脚本、`src/system_events/lab.rs`、`tests/cli.rs` 和 `tests/monitor.rs`。
