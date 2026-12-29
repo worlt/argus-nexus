@@ -1,11 +1,12 @@
-## 2026-12-29 MFT 存储监控本机验收完成，真实卷继续暂停
+## 2026-12-29 MFT 存储异常监控本机工作已完成，真实环境验证暂缓
 
-- 从 `46610fd6` 的干净工作区继续，代码、测试与[工具说明](../tools/mft-probe/README.md)已提交为 `ab2a2057`。当前范围仅为独立工具。先读本节、[状态记录](STATUS.md)和[待办](../tasks/todo.md)，再核对 `git status -sb` 和 `git log -3 --oneline`。以下旧条目为历史记录。
+- 本机可完成的代码、离线测试、只读系统事件检查、文档和接入准备均已完成，代码提交为 `ab2a2057`，验证记录提交为 `ced18a13`。真实卷验证需要一次性隔离 NTFS 环境和可控故障条件，本机当前没有这些条件，因此列为环境受限的后续验证，不阻塞本次交付。以下旧条目为历史记录，不要把它们的未勾选项当成本机交付仍未完成。
+- 当前只需确认 `git status -sb`、最近提交和本文档记录一致。范围仅为 [独立工具](../tools/mft-probe/README.md)。
 - `tools/mft-probe/src/identity.rs` 的 `Access::verify` 检查模拟授权、卷和目标类型与值。`events/rehearsal.rs` 的 `Rehearsal::prepare` 在启动子进程前核对内置绑定。`probe.rs` 的 `read_blocks` 还会在每次读取前后复查。`windows-events` 的命令行参数仅作事件过滤，不能证明授权或真实对应关系。
 - `events/log.rs` 的 `query` 和 `decode` 统一提供程序和 ID，拒绝冲突身份和截断的字段。`system_events.rs` 的 `Subscription` 在忙闲两种状态下检查订阅。`events/feed.rs` 的 `Feed::ready` 先读空，`finish` 持续观察至少 200 毫秒后再做最终空检查，收尾限 500 毫秒，失联不能续期。`supervise.rs` 的 `monitor`、`Session::watch`、`force` 和 `reap_until` 区分首错、取消、终止请求和退出确认。不得把 `child=0` 单独当成任务成功。
 - 在 `tools/mft-probe` 运行 `cargo test --locked --offline` 和 `cargo test --release --locked --offline`，各 80 项默认测试通过。两种配置再各加 `live_ -- --ignored`，只读检查各 3/3 通过。严格 Clippy、格式、差异和提交格式检查通过。16 个 Release 场景及限制见[状态记录](STATUS.md)。开发脚本暂停已解除。
-- **没有恢复真实卷读取。** 不启动旧 `probe-mft.exe`、`monitor-mft.ps1`，不恢复或变更授权，不改 F5/F6、特权服务和系统设置。不在开发机制造存储故障、停用日志服务或提权。未经明确授权，不继续真实卷试验。
-- 下一步仅在明确获准且备有一次性专用 NTFS 环境后进行。先核实授权、卷与事件目标的可信对应关系，再验证每线程独立同步句柄和受限小样本的外部急停，最后按[真实接入前验收条件](../tools/mft-probe/README.md#真实接入前仍须验收)记录真实投递、丢失、服务中断与内核阻塞结果。遇到无法确认退出时停止后续试验。未获授权时保持现状。
+- **真实卷读取没有执行，也不是本次本机交付的阻塞项。** 本机没有隔离 NTFS 测试卷和可控的真实故障环境，因此无法诚实验证真实驱动事件模板、投递丢失、日志服务中断和内核 I/O 卡死。没有因此伪造测试结果。旧 `probe-mft.exe`、`monitor-mft.ps1`、正式 F5/F6、授权、特权服务和系统设置均保持原状。
+- 若将来要做真实接入，再准备一次性专用环境并按[真实接入前验收条件](../tools/mft-probe/README.md#真实接入前仍须验收)单独记录结果。遇到无法确认退出时停止试验。在环境具备前，本机范围已经收尾，无需等待该验证。
 
 ## 2026-12-29 MFT 合成事件模板与延迟投递已补测，真实读取继续暂停
 
