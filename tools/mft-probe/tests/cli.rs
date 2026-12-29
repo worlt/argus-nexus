@@ -29,9 +29,27 @@ fn no_standalone_volume_or_worker_entrypoint() {
         } else {
             "STOP offline stage=access reason=denied code=5"
         };
-        for case in ["sample", "gap", "gap-pending", "gap-tail", "unbind"] {
+        for case in [
+            "sample",
+            "gap",
+            "gap-pending",
+            "gap-tail",
+            "unbind",
+            "remount",
+            "reuse",
+            "loss-read",
+        ] {
             assert_eq!(run(&[name, case], false), expected);
         }
+    }
+    for name in ["vhdx-pin", "vhdx-check", "vhdx-detached", "vhdx-window"] {
+        let denied = if cfg!(all(windows, feature = "vhdx-lab")) {
+            "STOP offline stage=open reason=io code=5"
+        } else {
+            invalid
+        };
+        assert_eq!(run(&[name], false), denied);
+        assert_eq!(run(&[name, "untrusted-input"], false), invalid);
     }
 }
 

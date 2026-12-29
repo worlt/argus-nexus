@@ -206,8 +206,8 @@ impl Binding {
     }
 
     pub fn capture() -> Result<Self> {
-        let (binding, path) =
-            Self::measure().inspect_err(|e| eprintln!("lab stage=capture code={e}"))?;
+        let (binding, path) = Self::measure(Self::fixture()?)
+            .inspect_err(|e| eprintln!("lab stage=capture code={e}"))?;
         if path.extension().is_some_and(|p| p == "original")
             && (path
                 .with_extension("detached")
@@ -263,8 +263,8 @@ impl Binding {
     // Each mount has one private, write-once pin. Never learn a new identity
     // inside a read session. The peer may only be inspected, never sampled.
     pub fn pin() -> Result<()> {
-        let (binding, path) =
-            Self::measure().inspect_err(|e| eprintln!("lab stage=measure code={e}"))?;
+        let (binding, path) = Self::measure(Self::fixture()?)
+            .inspect_err(|e| eprintln!("lab stage=measure code={e}"))?;
         let phase = field("ARGUS_MFT_PHASE")?;
         if phase != "original" {
             let previous = match phase.as_str() {
@@ -421,14 +421,14 @@ impl Binding {
         })
     }
 
-    fn measure() -> Result<(Self, PathBuf)> {
+    fn measure(fixture: Fixture) -> Result<(Self, PathBuf)> {
         let Fixture {
             path,
             pin,
             disk,
             partition,
             letter,
-        } = Self::fixture()?;
+        } = fixture;
         let (image, creation) = image_id(path, Some(disk))?;
         let physical = dos(&format!("PhysicalDrive{disk}"))
             .inspect_err(|_| eprintln!("lab stage=physical-device"))?;
@@ -487,7 +487,12 @@ impl Binding {
 
     pub fn verify(&self) -> Result<()> {
         // Once pinned, any unavailable mapping also invalidates the binding.
-        if *self != Self::measure().map_err(|_| CHANGED)?.0 {
+        if *self
+            != Self::fixture()
+                .and_then(Self::measure)
+                .map_err(|_| CHANGED)?
+                .0
+        {
             return Err(CHANGED);
         }
         Ok(())

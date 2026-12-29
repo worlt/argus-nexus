@@ -56,6 +56,8 @@ Windows [虚拟磁盘信息](https://learn.microsoft.com/en-us/windows/win32/api
 
 新增独立步骤。读中卸载后必须先确认子进程退出，PowerShell 验证镜像已脱离，独立工具再以只读信息句柄检查 IsLoaded 为假，比较两个标识。离线核对成功即封存旧身份。以 [ReadOnly](https://learn.microsoft.com/en-us/powershell/module/storage/mount-diskimage?view=windowsserver2025-ps) 重新挂载，要求磁盘只读、原绑定拒绝和本次新挂载的事件证据。保留全部身份比较，拒绝不符的样本。不可把只读结果外推到可写重挂。
 
+[运行 52497761826](https://github.com/worlt/argus-nexus/actions/runs/52497761826) 确认离线和只读重挂时两种镜像标识相同。旧绑定在新启动前被拒绝。实例及卷设备更新，未取得新设备在本次挂载后的 NTFS 98，故未开放新读取。不得把首次挂载的 98 或临时信息事件当作替代证据。
+
 ## 订阅关闭和受控观察空窗
 
 [运行 52495776054](https://github.com/worlt/argus-nexus/actions/runs/52495776054) 仅复核投递。真实订阅在第一段返回后关闭，父进程按 995 请求停止，收到通知并确认退出，没有强制终止。随后在无订阅期间写入的 775 由查询补回，另一个 776 经未来事件订阅实时送达，独立检查确认两者均保留在 System。第二次 VM 的 776 超时没有复现。此结果覆盖受控观察空窗，未制造或证明持续订阅期间的系统丢失。

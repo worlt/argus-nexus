@@ -55,16 +55,61 @@ fn finish(mut child: Child) -> Output {
     child.wait_with_output().unwrap()
 }
 
-fn line(trial: Trial, code: i32) -> String {
+fn confirmed(line: &str) -> bool {
+    let Some((prefix, state)) = line.split_once(" notified=") else {
+        return false;
+    };
+    if prefix.contains(" exited=") || prefix.contains(" child=") || prefix.contains(" forced=") {
+        return false;
+    }
+    let mut fields = state.split(' ');
+    if !matches!(fields.next(), Some("true" | "false"))
+        || !matches!(fields.next(), Some("forced=true" | "forced=false"))
+        || fields.next() != Some("exited=true")
+    {
+        return false;
+    }
+    let Some(exit) = fields.next().and_then(|v| v.strip_prefix("child=")) else {
+        return false;
+    };
+    fields.next().is_none() && (exit.parse::<i32>().is_ok() || (cfg!(unix) && exit == "unknown"))
+}
+
+#[test]
+fn a_truncated_or_conflicting_report_cannot_release_the_next_trial() {
+    assert!(confirmed(COMPLETE));
+    for broken in [
+        COMPLETE.split_once(" notified=").unwrap().0.to_owned(),
+        COMPLETE.replace("exited=true", "exited=false"),
+        COMPLETE.replace("notified=false ", ""),
+        COMPLETE.replace("child=0", "child="),
+        COMPLETE.replace("forced=false", "forced=true exited=false forced=false"),
+        format!("{COMPLETE} child=1"),
+    ] {
+        assert!(!confirmed(&broken));
+    }
+}
+
+fn report(trial: Trial, code: i32, no_worker: Option<&str>) -> String {
     let out = finish(trial.child);
     assert!(out.stderr.is_empty());
     let text = String::from_utf8(out.stdout).unwrap();
     assert_eq!(out.status.code(), Some(code), "{text}");
     assert_eq!(text.lines().count(), 1);
-    if text.contains(" notified=") {
-        assert!(text.contains(" exited=true child="), "{text}");
+    // Validate before dropping the mutex guard, even if the whole
+    // supervision suffix is missing. Only explicit preflight and direct
+    // worker cases can finish without a nested worker's exit evidence.
+    let line = text.trim_end();
+    if let Some(expected) = no_worker {
+        assert_eq!(line, expected);
+    } else {
+        assert!(confirmed(line), "{text}");
     }
-    text.trim().to_owned()
+    line.to_owned()
+}
+
+fn line(trial: Trial, code: i32) -> String {
+    report(trial, code, None)
 }
 
 fn failed(name: &str) -> String {
@@ -197,9 +242,10 @@ fn rejects_unrecognized_inputs_before_spawning_a_worker() {
         &["hang"],
         &["--worker"],
     ] {
-        assert_eq!(
-            line(spawn(args), 1),
-            "STOP offline stage=setup reason=arguments code=87"
+        report(
+            spawn(args),
+            1,
+            Some("STOP offline stage=setup reason=arguments code=87"),
         );
     }
 }
@@ -345,7 +391,11 @@ fn preflight_rejects_untrusted_bindings_and_bad_sources_before_worker_launch() {
             "stage=event reason=source-lost code=995",
         ),
     ] {
-        assert_eq!(failed(name), format!("STOP offline {reason}"));
+        report(
+            spawn(&["monitor", name]),
+            1,
+            Some(&format!("STOP offline {reason}")),
+        );
     }
 }
 
@@ -403,9 +453,10 @@ fn corrupt_xml_stops_a_hung_reader_and_confirms_its_exit() {
 fn worker_requires_an_initial_heartbeat() {
     let child = spawn(&["--worker", "normal"]);
     // Keep stdin open without sending a pulse.
-    assert_eq!(
-        line(child, 1),
-        "STOP offline stage=monitor reason=heartbeat code=995"
+    report(
+        child,
+        1,
+        Some("STOP offline stage=monitor reason=heartbeat code=995"),
     );
 }
 
