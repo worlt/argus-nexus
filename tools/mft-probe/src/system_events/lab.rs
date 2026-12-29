@@ -90,7 +90,7 @@ fn dos(name: &str) -> Result<String> {
     Ok(value)
 }
 
-fn image_id(path: PathBuf, disk: u32) -> Result<u128> {
+fn image_id(path: PathBuf, disk: u32) -> Result<(u128, u128)> {
     let kind = VIRTUAL_STORAGE_TYPE {
         DeviceId: VIRTUAL_STORAGE_TYPE_DEVICE_VHDX,
         VendorId: VIRTUAL_STORAGE_TYPE_VENDOR_MICROSOFT,
@@ -141,7 +141,21 @@ fn image_id(path: PathBuf, disk: u32) -> Result<u128> {
             .map_err(code)
             .inspect_err(|e| eprintln!("lab stage=image-id code={e}"))?;
         let id = info.Anonymous.Identifier.to_u128();
-        (id != 0).then_some(id).ok_or(CHANGED)
+        // Collect the virtual disk creation ID independently. A matching
+        // creation ID alone cannot override a changed image identifier.
+        let mut creation = GET_VIRTUAL_DISK_INFO {
+            Version: GET_VIRTUAL_DISK_INFO_VIRTUAL_DISK_ID,
+            ..Default::default()
+        };
+        size = size_of_val(&creation) as u32;
+        GetVirtualDiskInformation(handle, &mut size, &mut creation, None)
+            .ok()
+            .map_err(code)
+            .inspect_err(|e| eprintln!("lab stage=creation-id code={e}"))?;
+        let created = creation.Anonymous.VirtualDiskId.to_u128();
+        (id != 0 && created != 0)
+            .then_some((id, created))
+            .ok_or(CHANGED)
     }
 }
 
@@ -154,6 +168,7 @@ pub struct Binding {
     pub device: u32,
     instance: u32,
     image: u128,
+    creation: u128,
 }
 
 impl Binding {
@@ -166,7 +181,8 @@ impl Binding {
     }
 
     pub fn capture() -> Result<Self> {
-        let (binding, path) = Self::measure()?;
+        let (binding, path) =
+            Self::measure().inspect_err(|e| eprintln!("lab stage=capture code={e}"))?;
         if path.extension().is_some_and(|p| p == "original")
             && path
                 .with_extension("remounted")
@@ -176,6 +192,7 @@ impl Binding {
             return Err(CHANGED);
         }
         if fs::read_to_string(path).map_err(|_| CHANGED)? != binding.stamp() {
+            eprintln!("lab stage=pin-mismatch");
             return Err(CHANGED);
         }
         Ok(binding)
@@ -184,23 +201,42 @@ impl Binding {
     // Each mount has one private, write-once pin. Never learn a new identity
     // inside a read session. The peer may only be inspected, never sampled.
     pub fn pin() -> Result<()> {
-        let (binding, path) = Self::measure()?;
+        let (binding, path) =
+            Self::measure().inspect_err(|e| eprintln!("lab stage=measure code={e}"))?;
         let phase = field("ARGUS_MFT_PHASE")?;
         if phase != "original" {
             let previous = match phase.as_str() {
-                "remounted" => "original",
-                "peer" => "remounted",
+                "remounted" | "peer" => "original",
                 "reused" => "peer",
                 _ => return Err(5),
             };
-            let old = fs::read_to_string(path.with_extension(previous)).map_err(|_| CHANGED)?;
-            binding.compare_mount(&old, &phase)?;
+            let old = fs::read_to_string(path.with_extension(previous)).map_err(|_| {
+                eprintln!("lab stage=previous-pin");
+                CHANGED
+            })?;
+            let comparison = binding.compare_mount(&old, &phase);
+            // Collect both pieces of evidence even on refusal. No raw read
+            // or pin is allowed unless both independently succeed.
+            let notice = binding.require_notice();
+            eprintln!(
+                "lab stage=continuity matched={} ntfs98={}",
+                comparison.is_ok(),
+                notice.is_ok()
+            );
+            comparison?;
+            notice?;
+        } else {
+            binding.require_notice()?;
         }
-        binding.require_notice()?;
-        binding.verify()?;
+        binding
+            .verify()
+            .inspect_err(|_| eprintln!("lab stage=pin-recheck"))?;
         File::create_new(path)
             .and_then(|mut f| f.write_all(binding.stamp().as_bytes()))
-            .map_err(|_| CHANGED)
+            .map_err(|_| {
+                eprintln!("lab stage=pin-save");
+                CHANGED
+            })
     }
 
     fn compare_mount(&self, old: &str, phase: &str) -> Result<()> {
@@ -214,10 +250,11 @@ impl Binding {
             guid,
             serial,
             device,
+            creation,
             letter,
-        ] = <[&str; 8]>::try_from(fields).map_err(|_| CHANGED)?;
+        ] = <[&str; 9]>::try_from(fields).map_err(|_| CHANGED)?;
         if [
-            image, disk, instance, partition, guid, serial, device, letter,
+            image, disk, instance, partition, guid, serial, device, creation, letter,
         ]
         .contains(&"")
         {
@@ -228,14 +265,27 @@ impl Binding {
         let same_guid = guid.eq_ignore_ascii_case(&self.volume.guid);
         let same_serial = serial == self.volume.serial.to_string();
         let same_device = device == self.device.to_string();
+        let same_creation = creation == self.creation.to_string();
+        let same_partition = partition == self.partition.to_string();
+        let same_instance = instance == self.instance.to_string();
+        let same_letter = letter == self.letter.to_string();
+        eprintln!(
+            "lab stage=compare same-image={same_image} same-creation={same_creation} same-disk={same_disk} same-instance={same_instance} same-partition={same_partition} same-guid={same_guid} same-serial={same_serial} same-device={same_device} same-letter={same_letter}"
+        );
         let valid = match phase {
             // Windows may allocate a different disk number or device instance.
             "remounted" => {
-                same_image && same_guid && same_serial && letter == "R" && self.letter == 'R'
+                same_image
+                    && same_creation
+                    && same_guid
+                    && same_serial
+                    && letter == "R"
+                    && self.letter == 'R'
             }
             // Both images are still attached. Their identities must be distinct.
             "peer" => {
                 !same_image
+                    && !same_creation
                     && !same_disk
                     && !same_guid
                     && !same_serial
@@ -250,9 +300,7 @@ impl Binding {
             }
             _ => false,
         };
-        (valid && partition == self.partition.to_string())
-            .then_some(())
-            .ok_or(CHANGED)
+        (valid && same_partition).then_some(()).ok_or(CHANGED)
     }
 
     fn measure() -> Result<(Self, PathBuf)> {
@@ -297,19 +345,26 @@ impl Binding {
         if std::path::Path::new(&field("ARGUS_MFT_IMAGE")?) != path {
             return Err(5);
         }
-        let image = image_id(path, disk)?;
-        let physical = dos(&format!("PhysicalDrive{disk}"))?;
+        let (image, creation) = image_id(path, disk)?;
+        let physical = dos(&format!("PhysicalDrive{disk}"))
+            .inspect_err(|_| eprintln!("lab stage=physical-device"))?;
         let instance = physical
             .strip_prefix(&format!(r"\Device\Harddisk{disk}\DR"))
             .ok_or(CHANGED)?
             .parse()
             .map_err(|_| CHANGED)?;
-        let drive = Drive::read(letter)?;
+        let drive = Drive::read(letter).inspect_err(|e| eprintln!("lab stage=drive code={e}"))?;
         let volume = drive.ntfs.ok_or(CHANGED)?;
         if !volume.guid.eq_ignore_ascii_case(&field("EXPECTED_VOLUME")?)
             || drive.label != "ArgusSpaceTest"
             || volume.serial == 0
         {
+            eprintln!(
+                "lab stage=volume guid={} label={} serial={}",
+                volume.guid.eq_ignore_ascii_case(&field("EXPECTED_VOLUME")?),
+                drive.label == "ArgusSpaceTest",
+                volume.serial != 0
+            );
             return Err(CHANGED);
         }
         let name = volume
@@ -317,13 +372,18 @@ impl Binding {
             .strip_prefix(r"\\?\")
             .and_then(|s| s.strip_suffix('\\'))
             .ok_or(CHANGED)?;
-        let mapped = dos(name)?;
+        let mapped = dos(name).inspect_err(|_| eprintln!("lab stage=guid-device"))?;
         let device = mapped
             .strip_prefix(r"\Device\HarddiskVolume")
             .ok_or(CHANGED)?
             .parse()
             .map_err(|_| CHANGED)?;
-        if device == 0 || mapped != dos(&format!("{letter}:"))? {
+        if device == 0
+            || mapped
+                != dos(&format!("{letter}:"))
+                    .inspect_err(|_| eprintln!("lab stage=letter-device"))?
+        {
+            eprintln!("lab stage=device-mismatch");
             return Err(CHANGED);
         }
         Ok((
@@ -335,6 +395,7 @@ impl Binding {
                 device,
                 instance,
                 image,
+                creation,
             },
             stem.with_extension(phase),
         ))
@@ -388,7 +449,7 @@ impl Binding {
     // Private parent/child comparison only. Never print this value.
     pub fn stamp(&self) -> String {
         format!(
-            "{}:{}:{}:{}:{}:{}:{}:{}",
+            "{}:{}:{}:{}:{}:{}:{}:{}:{}",
             self.image,
             self.disk,
             self.instance,
@@ -396,6 +457,7 @@ impl Binding {
             self.volume.guid,
             self.volume.serial,
             self.device,
+            self.creation,
             self.letter
         )
     }
@@ -527,6 +589,24 @@ mod tests {
             device: 42,
             instance: 11,
             image: 12,
+            creation: 21,
+        }
+    }
+
+    #[test]
+    fn creation_and_image_identifiers_are_independently_required() {
+        let original = fixture().stamp();
+        for changed in [
+            Binding {
+                image: 13,
+                ..fixture()
+            },
+            Binding {
+                creation: 22,
+                ..fixture()
+            },
+        ] {
+            assert_eq!(changed.compare_mount(&original, "remounted"), Err(CHANGED));
         }
     }
 
@@ -540,7 +620,7 @@ mod tests {
             ..fixture()
         };
         assert!(new.compare_mount(&old, "remounted").is_ok());
-        for field in [0, 3, 4, 5, 7] {
+        for field in [0, 3, 4, 5, 7, 8] {
             let mut parts: Vec<_> = old.split(':').collect();
             parts[field] = "other";
             assert_eq!(
@@ -567,6 +647,7 @@ mod tests {
             device: 43,
             instance: 12,
             image: 13,
+            creation: 22,
         };
         assert!(peer.compare_mount(&old, "peer").is_ok());
         assert_eq!(fixture().compare_mount(&old, "peer"), Err(CHANGED));
@@ -574,7 +655,7 @@ mod tests {
         peer.letter = 'R';
         assert!(peer.compare_mount(&pinned, "reused").is_ok());
         assert_eq!(peer.compare_mount(&old, "reused"), Err(CHANGED));
-        for field in 0..7 {
+        for field in 0..8 {
             let mut parts: Vec<_> = pinned.split(':').collect();
             parts[field] = "other";
             assert_eq!(peer.compare_mount(&parts.join(":"), "reused"), Err(CHANGED));

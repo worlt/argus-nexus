@@ -140,20 +140,13 @@ function Restore-LabLetter([int]$Number) {
     $null = Get-LabPartition $primary 'R' $originalVolume $part.DiskNumber
 }
 
-Set-LabPin original $primary R $originalVolume $env:EXPECTED_DISK $env:LAB_AFTER_RECORD
+$afterOriginal = $env:LAB_AFTER_RECORD
+Set-LabPin original $primary R $originalVolume $env:EXPECTED_DISK $afterOriginal
 $originalNumber = [int]$env:EXPECTED_DISK
 $env:EXPECTED_DISK = [string]($originalNumber + 1000)
 Assert-LabRefusal
 $env:EXPECTED_DISK = [string]$originalNumber
 Write-LabEvidence 'Rejected wrong disk before worker launch.'
-Invoke-LabTrial sample
-Invoke-LabTrial gap-pending
-Invoke-LabTrial remount
-$afterMount = Get-LabCursor
-Mount-DiskImage -ImagePath $primary -NoDriveLetter -ErrorAction Stop | Out-Null
-Restore-LabLetter 0
-Set-LabPin remounted $primary R $originalVolume 0 $afterMount
-$remountedNumber = [int]$env:EXPECTED_DISK
 Invoke-LabTrial sample
 
 # This second new VHDX is never used for raw reading. Its only purpose is
@@ -179,15 +172,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Dedicated peer setup failed' }
 Set-LabPin peer $peer S '' 0 $afterPeer
 $peerNumber = [int]$env:EXPECTED_DISK
 $peerVolume = $env:EXPECTED_VOLUME
-if ($peerVolume -eq $originalVolume -or $peerNumber -eq $remountedNumber) { throw 'Peer not distinct' }
+if ($peerVolume -eq $originalVolume -or $peerNumber -eq $originalNumber) { throw 'Peer not distinct' }
 
 function Select-LabPrimary {
-    $env:ARGUS_MFT_PHASE = 'remounted'
+    $env:ARGUS_MFT_PHASE = 'original'
     $env:ARGUS_MFT_IMAGE = $primary
     $env:TEST_DRIVE = 'R'
-    $env:EXPECTED_DISK = [string]$remountedNumber
+    $env:EXPECTED_DISK = [string]$originalNumber
     $env:EXPECTED_VOLUME = $originalVolume
-    $env:LAB_AFTER_RECORD = $afterMount
+    $env:LAB_AFTER_RECORD = $afterOriginal
 }
 Select-LabPrimary
 Invoke-LabTrial reuse
@@ -195,22 +188,37 @@ $other = Get-LabPartition $peer S $peerVolume $peerNumber
 Set-Partition -InputObject $other -NewDriveLetter R -Confirm:$false
 Set-LabPin reused $peer R $peerVolume $peerNumber $afterPeer
 Select-LabPrimary
-$null = Get-LabPartition $primary '' $originalVolume $remountedNumber
+$null = Get-LabPartition $primary '' $originalVolume $originalNumber
 Assert-LabRefusal
 Write-LabEvidence 'Replacement reached R. Old binding rejected with 1167 before any worker launch.'
 $other = Get-LabPartition $peer R $peerVolume $peerNumber
 Set-Partition -InputObject $other -NewDriveLetter S -Confirm:$false
 $null = Get-LabPartition $peer S $peerVolume $peerNumber
-Restore-LabLetter $remountedNumber
+Restore-LabLetter $originalNumber
 
 Invoke-LabTrial loss-read
-$null = Get-LabPartition $primary R $originalVolume $remountedNumber
+$null = Get-LabPartition $primary R $originalVolume $originalNumber
 $env:LAB_CURSOR = Get-LabCursor
 $window = @(& $exe vhdx-window)
 $code = $LASTEXITCODE
 $window | Write-Host
 Assert-LabMarkers '775,776'
-if ($code -ne 0 -or $window.Count -ne 1 -or $window[0] -cne 'WINDOW vhdx replay=775 live=776') {
-    throw 'Live delivery across the controlled subscription gap not proven'
+$delivered = $code -eq 0 -and $window.Count -eq 1 -and $window[0] -ceq 'WINDOW vhdx replay=775 live=776'
+if ($delivered) {
+    Write-LabEvidence 'Observer gap after confirmed exit. Replayed 775 and received 776 live. No driver loss inferred.'
+} elseif ($code -eq 1 -and $window.Count -eq 1 -and $window[0] -ceq 'STOP offline stage=event reason=source-lost code=995') {
+    # No worker exists in this independent observer check. Record the failure
+    # and require a fresh subscription with its own marker before another read.
+    Write-LabEvidence 'Observer did not prove live delivery. This job will fail.'
+} else {
+    throw 'Unexpected observer result'
 }
-Write-LabEvidence 'Observer gap after confirmed exit. Replayed 775 and received 776 live. No driver loss inferred.'
+
+# Detach last. A rejected new mount never permits any further device trial.
+Invoke-LabTrial remount
+$afterMount = Get-LabCursor
+Mount-DiskImage -ImagePath $primary -NoDriveLetter -ErrorAction Stop | Out-Null
+Restore-LabLetter 0
+Set-LabPin remounted $primary R $originalVolume 0 $afterMount
+Invoke-LabTrial sample
+if (!$delivered) { throw 'Live delivery across the controlled subscription gap not proven' }

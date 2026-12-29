@@ -112,6 +112,7 @@ pub(crate) fn window() -> Result<(), Failure> {
     if !recovered {
         return Err(Failure::JournalGap);
     }
+    eprintln!("lab stage=window replay=775");
     signal(776, &marker).map_err(Failure::Read)?;
     let until = Instant::now() + Duration::from_secs(8);
     while Instant::now() < until {
@@ -128,6 +129,7 @@ pub(crate) fn window() -> Result<(), Failure> {
             None => {}
         }
     }
+    eprintln!("lab stage=window live-timeout");
     Err(lost())
 }
 
