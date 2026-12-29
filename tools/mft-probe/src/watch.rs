@@ -44,6 +44,15 @@ impl Monitor {
         self.0.stop(Failure::Cancelled);
     }
 
+    pub fn disconnect(&self) {
+        self.0.stop(Failure::Disconnected);
+    }
+
+    pub fn wait_for_stop(&self) {
+        // The process backstop stays armed even while the probe joins readers.
+        let _ = self.0.wait_until(None);
+    }
+
     pub fn heartbeat(&self) {
         let mut state = self.0.state.lock().unwrap();
         let now = Instant::now();
@@ -58,7 +67,7 @@ impl Monitor {
 
 impl Drop for Monitor {
     fn drop(&mut self) {
-        self.0.stop(Failure::Disconnected);
+        self.disconnect();
     }
 }
 
@@ -98,11 +107,15 @@ impl Control {
     }
 
     pub fn wait(&self, workers: usize) -> Result<(), Failure> {
+        self.wait_until(Some(workers))
+    }
+
+    fn wait_until(&self, workers: Option<usize>) -> Result<(), Failure> {
         let mut state = self.state.lock().unwrap();
         loop {
             let now = Instant::now();
             let until = state.check(now)?;
-            if state.finished == workers {
+            if workers == Some(state.finished) {
                 return Ok(());
             }
             (state, _) = self.changed.wait_timeout(state, until - now).unwrap();

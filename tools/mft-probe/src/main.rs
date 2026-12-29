@@ -3,6 +3,7 @@
 use std::{
     io::{self, Write},
     process::ExitCode,
+    sync::{Arc, Once},
 };
 
 use plan::{Layout, Plan, Run};
@@ -11,7 +12,9 @@ use watch::Monitor;
 
 mod plan;
 mod probe;
+mod supervise;
 mod watch;
+mod worker;
 
 #[cfg(test)]
 mod tests;
@@ -29,25 +32,29 @@ enum Scenario {
     Panic,
     Denied,
     WrongVolume,
+    Slow,
+    Hang,
+    ErrorHang,
+    Silent,
+    Crash,
 }
 
 impl Scenario {
-    fn parse() -> Result<Self, Failure> {
-        let mut args = std::env::args_os().skip(1);
-        let Some(arg) = args.next() else {
-            return Ok(Self::Normal);
-        };
-        if args.next().is_some() {
-            return Err(Failure::Arguments);
-        }
-        match arg.to_str() {
-            Some("short") => Ok(Self::Short),
-            Some("cancel") => Ok(Self::Cancel),
-            Some("read-error") => Ok(Self::ReadError),
-            Some("eof") => Ok(Self::Eof),
-            Some("panic") => Ok(Self::Panic),
-            Some("denied") => Ok(Self::Denied),
-            Some("wrong-volume") => Ok(Self::WrongVolume),
+    fn parse(arg: &str, supervised: bool) -> Result<Self, Failure> {
+        match arg {
+            "normal" => Ok(Self::Normal),
+            "short" => Ok(Self::Short),
+            "cancel" => Ok(Self::Cancel),
+            "read-error" => Ok(Self::ReadError),
+            "eof" => Ok(Self::Eof),
+            "panic" => Ok(Self::Panic),
+            "denied" => Ok(Self::Denied),
+            "wrong-volume" => Ok(Self::WrongVolume),
+            "slow" if supervised => Ok(Self::Slow),
+            "hang" if supervised => Ok(Self::Hang),
+            "error-hang" if supervised => Ok(Self::ErrorHang),
+            "silent" if supervised => Ok(Self::Silent),
+            "crash" if supervised => Ok(Self::Crash),
             _ => Err(Failure::Arguments),
         }
     }
@@ -57,6 +64,7 @@ struct MemoryReader<'a> {
     data: &'a [u8],
     monitor: &'a Monitor,
     scenario: Scenario,
+    entered: &'a Once,
 }
 
 impl Reader for MemoryReader<'_> {
@@ -81,6 +89,9 @@ impl Reader for MemoryReader<'_> {
             Scenario::Eof => return Ok(0),
             Scenario::Panic => panic!("synthetic worker failure"),
             Scenario::Short => buf.len().min(4093),
+            Scenario::Slow | Scenario::Hang | Scenario::ErrorHang | Scenario::Crash => {
+                worker::simulate(self.scenario, self.entered, buf.len())?
+            }
             _ => buf.len(),
         };
         let start = usize::try_from(offset).map_err(|_| 13u32)?;
@@ -95,7 +106,33 @@ impl Reader for MemoryReader<'_> {
 }
 
 fn run() -> Result<ExitCode, Failure> {
-    let scenario = Scenario::parse()?;
+    let mut args = std::env::args_os().skip(1);
+    let first = args.next().unwrap_or_else(|| "normal".into());
+    let first = first.to_str().ok_or(Failure::Arguments)?;
+    let second = args.next();
+    if args.next().is_some() {
+        return Err(Failure::Arguments);
+    }
+    let name = match &second {
+        Some(arg) => arg.to_str().ok_or(Failure::Arguments)?,
+        None => "normal",
+    };
+    match first {
+        "monitor" => supervise::run(name),
+        "--worker" if second.is_some() => sample(Scenario::parse(name, true)?, true),
+        _ if second.is_none() => sample(Scenario::parse(first, false)?, false),
+        _ => Err(Failure::Arguments),
+    }
+}
+
+fn sample(scenario: Scenario, supervised: bool) -> Result<ExitCode, Failure> {
+    let (monitor, probe) = if supervised {
+        worker::connect(scenario)?
+    } else {
+        let (monitor, probe) = watch::watch();
+        monitor.heartbeat();
+        (Arc::new(monitor), probe)
+    };
     let layout = Layout {
         volume: VOLUME,
         cluster: 4096,
@@ -122,8 +159,7 @@ fn run() -> Result<ExitCode, Failure> {
             record[..4].copy_from_slice(b"FILE");
         }
     }
-    let (monitor, probe) = watch::watch();
-    monitor.heartbeat();
+    let entered = Once::new();
     let result = probe.run(
         &plan,
         3,
@@ -132,6 +168,7 @@ fn run() -> Result<ExitCode, Failure> {
                 data: &data,
                 monitor: &monitor,
                 scenario,
+                entered: &entered,
             })
         },
         Failure::report,
@@ -178,10 +215,13 @@ enum Failure {
     Heartbeat,
     Timeout,
     Incomplete,
+    Protocol,
+    ChildExit,
+    Reap,
 }
 
 impl Failure {
-    fn report(self) {
+    fn line(self) -> String {
         let (stage, reason, code) = match self {
             Self::Arguments => ("setup", "arguments", 87),
             Self::InvalidPlan => ("plan", "invalid", 13),
@@ -199,12 +239,16 @@ impl Failure {
             Self::Heartbeat => ("monitor", "heartbeat", 995),
             Self::Timeout => ("monitor", "timeout", 1460),
             Self::Incomplete => ("finish", "incomplete", 13),
+            Self::Protocol => ("monitor", "protocol", 13),
+            Self::ChildExit => ("monitor", "exit", 31),
+            Self::Reap => ("monitor", "unconfirmed", 1460),
         };
+        format!("STOP offline stage={stage} reason={reason} code={code}")
+    }
+
+    fn report(self) {
         let mut out = io::stdout().lock();
-        let _ = writeln!(
-            out,
-            "STOP offline stage={stage} reason={reason} code={code}"
-        );
+        let _ = writeln!(out, "{}", self.line());
         let _ = out.flush();
     }
 }

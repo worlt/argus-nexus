@@ -1,0 +1,104 @@
+use std::{
+    io::{self, BufRead, BufReader, Read, Write},
+    process::Child,
+    sync::mpsc::{self, Receiver, Sender},
+    thread,
+};
+
+use crate::{Failure, worker::READY};
+
+pub const DONE: &str = "DONE offline bytes=8388608 signatures=8192 blocks=3";
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Event {
+    Ready,
+    Terminal(Result<(), Failure>),
+    Invalid,
+    Closed,
+    Cancel,
+}
+
+fn parse(line: &str) -> Event {
+    match line {
+        READY => Event::Ready,
+        DONE => Event::Terminal(Ok(())),
+        _ => [
+            Failure::Read(23),
+            Failure::UnexpectedEof,
+            Failure::Panic,
+            Failure::Denied,
+            Failure::WrongVolume,
+            Failure::Spawn,
+            Failure::Cancelled,
+            Failure::Disconnected,
+            Failure::Heartbeat,
+            Failure::Timeout,
+            Failure::Incomplete,
+        ]
+        .into_iter()
+        .find(|f| f.line() == line)
+        .map_or(Event::Invalid, |f| Event::Terminal(Err(f))),
+    }
+}
+
+fn receive(input: impl Read, tx: Sender<Event>) {
+    // Bound the entire transcript, including an unterminated line.
+    let mut input = BufReader::new(input.take(256));
+    let mut line = String::new();
+    loop {
+        line.clear();
+        let event = match input.read_line(&mut line) {
+            Ok(0) => Event::Closed,
+            Ok(_) => line.strip_suffix('\n').map_or(Event::Invalid, parse),
+            Err(_) => Event::Invalid,
+        };
+        let end = matches!(event, Event::Closed | Event::Invalid);
+        if tx.send(event).is_err() || end {
+            break;
+        }
+    }
+}
+
+pub fn connect(child: &mut Child) -> io::Result<(Sender<u8>, Receiver<Event>)> {
+    let (commands, rx) = mpsc::channel();
+    let (events, inbox) = mpsc::channel();
+    let mut input = child.stdin.take().unwrap();
+    let output = child.stdout.take().unwrap();
+    // No pipe reads, writes or joins on the thread enforcing the deadlines.
+    thread::Builder::new().spawn(move || {
+        for byte in rx {
+            if input.write_all(&[byte]).is_err() {
+                break;
+            }
+        }
+    })?;
+    let tx = events.clone();
+    thread::Builder::new().spawn(move || receive(output, tx))?;
+    thread::Builder::new().spawn(move || {
+        let mut byte = [0];
+        if io::stdin().read_exact(&mut byte).is_ok() && byte[0] == b'C' {
+            let _ = events.send(Event::Cancel);
+        }
+    })?;
+    Ok((commands, inbox))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_only_complete_known_records() {
+        for input in [
+            "STOP offline stage=read reason=io code=999\n",
+            "STOP offline stage=read reason=io code=23 extra\n",
+            "DONE offline bytes=1 signatures=1 blocks=1\n",
+            DONE,
+            &"x".repeat(500),
+        ] {
+            let (tx, rx) = mpsc::channel();
+            receive(input.as_bytes(), tx);
+            assert_eq!(rx.into_iter().collect::<Vec<_>>(), [Event::Invalid]);
+        }
+    }
+}

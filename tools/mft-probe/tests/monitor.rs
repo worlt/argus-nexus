@@ -1,0 +1,192 @@
+use std::{
+    io::{BufRead, BufReader, Write},
+    process::{Child, Command, Output, Stdio},
+    sync::mpsc,
+    thread,
+    time::{Duration, Instant},
+};
+
+const COMPLETE: &str = "DONE offline bytes=8388608 signatures=8192 blocks=3 notified=false forced=false exited=true child=0";
+const LIMIT: Duration = Duration::from_secs(9);
+
+fn spawn(args: &[&str]) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_mft-probe-offline"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap()
+}
+
+fn finish(mut child: Child) -> Output {
+    let start = Instant::now();
+    while child.try_wait().unwrap().is_none() {
+        if start.elapsed() >= LIMIT {
+            child.kill().unwrap();
+            let _ = child.try_wait();
+            panic!("offline process exceeded test deadline");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    child.wait_with_output().unwrap()
+}
+
+fn line(child: Child, code: i32) -> String {
+    let out = finish(child);
+    assert!(out.stderr.is_empty());
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(out.status.code(), Some(code), "{text}");
+    assert_eq!(text.lines().count(), 1);
+    text.trim().to_owned()
+}
+
+fn failed(name: &str) -> String {
+    line(spawn(&["monitor", name]), 1)
+}
+
+#[test]
+fn pulses_keep_a_long_running_read_alive_and_results_match() {
+    for name in ["normal", "short", "slow"] {
+        assert_eq!(line(spawn(&["monitor", name]), 0), COMPLETE);
+    }
+}
+
+#[test]
+fn stop_reasons_survive_the_process_boundary() {
+    for (name, stage, reason, code) in [
+        ("cancel", "monitor", "requested", 995),
+        ("disconnect", "monitor", "disconnected", 995),
+        ("miss-heartbeat", "monitor", "heartbeat", 995),
+        ("read-error", "read", "io", 23),
+        ("eof", "read", "eof", 38),
+        ("panic", "worker", "panic", 31),
+        ("denied", "access", "denied", 5),
+        ("wrong-volume", "access", "identity", 1167),
+    ] {
+        assert_eq!(
+            failed(name),
+            format!(
+                "STOP offline stage={stage} reason={reason} code={code} notified=true forced=false exited=true child=1"
+            )
+        );
+    }
+}
+
+#[test]
+fn caller_can_cancel_the_monitor_through_stdin() {
+    let mut child = spawn(&["monitor", "slow"]);
+    child.stdin.take().unwrap().write_all(b"C").unwrap();
+    assert_eq!(
+        line(child, 1),
+        "STOP offline stage=monitor reason=requested code=995 notified=true forced=false exited=true child=1"
+    );
+}
+
+#[test]
+fn early_exit_without_a_terminal_record_fails_closed() {
+    assert_eq!(
+        failed("crash"),
+        "STOP offline stage=monitor reason=exit code=31 notified=false forced=false exited=true child=23"
+    );
+}
+
+#[test]
+fn rejects_unrecognized_inputs_before_spawning_a_worker() {
+    for args in [
+        &["monitor", "untrusted-input"][..],
+        &["monitor", "hang", "extra"],
+        &["hang"],
+        &["--worker"],
+    ] {
+        assert_eq!(
+            line(spawn(args), 1),
+            "STOP offline stage=setup reason=arguments code=87"
+        );
+    }
+}
+
+fn forced(name: &str, reason: &str, notified: bool) -> Duration {
+    let start = Instant::now();
+    let result = failed(name);
+    let elapsed = start.elapsed();
+    let prefix =
+        format!("STOP offline {reason} notified={notified} forced=true exited=true child=");
+    let exit = result.strip_prefix(&prefix).expect(&result);
+    // TerminateProcess and SIGKILL have different status representations.
+    #[cfg(windows)]
+    assert_eq!(exit, "1");
+    #[cfg(unix)]
+    assert_eq!(exit, "unknown");
+    elapsed
+}
+
+#[test]
+fn first_error_starts_grace_without_waiting_for_the_total_timeout() {
+    let elapsed = forced("error-hang", "stage=read reason=io code=23", true);
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn active_cancel_also_forces_a_hung_reader_to_exit() {
+    let elapsed = forced(
+        "cancel-hang",
+        "stage=monitor reason=requested code=995",
+        true,
+    );
+    assert!(elapsed >= Duration::from_millis(400));
+    assert!(elapsed < Duration::from_secs(4));
+}
+
+#[test]
+fn absolute_timeout_kills_a_stuck_reader_despite_heartbeat_and_stop_notice() {
+    let elapsed = forced("hang", "stage=monitor reason=timeout code=1460", true);
+    assert!(elapsed >= Duration::from_millis(4400));
+    assert!(elapsed < Duration::from_secs(8));
+}
+
+#[test]
+fn silent_worker_is_reaped_even_without_a_notice() {
+    let elapsed = forced("silent", "stage=monitor reason=timeout code=1460", false);
+    assert!(elapsed >= Duration::from_millis(4400));
+    assert!(elapsed < Duration::from_secs(8));
+}
+
+#[test]
+fn worker_requires_an_initial_heartbeat() {
+    let child = spawn(&["--worker", "normal"]);
+    // Keep stdin open without sending a pulse.
+    assert_eq!(
+        line(child, 1),
+        "STOP offline stage=monitor reason=heartbeat code=995"
+    );
+}
+
+#[test]
+fn lost_parent_during_a_hung_read_notifies_then_exits_on_its_own() {
+    let mut child = spawn(&["--worker", "hang"]);
+    let output = child.stdout.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        for line in BufReader::new(output).lines() {
+            tx.send(line.unwrap()).unwrap();
+        }
+    });
+    let mut input = child.stdin.take().unwrap();
+    input.write_all(b"H").unwrap();
+    assert_eq!(rx.recv_timeout(LIMIT).unwrap(), "READY offline");
+    drop(input);
+    assert_eq!(
+        rx.recv_timeout(LIMIT).unwrap(),
+        "STOP offline stage=monitor reason=disconnected code=995"
+    );
+    assert!(child.try_wait().unwrap().is_none());
+    let out = finish(child);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stderr.is_empty());
+    assert_eq!(
+        rx.recv_timeout(LIMIT),
+        Err(mpsc::RecvTimeoutError::Disconnected)
+    );
+}
