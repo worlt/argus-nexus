@@ -30,6 +30,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           rustup default stable-x86_64-pc-windows-msvc
 
+      - name: Verify the offline MFT parser and supervised memory trials first
+        run: |
+          cargo test --locked -p argus-core --lib space::mft::
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --release --manifest-path tools/mft-probe/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "MFT checks used synthetic data only. The VHDX stage exercises the existing layout baseline. Raw scanning and SpaceKnife comparison remain disabled." | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
       - name: Create an isolated NTFS test volume
         id: volume
         run: |
@@ -57,9 +65,9 @@ jobs:
           if (-not $image.Attached) { throw 'The dedicated test VHDX did not attach' }
           $disk = $image | Get-Disk -ErrorAction Stop
           $partition = Get-Partition -DriveLetter $letter -ErrorAction Stop
-          if ($partition.DiskNumber -ne $disk.Number) { throw 'The selected drive letter is not on the owned test VHDX' }
+          if ($disk.IsBoot -or $disk.IsSystem -or $disk.Number -eq 0 -or $partition.DiskNumber -ne $disk.Number) { throw 'The selected drive letter is not on the owned test VHDX' }
           $volume = Get-Volume -DriveLetter $letter -ErrorAction Stop
-          if ($volume.FileSystem -ne 'NTFS') { throw "Test volume is $($volume.FileSystem), expected NTFS" }
+          if ($volume.FileSystem -ne 'NTFS' -or $volume.FileSystemLabel -ne 'ArgusSpaceTest') { throw 'Unexpected filesystem or label' }
           $sentinel = "${letter}:\agn-space-fixture.bin"
           [IO.File]::WriteAllBytes($sentinel, [byte[]](1..64))
           # Exercise multiple 8,192-record windows and a partial final window.
@@ -69,13 +77,28 @@ jobs:
             [IO.File]::WriteAllBytes([IO.Path]::Combine($fixture.FullName, "$i.dat"), $bytes)
           }
           "letter=$letter" | Add-Content -Encoding utf8 $env:GITHUB_OUTPUT
+          "disk=$($disk.Number)" | Add-Content -Encoding utf8 $env:GITHUB_OUTPUT
+          "partition=$($partition.PartitionNumber)" | Add-Content -Encoding utf8 $env:GITHUB_OUTPUT
+          "volume=$($volume.UniqueId)" | Add-Content -Encoding utf8 $env:GITHUB_OUTPUT
           "### Isolated NTFS volume`n`nCreated and formatted a 256 MiB expandable VHDX as ${letter}: for the single registered fast-volume test." | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
 
-      - name: Run the registered fast-volume test
+      - name: Recheck VHDX ownership and run only the registered layout baseline
         env:
           TEST_DRIVE: ${{ steps.volume.outputs.letter }}
+          EXPECTED_DISK: ${{ steps.volume.outputs.disk }}
+          EXPECTED_PARTITION: ${{ steps.volume.outputs.partition }}
+          EXPECTED_VOLUME: ${{ steps.volume.outputs.volume }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $image = Get-DiskImage -ImagePath $env:ARGUS_SPACE_VHD -ErrorAction Stop
+          $disk = $image | Get-Disk -ErrorAction Stop
+          $part = Get-Partition -DriveLetter $env:TEST_DRIVE -ErrorAction Stop
+          $vol = Get-Volume -DriveLetter $env:TEST_DRIVE -ErrorAction Stop
+          if (!$image.Attached -or $disk.IsBoot -or $disk.IsSystem -or $disk.Number -ne [int]$env:EXPECTED_DISK -or
+              $part.DiskNumber -ne $disk.Number -or $part.PartitionNumber -ne [int]$env:EXPECTED_PARTITION -or
+              !$env:EXPECTED_VOLUME -or $vol.UniqueId -ne $env:EXPECTED_VOLUME -or $vol.FileSystem -ne 'NTFS' -or
+              $vol.FileSystemLabel -ne 'ArgusSpaceTest') { throw 'Dedicated VHDX binding changed' }
+          "Layout baseline only. CPU threads $([Environment]::ProcessorCount), allocation unit $($vol.AllocationUnitSize) bytes, order serial/parallel/ordinary, no cache flush." | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
           $env:ARGUS_DISPOSABLE_MACHINE = '1'
           node scripts/live-tests.mjs 'NTFS fast volume' --space-test-drive $env:TEST_DRIVE --output target/space-fast-volume
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

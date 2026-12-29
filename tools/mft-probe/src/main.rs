@@ -15,6 +15,7 @@ mod events;
 mod identity;
 mod plan;
 mod probe;
+mod records;
 mod supervise;
 mod watch;
 mod worker;
@@ -45,6 +46,9 @@ enum Scenario {
     ErrorHang,
     Silent,
     Crash,
+    Records,
+    Torn,
+    Blocked,
 }
 
 impl Scenario {
@@ -63,6 +67,9 @@ impl Scenario {
             "error-hang" if supervised => Ok(Self::ErrorHang),
             "silent" if supervised => Ok(Self::Silent),
             "crash" if supervised => Ok(Self::Crash),
+            "records" if supervised => Ok(Self::Records),
+            "records-torn" if supervised => Ok(Self::Torn),
+            "records-blocked" if supervised => Ok(Self::Blocked),
             _ => Err(Failure::Arguments),
         }
     }
@@ -151,6 +158,12 @@ fn sample(scenario: Scenario, supervised: bool) -> Result<ExitCode, Failure> {
         monitor.heartbeat();
         (Arc::new(monitor), probe)
     };
+    if matches!(
+        scenario,
+        Scenario::Records | Scenario::Torn | Scenario::Blocked
+    ) {
+        return records::engine::run(scenario, probe);
+    }
     let layout = Layout {
         binding: SAMPLE,
         cluster: 4096,

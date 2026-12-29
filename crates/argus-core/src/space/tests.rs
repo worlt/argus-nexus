@@ -348,11 +348,15 @@ fn lab_fast_volume() {
             ordinary(root.clone(), memory_budget(), |_| Ok(())).unwrap()
         };
         eprintln!(
-            "quick={quick} parallel={parallel} wall={:?} files={} skipped={} allocated={}",
+            "quick={quick} parallel={parallel} wall={:?} files={} directories_excluding_root={} logical={} allocated={} skipped={} aliases={} limited={}",
             start.elapsed(),
             idx.file_count,
+            idx.nodes.iter().skip(1).filter(|node| node.dir).count(),
+            idx.nodes[0].logical,
+            idx.nodes[0].allocated,
             idx.counts.skipped,
-            idx.nodes[0].allocated
+            idx.counts.aliases,
+            idx.counts.limited
         );
         let id = idx
             .children(0)

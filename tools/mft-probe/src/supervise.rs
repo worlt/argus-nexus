@@ -35,6 +35,15 @@ pub fn windows(target: Target) -> Result<ExitCode, Failure> {
 }
 
 pub fn run(name: &str) -> Result<ExitCode, Failure> {
+    if name.starts_with("records") {
+        let (fixture, guard) = match name {
+            "records" | "records-torn" | "records-blocked" => (name, Rehearsal::Clean),
+            "records-tail" => ("records", Rehearsal::TailFault),
+            "records-lost" => ("records", Rehearsal::TailLoss),
+            _ => return Err(Failure::Arguments),
+        };
+        return monitor(fixture, Action::Run, Some(guard.prepare()?));
+    }
     if let Some(case) = name.strip_prefix("guard-") {
         let rehearsal = match case {
             "clean" => Rehearsal::Clean,
@@ -77,7 +86,10 @@ pub fn run(name: &str) -> Result<ExitCode, Failure> {
 }
 
 fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode, Failure> {
-    Scenario::parse(fixture, true)?;
+    let done = match Scenario::parse(fixture, true)? {
+        Scenario::Records | Scenario::Torn | Scenario::Blocked => crate::records::DONE,
+        _ => DONE,
+    };
     let mut child = Command::new(std::env::current_exe().map_err(|_| Failure::Spawn)?)
         .args(["--worker", fixture])
         .stdin(Stdio::piped())
@@ -85,7 +97,7 @@ fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode
         .stderr(Stdio::null())
         .spawn()
         .map_err(|_| Failure::Spawn)?;
-    let (input, events) = match pipe::connect(&mut child) {
+    let (input, events) = match pipe::connect(&mut child, done) {
         Ok(pipes) => pipes,
         Err(_) => {
             let _ = child.kill();
@@ -110,7 +122,7 @@ fn monitor(fixture: &str, action: Action, feed: Option<Feed>) -> Result<ExitCode
     {
         session.fail(reason);
     }
-    Ok(session.report(status))
+    Ok(session.report(status, done))
 }
 
 fn reap_until(child: &mut Child, until: Instant) -> Option<ExitStatus> {
@@ -294,10 +306,10 @@ impl Session {
             && status.is_some_and(|s| s.success())
     }
 
-    fn report(self, status: Option<ExitStatus>) -> ExitCode {
+    fn report(self, status: Option<ExitStatus>, done: &str) -> ExitCode {
         let success = self.complete(status);
         let line = if success {
-            DONE.to_owned()
+            done.to_owned()
         } else {
             self.failure.unwrap_or(Failure::ChildExit).line()
         };

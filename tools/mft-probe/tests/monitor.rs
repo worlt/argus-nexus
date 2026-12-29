@@ -46,6 +46,33 @@ fn failed(name: &str) -> String {
 }
 
 #[test]
+fn record_scan_is_supervised_until_exit_and_the_final_event_drain() {
+    assert_eq!(
+        line(spawn(&["monitor", "records"]), 0),
+        "DONE offline records=21 files=5 directories=1 logical=25978 allocated=22568 skipped=1 aliases=1 notified=false forced=false exited=true child=0"
+    );
+    assert_eq!(
+        failed("records-torn"),
+        "STOP offline stage=finish reason=incomplete code=13 notified=true forced=false exited=true child=1"
+    );
+    assert_eq!(
+        failed("records-blocked"),
+        "STOP offline stage=read reason=io code=23 notified=true forced=true exited=true child=1"
+    );
+    for (name, reason) in [
+        ("records-tail", "storage code=51"),
+        ("records-lost", "source-lost code=995"),
+    ] {
+        assert_eq!(
+            failed(name),
+            format!(
+                "STOP offline stage=event reason={reason} notified=false forced=false exited=true child=0"
+            )
+        );
+    }
+}
+
+#[test]
 fn pulses_keep_a_long_running_read_alive_and_results_match() {
     for name in ["normal", "short", "slow"] {
         assert_eq!(line(spawn(&["monitor", name]), 0), COMPLETE);

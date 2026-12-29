@@ -18,10 +18,10 @@ pub enum Event {
     Cancel,
 }
 
-fn parse(line: &str) -> Event {
+fn parse(line: &str, done: &str) -> Event {
     match line {
         READY => Event::Ready,
-        DONE => Event::Terminal(Ok(())),
+        _ if line == done => Event::Terminal(Ok(())),
         _ => [
             Failure::Read(23),
             Failure::UnexpectedEof,
@@ -41,7 +41,7 @@ fn parse(line: &str) -> Event {
     }
 }
 
-fn receive(input: impl Read, tx: Sender<Event>) {
+fn receive(input: impl Read, tx: Sender<Event>, done: &str) {
     // Bound the entire transcript, including an unterminated line.
     let mut input = BufReader::new(input.take(256));
     let mut line = String::new();
@@ -49,7 +49,9 @@ fn receive(input: impl Read, tx: Sender<Event>) {
         line.clear();
         let event = match input.read_line(&mut line) {
             Ok(0) => Event::Closed,
-            Ok(_) => line.strip_suffix('\n').map_or(Event::Invalid, parse),
+            Ok(_) => line
+                .strip_suffix('\n')
+                .map_or(Event::Invalid, |s| parse(s, done)),
             Err(_) => Event::Invalid,
         };
         let end = matches!(event, Event::Closed | Event::Invalid);
@@ -59,7 +61,7 @@ fn receive(input: impl Read, tx: Sender<Event>) {
     }
 }
 
-pub fn connect(child: &mut Child) -> io::Result<(Sender<u8>, Receiver<Event>)> {
+pub fn connect(child: &mut Child, done: &'static str) -> io::Result<(Sender<u8>, Receiver<Event>)> {
     let (commands, rx) = mpsc::channel();
     let (events, inbox) = mpsc::channel();
     let mut input = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
@@ -73,7 +75,7 @@ pub fn connect(child: &mut Child) -> io::Result<(Sender<u8>, Receiver<Event>)> {
         }
     })?;
     let tx = events.clone();
-    thread::Builder::new().spawn(move || receive(output, tx))?;
+    thread::Builder::new().spawn(move || receive(output, tx, done))?;
     thread::Builder::new().spawn(move || {
         let mut byte = [0];
         if io::stdin().read_exact(&mut byte).is_ok() && byte[0] == b'C' {
@@ -97,8 +99,14 @@ mod tests {
             &"x".repeat(500),
         ] {
             let (tx, rx) = mpsc::channel();
-            receive(input.as_bytes(), tx);
+            receive(input.as_bytes(), tx, DONE);
             assert_eq!(rx.into_iter().collect::<Vec<_>>(), [Event::Invalid]);
         }
+    }
+
+    #[test]
+    fn success_from_a_different_fixture_is_invalid() {
+        assert_eq!(parse(DONE, crate::records::DONE), Event::Invalid);
+        assert_eq!(parse(crate::records::DONE, DONE), Event::Invalid);
     }
 }
