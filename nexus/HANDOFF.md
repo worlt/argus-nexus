@@ -1,3 +1,10 @@
+## 2026-12-28 MFT 独立监控与卡死急停已离线验证，真实读取继续暂停
+
+- 本地代码 `cdf4a80c`，基于新版离线助手 `e4c84c34`。先读[状态记录](STATUS.md)和[任务清单](../tasks/todo.md)，再核对 Git。继续只用 [tools/mft-probe](../tools/mft-probe/README.md) 的内存合成数据。禁止运行或重新编译旧助手，禁止调用旧监控脚本，禁止恢复真实卷读取。
+- `src/supervise.rs` 的 `Session::watch` 在父进程计时，`Session::stop` 只启动一次退出等待，`reap` 限时确认退出。`src/supervise/pipe.rs` 隔离管道读写并校验消息。`src/worker.rs` 的 `connect` 负责首次心跳、控制管道与后备退出，`simulate` 仅模拟内存读取故障。停止通知、强制终止请求和已确认退出须分别核对。
+- 在工具目录运行 `cargo test --locked --offline` 和 `cargo test --release --locked --offline`，各 34 项通过。跨进程用例见 `tests/monitor.rs`。四种卡死场景均已确认子进程退出。4 秒总时限与 400 毫秒退出等待只适用于合成样例。
+- 建议下一步仍用合成数据，模拟存储异常事件、事件源失联与无关事件，验证急停触发条件、首错保留和误停防护。尚未接入真实系统事件、卷句柄或授权。旧助手和旧脚本保持停用，未改正式 F5/F6、特权服务或已保存的授权。
+
 ## 2026-12-28 新版 MFT 助手离线验证完成，真实读取仍暂停
 
 - 代码提交 `e4c84c34`，诊断依据 `7f26ac7b`。先读本节、[状态记录](STATUS.md)、[任务清单](../tasks/todo.md)，核对 Git 状态。只使用 [tools/mft-probe](../tools/mft-probe/README.md) 的合成数据。禁止启动、重新编译旧助手或运行旧监控脚本。不得恢复真实卷读取。
