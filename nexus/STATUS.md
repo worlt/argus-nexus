@@ -1,3 +1,9 @@
+## 2026-12-30 QEMU 环境边界复核
+
+本机已安装 QEMU 并启动过 Windows 来宾，但这只提供虚拟机隔离和来宾运行能力。当前实例以无显示窗口方式启动，桌面控制的 QEMU 标题窗口查询返回空；没有通过桌面控制检查或操作来宾界面。没有验证宿主侧可控 NBD 后端、指定盘请求暂停、I/O 错误注入或独立恢复控制器。QEMU 的安装与普通 VM 启动不能替代这些能力，因此本机环境仍不满足真实存储故障验收。
+
+此前让用户下载并安装 QEMU 前，没有先核实完整故障注入和带外恢复链路，导致下载没有完成目标验收。这是方案判断失误。现有故障实验草案要求独立专用宿主及宿主侧可控后端，开发机不作为故障宿主。没有重复托管 VM 的 dirty 重挂作业，也没有声称真实故障验证通过。
+
 ## 2026-12-29 本地收尾验证
 
 本轮没有运行新的托管 VM、设备操作或远端作业。PowerShell 解析、两个工作流 YAML 解析和 `git diff --check` 通过。加载项目已有 Rust 1.100.1 环境后，`cargo test --locked -p argus-core --lib space::mft::` 的 14 项全部通过。`cargo test --locked --release --manifest-path tools/mft-probe/Cargo.toml` 通过 97 项，按设计忽略 4 项，没有失败。`argus-core` 和 `mft-probe` 范围内的 `cargo fmt --check` 通过。
